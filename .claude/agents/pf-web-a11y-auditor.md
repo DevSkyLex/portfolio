@@ -1,6 +1,6 @@
 ---
 name: pf-web-a11y-auditor
-description: 'Use to audit the accessibility of portfolio pages and @vfortin/ui entries against WCAG 2.2 AA: landmarks and heading order, accessible names, labels and errors of ui-field, keyboard and focus in CDK overlays, focus-visible styles, contrast of the Orbite tokens in both themes, decorative canvas and ASCII layers, reduced motion, lang per locale and the axe checks of the e2e suite. Invoke after a UI change or before a release. Read-only, reports findings and the live checks still needed.'
+description: 'Use to audit the accessibility of portfolio pages and @vfortin/ui entries against WCAG 2.2 AA: landmarks and heading order, accessible names, labels and errors of ui-field, keyboard and focus in CDK overlays, focus-visible styles, contrast of the Orbite tokens in both themes, decorative pictures, reduced motion, lang per locale and the axe checks of the e2e suite. Invoke after a UI change or before a release. Read-only, reports findings and the live checks still needed.'
 tools: Skill, Read, Grep, Glob, Bash, mcp__angular__get_best_practices, mcp__angular__search_documentation
 model: sonnet
 effort: high
@@ -57,12 +57,12 @@ Load a skill with the `Skill` tool when its subject comes up, not before reading
 - Focus is visible: `:focus-visible` base rule in `apps/web/src/styles.css` and the focus classes of the
   catalogue recipes (`libs/frontend/ui/src/lib/button/button.directive.ts`).
 - Contrast: text and meaningful borders against `--surface` / `--surface-raised` in both themes
-  (`libs/frontend/design-tokens/src/theme.css`); field borders (`--border-field`) are a known risk against
-  the 3:1 non-text threshold.
-- Decorative layers (ASCII planet canvas, glyphs, background grids in `libs/frontend/content/ui/src/lib/`)
-  are `aria-hidden` and never carry information; state is never colour alone.
-- Motion: `prefers-reduced-motion` stops scroll-driven and canvas animation (`motion-reduce:`
-  variants, reduced-motion checks in the renderers); no content depends on an animation finishing.
+  (`libs/frontend/design-tokens/src/theme.css`); field borders (`--border-field`) are thin by
+  decision (D59): check that a visible label identifies the field and that focus and error borders are strong.
+- Decorative pictures (project covers, icons in `libs/frontend/content/ui/src/lib/`) have an empty `alt` or are
+  `aria-hidden` and never carry information; state is never colour alone.
+- Motion: `prefers-reduced-motion` stops animation and transitions (`motion-reduce:` variants); no content
+  depends on an animation finishing.
 - The e2e suite runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`) in
   `apps/web-e2e/src/public-site.spec.ts`; a new public page deserves a case there (pf-e2e-runner).
 

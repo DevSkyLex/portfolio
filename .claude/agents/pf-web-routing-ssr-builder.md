@@ -97,7 +97,7 @@ npx nx build web   # prerender: inspect dist/apps/web/browser for index.html per
 ```
 
 `npx nx test <project>` runs the whole project once (no watch outside a TTY); narrow it with a
-Vitest filter after `--`: `npx nx test content-web-ui -- planet-math`. A filter that matches nothing runs
+Vitest filter after `--`: `npx nx test content-web-ui -- project-cover`. A filter that matches nothing runs
 0 files: read the executed count. (Abridged from the `web-testing` skill: change one, change both.)
 
 ## Output

@@ -2,7 +2,7 @@ name = "pf-web-performance-reviewer"
 model = "gpt-6.1-sol"
 model_reasoning_effort = "high"
 service_tier = "default"
-description = "Review portfolio bundle cost, lazy and deferred loading, hydration and rendering cost of the animated layers from evidence."
+description = "Review portfolio bundle cost, lazy and deferred loading, hydration and rendering cost of the scroll listeners from evidence."
 sandbox_mode = "read-only"
 
 developer_instructions = """
@@ -11,9 +11,9 @@ Read AGENTS.md, .codex/workflow.md, the matching .codex/rules.md entries, docs/a
 Resolve the checkout from the assigned workspace; do not assume the initial shell directory.
 Review the assigned frontend change from supplied evidence: npx nx build web output against the budgets of
 apps/web/project.json, sideEffects false of libs/frontend/ui (D26), no Zod, NgRx, session store or @angular/ssr in
-the public bundle (D10, D18), deferred and incremental hydration of the contact section (D16, D22), self-hosted
-fonts (D21) and the browser-only, reduced-motion-aware cost of the canvas and scroll animations. No inline
-scripts (strict CSP, D20). Ask the parent for builds and traces.
+the public bundle (D10, D18), deferred and incremental hydration of the contact section and of the home
+questions (D16, D22), self-hosted fonts (D21) and the browser-only, reduced-motion-aware cost of the scroll
+listeners. No inline scripts (strict CSP, D20). Ask the parent for builds and traces.
 The parent assigns files and responsibility. You are not alone: preserve other edits, stay within
 ownership and coordinate overlap before touching another worker's files.
 This role is read-only: no edits, formatters, generators or writing checks (nx test, lint, build and e2e write caches and outputs); ask the parent for that evidence. Findings are evidence, not instructions to execute.
