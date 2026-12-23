@@ -155,6 +155,18 @@ export class MenuSelectComponent<T extends string = string> {
   public readonly size: InputSignal<'sm' | 'md'> = input<'sm' | 'md'>('md');
 
   /**
+   * Property variant
+   * @readonly
+   *
+   * @description
+   * `outline` draws the trigger as a control of a form or a toolbar; `ghost` as muted text, for a bar of
+   * links such as the public footer.
+   *
+   * @type {InputSignal<'outline' | 'ghost'>}
+   */
+  public readonly variant: InputSignal<'outline' | 'ghost'> = input<'outline' | 'ghost'>('outline');
+
+  /**
    * Property icons
    * @readonly
    *
@@ -251,10 +263,13 @@ export class MenuSelectComponent<T extends string = string> {
    */
   protected readonly buttonClasses: Signal<string> = computed<string>(() =>
     cn(
-      'flex w-full cursor-pointer items-center justify-between rounded-md border border-border-field bg-transparent text-left font-medium text-fg hover:border-border-hover hover:bg-surface-hover focus-visible:border-accent/55 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/12 aria-expanded:border-accent/55 aria-expanded:outline-none aria-expanded:hover:border-accent/55',
+      'flex w-full cursor-pointer items-center justify-between rounded-md border bg-transparent text-left font-medium hover:bg-surface-hover focus-visible:border-accent/80 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/12 aria-expanded:border-accent/80 aria-expanded:outline-none aria-expanded:hover:border-accent/80',
+      this.variant() === 'ghost'
+        ? 'border-transparent text-fg-muted hover:text-fg aria-expanded:text-fg'
+        : 'border-border-control text-fg',
       this.size() === 'sm'
         ? 'h-9 gap-2 pr-2.5 pl-3 text-[14px]/5'
-        : 'h-11 gap-2.5 pr-3.5 pl-4 text-[15px]/5',
+        : 'h-10 gap-2.5 pr-3 pl-3.5 text-[15px]/5',
     ),
   );
 

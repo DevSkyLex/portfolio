@@ -165,8 +165,18 @@ describe('SelectComponent', (): void => {
     expect(trigger.getAttribute('role')).toBe('combobox');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(trigger.getAttribute('aria-required')).toBe('true');
-    expect(trigger.className).toContain('h-14');
+    expect(trigger.className).toContain('h-11');
     expect(trigger.textContent?.trim()).toBe('Choisir une option');
+    // An invalid trigger keeps its danger border; its ring shows for keyboard focus only, closed.
+    expect([...trigger.classList]).toEqual(
+      expect.arrayContaining([
+        'aria-invalid:border-danger',
+        'aria-invalid:focus:border-danger',
+        'aria-invalid:focus:outline-transparent',
+        'aria-invalid:not-aria-expanded:focus-visible:outline-danger/65',
+      ]),
+    );
+    expect([...trigger.classList]).not.toContain('aria-invalid:focus:outline-danger/65');
   });
 
   it('opens a listbox with the keyboard and moves the active descendant past disabled options', async (): Promise<void> => {

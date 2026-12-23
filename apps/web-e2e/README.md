@@ -15,6 +15,13 @@ npx nx run web-e2e:test-tooling
 Standalone acceptance starts the built server entry through
 apps/web-e2e/support/preview/serve-ssr.mjs. The harness supplies the committed FR/EN content fixtures over an isolated localhost API. Its test-only snapshot control changes published content between requests without rebuilding, exercising fresh HTML, project metadata, localized 404s and the sitemap. The production runtime contains no fixture controls.
 
+The harness also completes the committed fixtures in memory, never on disk: a landscape and a portrait
+cover drawn at startup and served under `/media/`, so that the home page shows tiles with a picture and
+tiles of words; a database technology on the project with the landscape cover, so that the about section
+finds the interface, the API and the database it draws; four questions, one more than the home page shows;
+and no fact in the English profile, so that one server shows the home page with its about section (`/fr/`)
+and without it (`/en/`).
+
 Set `E2E_PORT` to an available dedicated localhost port when 4200 is occupied. It must be an integer
 between 1 and 65535; the same value configures the browser URL, readiness probe and preview server.
 With `BASE_URL` set, tests use that existing endpoint and do not start a preview server.

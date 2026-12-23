@@ -25,11 +25,12 @@ export interface ContactRequest {
    * @readonly
    *
    * @description
-   * Optional organization entered by the sender; the API adapter converts blank input to `null`.
+   * Optional organization of the sender, which the public form does not ask for; the API adapter sends
+   * a missing or blank one as `null`.
    *
-   * @type {string}
+   * @type {string | undefined}
    */
-  readonly company: string;
+  readonly company?: string;
 
   /**
    * Property email

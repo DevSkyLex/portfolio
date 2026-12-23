@@ -28,11 +28,11 @@ interface BarListRow {
  * @class BarListComponent
  *
  * @description
- * Ranked horizontal bars for one measure over named categories (channels, countries, devices): each
- * row prints its name and its formatted value, with a 6 px bar in the aurora violet beneath, its
- * length relative to the largest row, square at the baseline and 4 px rounded at its end. Every value
- * is printed, so no tooltip is needed; the list is named by `label` and keeps the given order (rank
- * it before). `stale` dims the previous rows while the data reloads.
+ * Horizontal bars of one measure over named categories (pages, queries, channels, devices): 32 px rows
+ * printing the name and the formatted value over a quiet bar whose length is relative to the largest
+ * row. Every value is printed, so the bar only helps comparing: it stays neutral and needs no tooltip.
+ * The list is named by `label` and keeps the given order (rank it before). `stale` dims the previous
+ * rows while the data reloads.
  */
 @Component({
   selector: 'ui-bar-list',
@@ -46,27 +46,23 @@ interface BarListRow {
     @if (empty()) {
       <p [class]="emptyClasses">{{ emptyLabel() }}</p>
     } @else {
-      <ul class="flex flex-col gap-3" [attr.aria-label]="label()">
+      <ul class="flex flex-col gap-1" [attr.aria-label]="label()">
         @for (row of rows(); track row.item.key) {
-          <li class="flex flex-col gap-1.5">
-            <div class="flex items-baseline justify-between gap-4 text-[13px]/5">
-              <span class="min-w-0 truncate text-fg" [title]="row.item.label">{{
-                row.item.label
-              }}</span>
-              <span class="shrink-0 text-fg-muted tabular-nums">{{ row.item.display }}</span>
-            </div>
-            <!-- The track shows the full scale; the fill keeps rounded ends at any length. -->
-            <span
-              class="flex h-1.5 overflow-hidden rounded-xs bg-surface-raised"
-              aria-hidden="true"
-            >
-              @if (row.width > 0) {
-                <span
-                  class="h-full min-w-1.5 rounded-xs bg-chart-1"
-                  [style.width.%]="row.width"
-                ></span>
-              }
-            </span>
+          <li
+            class="relative isolate flex h-8 items-center justify-between gap-4 px-2.5 text-[13px]/5"
+          >
+            @if (row.width > 0) {
+              <span
+                class="absolute inset-y-0 start-0 -z-1 min-w-1 rounded-sm bg-surface-selected"
+                data-slot="bar-list-bar"
+                aria-hidden="true"
+                [style.width.%]="row.width"
+              ></span>
+            }
+            <span class="min-w-0 truncate text-fg" [title]="row.item.label">{{
+              row.item.label
+            }}</span>
+            <span class="shrink-0 text-fg-muted tabular-nums">{{ row.item.display }}</span>
           </li>
         }
       </ul>

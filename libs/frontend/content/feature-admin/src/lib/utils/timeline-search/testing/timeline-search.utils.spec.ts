@@ -20,4 +20,10 @@ describe('matchesTimelineSearch', (): void => {
     expect(matchesTimelineSearch(ENTRY, '  ')).toBe(true);
     expect(matchesTimelineSearch(ENTRY, 'web vue')).toBe(false);
   });
+
+  it('matches a technology by its key or by the name its badge shows', (): void => {
+    const entry: AdminTimelineEntry = { ...ENTRY, techs: ['vue'] };
+    expect(matchesTimelineSearch(entry, 'vue')).toBe(true);
+    expect(matchesTimelineSearch(entry, 'vue.js')).toBe(true);
+  });
 });

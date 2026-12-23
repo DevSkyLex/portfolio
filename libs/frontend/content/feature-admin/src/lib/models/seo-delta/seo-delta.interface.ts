@@ -3,8 +3,8 @@
  * @interface SeoDelta
  *
  * @description
- * Change of a figure against the period before: its signed display, its direction and whether that
- * direction is good for the site (more clicks, a lower average position).
+ * Change of a figure against the period before: its display and whether it is good for the site (more
+ * clicks, a lower average position).
  */
 export interface SeoDelta {
   // #region Properties
@@ -13,22 +13,12 @@ export interface SeoDelta {
    * @readonly
    *
    * @description
-   * Signed change (`+12 %`, `−1,3`).
+   * Signed change (`+12 %`), or the places gained or lost by a search position
+   * (`1,3 place gagnée`).
    *
    * @type {string}
    */
   readonly display: string;
-
-  /**
-   * Property direction
-   * @readonly
-   *
-   * @description
-   * Direction of the figure itself.
-   *
-   * @type {'up' | 'down' | 'flat'}
-   */
-  readonly direction: 'up' | 'down' | 'flat';
 
   /**
    * Property tone

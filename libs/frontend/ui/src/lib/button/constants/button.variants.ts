@@ -9,36 +9,36 @@ import { cva, type VariantProps } from 'class-variance-authority';
  */
 export const buttonVariants = cva(
   [
-    'relative isolate inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-md border border-transparent text-control font-medium whitespace-nowrap',
+    'relative isolate inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full border border-transparent text-control font-medium whitespace-nowrap',
     '[transition:scale_var(--dur-press)_cubic-bezier(0.16,1,0.3,1),color_var(--dur-wipe)_cubic-bezier(0.76,0,0.24,1),border-color_var(--dur-pop)_cubic-bezier(0.16,1,0.3,1),background-color_var(--dur-pop)_cubic-bezier(0.16,1,0.3,1)] active:scale-98',
     'outline-4 outline-offset-0 outline-transparent focus-visible:border-fg/55 focus-visible:outline-fg/12',
     'motion-reduce:transition-none motion-reduce:active:scale-100',
     'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
-    // Ripple (mockup ob-ripple): a disc of the text color, placed by --rx / --ry and sized by --rs.
+    // Ripple: a disc of the text color, placed by --rx / --ry and sized by --rs.
     'after:pointer-events-none after:absolute after:top-[var(--ry,50%)] after:left-[var(--rx,50%)] after:-z-1 after:size-[var(--rs,0px)] after:-translate-1/2 after:scale-0 after:rounded-full after:bg-current after:opacity-0',
   ],
   {
     variants: {
       variant: {
-        // Filled buttons rest on the quiet fill-disabled surface when disabled: half-transparent ink reads as
+        // A halo is lost against a fill: the filled buttons take a ring, clear of their edge.
+        // They rest on the quiet fill-disabled surface when disabled: half-transparent ink reads as
         // neutral grey (D37), and the light theme keeps it lighter than a field border.
         primary:
-          'bg-fill text-on-fill hover:bg-fill-hover focus-visible:bg-fill-hover disabled:bg-fill-disabled disabled:text-fg-faint disabled:opacity-100 aria-disabled:bg-fill-disabled aria-disabled:text-fg-faint aria-disabled:opacity-100',
+          'bg-fill text-on-fill hover:bg-fill-hover focus-visible:border-transparent focus-visible:bg-fill-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-fill-disabled disabled:text-fg-faint disabled:opacity-100 aria-disabled:bg-fill-disabled aria-disabled:text-fg-faint aria-disabled:opacity-100',
         danger:
-          'bg-danger text-on-fill hover:bg-danger/88 focus-visible:border-danger/55 focus-visible:bg-danger/88 focus-visible:outline-danger/12 disabled:bg-fill-disabled disabled:text-fg-faint disabled:opacity-100 aria-disabled:bg-fill-disabled aria-disabled:text-fg-faint aria-disabled:opacity-100',
+          'bg-danger text-on-fill hover:bg-danger/88 focus-visible:border-transparent focus-visible:bg-danger/88 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger disabled:bg-fill-disabled disabled:text-fg-faint disabled:opacity-100 aria-disabled:bg-fill-disabled aria-disabled:text-fg-faint aria-disabled:opacity-100',
         secondary:
-          'border-border-field text-fg hover:border-border-hover hover:bg-surface-hover focus-visible:bg-surface-hover',
-        ghost:
-          'text-fg-muted hover:bg-surface-hover hover:text-fg focus-visible:border-fg-muted/55 focus-visible:outline-fg-muted/12',
+          'border-border-control text-fg hover:bg-surface-hover focus-visible:bg-surface-hover',
+        ghost: 'text-fg-muted hover:bg-surface-hover hover:text-fg',
       },
-      // Radius by height (D43): xs and the icon sizes take the small-control step, lg the large one.
+      // Fully rounded at every size (D59); the tools of a toolbar and the rows of a list pass a radius.
       size: {
-        xs: 'h-7 gap-1.5 rounded-sm px-2.5 text-[13px]',
-        'icon-xs': 'size-7 rounded-sm px-0',
-        'icon-sm': 'size-8 rounded-sm px-0',
-        sm: 'h-9 px-4',
-        md: 'h-11 px-6',
-        lg: 'h-14 rounded-lg px-8',
+        xs: 'h-7 gap-1.5 px-3 text-[13px]',
+        'icon-xs': 'size-7 px-0',
+        'icon-sm': 'size-8 px-0',
+        sm: 'h-9 px-4 text-sm/5',
+        md: 'h-10 px-5',
+        lg: 'h-12 px-6 text-base/6',
       },
     },
     // Ghost buttons keep a narrow padding at the larger sizes; xs is already narrow.

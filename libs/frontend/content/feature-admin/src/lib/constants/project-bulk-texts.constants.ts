@@ -15,7 +15,7 @@ export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkT
   publish: {
     confirmTitle: (subject: string): string =>
       $localize`:@@admin.projects.bulk.publish.confirmTitle:Publier ${subject}:subject: ?`,
-    confirmDescription: $localize`:@@admin.projects.bulk.publish.confirmDescription:Visible sur le site public à la prochaine reconstruction (quelques minutes).`,
+    confirmDescription: $localize`:@@admin.projects.bulk.publish.consequence:Visible sur le site public.`,
     confirmLabel: $localize`:@@admin.projects.action.publish:Publier`,
     tone: 'default',
     done: (count: number): string =>
@@ -30,7 +30,7 @@ export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkT
   unpublish: {
     confirmTitle: (subject: string): string =>
       $localize`:@@admin.projects.bulk.unpublish.confirmTitle:Dépublier ${subject}:subject: ?`,
-    confirmDescription: $localize`:@@admin.projects.bulk.unpublish.confirmDescription:Retour en brouillon : retiré du site public à la prochaine reconstruction (quelques minutes).`,
+    confirmDescription: $localize`:@@admin.projects.bulk.unpublish.consequence:Retour en brouillon : retiré du site public.`,
     confirmLabel: $localize`:@@admin.projects.action.unpublish:Dépublier`,
     tone: 'danger',
     done: (count: number): string =>
@@ -45,7 +45,7 @@ export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkT
   feature: {
     confirmTitle: (subject: string): string =>
       $localize`:@@admin.projects.bulk.feature.confirmTitle:Mettre en avant ${subject}:subject: ?`,
-    confirmDescription: $localize`:@@admin.projects.bulk.homeChange:La page d'accueil du site public change à la prochaine reconstruction (quelques minutes).`,
+    confirmDescription: $localize`:@@admin.projects.bulk.homeConsequence:La page d'accueil du site public change.`,
     confirmLabel: $localize`:@@admin.projects.action.feature:Mettre en avant`,
     tone: 'default',
     done: (count: number): string =>
@@ -60,7 +60,7 @@ export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkT
   unfeature: {
     confirmTitle: (subject: string): string =>
       $localize`:@@admin.projects.bulk.unfeature.confirmTitle:Retirer ${subject}:subject: de l'accueil ?`,
-    confirmDescription: $localize`:@@admin.projects.bulk.homeChange:La page d'accueil du site public change à la prochaine reconstruction (quelques minutes).`,
+    confirmDescription: $localize`:@@admin.projects.bulk.homeConsequence:La page d'accueil du site public change.`,
     confirmLabel: $localize`:@@admin.projects.action.unfeature:Retirer de l'accueil`,
     tone: 'default',
     done: (count: number): string =>

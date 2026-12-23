@@ -1,33 +1,24 @@
-import type { BilingualText } from '@internal/content-web-data-access/lib/admin/models/bilingual-text/bilingual-text.interface';
+import type { ProjectCoverImageDraft } from '@internal/content-web-data-access/lib/admin/models/project-cover/project-cover-image-draft.interface';
 
 /**
  * Interface ProjectCoverDraft
  * @interface ProjectCoverDraft
  *
  * @description
- * Cover as the form edits it: always present so that its alternative texts bind to fields; an empty
- * `media` means the project has no cover and serializes to `null`.
+ * Cover as the form edits it, with its phone capture; an empty `media` means the project has no cover
+ * and serializes to `null`, whatever the phone capture holds.
  */
-export interface ProjectCoverDraft {
+export interface ProjectCoverDraft extends ProjectCoverImageDraft {
   // #region Properties
   /**
-   * Property media
+   * Property phone
    *
    * @description
-   * Identifier of the chosen media, or an empty string without cover.
+   * Phone capture shown in front of a landscape cover on the home page and at the top of the article;
+   * an empty `media` means none.
    *
-   * @type {string}
+   * @type {ProjectCoverImageDraft}
    */
-  media: string;
-
-  /**
-   * Property alt
-   *
-   * @description
-   * French and English alternative texts; an empty English text means no translation yet.
-   *
-   * @type {BilingualText}
-   */
-  alt: BilingualText;
+  phone: ProjectCoverImageDraft;
   // #endregion
 }

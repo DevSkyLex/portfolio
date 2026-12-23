@@ -19,7 +19,6 @@ import { MaintenancePreviewService } from '@internal/web-shell/lib/maintenance-p
 import { Meta } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { flagFr, flagGb } from '@ng-icons/flag-icons';
 import {
   lucideExternalLink,
   lucideLogOut,
@@ -41,7 +40,6 @@ import {
   CountBadgeComponent,
   ButtonDirective,
   DropdownMenuImports,
-  KbdDirective,
   ModifierKeyService,
   type OverlaySide,
   type PanelSize,
@@ -63,6 +61,7 @@ import {
   ADMIN_SCROLLBAR_PROPERTY,
 } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-breakpoint.constants';
 import {
+  ADMIN_LINK_GROUPS,
   ADMIN_LINKS,
   ADMIN_MESSAGES_PATH,
 } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-links.constants';
@@ -70,7 +69,8 @@ import { localeUrl } from '@internal/web-shell/lib/admin/layouts/admin-layout/ut
 import { ADMIN_SIDEBAR_LAYOUT } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-sidebar-layout.constants';
 import { AdminSidebarStateService } from '@internal/web-shell/lib/admin/layouts/admin-layout/services/admin-sidebar-state/admin-sidebar-state.service';
 import {
-  SIDEBAR_COMPACT_WIDTH,
+  SIDEBAR_ACTION,
+  SIDEBAR_ACTION_LABEL,
   SIDEBAR_ITEM,
 } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/sidebar-item.constants';
 import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/components/site-logo/site-logo.component';
@@ -80,8 +80,9 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
  * @class AdminLayoutComponent
  *
  * @description
- * Hosts authenticated administration routes in the client-rendered, noindex area: sidebar navigation
- * with the unread message count, logout, a command palette on Ctrl/Cmd+K, the keyboard shortcuts
+ * Hosts authenticated administration routes in the client-rendered, noindex area: grouped sidebar
+ * navigation with the unread message count, a footer with the site link, the theme, the language and
+ * the logout, a command palette on Ctrl/Cmd+K, the keyboard shortcuts
  * help on `?` (D36) and the single toaster of the administration, which features fill through
  * `ToastService`. A skip link leads to the page. Above the narrow breakpoint the sidebar is
  * resizable between 200 and 360 px, its width remembered per viewer, and collapses to a 56 px icon
@@ -102,7 +103,6 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
     DropdownMenuImports,
     CommandPaletteComponent,
     SiteLogoComponent,
-    KbdDirective,
     NgIcon,
     RouterLink,
     RouterLinkActive,
@@ -166,10 +166,10 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
           secondary entries below it, labelled, as a full-width list.
         -->
         <div
-          class="flex h-full flex-col gap-3 px-3 py-3 @max-[1024px]:min-h-12 @max-[1024px]:flex-row @max-[1024px]:flex-wrap @max-[1024px]:items-center @max-[1024px]:gap-x-2 @max-[1024px]:gap-y-1 @max-[1024px]:border-b @max-[1024px]:border-border @max-[1024px]:px-4 @max-[1024px]:py-1.75"
+          class="flex h-full flex-col gap-3 px-3 pt-3 pb-2 @max-[1024px]:min-h-12 @max-[1024px]:flex-row @max-[1024px]:flex-wrap @max-[1024px]:items-center @max-[1024px]:gap-x-2 @max-[1024px]:gap-y-1 @max-[1024px]:border-b @max-[1024px]:border-border @max-[1024px]:px-4 @max-[1024px]:py-1.75 @max-[1024px]:pointer-coarse:py-1"
         >
           <a
-            class="flex h-9 items-center gap-2.5 rounded-md px-1 outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0 hover:bg-surface-hover focus-visible:outline-accent/55 @max-[1024px]:h-8 @max-[1024px]:flex-none @max-[1024px]:rounded-sm"
+            class="flex h-9 items-center gap-2.5 rounded-md px-1 outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0 hover:bg-surface-hover focus-visible:outline-accent/55 @max-[1024px]:h-8 @max-[1024px]:flex-none @max-[1024px]:rounded-sm @max-[1024px]:pointer-coarse:h-10"
             routerLink="/admin"
             uiTooltip="Valentin Fortin"
             tooltipPosition="right"
@@ -183,7 +183,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
           </a>
 
           <button
-            class="${SIDEBAR_ITEM} mb-2 cursor-pointer border border-border-field group-data-collapsed/sidebar:px-[7px] hover:border-border-hover @max-[1024px]:mb-0 @max-[1024px]:ml-auto @max-[1024px]:border-0"
+            class="${SIDEBAR_ITEM} cursor-pointer border border-border-control group-data-collapsed/sidebar:px-[7px] hover:border-border-hover @max-[1024px]:ml-auto @max-[1024px]:border-0 @max-[1024px]:pointer-coarse:size-10 @max-[1024px]:pointer-coarse:justify-center"
             type="button"
             [attr.aria-keyshortcuts]="modifier.ariaKeys(['Mod', 'K'])"
             uiTooltip="Rechercher"
@@ -196,17 +196,13 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
             <ng-icon [svg]="icons.search" size="16" aria-hidden="true" />
             <span
               class="min-w-0 truncate whitespace-nowrap group-data-collapsed/sidebar:sr-only @max-[1024px]:sr-only"
-              i18n="@@admin.shell.searchEllipsis"
-              >Rechercher…</span
+              i18n="@@admin.shell.search"
+              >Rechercher</span
             >
-            <!-- A narrow sidebar drops the caps before the label truncates. -->
-            @if (!compactSidebar()) {
-              <kbd
-                uiKbd
-                class="ml-auto shrink-0 whitespace-nowrap group-data-collapsed/sidebar:hidden @max-[1024px]:hidden"
-                >{{ modifier.key }} K</kbd
-              >
-            }
+            <kbd
+              class="ml-auto shrink-0 font-sans text-[12px]/4 font-normal whitespace-nowrap text-fg-faint group-data-collapsed/sidebar:hidden @max-[1024px]:hidden"
+              >{{ modifier.key }} K</kbd
+            >
           </button>
 
           @if (narrow()) {
@@ -228,38 +224,70 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
           -->
           <div
             id="admin-menu"
-            class="contents @max-[1024px]:flex @max-[1024px]:basis-full @max-[1024px]:flex-col @max-[1024px]:gap-2 @max-[1024px]:pt-1 @max-[1024px]:pb-2 @max-[1024px]:not-data-open:hidden"
+            class="contents @max-[1024px]:flex @max-[1024px]:basis-full @max-[1024px]:flex-col @max-[1024px]:gap-3 @max-[1024px]:pt-1 @max-[1024px]:pb-2 @max-[1024px]:not-data-open:hidden"
             [attr.data-open]="menuOpen() ? '' : null"
           >
+            <!--
+              The only scrolling part of the sidebar: on a low window the head and the footer stay. It
+              bleeds over the side padding, so that neither the scrollbar nor the overflow cuts the
+              focus rings. The rail has no room for a scrollbar, and the entries never scroll sideways
+              while the width moves.
+            -->
             <nav
-              class="flex flex-1 flex-col gap-px"
+              class="-mx-3 -my-0.5 flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-0.5 group-data-collapsed/sidebar:[scrollbar-width:none]! group-data-collapsed/sidebar:gap-2 @max-[1024px]:m-0 @max-[1024px]:flex-none @max-[1024px]:overflow-visible @max-[1024px]:p-0"
               aria-label="Administration"
               i18n-aria-label="@@admin.shell.nav.label"
             >
-              @for (link of links; track link.path) {
-                <!-- In the rail, the unread count becomes a 16 px solid badge on the icon's corner. -->
-                <a
-                  class="${SIDEBAR_ITEM} relative aria-[current=page]:bg-surface-selected aria-[current=page]:text-fg"
-                  [routerLink]="link.path"
-                  routerLinkActive
-                  ariaCurrentWhenActive="page"
-                  [uiTooltip]="link.label"
-                  tooltipPosition="right"
-                  [tooltipDisabled]="!rail()"
-                >
-                  <ng-icon [svg]="link.icon" size="16" aria-hidden="true" />
-                  <!-- The trailing space keeps the label apart from the count in the accessible name. -->
-                  <span class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
-                    >{{ link.label }}
-                  </span>
-                  @if (link.path === messagesPath && inboxSummary.count(); as unread) {
-                    <ui-count-badge
-                      class="ml-auto group-data-collapsed/sidebar:absolute group-data-collapsed/sidebar:top-1 group-data-collapsed/sidebar:right-1 group-data-collapsed/sidebar:ml-0 group-data-collapsed/sidebar:size-2 group-data-collapsed/sidebar:min-w-0 group-data-collapsed/sidebar:overflow-hidden group-data-collapsed/sidebar:rounded-full group-data-collapsed/sidebar:bg-accent group-data-collapsed/sidebar:p-0 group-data-collapsed/sidebar:text-transparent"
-                      [count]="unread"
-                      ><span class="sr-only"> {{ unreadLabel(unread) }}</span></ui-count-badge
+              @for (group of linkGroups; track group.id) {
+                <div class="relative flex flex-col gap-0.5">
+                  <!-- In the rail, a short hairline takes the place of the title, still read aloud. -->
+                  @if (group.label) {
+                    <span
+                      class="mx-auto mb-1.5 hidden h-px w-5 bg-border group-data-collapsed/sidebar:block"
+                      aria-hidden="true"
+                    ></span>
+                    <p
+                      class="truncate px-2 py-1.5 text-[12px]/4 text-fg-faint group-data-collapsed/sidebar:sr-only"
+                      [id]="'admin-nav-' + group.id"
                     >
+                      {{ group.label }}
+                    </p>
                   }
-                </a>
+                  <ul
+                    class="flex flex-col gap-0.5"
+                    [attr.aria-labelledby]="group.label ? 'admin-nav-' + group.id : null"
+                  >
+                    @for (link of group.links; track link.path) {
+                      <li>
+                        <a
+                          class="${SIDEBAR_ITEM} relative aria-[current=page]:bg-surface-selected aria-[current=page]:text-fg @max-[1024px]:h-10"
+                          [routerLink]="link.path"
+                          routerLinkActive
+                          ariaCurrentWhenActive="page"
+                          [uiTooltip]="link.label"
+                          tooltipPosition="right"
+                          [tooltipDisabled]="!rail()"
+                        >
+                          <ng-icon [svg]="link.icon" size="16" aria-hidden="true" />
+                          <!-- The trailing space keeps the label apart from the count in the accessible name. -->
+                          <span class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
+                            >{{ link.label }}
+                          </span>
+                          <!-- A plain figure at the end of the row; in the rail, a dot on the icon's corner. -->
+                          @if (link.path === messagesPath && inboxSummary.count(); as unread) {
+                            <ui-count-badge
+                              class="ml-auto h-auto min-w-0 bg-transparent px-0 text-[12px]/4 group-data-collapsed/sidebar:absolute group-data-collapsed/sidebar:top-1 group-data-collapsed/sidebar:right-1 group-data-collapsed/sidebar:ml-0 group-data-collapsed/sidebar:size-2 group-data-collapsed/sidebar:overflow-hidden group-data-collapsed/sidebar:rounded-full group-data-collapsed/sidebar:bg-accent group-data-collapsed/sidebar:text-transparent"
+                              [count]="unread"
+                              ><span class="sr-only">
+                                {{ unreadLabel(unread) }}</span
+                              ></ui-count-badge
+                            >
+                          }
+                        </a>
+                      </li>
+                    }
+                  </ul>
+                </div>
               }
             </nav>
             @if (projectNavigation.callState().error) {
@@ -297,101 +325,10 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
             }
 
             <div
-              class="flex flex-col gap-px @max-[1024px]:border-t @max-[1024px]:border-border @max-[1024px]:pt-2"
+              class="flex flex-col gap-2 @max-[1024px]:border-t @max-[1024px]:border-border @max-[1024px]:pt-2"
             >
-              <!-- The site's own preference (ThemeService): one choice for the admin and the public pages. -->
-              <button
-                #themeTrigger
-                class="${SIDEBAR_ITEM} cursor-pointer"
-                type="button"
-                align="start"
-                uiTooltip="Thème"
-                i18n-uiTooltip="@@layout.theme"
-                tooltipPosition="right"
-                [tooltipDisabled]="!rail()"
-                [uiDropdownMenuTrigger]="themeMenu"
-                [attr.aria-label]="themeLabel()"
-              >
-                <ng-icon [svg]="themeIcons[theme.mode()]" size="16" aria-hidden="true" />
-                <span
-                  class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
-                  i18n="@@layout.theme"
-                  >Thème</span
-                >
-              </button>
-              <ng-template #themeMenu>
-                <div uiDropdownMenuContent class="min-w-40">
-                  <div
-                    uiDropdownMenuRadioGroup
-                    [value]="theme.mode()"
-                    (valueChange)="setTheme($event, themeTrigger)"
-                  >
-                    @for (option of themes; track option.value) {
-                      <button uiDropdownMenuRadioItem type="button" [value]="option.value">
-                        <ui-dropdown-menu-item-indicator />
-                        <ng-icon [svg]="themeIcons[option.value]" size="14" aria-hidden="true" />
-                        {{ option.label }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              </ng-template>
-              <!--
-              Each locale is a separate build (French at /fr/, English at /en/): choosing the other one
-              loads the same admin address from it.
-            -->
-              <button
-                class="${SIDEBAR_ITEM} cursor-pointer"
-                type="button"
-                align="start"
-                uiTooltip="Langue"
-                i18n-uiTooltip="@@layout.language"
-                tooltipPosition="right"
-                [tooltipDisabled]="!rail()"
-                [uiDropdownMenuTrigger]="languageMenu"
-                [attr.aria-label]="languageLabel()"
-              >
-                <span
-                  class="flex h-3 w-4 shrink-0 items-center overflow-hidden rounded-2xs"
-                  aria-hidden="true"
-                >
-                  <ng-icon [svg]="flags[locale]" size="16" />
-                </span>
-                <span
-                  class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
-                  i18n="@@layout.language"
-                  >Langue</span
-                >
-              </button>
-              <ng-template #languageMenu>
-                <div uiDropdownMenuContent class="min-w-40">
-                  <div
-                    uiDropdownMenuRadioGroup
-                    [value]="locale"
-                    (valueChange)="switchLanguage($event)"
-                  >
-                    @for (option of languages; track option.value) {
-                      <button
-                        uiDropdownMenuRadioItem
-                        type="button"
-                        [value]="option.value"
-                        [attr.lang]="option.value"
-                      >
-                        <ui-dropdown-menu-item-indicator />
-                        <span
-                          class="flex h-3 w-4 shrink-0 items-center overflow-hidden rounded-2xs"
-                          aria-hidden="true"
-                        >
-                          <ng-icon [svg]="flags[option.value]" size="16" />
-                        </span>
-                        {{ option.label }}
-                      </button>
-                    }
-                  </div>
-                </div>
-              </ng-template>
               <a
-                class="${SIDEBAR_ITEM}"
+                class="${SIDEBAR_ITEM} @max-[1024px]:h-10"
                 [href]="siteHref"
                 target="_blank"
                 rel="noopener"
@@ -407,22 +344,98 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
                   >Voir le site</span
                 >
               </a>
-              <button
-                class="${SIDEBAR_ITEM} cursor-pointer"
-                type="button"
-                uiTooltip="Se déconnecter"
-                i18n-uiTooltip="@@admin.shell.logout"
-                tooltipPosition="right"
-                [tooltipDisabled]="!rail()"
-                (click)="logout()"
+              <!-- Icon buttons from edge to edge under a hairline, stacked in the rail. -->
+              <div
+                class="-mx-3 flex items-center gap-1 border-t border-border px-3 pt-2 group-data-collapsed/sidebar:flex-col @max-[1024px]:mx-0 @max-[1024px]:px-0"
               >
-                <ng-icon [svg]="icons.logout" size="16" aria-hidden="true" />
-                <span
-                  class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
-                  i18n="@@admin.shell.logout"
-                  >Se déconnecter</span
+                <!-- The site's own preference (ThemeService): one choice for the admin and the public pages. -->
+                <button
+                  #themeTrigger
+                  class="${SIDEBAR_ITEM} ${SIDEBAR_ACTION}"
+                  type="button"
+                  align="start"
+                  [uiTooltip]="themeLabel()"
+                  [tooltipPosition]="rail() ? 'right' : 'top'"
+                  [tooltipDisabled]="narrow()"
+                  [uiDropdownMenuTrigger]="themeMenu"
+                  [attr.aria-label]="themeLabel()"
                 >
-              </button>
+                  <ng-icon [svg]="themeIcons[theme.mode()]" size="16" aria-hidden="true" />
+                  <span class="${SIDEBAR_ACTION_LABEL}" i18n="@@layout.theme">Thème</span>
+                </button>
+                <ng-template #themeMenu>
+                  <div uiDropdownMenuContent class="min-w-40">
+                    <div
+                      uiDropdownMenuRadioGroup
+                      [value]="theme.mode()"
+                      (valueChange)="setTheme($event, themeTrigger)"
+                    >
+                      @for (option of themes; track option.value) {
+                        <button uiDropdownMenuRadioItem type="button" [value]="option.value">
+                          <ui-dropdown-menu-item-indicator />
+                          <ng-icon [svg]="themeIcons[option.value]" size="14" aria-hidden="true" />
+                          {{ option.label }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </ng-template>
+                <!--
+                  Each locale is a separate build (French at /fr/, English at /en/): choosing the other
+                  one loads the same admin address from it.
+                -->
+                <button
+                  class="${SIDEBAR_ITEM} ${SIDEBAR_ACTION}"
+                  type="button"
+                  align="start"
+                  [uiTooltip]="languageLabel()"
+                  [tooltipPosition]="rail() ? 'right' : 'top'"
+                  [tooltipDisabled]="narrow()"
+                  [uiDropdownMenuTrigger]="languageMenu"
+                  [attr.aria-label]="languageName()"
+                >
+                  <!-- The space keeps the code and the word apart, as in the accessible name. -->
+                  <span>{{ languageCode }}</span
+                  >&ngsp;<span class="${SIDEBAR_ACTION_LABEL}" i18n="@@layout.language"
+                    >Langue</span
+                  >
+                </button>
+                <ng-template #languageMenu>
+                  <div uiDropdownMenuContent class="min-w-40">
+                    <div
+                      uiDropdownMenuRadioGroup
+                      [value]="locale"
+                      (valueChange)="switchLanguage($event)"
+                    >
+                      @for (option of languages; track option.value) {
+                        <button
+                          uiDropdownMenuRadioItem
+                          type="button"
+                          [value]="option.value"
+                          [attr.lang]="option.value"
+                        >
+                          <ui-dropdown-menu-item-indicator />
+                          {{ option.label }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                </ng-template>
+                <button
+                  class="${SIDEBAR_ITEM} ${SIDEBAR_ACTION} ml-auto group-data-collapsed/sidebar:ml-0"
+                  type="button"
+                  uiTooltip="Se déconnecter"
+                  i18n-uiTooltip="@@admin.shell.logout"
+                  [tooltipPosition]="rail() ? 'right' : 'top'"
+                  [tooltipDisabled]="narrow()"
+                  (click)="logout()"
+                >
+                  <ng-icon [svg]="icons.logout" size="16" aria-hidden="true" />
+                  <span class="${SIDEBAR_ACTION_LABEL}" i18n="@@admin.shell.logout"
+                    >Se déconnecter</span
+                  >
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -563,8 +576,8 @@ export class AdminLayoutComponent {
    * @readonly
    *
    * @description
-   * Whether the sidebar is the narrow top bar, whose secondary entries show their icon only and then
-   * carry a tooltip; `false` where `matchMedia` is unavailable.
+   * Whether the sidebar is the narrow top bar, whose unfolded menu labels the footer actions, then
+   * without a tooltip; `false` where `matchMedia` is unavailable.
    *
    * @type {WritableSignal<boolean>}
    */
@@ -610,7 +623,7 @@ export class AdminLayoutComponent {
    *
    * @description
    * Whether the search entry shows its icon only (top bar or rail) and then carries a tooltip; the
-   * secondary entries keep their labels in the narrow menu and carry one in the rail only.
+   * sections and the site link keep their labels in the narrow menu and carry one in the rail only.
    *
    * @type {Signal<boolean>}
    */
@@ -623,7 +636,7 @@ export class AdminLayoutComponent {
    * @readonly
    *
    * @description
-   * Side of the icon-only entries' tooltips: beside the rail, below the top bar.
+   * Side of the search entry's tooltip: beside the rail, below the top bar.
    *
    * @type {Signal<OverlaySide>}
    */
@@ -693,32 +706,6 @@ export class AdminLayoutComponent {
   );
 
   /**
-   * Property sidebarGroup
-   * @readonly
-   *
-   * @description
-   * Group of the sidebar and the page, whose measured sidebar width hides the search key caps.
-   *
-   * @type {Signal<ResizablePanelGroupDirective>}
-   */
-  private readonly sidebarGroup: Signal<ResizablePanelGroupDirective> =
-    viewChild.required<ResizablePanelGroupDirective>(ResizablePanelGroupDirective);
-
-  /**
-   * Property compactSidebar
-   * @readonly
-   *
-   * @description
-   * Whether the sidebar is too narrow for the search label and its key caps together.
-   *
-   * @type {Signal<boolean>}
-   */
-  protected readonly compactSidebar: Signal<boolean> = computed<boolean>((): boolean => {
-    const width: number = this.sidebarGroup().pixelSizes()[0] ?? 0;
-    return width > 0 && width < SIDEBAR_COMPACT_WIDTH;
-  });
-
-  /**
    * Property modifier
    * @readonly
    *
@@ -730,11 +717,20 @@ export class AdminLayoutComponent {
   protected readonly modifier: ModifierKeyService = inject<ModifierKeyService>(ModifierKeyService);
 
   /**
+   * Property linkGroups
+   * @readonly
+   *
+   * @description
+   * Administration sections shown in the sidebar, by group.
+   */
+  protected readonly linkGroups: typeof ADMIN_LINK_GROUPS = ADMIN_LINK_GROUPS;
+
+  /**
    * Property links
    * @readonly
    *
    * @description
-   * Administration sections shown in the sidebar, which turns into a top bar below 1024px.
+   * The same sections in one list, in the same order, offered by the command palette.
    */
   protected readonly links: typeof ADMIN_LINKS = ADMIN_LINKS;
 
@@ -796,15 +792,15 @@ export class AdminLayoutComponent {
   ];
 
   /**
-   * Property flags
+   * Property languageCode
    * @readonly
    *
    * @description
-   * Flag of each language (`@ng-icons/flag-icons`, shared with the public language menu).
+   * Current language on the trigger of the « Langue » menu, `FR` or `EN`.
    *
-   * @type {Readonly<Record<Language, string>>}
+   * @type {string}
    */
-  protected readonly flags: Readonly<Record<Language, string>> = { fr: flagFr, en: flagGb };
+  protected readonly languageCode: string = this.locale.toUpperCase();
 
   /**
    * Property plurals
@@ -996,7 +992,7 @@ export class AdminLayoutComponent {
    * @method themeLabel
    *
    * @description
-   * Name of the current preference, for the menu button.
+   * Name of the current preference, for the menu button and its tooltip.
    *
    * @returns {string} Label.
    */
@@ -1029,15 +1025,40 @@ export class AdminLayoutComponent {
    * @method languageLabel
    *
    * @description
-   * Accessible name of the language trigger, which shows only a flag in the rail: the menu's name
-   * and the current language.
+   * Tooltip of the language trigger, which shows a two-letter code: the menu's name and the current
+   * language.
    *
    * @returns {string} « Langue : Français » in French, "Language: English" in English.
    */
   protected languageLabel(): string {
-    const language: string =
-      this.languages.find((option) => option.value === this.locale)?.label ?? '';
-    return $localize`:@@admin.shell.languageLabel:Langue : ${language}:language:`;
+    return $localize`:@@admin.shell.languageLabel:Langue : ${this.languageOption()}:language:`;
+  }
+
+  /**
+   * Method languageName
+   * @method languageName
+   *
+   * @description
+   * Accessible name of the language trigger. It starts with the code the trigger shows, so that voice
+   * control reaches it by what is on screen (WCAG 2.5.3).
+   *
+   * @returns {string} « FR Langue : Français » in French, "EN Language: English" in English.
+   */
+  protected languageName(): string {
+    return $localize`:@@admin.shell.languageName:${this.languageCode}:code: Langue : ${this.languageOption()}:language:`;
+  }
+
+  /**
+   * Method languageOption
+   * @method languageOption
+   *
+   * @description
+   * Name of the current language, in that language.
+   *
+   * @returns {string} « Français » or "English".
+   */
+  private languageOption(): string {
+    return this.languages.find((option) => option.value === this.locale)?.label ?? '';
   }
 
   /**

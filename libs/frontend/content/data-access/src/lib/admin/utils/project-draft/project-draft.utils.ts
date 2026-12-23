@@ -8,6 +8,8 @@ import { SHORT_FIELDS } from '@internal/content-web-data-access/lib/admin/consta
 import { PROJECT_ARTICLE_CATEGORY } from '@internal/content-web-data-access/lib/admin/constants/project-article-category.constants';
 import type { AdminProject } from '@internal/content-web-data-access/lib/admin/models/admin-project/admin-project.type';
 import type { BilingualText } from '@internal/content-web-data-access/lib/admin/models/bilingual-text/bilingual-text.interface';
+import type { ProjectCoverImage } from '@internal/content-web-data-access/lib/admin/models/project-cover/project-cover-image.interface';
+import type { ProjectCoverImageDraft } from '@internal/content-web-data-access/lib/admin/models/project-cover/project-cover-image-draft.interface';
 import type { ProjectCoverDraft } from '@internal/content-web-data-access/lib/admin/models/project-cover/project-cover-draft.interface';
 import type { ProjectPeriod } from '@internal/content-web-data-access/lib/admin/models/project-period/project-period.interface';
 import type { ProjectDraft } from '@internal/content-web-data-access/lib/admin/models/project-draft/project-draft.interface';
@@ -118,7 +120,7 @@ const periodOf: (period: ProjectPeriod) => ProjectPeriod = (
  *
  * @description
  * Serializes the edited cover: `null` without media, otherwise the media with its trimmed
- * alternative texts, the French one possibly empty in a draft.
+ * alternative texts, the French one possibly empty in a draft, and the phone capture when chosen.
  *
  * @param {ProjectCoverDraft} cover - Cover form value.
  *
@@ -126,8 +128,35 @@ const periodOf: (period: ProjectPeriod) => ProjectPeriod = (
  */
 const coverOf: (cover: ProjectCoverDraft) => ProjectCoverDto | null = (
   cover: ProjectCoverDraft,
-): ProjectCoverDto | null =>
-  cover.media.trim() === '' ? null : { media: cover.media.trim(), alt: localized(cover.alt) };
+): ProjectCoverDto | null => {
+  const image = ({
+    media,
+    alt,
+  }: ProjectCoverImageDraft): NonNullable<ProjectCoverDto['phone']> => ({
+    media: media.trim(),
+    alt: localized(alt),
+  });
+  if (cover.media.trim() === '') return null;
+  return {
+    ...image(cover),
+    ...(cover.phone.media.trim() === '' ? {} : { phone: image(cover.phone) }),
+  };
+};
+
+/**
+ * Function coverImageDraft
+ *
+ * @description
+ * Editable value of one picture of the cover, blank when there is none.
+ *
+ * @param {ProjectCoverImage | null | undefined} image - Loaded picture, if any.
+ *
+ * @returns {ProjectCoverImageDraft} Form value.
+ */
+const coverImageDraft: (image: ProjectCoverImage | null | undefined) => ProjectCoverImageDraft = (
+  image: ProjectCoverImage | null | undefined,
+): ProjectCoverImageDraft =>
+  image ? { media: image.media, alt: flat(image.alt) } : { media: '', alt: { fr: '', en: '' } };
 
 /**
  * Function toProjectDraft
@@ -135,8 +164,8 @@ const coverOf: (cover: ProjectCoverDraft) => ProjectCoverDto | null = (
  * @description
  * Projects an administrator project response into editable values: flat bilingual texts, one article
  * document per language whose figures carry the URL of their media for display (an unwritten English
- * article becomes an empty document), a cover always present for its fields and the search texts, an
- * absent one as empty text.
+ * article becomes an empty document), a cover and its phone capture always present for their fields and
+ * the search texts, an absent one as empty text.
  *
  * @param {AdminProject} project - Project response loaded for editing.
  *
@@ -168,9 +197,7 @@ export function toProjectDraft(project: AdminProject): ProjectDraft {
         ? withFigureSources(project.article.en, project.media)
         : emptyArticleDocument(),
     },
-    cover: project.cover
-      ? { media: project.cover.media, alt: flat(project.cover.alt) }
-      : { media: '', alt: { fr: '', en: '' } },
+    cover: { ...coverImageDraft(project.cover), phone: coverImageDraft(project.cover?.phone) },
     seo: {
       title: { fr: project.seo.title.fr ?? '', en: project.seo.title.en ?? '' },
       description: { fr: project.seo.description.fr ?? '', en: project.seo.description.en ?? '' },

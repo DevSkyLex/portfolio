@@ -1,5 +1,4 @@
 import type { ErrorCopy } from '@internal/web-shell/lib/pages/error-page/models/error-copy/error-copy.interface';
-import type { CodeGrid } from '@internal/web-shell/lib/pages/error-page/models/code-grid/code-grid.interface';
 
 import {
   type InputSignal,
@@ -17,84 +16,51 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideArrowLeft, lucideMail, lucideRotateCw } from '@ng-icons/lucide';
-import { type DecoGlyph, ButtonDirective, DecoComponent } from '@vfortin/ui';
-import { CODE_CELL_CLASSES } from '@internal/web-shell/lib/pages/error-page/constants/code-cell-classes.constants';
+import { ButtonDirective } from '@vfortin/ui';
 import { ERROR_COPY } from '@internal/web-shell/lib/pages/error-page/constants/error-copy.constants';
-import { ERROR_DECO_GLYPHS } from '@internal/web-shell/lib/pages/error-page/constants/error-deco-glyphs.constants';
 import {
   ERROR_CODES,
   type ErrorCode,
 } from '@internal/web-shell/lib/pages/error-page/models/error-code.model';
-import { codeCells } from '@internal/web-shell/lib/pages/error-page/utils/code-cells/code-cells.utils';
 
 /**
  * Component ErrorPageComponent
  * @class ErrorPageComponent
  *
  * @description
- * Renders a localized prerendered error page with a bitmap code, aurora reveal, retry action for
- * transient failures, and the shell's minimal footer layout.
+ * Says what went wrong in the page's language and offers the way out: retry for transient failures,
+ * the home page, an e-mail. It starts where the home page does; the shell keeps its footer at the bottom.
  */
 @Component({
   selector: 'app-error-page',
-  imports: [ButtonDirective, DecoComponent, NgIcon, RouterLink],
+  imports: [ButtonDirective, NgIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'relative flex flex-1 items-center overflow-hidden py-24 @max-[768px]:py-12' },
+  host: { class: 'block pt-28 pb-22 @max-[768px]:pt-18 @max-[768px]:pb-18' },
   template: `
-    <ui-deco [glyphs]="deco" />
-    <div
-      class="relative wrap grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-24 @max-[1024px]:grid-cols-1 @max-[1024px]:gap-12"
-    >
-      <div
-        class="grid grid-cols-[repeat(var(--cols),var(--cell))] gap-(--gap) justify-self-end [--cell:24px] [--gap:6px] @max-[1024px]:justify-self-start @max-[1024px]:[--cell:16px] @max-[1024px]:[--gap:5px] @max-[768px]:[--cell:12px] @max-[768px]:[--gap:4px]"
-        [style.--cols]="grid().columns"
-        aria-hidden="true"
+    <div class="wrap">
+      <h1 class="font-display text-hero text-balance text-fg @max-[768px]:text-hero-sm">
+        <span class="sr-only" i18n="@@error.label">Erreur {{ known() }} : </span>{{ copy().title }}
+      </h1>
+      <p
+        class="mt-7 max-w-[34em] text-lead text-balance text-fg-muted @max-[768px]:mt-5 @max-[768px]:text-lead-sm"
       >
-        @for (cell of grid().cells; track $index) {
-          <span
-            class="relative size-(--cell) before:absolute"
-            [class]="cells[cell.state]"
-            [style.--t]="cell.tint"
-            [style.--k]="cell.rank"
-          ></span>
+        {{ copy().text }}
+      </p>
+      <div class="mt-10 flex flex-wrap gap-3 @max-[768px]:mt-8 @max-[768px]:flex-col">
+        @if (copy().retry) {
+          <button uiBtn size="lg" type="button" (click)="retry()">
+            <ng-icon [svg]="icons.retry" size="18" strokeWidth="1.75" aria-hidden="true" />
+            <ng-container i18n="@@error.retry">Réessayer</ng-container>
+          </button>
         }
-      </div>
-      <div class="order-first @max-[1024px]:order-none">
-        <h1 class="mb-4 font-display text-d1 text-fg @max-[768px]:text-d1-sm">
-          <span class="sr-only" i18n="@@error.label">Erreur {{ known() }} : </span
-          >{{ copy().title }}
-        </h1>
-        <p class="max-w-[460px] text-[20px]/8 text-pretty text-fg-muted @max-[768px]:text-[18px]/7">
-          {{ copy().text }}
-        </p>
-        <div
-          class="mt-12 flex flex-wrap gap-3 @max-[768px]:w-full @max-[768px]:flex-col @max-[768px]:items-stretch"
-        >
-          @if (copy().retry) {
-            <button class="px-6 @max-[768px]:w-full" uiBtn type="button" (click)="retry()">
-              <ng-icon [svg]="icons.retry" size="16" strokeWidth="1.5" aria-hidden="true" />
-              <ng-container i18n="@@error.retry">Réessayer</ng-container>
-            </button>
-          }
-          <a
-            class="px-6 @max-[768px]:w-full"
-            uiBtn
-            [variant]="copy().retry ? 'secondary' : 'primary'"
-            routerLink="/"
-          >
-            <ng-icon [svg]="icons.home" size="16" strokeWidth="1.5" aria-hidden="true" />
-            <ng-container i18n="@@error.home">Retour à l'accueil</ng-container>
-          </a>
-          <a
-            class="px-6 @max-[768px]:w-full"
-            uiBtn
-            variant="secondary"
-            href="mailto:contact@valentin-fortin.pro"
-          >
-            <ng-icon [svg]="icons.mail" size="16" strokeWidth="1.5" aria-hidden="true" />
-            <ng-container i18n="@@error.contact">Me contacter</ng-container>
-          </a>
-        </div>
+        <a uiBtn size="lg" [variant]="copy().retry ? 'secondary' : 'primary'" routerLink="/">
+          <ng-icon [svg]="icons.home" size="18" strokeWidth="1.75" aria-hidden="true" />
+          <ng-container i18n="@@error.backHome">Retour à l’accueil</ng-container>
+        </a>
+        <a uiBtn variant="secondary" size="lg" href="mailto:contact@valentin-fortin.pro">
+          <ng-icon [svg]="icons.mail" size="18" strokeWidth="1.75" aria-hidden="true" />
+          <ng-container i18n="@@error.contact">Me contacter</ng-container>
+        </a>
       </div>
     </div>
   `,
@@ -150,28 +116,6 @@ export class ErrorPageComponent {
   } = { retry: lucideRotateCw, home: lucideArrowLeft, mail: lucideMail };
 
   /**
-   * Property deco
-   * @readonly
-   *
-   * @description
-   * Decorative glyphs displayed around the error content.
-   *
-   * @type {readonly DecoGlyph[]}
-   */
-  protected readonly deco: readonly DecoGlyph[] = ERROR_DECO_GLYPHS;
-
-  /**
-   * Property cells
-   * @readonly
-   *
-   * @description
-   * Cell-state classes applied to the error-code bitmap.
-   *
-   * @type {typeof CODE_CELL_CLASSES}
-   */
-  protected readonly cells: typeof CODE_CELL_CLASSES = CODE_CELL_CLASSES;
-
-  /**
    * Property known
    * @readonly
    *
@@ -194,17 +138,6 @@ export class ErrorPageComponent {
    * @type {Signal<ErrorCopy>}
    */
   protected readonly copy: Signal<ErrorCopy> = computed<ErrorCopy>(() => ERROR_COPY[this.known()]);
-
-  /**
-   * Property grid
-   * @readonly
-   *
-   * @description
-   * Row-major bitmap grid generated for the resolved error code.
-   *
-   * @type {Signal<CodeGrid>}
-   */
-  protected readonly grid: Signal<CodeGrid> = computed<CodeGrid>(() => codeCells(this.known()));
   // #endregion
 
   // #region Constructor

@@ -1,83 +1,57 @@
-import type { Mock } from 'vitest';
-import { Component, LOCALE_ID, input, type InputSignal } from '@angular/core';
+import { LOCALE_ID } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { provideContentSnapshots } from '@vfortin/content-web-data-access';
-import { AsciiPlanetComponent } from '@vfortin/content-web-ui';
-import { ScrollFrameService, type ScrollFrameTask } from '@vfortin/ui';
+import { CONTENT_SNAPSHOTS, provideContentSnapshots } from '@vfortin/content-web-data-access';
 import { HeroSectionComponent } from '@internal/content-web-feature/lib/ui/sections/hero-section/hero-section.component';
-
-/**
- * Component PlanetStubComponent
- * @class PlanetStubComponent
- *
- * @description
- * Lightweight input-compatible replacement for the animated planet in hero component tests.
- */
-@Component({ selector: 'content-ascii-planet', template: '' })
-class PlanetStubComponent {
-  // #region Properties
-  /**
-   * Property forms
-   * @readonly
-   *
-   * @description
-   * Planet form selection captured from the hero component binding.
-   *
-   * @type {InputSignal<string>}
-   */
-  readonly forms: InputSignal<string> = input<string>('');
-
-  /**
-   * Property scale
-   * @readonly
-   *
-   * @description
-   * Planet scale captured from the hero component binding.
-   *
-   * @type {InputSignal<number>}
-   */
-  readonly scale: InputSignal<number> = input<number>(0);
-
-  /**
-   * Property lift
-   * @readonly
-   *
-   * @description
-   * Planet vertical lift captured from the hero component binding.
-   *
-   * @type {InputSignal<number>}
-   */
-  readonly lift: InputSignal<number> = input<number>(0);
-
-  /**
-   * Property fixed
-   * @readonly
-   *
-   * @description
-   * Whether the hero requests a fixed planet layer, captured for assertions.
-   *
-   * @type {InputSignal<boolean | ''>}
-   */
-  readonly fixed: InputSignal<boolean | ''> = input<boolean | ''>(false);
-  // #endregion
-}
 
 /**
  * Constant snapshot
  *
  * @description
- * Minimal French content snapshot that supplies hero copy while all unrelated public collections remain empty.
- *
- * @type {{ locale: string; revision: number; profile: { heroIntro: string; aboutStatement: string; aboutLead: string; facts: never[] }; projects: never[]; timeline: never[]; skills: never[]; legal: object }}
+ * Minimal French content snapshot that fills what the hero reads: the profile links, a project and the
+ * technologies.
  */
 const snapshot = {
   locale: 'fr',
   revision: 1,
-  profile: { heroIntro: 'Intro du hero.', aboutStatement: '', aboutLead: '', facts: [] },
-  projects: [],
+  profile: {
+    heroIntro: 'Intro du hero.',
+    aboutStatement: '',
+    aboutLead: '',
+    facts: [],
+    links: [
+      { kind: 'email', url: 'mailto:morgan@example.com', label: 'morgan@example.com' },
+      { kind: 'github', url: 'https://github.com/example', label: 'GitHub' },
+    ],
+  },
+  projects: [
+    {
+      slug: 'atlas',
+      title: 'Atlas',
+      summary: 'Résumé.',
+      lead: 'Intro.',
+      periodLabel: '2026',
+      client: '',
+      role: '',
+      place: '',
+      siteUrl: null,
+      techs: [],
+      featured: true,
+      article: { type: 'doc', content: [{ type: 'paragraph' }] },
+      cover: null,
+      seo: { title: null, description: null, keywords: [] },
+    },
+  ],
   timeline: [],
-  skills: [],
+  skills: [
+    {
+      id: 'interface',
+      domain: 'Interface',
+      techs: [{ key: 'angular', language: null }],
+      usage: '',
+    },
+    { id: 'api', domain: 'API', techs: [{ key: 'nestjs', language: null }], usage: '' },
+  ],
   legal: {
     notice: {
       updatedOn: '2026-11-02',
@@ -98,110 +72,62 @@ describe('HeroSectionComponent', (): void => {
         { provide: LOCALE_ID, useValue: 'fr' },
         provideContentSnapshots({ fr: snapshot, en: { ...snapshot, locale: 'en' } }),
       ],
-    }).overrideComponent(HeroSectionComponent, {
-      remove: { imports: [AsciiPlanetComponent] },
-      add: { imports: [PlanetStubComponent] },
     });
   });
 
-  it('greets with the first name, then spells the job title letter by letter after round glyphs', async (): Promise<void> => {
+  async function render(): Promise<ComponentFixture<HeroSectionComponent>> {
     const fixture: ComponentFixture<HeroSectionComponent> =
       TestBed.createComponent(HeroSectionComponent);
     await fixture.whenStable();
-    const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('h1 .sr-only')?.textContent).toBe('Développeur web fullstack');
-    const slots: HTMLElement[] = [...root.querySelectorAll<HTMLElement>('.animate-slot-up')];
-    expect(slots.map((s: HTMLElement): string => s.textContent?.trim()).join('')).toBe(
-      'Développeurwebfullstack',
-    );
-    expect(slots.map((s: HTMLElement): string => s.style.getPropertyValue('--k'))).toEqual(
-      Array.from({ length: 23 }, (_: unknown, k: number): string => String(k)),
-    );
-    const glyphs: string[] = slots.map(
-      (s: HTMLElement): string => s.querySelector('ui-glyph')?.className ?? '',
-    );
-    expect(glyphs[0]).toContain('rounded-[50%]');
-    expect(glyphs.every((g: string): boolean => g.includes('rounded-[50%]'))).toBe(true);
-    expect(glyphs[11]).toContain('text-aurora-pink');
-    const texts: (string | undefined)[] = [...root.querySelectorAll('p')].map(
-      (p: HTMLParagraphElement): string | undefined => p.textContent?.trim(),
-    );
-    expect(texts).toEqual([
+    return fixture;
+  }
+
+  it('names the job and the place, then greets and lists the main technologies', async (): Promise<void> => {
+    const root: HTMLElement = (await render()).nativeElement;
+    expect(root.querySelector('h1')?.textContent.trim()).toBe('Développeur web fullstack à Blois.');
+    expect(root.querySelectorAll('h1')).toHaveLength(1);
+    expect(
+      [...root.querySelectorAll('h1 ~ p')].map((p: Element): string => p.textContent.trim()),
+    ).toEqual([
       'Hello, moi c’est Valentin.',
       'Je crée des applications web et mobiles, de l’interface jusqu’à l’API et la base de données.',
     ]);
+    expect(
+      [...root.querySelectorAll('content-tech-list li')].map((tech: Element): string =>
+        tech.textContent.trim(),
+      ),
+    ).toEqual(['Angular', 'NestJS']);
   });
 
-  it('pins the square-form planet behind the page, raised and scaled down', async (): Promise<void> => {
-    const fixture: ComponentFixture<HeroSectionComponent> =
-      TestBed.createComponent(HeroSectionComponent);
-    await fixture.whenStable();
-    const planet: PlanetStubComponent = fixture.debugElement.query(
-      (d): boolean => d.componentInstance instanceof PlanetStubComponent,
-    ).componentInstance as PlanetStubComponent;
-    expect([planet.forms(), planet.scale(), planet.lift(), planet.fixed()]).toEqual([
-      'squares',
-      0.65,
-      0.16,
-      '',
+  it('names its technologies beside their keys', async (): Promise<void> => {
+    const root: HTMLElement = (await render()).nativeElement;
+    expect(root.querySelector('content-tech-stage h1')).not.toBeNull();
+    expect(root.querySelector('content-tech-stage canvas')).not.toBeNull();
+  });
+
+  /** Name and address of each link. */
+  function links(root: HTMLElement): (string | null)[][] {
+    return [...root.querySelectorAll('a')].map((link: HTMLAnchorElement): (string | null)[] => [
+      link.getAttribute('aria-label') ?? link.textContent.trim(),
+      link.getAttribute('href'),
+    ]);
+  }
+
+  it('links to the projects, the contact and the public profiles', async (): Promise<void> => {
+    expect(links((await render()).nativeElement)).toEqual([
+      ['Voir les projets', '/#projects'],
+      ['Me contacter', '/#contact'],
+      ['GitHub', 'https://github.com/example'],
     ]);
   });
 
-  it('skips the scroll-linked exit when the visitor prefers reduced motion', async (): Promise<void> => {
-    const add: Mock<ScrollFrameService['add']> = vi.fn<ScrollFrameService['add']>(
-      (): (() => undefined) => (): undefined => undefined,
-    );
-    TestBed.overrideProvider(ScrollFrameService, { useValue: { add } });
-    vi.stubGlobal(
-      'matchMedia',
-      (query: string): MediaQueryList =>
-        ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList,
-    );
-    try {
-      const fixture: ComponentFixture<HeroSectionComponent> =
-        TestBed.createComponent(HeroSectionComponent);
-      await fixture.whenStable();
-      const root: HTMLElement = fixture.nativeElement;
-      expect(root.querySelector('[data-scroll]')).toBeNull();
-      expect(add).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-
-  it('writes the exit progress only when it changes, until the hero is destroyed', async (): Promise<void> => {
-    const tasks: ScrollFrameTask[] = [];
-    const remove: Mock<() => void> = vi.fn();
-    TestBed.overrideProvider(ScrollFrameService, {
-      useValue: {
-        add: (task: ScrollFrameTask) => {
-          tasks.push(task);
-          return remove;
-        },
-      },
+  it('leaves out the way to the projects while none is published', async (): Promise<void> => {
+    TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+      useValue: { fr: { ...snapshot, projects: [] } },
     });
-    const fixture: ComponentFixture<HeroSectionComponent> =
-      TestBed.createComponent(HeroSectionComponent);
-    await fixture.whenStable();
-    const hero: HTMLElement | null = (
-      fixture.nativeElement as HTMLElement
-    ).querySelector<HTMLElement>('[data-scroll]');
-    if (!hero) throw new Error('hero');
-    expect(tasks).toHaveLength(1);
-    const [task] = tasks;
-    if (!task) throw new Error('task');
-    vi.spyOn(hero, 'getBoundingClientRect').mockReturnValue({
-      top: -400,
-      height: 1000,
-    } as DOMRect);
-
-    task.read();
-    expect(task.write()).toBe(true);
-    expect(hero.style.getPropertyValue('--hp')).toBe('0.5000');
-    task.read();
-    expect(task.write()).toBe(false);
-
-    fixture.destroy();
-    expect(remove).toHaveBeenCalledOnce();
+    expect(links((await render()).nativeElement)).toEqual([
+      ['Me contacter', '/#contact'],
+      ['GitHub', 'https://github.com/example'],
+    ]);
   });
 });

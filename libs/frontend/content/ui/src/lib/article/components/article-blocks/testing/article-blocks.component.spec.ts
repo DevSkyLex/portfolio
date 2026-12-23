@@ -244,9 +244,7 @@ describe('ArticleBlocksComponent', (): void => {
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
     const video: HTMLVideoElement | null = root.querySelector('figure > video');
-    expect(video?.getAttribute('src')).toBe(
-      '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.mp4#t=0.1',
-    );
+    expect(video?.getAttribute('src')).toBe('/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.mp4#t=3');
     expect([video?.getAttribute('width'), video?.getAttribute('height')]).toEqual(['1280', '720']);
     expect(video?.getAttribute('aria-label')).toBe('Démonstration du filtre');
     expect(video?.hasAttribute('controls')).toBe(true);
@@ -254,6 +252,40 @@ describe('ArticleBlocksComponent', (): void => {
     expect(video?.getAttribute('preload')).toBe('metadata');
     expect(video?.muted).toBe(true);
     expect(root.querySelector('figcaption')?.textContent).toBe('Le filtre en action.');
+  });
+
+  it('starts a video from its beginning once, whatever the frame shown before', async (): Promise<void> => {
+    const fixture: ComponentFixture<ArticleBlocksComponent> =
+      TestBed.createComponent(ArticleBlocksComponent);
+    const video: Omit<Extract<ArticleBlock, { kind: 'video' }>['video'], 'src'> = {
+      width: 1280,
+      height: 720,
+      label: '',
+    };
+    fixture.componentRef.setInput('blocks', [
+      { kind: 'video', video: { ...video, src: '/media/a.mp4' }, caption: '' },
+      { kind: 'video', video: { ...video, src: '/media/b.mp4' }, caption: '' },
+    ] satisfies ArticleBlock[]);
+    await fixture.whenStable();
+    const [first, second]: HTMLVideoElement[] = [
+      ...fixture.nativeElement.querySelectorAll('video'),
+    ];
+    if (!first || !second) throw new Error('Missing videos');
+    const playAt = (target: HTMLVideoElement, time: number): number => {
+      Object.defineProperty(target, 'currentTime', {
+        configurable: true,
+        writable: true,
+        value: time,
+      });
+      target.dispatchEvent(new Event('play'));
+      return target.currentTime;
+    };
+    expect(playAt(first, 3.02)).toBe(0);
+    // Resumed after a pause at the same time.
+    expect(playAt(first, 3.02)).toBe(3.02);
+    // The reader moved before playing.
+    expect(playAt(second, 20)).toBe(20);
+    expect(playAt(second, 3)).toBe(3);
   });
 
   it('lets the page reveal each top-level block', async (): Promise<void> => {

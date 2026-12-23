@@ -11,8 +11,9 @@ The shell redirects saved `/admin/projects` links to the article list or matchin
 The feature also owns the
 « Expériences » and « Formations » lists and editors under `/admin/experiences` and `/admin/education`, and
 the « Informations » (profile texts, facts, public links) and « Légal » (legal notice, privacy policy)
-pages under `/admin/information` and `/admin/legal` (D44), and the « Tableau de bord » SEO dashboard under
-`/admin/dashboard`, the administration's landing page (D47). Pages
+pages under `/admin/information` and `/admin/legal` (D44), the « FAQ » list and editor under `/admin/faq`,
+the « Maintenance » page under `/admin/maintenance`, and the « Tableau de bord » SEO dashboard under
+`/admin/dashboard`, the administration's landing page (D47, D51). Pages
 coordinate page-scoped stores, routing and confirmations; dataviews render collections, and forms own
 validated editor values and emit submission intent.
 
@@ -23,50 +24,66 @@ validated editor values and emit submission intent.
 | `@vfortin/content-web-feature-admin` | `web-shell` |
 
 The root publishes `ADMIN_DASHBOARD_ROUTES`, `ADMIN_CONTENT_ROUTES`, `ADMIN_EXPERIENCE_ROUTES`, `ADMIN_EDUCATION_ROUTES`,
-`ADMIN_INFORMATION_ROUTES` and `ADMIN_LEGAL_ROUTES` only. Pages, forms, dataviews, search, order and
+`ADMIN_INFORMATION_ROUTES`, `ADMIN_LEGAL_ROUTES`, `ADMIN_FAQ_ROUTES` and `ADMIN_MAINTENANCE_ROUTES` only. Pages, forms, dataviews, search, order and
 table-query helpers and editor models stay internal. The shell palette consumes the content owner's navigation port.
 
 ## Provider scope
 
 The authenticated shell mounts the owner routes lazily. Each project page provides `AdminProjectsStore`,
 each timeline page `AdminTimelineStore`, the « Informations » page `AdminProfileStore` and the « Légal »
-page `AdminLegalStore`, the dashboard page `AdminSeoDashboardStore` (its refresh polling stops with the page); the timeline routes pass their kind as route `data`.
+page `AdminLegalStore`, each FAQ page `AdminFaqStore`, the « Maintenance » page `AdminMaintenanceStore`, the dashboard page `AdminSeoDashboardStore` (its refresh polling stops with the page); the timeline routes pass their kind as route `data`.
 The editor reacts to its bound route ID and invalidates obsolete reads; page scope alone does not
 make a reused route input static.
 
-Public content edits request an automatic site rebuild. Notices report the expected update without
-claiming that the rebuild or publication has completed.
+Public content edits reach the site on its next request, without a rebuild (D50). Notices announce an
+automatic update without claiming that it has happened.
 
 ## Invariants
 
-- The dashboard window lives in `?periode=` (`7j`, `90j`; the default 28 days writes none) and
-  scopes every section; another window keeps the previous figures dimmed until it arrives. Each
-  Google section shows its own state (variables to set in mono, no collection yet, a failed
-  collection above its last good report); charts are the catalogue's `ui-area-chart` and
-  `ui-bar-list`, one measure per chart.
+- The dashboard window lives in `?periode=` (`7j`, `90j`, `365j`; the default 28 days writes none) and
+  its tab in `?onglet=` (the overview writes none); another window keeps the previous figures dimmed
+  until it arrives. The overview reads the same response as the other tabs: four selectable figures
+  over one daily chart, what to fix (sources to configure or failed, audit errors and warnings), the
+  top pages and queries, then when each source was collected. Each Google tab shows its own state
+  (variables to set in mono, no collection yet, a failed collection above its last good report); a
+  source without a report says so in words where the overview would show its figures.
+- The period the figures are compared with is written once per tab; the charts are the catalogue's, one
+  unit per chart (D51).
 - Navigation from A to B clears A's projection and cannot apply an obsolete answer to B.
-- The project list is a `ui-data-table` whose search, facets (`statut`, `accueil`, `completude`), sort
-  (`tri`, `ordre`) and page live in the query parameters, written with `replaceUrl`; its default order
-  is the public one (position, then title).
+- The article list is a `ui-data-table` whose search, facets (`statut`, `categorie`, `tag`, `accueil`,
+  `completude`), sort (`tri`, `ordre`) and page live in the query parameters, written with
+  `replaceUrl`; its default order is the public one (position, then title). A row shows the cover
+  thumbnail (`projectThumbnail`, the 960 px rendition when there is one), the title with a star when
+  featured, its summary, and the status with « À compléter » while fields are missing; « Mis en avant »
+  and « Complétude » stay hidden until checked in « Colonnes ». Below 640 px the status replaces the
+  summary under the title.
 - Dirty and pending edits have an explicit leave decision for route changes and browser exit.
 - Signal Form rules represent browser-safe contract bounds and map typed server errors to fields.
 - Form values, labels and rules are feature-owned; data access converts them to requests.
 - Writes retain the observed version; conflicts offer deliberate reload instead of silent overwrite.
 - Publication changes are deliberate and destructive actions use accessible catalogue confirmation.
-- A request's outcome is a toast through the admin layout's single toaster; a version conflict stays an
-  inline alert offering to reload, and field errors stay on their fields.
-- The editor shows one language per tab (presentation, information, article, search texts and
-  keywords with a search result preview, a link card preview and the « Balises générées » list);
-  settings shared by both languages (cover, site, home-page feature) sit in the
-  properties panel, rendered from the form's `settings` template so that they stay fields of the same
-  Signal Form.
+- The save bar says that a save succeeded, without a toast. The admin layout's single toaster reports
+  failures and the actions without a bar (creation, deletion, publication, order). Field errors stay on
+  their fields; a version conflict stays an inline alert offering to reload, which takes the focus when it
+  arrives and hands it to the form when it leaves (`contentConflictAlert`).
+- The editor is one page of sections (presentation, details for a project, category and tags, article,
+  search texts and keywords with a search result preview, a link card preview and the « Balises
+  générées » list); a field shows one language at a time, switched in its label row. Under the title,
+  `content-section-nav` links to the sections: plain links with `aria-current` on the section in view,
+  which scroll and focus the heading without touching the address or the history. The article toolbar
+  sticks under that 96 px header, on one row that scrolls sideways when it is narrow.
+- Settings shared by both languages (cover and its optional phone capture, period, site, home-page
+  feature) sit in the properties panel above the address, version and completeness, rendered from the
+  form's `settings` template so that they stay fields of the same Signal Form; below 1180 px the
+  « Propriétés » button opens them in a sheet.
 - Search texts and keywords are optional: an empty text falls back on the title or summary and is
   omitted from the revision, empty keywords fall back on the tag keys (« Reprendre les tags » appends
   them); `PROJECT_SEO_LIMITS` is the browser copy of the contract bounds (D10). The
   previews and the generated tags come from the public `projectPageSeo` and `pageSeoMetaTags`
   (`@vfortin/content-web-data-access/admin`), fed with the form values by `projectSeoSource`.
 - A published project stays complete in both languages: the form flags what the API would refuse
-  (`content.project-incomplete`) before sending; a draft may leave English empty.
+  (`content.project-incomplete`) before sending; a draft may leave English empty and an image without its
+  alternative text, which the editor marks.
 - Each language's case study is one rich document edited in `ui/components/article-editor/`, a TipTap
   editor (D40) whose nodes carry the public `ARTICLE_TYPOGRAPHY` classes: the editing surface is the
   preview. Its schema produces only what `EditableArticleDocumentSchema` accepts, loading a value never
@@ -74,17 +91,27 @@ claiming that the rebuild or publication has completed.
   are imported by this library only, from the lazy editor route.
 - The golden fixture `libs/contracts/content/src/lib/testing/article-document.golden.json` is the
   editor's own JSON for every node and mark; the editor spec fails when TipTap changes it.
-- A timeline list is a `ui-data-table` without search, sort or pages, most recent first (start date,
-  then an ongoing entry and the later end first): the public timeline places the entries by date, so
-  the list offers no manual order (D36 timeline selection revision). « Supprimer », from the row menu
-  or the selection bar, confirms in the danger tone; a version conflict reloads the list and warns.
-- The timeline editor follows the project editor: FR/EN tabs in the page header, the texts of one
-  language per panel (both languages required, since an entry is public at once), the period (month and
-  year `ui-select` choices, « En cours » for no end) and the technologies (`ui-tags-input`) in the
-  properties panel, the save bar, Ctrl/Cmd+S, the leave guard and `TIMELINE_ENTRY_LIMITS`, the browser
-  copy of the contract bounds (D10).
-- Administration copy is localized (`@@admin.projects.*`, `admin.project.*`, `admin.timeline.*`,
-  `admin.article.*`, `admin.legal.*`, `admin.profile.*`, `admin.information.*`, `admin.content.*`) and
+- A timeline list is a `ui-data-table` too, its state kept out of the URL, most recent first (start
+  date, then an ongoing entry and the later end first), the period under the title below 640 px: the
+  public timeline places the entries by date, so the list offers no manual order (D36 timeline selection
+  revision). « Supprimer », from the row menu or the selection bar, confirms in the danger tone; a
+  version conflict reloads the list and warns.
+- The FAQ list is one frame of rows in the public order, reordered by their grips; a click on a row
+  opens its question.
+- The timeline editor is a plain form of two sections: the texts, both languages required since an
+  entry is public at once, then the settings they share, the period (`ui-period-picker`, « En cours »
+  for no end) and the technologies (`ui-tags-input`). `TIMELINE_ENTRY_LIMITS` is the browser copy of
+  the contract bounds (D10).
+- The facts and links of « Informations » are table-like lists: one row of headings, for the eye only,
+  above rows that keep a label on every control; below 36 rem a row stacks its fields and shows them.
+- Forms share three pieces, the FAQ question form being their reference: `content-locale-switch` in the
+  `uiFieldLabelAside` slot of every bilingual field (its dots come from `localeFieldStates`),
+  `content-save-bar` as the last child of the form (shown while there is something to save, the form
+  carrying `tabindex="-1"` to take the focus back) and the `SETTINGS_SECTION` classes (title and
+  description on the left from 48 rem of width, fields on the right).
+- Administration copy is localized (`@@admin.dashboard.*`, `admin.projects.*`, `admin.project.*`,
+  `admin.article.*`, `admin.articles.*`, `admin.timeline.*`, `admin.faq.*`, `admin.legal.*`,
+  `admin.profile.*`, `admin.information.*`, `admin.maintenance.*`, `admin.content.*`) and
   client-rendered (D18); the FR/EN content the owner types is data, not translated.
 
 ## Validation

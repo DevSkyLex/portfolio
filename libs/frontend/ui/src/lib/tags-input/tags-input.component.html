@@ -12,11 +12,12 @@
       >
         <span class="truncate">{{ tag }}</span>
         @if (!disabled()) {
+          <!-- A 16 px button whose ::after widens the pointer target to 24 px (WCAG 2.5.8). -->
           <button
             type="button"
             tabindex="-1"
             data-slot="tags-input-remove"
-            class="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-2xs text-fg-faint outline-none hover:bg-surface-hover hover:text-fg focus-visible:bg-surface-hover focus-visible:text-fg"
+            class="relative inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-2xs text-fg-faint outline-none after:absolute after:-inset-1 hover:bg-surface-hover hover:text-fg focus-visible:bg-surface-hover focus-visible:text-fg"
             [attr.aria-label]="removeLabel() + ' ' + tag"
             (click)="onRemoveClick($index)"
             (keydown)="onTagKeydown($event, $index)"

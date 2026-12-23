@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   computed,
   inject,
@@ -22,26 +23,25 @@ import {
   ButtonDirective,
   ConfirmDialogService,
   PAGE_HEADER_IMPORTS,
-  SidebarTriggerComponent,
   SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
+import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import type { ProfileFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/profile-form/models/profile-form-values.model';
 import { ProfileFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/profile-form/profile-form.component';
-import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
+import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
+import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 
 /**
  * Component AdminInformationPageComponent
  * @class AdminInformationPageComponent
  *
  * @description
- * « Informations » page: the profile texts of the home and « À propos » sections, their facts and
- * the public links (contact section, footer), laid out like the « Sécurité » settings page (D36
- * settings page revision): the 48 px bar naming the section, the page header with its meta line,
- * then the setting sections across the page container, each bilingual field with its own language
- * selector. Saves with `If-Match`
- * (Ctrl/Cmd+S, the save bar) and toasts the outcome with the rebuild notice; a version conflict stays
- * an inline alert offering to reload; leaving a dirty form asks first.
+ * « Informations » page: the presentation texts and their facts (published with the content, not shown
+ * by the home) and the public links (contact section, footer), in setting sections under the page
+ * header. Saves with `If-Match` (Ctrl/Cmd+S, the save bar): the save bar says that a save succeeded, a
+ * toast that it failed; a version conflict stays an inline alert offering to reload; leaving a dirty
+ * form asks first.
  */
 @Component({
   selector: 'content-admin-information-page',
@@ -50,10 +50,10 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
     AlertDirective,
     AlertTitleDirective,
     ButtonDirective,
+    ConflictAlertDirective,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     ProfileFormComponent,
-    SidebarTriggerComponent,
     SkeletonDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,6 +109,17 @@ export class AdminInformationPageComponent {
   } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
 
   /**
+   * Property settings
+   * @readonly
+   *
+   * @description
+   * Section layout classes, for the skeleton.
+   *
+   * @type {typeof SETTINGS_SECTION}
+   */
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
+
+  /**
    * Property form
    * @readonly
    *
@@ -133,6 +144,17 @@ export class AdminInformationPageComponent {
   protected readonly dirty: Signal<boolean> = computed<boolean>(
     (): boolean => this.form()?.dirty() ?? false,
   );
+
+  /**
+   * Property document
+   * @readonly
+   *
+   * @description
+   * Document searched for an open dialog before the save shortcut.
+   *
+   * @type {Document}
+   */
+  private readonly document: Document = inject<Document>(DOCUMENT);
 
   /**
    * Property confirmations
@@ -214,12 +236,14 @@ export class AdminInformationPageComponent {
    * @method shortcut
    *
    * @description
-   * Submits the form on Ctrl+S / Cmd+S instead of the browser's "save page", when it holds changes.
+   * Submits the form on Ctrl+S / Cmd+S instead of the browser's "save page", when it holds changes
+   * and no dialog is open.
    *
    * @param {Event} event - Keyboard event.
    */
   protected shortcut(event: Event): void {
     event.preventDefault();
+    if (modalOpen(this.document)) return;
     const form: ProfileFormComponent | undefined = this.form();
     if (form?.dirty()) form.submit();
   }
@@ -243,8 +267,8 @@ export class AdminInformationPageComponent {
    * @method save
    *
    * @description
-   * Saves the values with `If-Match`; the answer resets the form and a toast confirms or reports the
-   * failure (a conflict is left to the inline alert, field errors stay on their fields).
+   * Saves the values with `If-Match`; the answer resets the form and the save bar confirms it. A toast
+   * reports a failure (a conflict is left to the inline alert, field errors stay on their fields).
    *
    * @param {ProfileFormValues} values - Valid values from the form.
    *
@@ -252,12 +276,7 @@ export class AdminInformationPageComponent {
    */
   protected async save(values: ProfileFormValues): Promise<void> {
     if (this.store.writing()) return;
-    if (await this.store.save(values)) {
-      this.toasts.success($localize`:@@admin.information.toast.saved:Informations enregistrées.`, {
-        description: withSiteRebuildNotice(),
-      });
-      return;
-    }
+    if (await this.store.save(values)) return;
     const error: { readonly message: string; readonly code: string | null } | null =
       this.store.writeError();
     if (!error || this.store.conflict()) return;

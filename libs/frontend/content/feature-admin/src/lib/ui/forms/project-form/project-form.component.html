@@ -1,11 +1,13 @@
+<!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
 <form
   id="edit-project-form"
-  class="@container/form flex flex-1 flex-col gap-8"
+  class="@container/form flex flex-1 flex-col gap-8 outline-none"
+  tabindex="-1"
   novalidate
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div uiAlert variant="danger" class="-mb-2">
+    <div #alert uiAlert variant="danger" class="outline-none" tabindex="-1">
       <ng-icon [svg]="icons.alert" size="16" aria-hidden="true" />
       <p uiAlertTitle class="text-[13px]/5">{{ message }}</p>
     </div>
@@ -18,17 +20,24 @@
       [attr.aria-labelledby]="headingId"
     >
       <header class="flex flex-col gap-1">
-        <h2 class="text-[14px]/5 font-semibold text-fg" [id]="headingId">
+        <!-- Section headings take the scroll and the focus of the page's section links. -->
+        <h2
+          class="scroll-mt-32 text-[14px]/5 font-semibold text-fg outline-none"
+          tabindex="-1"
+          [id]="headingId"
+        >
           {{ section.title }}
         </h2>
         @if (section.description; as description) {
-          <p class="text-[13px]/5 text-fg-faint">{{ description }}</p>
+          <p class="text-[13px]/5 text-fg-muted">{{ description }}</p>
         }
       </header>
       <fieldset
         uiFieldSet
         [class]="
-          section.columns ? 'grid grid-cols-1 gap-x-5 gap-y-6 @md/form:grid-cols-2' : 'gap-6'
+          section.columns
+            ? 'grid grid-cols-1 items-start gap-x-5 gap-y-6 @xl/form:grid-cols-3'
+            : 'gap-6'
         "
         [disabled]="pending()"
         [attr.aria-labelledby]="headingId"
@@ -46,62 +55,40 @@
             [required]="isRequired"
             [error]="error"
           >
-            <!--
-              The language toggle is joined to the field: at the end of a one-line control, in a strip
-              under a textarea.
-            -->
-            <div [class]="field.multiline ? 'flex w-full min-w-0 flex-col' : 'flex w-full min-w-0'">
-              @if (field.multiline) {
-                <textarea
-                  uiInput
-                  size="sm"
-                  multiline
-                  rows="3"
-                  class="relative rounded-b-none text-[14px] focus:z-10"
-                  [id]="id"
-                  [attr.aria-label]="name"
-                  [attr.aria-required]="isRequired ? 'true' : null"
-                  [attr.lang]="lang"
-                  [attr.aria-describedby]="describedBy(id, error)"
-                  [attr.aria-invalid]="error ? 'true' : null"
-                  [formField]="projectForm[field.key][lang]"
-                ></textarea>
-              } @else {
-                <input
-                  uiInput
-                  size="sm"
-                  class="relative min-w-0 flex-1 rounded-e-none text-[14px] focus:z-10"
-                  [id]="id"
-                  [attr.aria-label]="name"
-                  [attr.aria-required]="isRequired ? 'true' : null"
-                  [attr.lang]="lang"
-                  [attr.aria-describedby]="describedBy(id, error)"
-                  [attr.aria-invalid]="error ? 'true' : null"
-                  [formField]="projectForm[field.key][lang]"
-                />
-              }
-              @if (field.multiline) {
-                <div
-                  class="-mt-px flex justify-end rounded-b-md border border-border-field bg-surface-field p-1"
-                >
-                  <content-locale-switch
-                    compact
-                    [attached]="false"
-                    [label]="field.label"
-                    [states]="localeStates(field.key)"
-                    [value]="lang"
-                    (valueChange)="show(field.key, $event)"
-                  />
-                </div>
-              } @else {
-                <content-locale-switch
-                  [label]="field.label"
-                  [states]="localeStates(field.key)"
-                  [value]="lang"
-                  (valueChange)="show(field.key, $event)"
-                />
-              }
-            </div>
+            <content-locale-switch
+              uiFieldLabelAside
+              [label]="field.label"
+              [states]="localeStates(field.key)"
+              [value]="lang"
+              (valueChange)="show(field.key, $event)"
+            />
+            @if (field.multiline) {
+              <textarea
+                uiInput
+                size="sm"
+                multiline
+                rows="3"
+                class="text-[14px]/5.5"
+                [id]="id"
+                [attr.aria-label]="name"
+                [attr.aria-required]="isRequired ? 'true' : null"
+                [attr.lang]="lang"
+                [attr.aria-describedby]="describedBy(id, error)"
+                [formField]="projectForm[field.key][lang]"
+              ></textarea>
+            } @else {
+              <input
+                uiInput
+                size="sm"
+                class="text-[14px]"
+                [id]="id"
+                [attr.aria-label]="name"
+                [attr.aria-required]="isRequired ? 'true' : null"
+                [attr.lang]="lang"
+                [attr.aria-describedby]="describedBy(id, error)"
+                [formField]="projectForm[field.key][lang]"
+              />
+            }
           </ui-field>
         }
       </fieldset>
@@ -115,12 +102,12 @@
     <header class="flex flex-col gap-1">
       <h2
         id="edit-section-taxonomy"
-        class="text-[14px]/5 font-semibold text-fg"
-        i18n="@@admin.article.taxonomy.title"
+        class="scroll-mt-32 text-[14px]/5 font-semibold text-fg outline-none"
+        tabindex="-1"
       >
-        Catégorie et tags
+        {{ titles.taxonomy }}
       </h2>
-      <p class="text-[13px]/5 text-fg-faint" i18n="@@admin.article.taxonomy.description">
+      <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.article.taxonomy.description">
         Ils classent l’article dans la liste publique et ses filtres ; un tag de technologie affiche
         son logo.
       </p>
@@ -130,7 +117,7 @@
     <fieldset
       uiFieldSet
       [disabled]="pending()"
-      class="grid grid-cols-1 items-start gap-x-5 gap-y-4 @md/form:grid-cols-3"
+      class="grid grid-cols-1 items-start gap-x-5 gap-y-6 @xl/form:grid-cols-3"
       aria-labelledby="edit-section-taxonomy"
     >
       <ui-field
@@ -232,11 +219,10 @@
           type="button"
           variant="secondary"
           size="sm"
-          class="h-9"
+          class="h-9 pointer-coarse:h-10"
           [disabled]="pending() || taxonomyValues().tags.length >= tagLimit"
           (click)="addTag()"
         >
-          <ng-icon [svg]="icons.addTag" size="14" aria-hidden="true" />
           <ng-container i18n="@@admin.article.taxonomy.addTag">Ajouter un tag</ng-container>
         </button>
       </div>
@@ -292,12 +278,12 @@
               </li>
             }
           </ul>
-          <span class="shrink-0 pt-1 text-[12px]/5 text-fg-faint tabular-nums" aria-hidden="true"
-            >{{ taxonomyValues().tags.length }}/{{ tagLimit }}</span
+          <span class="shrink-0 pt-1 text-[12px]/5 text-fg-muted" aria-hidden="true"
+            >{{ taxonomyValues().tags.length }} / {{ tagLimit }}</span
           >
         </div>
       } @else {
-        <p class="text-[13px]/5 text-fg-faint" i18n="@@admin.article.taxonomy.noTag">
+        <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.article.taxonomy.noTag">
           Aucun tag : recherchez une technologie ou ajoutez un tag.
         </p>
       }
@@ -352,7 +338,7 @@
                 type="button"
                 variant="secondary"
                 size="sm"
-                class="h-9 justify-self-start"
+                class="h-9 justify-self-start pointer-coarse:h-10"
                 (click)="toggleTagEditor(index)"
                 i18n="@@admin.article.taxonomy.finishTag"
               >
@@ -373,45 +359,51 @@
     class="flex flex-col gap-6 border-t border-border pt-8"
     aria-labelledby="edit-section-article"
   >
-    <header class="flex flex-wrap items-start justify-between gap-3">
-      <div class="flex min-w-0 flex-col gap-1">
+    <!-- The title doubles as the label of the editor: its row ends with the language toggle. -->
+    <header class="flex flex-col gap-1">
+      <div class="-my-0.5 flex min-h-6 items-center justify-between gap-3">
         <h2
           id="edit-section-article"
-          class="flex items-baseline gap-2 text-[14px]/5 font-semibold text-fg"
+          class="flex scroll-mt-32 items-baseline gap-1 text-[14px]/5 font-semibold text-fg outline-none"
+          tabindex="-1"
         >
-          <ng-container i18n="@@admin.project.form.article">Article</ng-container>
+          {{ titles.article }}
           @if (articleLang === 'fr' || complete()) {
-            <span class="-ml-1 text-danger-ink" aria-hidden="true">*</span>
+            <span class="text-fg-faint" aria-hidden="true">*</span>
           }
         </h2>
-        <p class="text-[13px]/5 text-fg-faint" i18n="@@admin.project.form.articleHint">
-          Les intertitres forment le sommaire ; glissez ou collez une image ou une vidéo MP4 pour
-          l’ajouter.
-        </p>
+        <div class="flex shrink-0 items-center gap-2">
+          @if (articleLang === 'en') {
+            <button
+              uiBtn
+              variant="ghost"
+              size="xs"
+              class="-my-0.5 pointer-coarse:-my-2 pointer-coarse:h-10"
+              type="button"
+              [disabled]="pending()"
+              (click)="copyFrench()"
+            >
+              <ng-container i18n="@@admin.project.form.copyFrench">Partir du français</ng-container>
+            </button>
+          }
+          <content-locale-switch
+            [label]="titles.article"
+            [states]="localeStates('article')"
+            [value]="articleLang"
+            (valueChange)="show('article', $event)"
+          />
+        </div>
       </div>
-      @if (articleLang === 'en') {
-        <button
-          uiBtn
-          variant="secondary"
-          size="sm"
-          class="h-8 gap-2 rounded-sm px-3 text-[13px]"
-          type="button"
-          [disabled]="pending()"
-          (click)="copyFrench()"
-        >
-          <ng-icon [svg]="icons.copy" size="14" aria-hidden="true" />
-          <ng-container i18n="@@admin.project.form.copyFrench">Partir du français</ng-container>
-        </button>
-      }
+      <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.project.form.articleHint">
+        Les intertitres forment le sommaire ; glissez ou collez une image ou une vidéo MP4 pour
+        l’ajouter.
+      </p>
     </header>
-    <!--
-      Both editors stay alive, the other language hidden: each keeps its state and undo history. Each
-      toolbar ends with the language toggle, bound to the same shown language.
-    -->
+    <!-- Both editors stay alive, the other language hidden: each keeps its state and undo history. -->
     @for (lang of locales; track lang) {
       @let articleId = 'edit-article-' + lang;
       @let articleMessage = articleError(lang);
-      <div #articlePane class="flex flex-col gap-2" [hidden]="lang !== articleLang">
+      <div class="flex flex-col gap-2" [hidden]="lang !== articleLang">
         <content-article-editor
           [controlId]="articleId"
           [label]="articleLabel(lang)"
@@ -419,18 +411,7 @@
           [language]="lang"
           [upload]="upload()"
           [formField]="projectForm.article[lang]"
-        >
-          <content-locale-switch
-            articleToolbarEnd
-            compact
-            label="Article"
-            i18n-label="@@admin.project.form.article"
-            [attached]="false"
-            [states]="localeStates('article')"
-            [value]="articleLang"
-            (valueChange)="showArticle($event)"
-          />
-        </content-article-editor>
+        />
         @if (articleMessage) {
           <p uiFieldError class="flex items-start gap-2" [id]="articleId + '-error'">
             <ng-icon
@@ -468,12 +449,12 @@
     <header class="flex flex-col gap-1">
       <h2
         id="edit-section-seo"
-        class="text-[14px]/5 font-semibold text-fg"
-        i18n="@@admin.project.form.seoSection"
+        class="scroll-mt-32 text-[14px]/5 font-semibold text-fg outline-none"
+        tabindex="-1"
       >
-        Référencement
+        {{ titles.seo }}
       </h2>
-      <p class="text-[13px]/5 text-fg-faint" i18n="@@admin.project.form.seoSectionHint">
+      <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.project.form.seoSectionHint">
         Facultatifs : vides, le titre, le résumé et les tags de l’article sont repris.
       </p>
     </header>
@@ -484,30 +465,28 @@
         [controlId]="seoTitleId"
         [error]="seoTitleError"
       >
-        <div class="flex w-full min-w-0">
-          <input
-            uiInput
-            size="sm"
-            class="relative min-w-0 flex-1 rounded-e-none text-[14px] focus:z-10"
-            [id]="seoTitleId"
-            [attr.aria-label]="localizedName(labels.seoTitle, seoTitleLang)"
-            [placeholder]="projectForm.title[seoTitleLang]().value()"
-            [attr.lang]="seoTitleLang"
-            [attr.aria-describedby]="describedBy(seoTitleId, seoTitleError, false, 'count')"
-            [attr.aria-invalid]="seoTitleError ? 'true' : null"
-            [formField]="projectForm.seo.title[seoTitleLang]"
-          />
-          <content-locale-switch
-            [label]="labels.seoTitle"
-            [states]="localeStates('seo.title')"
-            [value]="seoTitleLang"
-            (valueChange)="show('seo.title', $event)"
-          />
-        </div>
+        <content-locale-switch
+          uiFieldLabelAside
+          [label]="labels.seoTitle"
+          [states]="localeStates('seo.title')"
+          [value]="seoTitleLang"
+          (valueChange)="show('seo.title', $event)"
+        />
+        <input
+          uiInput
+          size="sm"
+          class="text-[14px]"
+          [id]="seoTitleId"
+          [attr.aria-label]="localizedName(labels.seoTitle, seoTitleLang)"
+          [placeholder]="projectForm.title[seoTitleLang]().value()"
+          [attr.lang]="seoTitleLang"
+          [attr.aria-describedby]="describedBy(seoTitleId, seoTitleError, false, 'count')"
+          [formField]="projectForm.seo.title[seoTitleLang]"
+        />
         <span
           uiFieldAside
-          class="ml-auto flex shrink-0 items-center gap-1 font-mono text-[12px]/5"
-          [class]="seoTitleLength > seoLimits.titleWarning ? 'text-warning-ink' : 'text-fg-faint'"
+          class="ms-auto flex shrink-0 items-center gap-1 text-[12px]/4 tabular-nums"
+          [class]="seoTitleLength > seoLimits.titleWarning ? 'text-warning-ink' : 'text-fg-muted'"
           [id]="seoTitleId + '-count'"
         >
           @if (seoTitleLength > seoLimits.titleWarning) {
@@ -518,7 +497,10 @@
               ></span
             >
           }
-          {{ seoTitleLength }}/{{ seoLimits.title }}
+          <span
+            ><span class="sr-only" i18n="@@admin.project.form.characters">Caractères : </span
+            >{{ seoTitleLength }} / {{ seoLimits.title }}</span
+          >
         </span>
       </ui-field>
       <ui-field
@@ -527,43 +509,35 @@
         [controlId]="seoDescriptionId"
         [error]="seoDescriptionError"
       >
-        <div class="flex w-full min-w-0 flex-col">
-          <textarea
-            uiInput
-            size="sm"
-            multiline
-            rows="3"
-            class="relative rounded-b-none text-[14px] focus:z-10"
-            [id]="seoDescriptionId"
-            [attr.aria-label]="localizedName(labels.seoDescription, seoDescriptionLang)"
-            [placeholder]="projectForm.summary[seoDescriptionLang]().value()"
-            [attr.lang]="seoDescriptionLang"
-            [attr.aria-describedby]="
-              describedBy(seoDescriptionId, seoDescriptionError, false, 'count')
-            "
-            [attr.aria-invalid]="seoDescriptionError ? 'true' : null"
-            [formField]="projectForm.seo.description[seoDescriptionLang]"
-          ></textarea>
-          <div
-            class="-mt-px flex justify-end rounded-b-md border border-border-field bg-surface-field p-1"
-          >
-            <content-locale-switch
-              compact
-              [label]="labels.seoDescription"
-              [attached]="false"
-              [states]="localeStates('seo.description')"
-              [value]="seoDescriptionLang"
-              (valueChange)="show('seo.description', $event)"
-            />
-          </div>
-        </div>
+        <content-locale-switch
+          uiFieldLabelAside
+          [label]="labels.seoDescription"
+          [states]="localeStates('seo.description')"
+          [value]="seoDescriptionLang"
+          (valueChange)="show('seo.description', $event)"
+        />
+        <textarea
+          uiInput
+          size="sm"
+          multiline
+          rows="3"
+          class="text-[14px]/5.5"
+          [id]="seoDescriptionId"
+          [attr.aria-label]="localizedName(labels.seoDescription, seoDescriptionLang)"
+          [placeholder]="projectForm.summary[seoDescriptionLang]().value()"
+          [attr.lang]="seoDescriptionLang"
+          [attr.aria-describedby]="
+            describedBy(seoDescriptionId, seoDescriptionError, false, 'count')
+          "
+          [formField]="projectForm.seo.description[seoDescriptionLang]"
+        ></textarea>
         <span
           uiFieldAside
-          class="ml-auto flex shrink-0 items-center gap-1 font-mono text-[12px]/5"
+          class="ms-auto flex shrink-0 items-center gap-1 text-[12px]/4 tabular-nums"
           [class]="
             seoDescriptionLength > seoLimits.descriptionWarning
               ? 'text-warning-ink'
-              : 'text-fg-faint'
+              : 'text-fg-muted'
           "
           [id]="seoDescriptionId + '-count'"
         >
@@ -575,7 +549,10 @@
               ></span
             >
           }
-          {{ seoDescriptionLength }}/{{ seoLimits.description }}
+          <span
+            ><span class="sr-only" i18n="@@admin.project.form.characters">Caractères : </span
+            >{{ seoDescriptionLength }} / {{ seoLimits.description }}</span
+          >
         </span>
       </ui-field>
       <ui-field
@@ -586,48 +563,42 @@
         [controlId]="seoKeywordsId"
         [error]="seoKeywordsError"
       >
-        <!--
-          36 px (`md`), the height of the other fields and of the joined toggle, which stays on the
-          first row as the tags wrap.
-        -->
-
-        <div class="flex w-full min-w-0 items-start">
-          <ui-tags-input
-            size="md"
-            class="relative min-w-0 flex-1 rounded-e-none focus-within:z-10"
-            [controlId]="seoKeywordsId"
-            [ariaLabel]="localizedName(labels.keywords, seoKeywordsLang)"
-            [placeholder]="tagsHint()"
-            [maxTags]="seoLimits.keywords"
-            [maxTagLength]="seoLimits.keywordMaxLength"
-            [normalize]="normalizeKeyword"
-            [ariaDescribedby]="describedBy(seoKeywordsId, seoKeywordsError, true, 'count')"
-            [attr.lang]="seoKeywordsLang"
-            [formField]="projectForm.seo.keywords[seoKeywordsLang]"
-          />
-          <content-locale-switch
-            [label]="labels.keywords"
-            [states]="localeStates('seo.keywords')"
-            [value]="seoKeywordsLang"
-            (valueChange)="show('seo.keywords', $event)"
-          />
-        </div>
-        <span uiFieldAside class="ml-auto flex shrink-0 items-center gap-2">
+        <content-locale-switch
+          uiFieldLabelAside
+          [label]="labels.keywords"
+          [states]="localeStates('seo.keywords')"
+          [value]="seoKeywordsLang"
+          (valueChange)="show('seo.keywords', $event)"
+        />
+        <ui-tags-input
+          size="md"
+          [controlId]="seoKeywordsId"
+          [ariaLabel]="localizedName(labels.keywords, seoKeywordsLang)"
+          [placeholder]="tagsHint()"
+          [maxTags]="seoLimits.keywords"
+          [maxTagLength]="seoLimits.keywordMaxLength"
+          [normalize]="normalizeKeyword"
+          [ariaDescribedby]="describedBy(seoKeywordsId, seoKeywordsError, true, 'count')"
+          [attr.lang]="seoKeywordsLang"
+          [formField]="projectForm.seo.keywords[seoKeywordsLang]"
+        />
+        <span uiFieldAside class="ms-auto -mt-1 flex shrink-0 items-center gap-2">
           <button
             uiBtn
             variant="ghost"
             size="xs"
-            class="text-[12px]"
+            class="text-[12px]/4 pointer-coarse:h-10"
             type="button"
             data-slot="seo-keywords-from-tags"
             [disabled]="pending() || tagKeys().length === 0"
             (click)="useTags(seoKeywordsLang)"
           >
-            <ng-icon [svg]="icons.copy" size="12" aria-hidden="true" />
             <ng-container i18n="@@admin.project.form.useTags">Reprendre les tags</ng-container>
           </button>
-          <span class="font-mono text-[12px]/5 text-fg-faint" [id]="seoKeywordsId + '-count'"
-            >{{ seoKeywordCount }}/{{ seoLimits.keywords }}</span
+          <span class="text-[12px]/4 text-fg-muted tabular-nums" [id]="seoKeywordsId + '-count'"
+            ><span class="sr-only" i18n="@@admin.project.form.keywordCount"
+              >Nombre de mots clés : </span
+            >{{ seoKeywordCount }} / {{ seoLimits.keywords }}</span
           >
         </span>
       </ui-field>
@@ -640,7 +611,6 @@
         <content-locale-switch
           label="Aperçus"
           i18n-label="@@admin.project.form.previews"
-          [attached]="false"
           [value]="previewLang"
           (valueChange)="previewLocale.set($event)"
         />
@@ -653,7 +623,7 @@
           [attr.aria-labelledby]="'edit-seo-preview-' + previewLang"
         >
           <figcaption
-            class="mb-2 text-[12px]/4 font-medium text-fg-faint"
+            class="mb-2 text-[12px]/4 font-medium text-fg-muted"
             i18n="@@admin.project.seo.googlePreview"
             [id]="'edit-seo-preview-' + previewLang"
           >
@@ -661,7 +631,7 @@
           </figcaption>
           <div class="flex min-w-0 items-center gap-2.5">
             <span
-              class="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-surface font-mono text-[10px] font-semibold text-fg-muted"
+              class="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-surface text-[10px]/4 font-semibold text-fg-muted"
               aria-hidden="true"
               >VF</span
             >
@@ -673,7 +643,7 @@
             </span>
           </div>
           <p
-            class="mt-1.5 truncate text-[18px]/6 text-info-ink"
+            class="mt-1.5 truncate text-[18px]/6 text-fg"
             data-slot="seo-preview-title"
             [attr.lang]="previewLang"
           >
@@ -689,7 +659,7 @@
             </p>
           } @else {
             <p
-              class="text-[13px]/5 text-fg-faint"
+              class="text-[13px]/5 text-fg-muted"
               data-slot="seo-preview-description"
               i18n="@@admin.project.seo.noDescription"
             >
@@ -707,81 +677,20 @@
     </div>
   </section>
 
-  <!--
-    Floating bar sized to its content and centred under the form, like the table selection bar. It pads
-    6 px around h-8 `sm` buttons, so its radius is `xl` (D43). Below 640 px the status keeps its icon,
-    its text for screen readers, on one row.
-  -->
-  <div
-    class="sticky bottom-4 z-10 mx-auto mt-auto flex w-fit max-w-full items-center gap-3 rounded-xl border border-border bg-surface-float p-1.5 pl-3.5 shadow-float"
-  >
-    <span
-      #status
-      class="flex min-w-0 items-center gap-2 text-[13px]/5 text-fg-muted outline-none"
-      tabindex="-1"
-      data-slot="save-status"
-    >
-      @if (dirty()) {
-        <span class="size-1.5 shrink-0 rounded-full bg-warning-ink" aria-hidden="true"></span>
-        <span class="truncate text-fg max-sm:sr-only" i18n="@@admin.project.form.unsaved"
-          >Modifications non enregistrées</span
-        >
-      } @else {
-        <ng-icon
-          class="shrink-0 text-success-ink"
-          [svg]="icons.saved"
-          size="14"
-          aria-hidden="true"
-        />
-        <span class="truncate max-sm:sr-only" i18n="@@admin.project.form.saved"
-          >Tout est enregistré</span
-        >
-      }
-    </span>
-    <span class="h-5 w-px shrink-0 bg-border" aria-hidden="true"></span>
-    <span class="flex shrink-0 items-center gap-1.5">
-      <button
-        uiBtn
-        variant="ghost"
-        size="sm"
-        class="h-8 rounded-sm px-3 text-[13px]"
-        type="button"
-        aria-label="Abandonner les modifications"
-        i18n-aria-label="@@admin.project.form.discardLabel"
-        [disabled]="pending() || !dirty()"
-        (click)="discard()"
-      >
-        <ng-container i18n="@@admin.project.form.discard">Abandonner</ng-container>
-      </button>
-      <button
-        uiBtn
-        size="sm"
-        class="h-8 gap-2 rounded-sm pr-2 pl-3 text-[13px]"
-        type="submit"
-        [disabled]="pending() || !dirty()"
-      >
-        @if (pending()) {
-          <ng-container i18n="@@admin.project.form.saving">Enregistrement…</ng-container>
-        } @else {
-          <ng-container i18n="@@admin.project.form.save">Enregistrer</ng-container>
-        }
-        <kbd
-          uiKbd
-          class="h-4 min-w-0 rounded-2xs border-0 bg-current/12 px-1 text-[10px]/4 font-normal text-current max-sm:hidden"
-          aria-hidden="true"
-          >{{ modifier.key }} S</kbd
-        >
-      </button>
-    </span>
-  </div>
+  <content-save-bar
+    [dirty]="dirty()"
+    [creating]="creating()"
+    [pending]="pending()"
+    (discarded)="discard()"
+  />
 </form>
 
 <!--
   Shared settings: the page renders this template in its properties panel (or sheet), outside the form
-  element, so its text inputs name the form for Enter to submit it.
+  element, so its text fields name the form: Enter submits it from a one-line field.
 -->
 <ng-template #settings>
-  <fieldset uiFieldSet class="gap-6" [disabled]="pending()">
+  <fieldset #settingsFields uiFieldSet class="gap-6" [disabled]="pending()">
     <section class="flex flex-col gap-3" aria-labelledby="edit-cover-label">
       <header class="flex flex-col gap-1">
         <h3
@@ -791,146 +700,75 @@
         >
           Couverture
         </h3>
-        <p class="text-[12px]/4 text-fg-faint" i18n="@@admin.project.form.coverHint">
-          En tête de l’article et sur la carte de l’accueil.
-        </p>
+        @if (!coverMedia()) {
+          <p class="text-[12px]/4.5 text-fg-muted" i18n="@@admin.project.form.coverHint">
+            En tête de l’article et sur la carte de l’accueil.
+          </p>
+        }
       </header>
-      @if (coverMedia()) {
-        @if (coverSrc(); as src) {
-          <img
-            class="aspect-video w-full rounded-xl bg-surface-sunk object-cover"
-            alt=""
-            [src]="src"
-          />
-        } @else {
-          <!-- The frame keeps the image's 16:9 room: the panel layout fills it. -->
-          <div
-            class="aspect-video w-full overflow-hidden rounded-xl border border-dashed border-border bg-surface-sunk"
-            data-slot="cover-placeholder"
-          >
-            <div uiEmpty layout="panel">
-              <div uiEmptyHeader>
-                <div uiEmptyMedia variant="icon">
-                  <ng-icon [svg]="icons.coverMissing" size="16" />
-                </div>
-                <p uiEmptyTitle class="text-[13px]/5" i18n="@@admin.project.form.coverUnavailable">
-                  Image indisponible
-                </p>
-                <p
-                  uiEmptyDescription
-                  class="text-[12px]/4"
-                  i18n="@@admin.project.form.coverUnavailableHint"
-                >
-                  Le fichier ne se charge pas : remplacez-le ou retirez-le.
-                </p>
-              </div>
-            </div>
-          </div>
-        }
-      } @else {
-        <div
-          class="aspect-video w-full overflow-hidden rounded-xl border border-dashed border-border bg-surface-sunk"
-          data-slot="cover-placeholder"
-        >
-          <div uiEmpty layout="panel">
-            <div uiEmptyHeader>
-              <div uiEmptyMedia variant="icon">
-                <ng-icon [svg]="icons.cover" size="16" />
-              </div>
-              <p uiEmptyTitle class="text-[13px]/5" i18n="@@admin.project.form.noCover">
-                Aucune couverture
-              </p>
-              <p uiEmptyDescription class="text-[12px]/4" i18n="@@admin.project.form.noCoverHint">
-                JPEG, PNG, WebP, AVIF ou GIF, 10 Mo au plus.
-              </p>
-            </div>
-          </div>
-        </div>
-      }
-      <span class="flex flex-wrap items-center gap-1.5">
-        <input
-          #coverPicker
-          id="edit-cover-file"
-          class="hidden"
-          type="file"
-          tabindex="-1"
-          aria-hidden="true"
-          [accept]="accept"
-          (change)="pickCover(coverPicker)"
-        />
-        <button
-          uiBtn
-          variant="secondary"
-          size="xs"
-          type="button"
-          [disabled]="!upload() || coverUploading()"
-          (click)="coverPicker.click()"
-        >
-          <ng-icon [svg]="icons.image" size="14" aria-hidden="true" />
-          @if (coverUploading()) {
-            <ng-container i18n="@@admin.project.form.uploading">Envoi…</ng-container>
-          } @else if (coverMedia()) {
-            <ng-container i18n="@@admin.project.form.replace">Remplacer</ng-container>
-          } @else {
-            <ng-container i18n="@@admin.project.form.chooseImage">Choisir une image</ng-container>
-          }
-        </button>
-        @if (coverMedia()) {
-          <button uiBtn variant="ghost" size="xs" type="button" (click)="removeCover()">
-            <ng-icon class="text-danger-ink" [svg]="icons.remove" size="14" aria-hidden="true" />
-            <ng-container i18n="@@admin.project.form.removeCover">Retirer</ng-container>
-          </button>
-        }
-      </span>
-      @if (coverError('media'); as mediaError) {
-        <p uiFieldError class="text-[12px]/4">{{ mediaError }}</p>
-      }
-      @if (coverMedia()) {
-        @let altLang = shown()['cover.alt'];
-        @let altId = 'edit-cover-alt-' + altLang;
-        @let altError = coverError(altLang);
-        <!-- Label above: the 88 px label column leaves the field and its selector too little room. -->
-        <div class="flex flex-col gap-1.5 text-[13px]/5">
-          <label class="flex items-baseline gap-1 font-medium text-fg-muted" [for]="altId">
-            {{ labels.coverAlt }}
-            @if (complete()) {
-              <span class="text-danger-ink" aria-hidden="true">*</span>
-            }
-          </label>
-          <div class="flex w-full min-w-0">
-            <input
-              uiInput
-              size="sm"
-              class="relative min-w-0 flex-1 rounded-e-none px-2.5 text-[13px] focus:z-10"
-              form="edit-project-form"
-              placeholder="Décrivez l’image"
-              i18n-placeholder="@@admin.project.form.coverAltPlaceholder"
-              [id]="altId"
-              [attr.aria-label]="localizedName(labels.coverAlt, altLang)"
-              [attr.lang]="altLang"
-              [attr.aria-required]="complete() ? 'true' : null"
-              [attr.aria-describedby]="describedBy(altId, altError)"
-              [attr.aria-invalid]="altError ? 'true' : null"
-              [formField]="projectForm.cover.alt[altLang]"
-            />
-            <content-locale-switch
-              [label]="labels.coverAlt"
-              [states]="localeStates('cover.alt')"
-              [value]="altLang"
-              (valueChange)="show('cover.alt', $event)"
-            />
-          </div>
-          @if (altError) {
-            <p uiFieldError class="text-[12px]/4" [id]="altId + '-error'">{{ altError }}</p>
-          }
-        </div>
-      }
+      <content-project-image-slot
+        name="cover"
+        [media]="coverMedia()"
+        [src]="mediaSrc(coverMedia())"
+        [alt]="projectForm.cover.alt"
+        [locale]="shown()['cover.alt']"
+        [states]="localeStates('cover.alt')"
+        [mediaError]="imageError('cover', 'media')"
+        [altError]="imageError('cover', shown()['cover.alt'])"
+        [complete]="complete()"
+        [uploadable]="upload() !== null"
+        [uploading]="uploading().cover"
+        (localeChange)="show('cover.alt', $event)"
+        (picked)="pickImage('cover', $event)"
+        (removed)="removeImage('cover')"
+      />
     </section>
+
+    <!-- A project without cover has no phone capture. -->
+    @if (coverMedia()) {
+      <section
+        class="flex flex-col gap-3 border-t border-border pt-6"
+        aria-labelledby="edit-phone-label"
+      >
+        <header class="flex flex-col gap-1">
+          <h3
+            id="edit-phone-label"
+            class="text-[14px]/5 font-semibold text-fg"
+            i18n="@@admin.project.form.phone"
+          >
+            Capture mobile
+          </h3>
+          @if (!phoneMedia()) {
+            <p class="text-[12px]/4.5 text-fg-muted" i18n="@@admin.project.form.phonePlace">
+              Facultative, au format portrait. Affichée devant une couverture au format paysage, sur
+              l’accueil et en tête de l’article.
+            </p>
+          }
+        </header>
+        <content-project-image-slot
+          name="phone"
+          portrait
+          [media]="phoneMedia()"
+          [src]="mediaSrc(phoneMedia())"
+          [alt]="projectForm.cover.phone.alt"
+          [locale]="shown()['cover.phone.alt']"
+          [states]="localeStates('cover.phone.alt')"
+          [mediaError]="imageError('phone', 'media')"
+          [altError]="imageError('phone', shown()['cover.phone.alt'])"
+          [complete]="complete()"
+          [uploadable]="upload() !== null"
+          [uploading]="uploading().phone"
+          (localeChange)="show('cover.phone.alt', $event)"
+          (picked)="pickImage('phone', $event)"
+          (removed)="removeImage('phone')"
+        />
+      </section>
+    }
 
     @let periodError = simpleError('period');
     @let siteError = simpleError('siteUrl');
     <section
-      class="flex flex-col gap-3 border-t border-border pt-6"
+      class="flex flex-col gap-4 border-t border-border pt-6"
       aria-labelledby="edit-settings-label"
     >
       <h3
@@ -940,91 +778,57 @@
       >
         Réglages
       </h3>
-      <div class="flex flex-col gap-3 text-[13px]/5">
-        <!-- Months or whole years (D46): the public label is written from this value. -->
-        <div class="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-3">
-          <label
-            id="edit-period-label"
-            class="flex items-baseline gap-1 pt-1.5 font-medium text-fg-muted"
-            for="edit-period"
-            ><ng-container i18n="@@admin.project.form.period">Période</ng-container
-            ><span class="text-danger-ink" aria-hidden="true">*</span></label
-          >
-          <div class="flex min-w-0 flex-col gap-1.5">
-            <ui-period-picker
-              size="sm"
-              precision="flexible"
-              triggerId="edit-period"
-              triggerClass="h-8 rounded-sm ps-2.5 pe-2 text-[13px]"
-              placeholder="Choisir le début et la fin"
-              i18n-placeholder="@@admin.project.form.periodPlaceholder"
-              dialogLabel="Période"
-              i18n-dialogLabel="@@admin.project.form.period"
-              ariaLabelledby="edit-period-label edit-period"
-              [minBound]="periodMin"
-              [maxBound]="periodMax"
-              [describedBy]="periodError ? 'edit-period-error' : 'edit-period-hint'"
-              [formField]="projectForm.period"
-            />
-            @if (periodError) {
-              <p uiFieldError id="edit-period-error" class="text-[12px]/4">{{ periodError }}</p>
-            } @else {
-              <p
-                id="edit-period-hint"
-                class="text-[12px]/4 text-fg-faint"
-                i18n="@@admin.project.form.periodHint"
-              >
-                « En cours » laisse la fin vide.
-              </p>
-            }
-          </div>
-        </div>
-        <div class="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-3">
-          <label
-            class="pt-1.5 font-medium text-fg-muted"
-            for="edit-site-url"
-            i18n="@@admin.project.form.site"
-            >Site</label
-          >
-          <div class="flex min-w-0 flex-col gap-1.5">
-            <input
-              uiInput
-              size="sm"
-              class="h-8 rounded-sm px-2.5 text-[13px]"
-              id="edit-site-url"
-              form="edit-project-form"
-              type="url"
-              placeholder="https://…"
-              [attr.aria-describedby]="describedBy('edit-site-url', siteError)"
-              [attr.aria-invalid]="siteError ? 'true' : null"
-              [formField]="projectForm.siteUrl"
-            />
-            @if (siteError) {
-              <p uiFieldError id="edit-site-url-error" class="text-[12px]/4">{{ siteError }}</p>
-            }
-          </div>
-        </div>
-        <div
-          class="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-3"
-          role="group"
-          aria-labelledby="edit-featured-label"
+      <!-- Months or whole years (D46): the public label is written from this value. -->
+      <ui-field
+        size="sm"
+        controlId="edit-period"
+        label="Période"
+        i18n-label="@@admin.project.form.period"
+        hint="« En cours » laisse la fin vide."
+        i18n-hint="@@admin.project.form.periodHint"
+        [required]="true"
+        [error]="periodError"
+      >
+        <ui-period-picker
+          size="sm"
+          precision="flexible"
+          triggerId="edit-period"
+          placeholder="Choisir le début et la fin"
+          i18n-placeholder="@@admin.project.form.periodPlaceholder"
+          dialogLabel="Période"
+          i18n-dialogLabel="@@admin.project.form.period"
+          [minBound]="periodMin"
+          [maxBound]="periodMax"
+          [describedBy]="periodError ? 'edit-period-error' : 'edit-period-hint'"
+          [formField]="projectForm.period"
+        />
+      </ui-field>
+      <ui-field
+        size="sm"
+        controlId="edit-site-url"
+        label="Site"
+        i18n-label="@@admin.project.form.site"
+        [error]="siteError"
+      >
+        <input
+          uiInput
+          size="sm"
+          id="edit-site-url"
+          form="edit-project-form"
+          type="url"
+          placeholder="https://…"
+          [attr.aria-describedby]="describedBy('edit-site-url', siteError)"
+          [formField]="projectForm.siteUrl"
+        />
+      </ui-field>
+      <div class="flex items-center gap-2 text-[13px]/5">
+        <ui-checkbox size="sm" controlId="edit-featured" [formField]="projectForm.featured" />
+        <label
+          class="cursor-pointer font-medium text-fg"
+          for="edit-featured"
+          i18n="@@admin.project.form.featured"
+          >Mis en avant</label
         >
-          <span
-            id="edit-featured-label"
-            class="font-medium text-fg-muted"
-            i18n="@@admin.project.form.featured"
-            >Mis en avant</span
-          >
-          <span class="flex min-w-0 items-center gap-2">
-            <ui-checkbox size="sm" controlId="edit-featured" [formField]="projectForm.featured" />
-            <label
-              class="cursor-pointer text-fg"
-              for="edit-featured"
-              i18n="@@admin.project.form.featured"
-              >Mis en avant</label
-            >
-          </span>
-        </div>
       </div>
     </section>
   </fieldset>

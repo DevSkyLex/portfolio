@@ -23,10 +23,10 @@ import {
   type ChartSeries,
   type DataTableColumn,
 } from '@vfortin/ui';
-import { lucideEye, lucideFileText, lucideUsers } from '@ng-icons/lucide';
+import { lucideFileText } from '@ng-icons/lucide';
 import { NgIcon } from '@ng-icons/core';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
-import { SeoKpiTileComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-kpi-tile/seo-kpi-tile.component';
+import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
 import {
   type SeoCalendar,
@@ -68,12 +68,11 @@ type AudienceShare = AnalyticsData['channels'][number];
  * @class SeoAnalyticsPanelComponent
  *
  * @description
- * Google Analytics 4 tab of the « Tableau de bord » (D47, D48, D51), full width: a strip of five
- * figure cells (active users, sessions, views, engagement rate, average engagement time) with their
- * change against the period before; a grid of chart cells: the three daily counts on one line chart
- * (one unit, one scale), sessions laid out by weekday and week as a heatmap, sessions per channel and
- * per country as ranked bars with their share; then the top pages as a full-width sortable table.
- * `stale` dims it while another window loads.
+ * Google Analytics 4 tab of the « Tableau de bord » (D47, D48, D51): the period compared, written once;
+ * one card of five figures (visitors, sessions, page views, engagement rate, average engagement time)
+ * and the three daily counts on one line chart (one unit, one scale); sessions per channel and per
+ * country as bars with their share, then by weekday and week as a heatmap; last, the top pages as a
+ * sortable table. `stale` dims it while another window loads.
  */
 @Component({
   selector: 'content-seo-analytics-panel',
@@ -85,11 +84,11 @@ type AudienceShare = AnalyticsData['channels'][number];
     HeatmapComponent,
     LineChartComponent,
     NgIcon,
-    SeoKpiTileComponent,
+    SeoFigureListComponent,
     SeoSectionHeaderComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4' },
+  host: { class: 'flex flex-col gap-10' },
   templateUrl: './seo-analytics-panel.component.html',
 })
 export class SeoAnalyticsPanelComponent {
@@ -151,29 +150,16 @@ export class SeoAnalyticsPanelComponent {
   protected readonly format: SeoFormatter = seoFormatter(this.locale);
 
   /**
-   * Property strip
-   * @readonly
-   *
-   * @description
-   * Whether the strip of key figure cards shows above the charts (on by default, D36 cards
-   * revision).
-   */
-  public readonly strip: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    true,
-    { transform: booleanAttribute },
-  );
-
-  /**
    * Property comparison
    * @readonly
    *
    * @description
-   * Name of the period compared.
+   * Period the figures are compared with.
    *
    * @type {Signal<string>}
    */
   protected readonly comparison: Signal<string> = computed<string>((): string =>
-    seoComparison(this.data().window.previous, this.format),
+    seoComparison(this.data().window, this.kpis(), this.format),
   );
 
   /**
@@ -194,7 +180,7 @@ export class SeoAnalyticsPanelComponent {
    * @readonly
    *
    * @description
-   * Active users, sessions and views of each day: three counts of one unit, so one chart and one
+   * Visitors, sessions and page views of each day: three counts of one unit, so one chart and one
    * scale, in the series tones' fixed order.
    *
    * @type {Signal<readonly ChartSeries[]>}
@@ -211,7 +197,7 @@ export class SeoAnalyticsPanelComponent {
       return [
         {
           key: 'users',
-          label: $localize`:@@admin.dashboard.analytics.activeUsers:Utilisateurs actifs`,
+          label: $localize`:@@admin.dashboard.analytics.visitors:Visiteurs`,
           tone: 'chart-1',
           points: points((day: AudienceDay): number => day.activeUsers),
         },
@@ -223,12 +209,25 @@ export class SeoAnalyticsPanelComponent {
         },
         {
           key: 'views',
-          label: $localize`:@@admin.dashboard.analytics.views:Vues`,
+          label: $localize`:@@admin.dashboard.analytics.pageViews:Pages vues`,
           tone: 'chart-3',
           points: points((day: AudienceDay): number => day.views),
         },
       ];
     },
+  );
+
+  /**
+   * Property yearly
+   * @readonly
+   *
+   * @description
+   * Whether the window has too many weeks for the calendar to fit in a third of the page.
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly yearly: Signal<boolean> = computed<boolean>(
+    (): boolean => this.data().window.range === '365d',
   );
 
   /**
@@ -291,7 +290,6 @@ export class SeoAnalyticsPanelComponent {
     {
       id: 'path',
       header: $localize`:@@admin.dashboard.searchConsole.page:Page`,
-      icon: lucideFileText,
       cell: (page: AudiencePage): string => page.path,
       sortable: true,
       width: 360,
@@ -302,8 +300,7 @@ export class SeoAnalyticsPanelComponent {
     {
       id: 'views',
       width: 112,
-      header: $localize`:@@admin.dashboard.analytics.views:Vues`,
-      icon: lucideEye,
+      header: $localize`:@@admin.dashboard.analytics.pageViews:Pages vues`,
       cell: (page: AudiencePage): string => this.format.count(page.views),
       sortValue: (page: AudiencePage): number => page.views,
       sortable: true,
@@ -312,9 +309,8 @@ export class SeoAnalyticsPanelComponent {
     },
     {
       id: 'users',
-      width: 168,
-      header: $localize`:@@admin.dashboard.analytics.activeUsers:Utilisateurs actifs`,
-      icon: lucideUsers,
+      width: 112,
+      header: $localize`:@@admin.dashboard.analytics.visitors:Visiteurs`,
       cell: (page: AudiencePage): string => this.format.count(page.activeUsers),
       sortValue: (page: AudiencePage): number => page.activeUsers,
       sortable: true,

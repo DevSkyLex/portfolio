@@ -35,10 +35,10 @@
       focusable="false"
     >
       @if (areaPath()) {
-        <path class="fill-aurora-violet/10" [attr.d]="areaPath()" />
+        <path class="fill-chart-1/10" [attr.d]="areaPath()" />
       }
       <path
-        class="fill-none stroke-aurora-violet"
+        class="fill-none stroke-chart-1"
         stroke-width="2"
         stroke-linejoin="round"
         stroke-linecap="round"
@@ -54,13 +54,13 @@
         [style.left.%]="current.left"
       ></div>
       <span
-        class="pointer-events-none absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-aurora-violet ring-2 ring-surface"
+        class="pointer-events-none absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-chart-1 ring-2 ring-surface"
         aria-hidden="true"
         [style.left.%]="current.left"
         [style.bottom.%]="current.bottom"
       ></span>
       <div [class]="current.tooltipClasses" aria-hidden="true" [style.left.%]="current.left">
-        <span class="h-0.5 w-3 shrink-0 rounded-full bg-aurora-violet"></span>
+        <span class="h-0.5 w-3 shrink-0 rounded-full bg-chart-1"></span>
         <span class="font-medium tabular-nums">{{ current.point.display }}</span>
         <span class="text-fg-muted">{{ current.point.label }}</span>
       </div>

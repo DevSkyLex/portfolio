@@ -105,6 +105,12 @@ describe('CheckboxComponent', () => {
     expect(CONTROL_CLASSES).not.toContain('outline-accent/12');
   });
 
+  it('widens the pointer target of its 16 px box to 24 px', () => {
+    expect(CONTROL_CLASSES.split(' ')).toEqual(
+      expect.arrayContaining(['after:absolute', 'after:-inset-1']),
+    );
+  });
+
   it('syncs with a Signal Forms field, both ways, including the disabled state', async () => {
     const fixture: ComponentFixture<FormHostComponent> = TestBed.createComponent(FormHostComponent);
     await fixture.whenStable();

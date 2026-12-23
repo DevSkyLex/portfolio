@@ -269,6 +269,18 @@ describe('toAdminProject', (): void => {
       },
     };
     const view: AdminProject = toAdminProject(dto);
+    expect(view.cover).toEqual({ media: media.id, alt: { fr: 'Couverture' } });
+    expect(view.cover).not.toHaveProperty('phone');
+    expect(
+      toAdminProject({
+        ...dto,
+        cover: {
+          media: media.id,
+          alt: { fr: 'Couverture' },
+          phone: { media: media.id, alt: { fr: 'Mobile', en: 'Phone' } },
+        },
+      }).cover?.phone,
+    ).toEqual({ media: media.id, alt: { fr: 'Mobile', en: 'Phone' } });
     expect(view.seo).toEqual({
       title: { fr: 'Titre SEO' },
       description: { en: 'Description.' },

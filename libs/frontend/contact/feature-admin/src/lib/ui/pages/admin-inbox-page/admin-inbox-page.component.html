@@ -1,10 +1,3 @@
-<header
-  class="flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] text-[13px] @max-[640px]:px-4"
->
-  <ui-sidebar-trigger class="-ml-2" />
-  <span class="font-medium text-fg" aria-current="page" i18n="@@admin.inbox.title">Messages</span>
-</header>
-
 <!-- The status filter is a tab set: its triggers sit in the page header, one panel holds the list. -->
 <div
   uiTabs
@@ -18,24 +11,20 @@
       <ng-container i18n="@@admin.inbox.title">Messages</ng-container>
       @if (total() !== null) {
         <!-- The spaces stay inside the spans: Angular drops the whitespace-only text between them. -->
-        <span class="text-[14px] font-normal text-fg-faint tabular-nums">
+        <span class="text-[13px] font-normal text-fg-muted tabular-nums">
           {{ total() }}<span class="sr-only"> {{ totalLabel() }}</span></span
         >
       }
     </h1>
     <div uiPageHeaderTabs>
-      <div
-        uiTabsList
-        class="gap-5"
-        aria-label="Filtrer par statut"
-        i18n-aria-label="@@admin.inbox.filter.tabs"
-      >
+      <div uiTabsList aria-label="Filtrer par statut" i18n-aria-label="@@admin.inbox.filter.tabs">
         @for (filter of filters; track filter.key) {
-          <button class="h-10 gap-1.5 text-[13px] font-medium" [uiTabsTrigger]="filter.key">
-            <ng-icon class="shrink-0" [svg]="filter.icon" size="14" aria-hidden="true" />
+          <button class="font-medium" [uiTabsTrigger]="filter.key">
             {{ filter.label }}
             @if (filter.key === 'received' && unreadCount(); as unread) {
-              <ui-count-badge [count]="unread"
+              <ui-count-badge
+                class="h-auto min-w-0 bg-transparent px-0 text-[13px]/5 font-normal"
+                [count]="unread"
                 ><span class="sr-only" i18n="@@admin.inbox.filter.unreadCount">
                   non lus</span
                 ></ui-count-badge
@@ -47,75 +36,43 @@
     </div>
   </ui-page-header>
 
+  <!--
+    The panes run to both edges of the page, up to the container of the header: the rows add its 32 px
+    gutter themselves, so the senders stand under the title on every width.
+  -->
   <div
-    class="flex min-h-0 flex-col gap-4 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
+    class="flex min-h-0 flex-col rounded-none px-[max(0px,calc((100%_-_96rem)/2))] -outline-offset-4"
     [uiTabsContent]="filterKey()"
   >
     @if (store.loadCallState().error; as error) {
-      <div uiAlert variant="danger" class="w-auto px-3 py-2.5 text-[13px]/5">
-        <ng-icon [svg]="icons.error" size="14" aria-hidden="true" />
-        <p class="col-start-2">{{ error.message }}</p>
-        <div class="col-start-2 mt-1.5">
-          <button
-            uiBtn
-            size="xs"
-            variant="secondary"
-            type="button"
-            [disabled]="store.loading()"
-            (click)="store.load()"
-            i18n="@@admin.inbox.retry"
-          >
-            Réessayer
-          </button>
+      <div class="px-8 py-6 @max-[640px]:px-4 @max-[640px]:py-4">
+        <div uiAlert variant="danger" class="px-3 py-2.5 text-[13px]/5">
+          <ng-icon [svg]="icons.error" size="14" aria-hidden="true" />
+          <p class="col-start-2">{{ error.message }}</p>
+          <div class="col-start-2 mt-1.5">
+            <button
+              uiBtn
+              size="xs"
+              class="pointer-coarse:h-10"
+              variant="secondary"
+              type="button"
+              [disabled]="store.loading()"
+              (click)="store.load()"
+              i18n="@@admin.inbox.retry"
+            >
+              Réessayer
+            </button>
+          </div>
         </div>
       </div>
     }
 
-    @if (store.loading() && store.messages().length === 0) {
-      <div class="flex flex-col overflow-hidden rounded-xl border border-border" role="status">
-        <span class="sr-only" i18n="@@admin.inbox.loading">Chargement…</span>
-        @for (row of [1, 2, 3]; track row) {
-          <div
-            class="flex flex-col gap-2 border-b border-border px-4 py-3 last:border-b-0"
-            aria-hidden="true"
-          >
-            <span uiSkeleton class="h-3 w-40 rounded-full"></span>
-            <span uiSkeleton class="h-3 w-64 rounded-full"></span>
-          </div>
-        }
-      </div>
-    } @else if (store.messages().length === 0 && !store.loadCallState().error) {
-      <!-- Nothing follows the list in the tab panel: the fill layout. -->
-      @let current = filter();
-      <div uiEmpty layout="fill" class="rounded-xl border border-border">
-        <div uiEmptyHeader>
-          <div uiEmptyMedia variant="icon">
-            <ng-icon [svg]="current.icon" size="16" />
-          </div>
-          <p uiEmptyTitle>{{ current.empty }}</p>
-          <p uiEmptyDescription>{{ current.emptyHint }}</p>
-        </div>
-        @if (filterKey() !== 'all') {
-          <div uiEmptyContent>
-            <button
-              uiBtn
-              variant="secondary"
-              size="xs"
-              type="button"
-              (click)="applyFilter('all')"
-              i18n="@@admin.inbox.empty.showAll"
-            >
-              Voir tous les messages
-            </button>
-          </div>
-        }
-      </div>
-    } @else {
-      <!-- One card holds both panes; the separator between them is the card's inner hairline. -->
+    @if (store.messages().length > 0) {
+      <!-- One hairline, the separator, between the two panes: no frame around them. -->
       <div
         uiResizablePanelGroup
         #panes="uiResizablePanelGroup"
-        class="min-h-0 flex-1 overflow-hidden rounded-xl border border-border"
+        class="min-h-0 flex-1"
         (layoutChange)="savePanes(panes.pixelSizes()[0])"
       >
         <div
@@ -161,6 +118,51 @@
           }
         }
       </div>
+    } @else if (store.loading()) {
+      <!-- The rows and the split to come, at the width of the list. -->
+      <div
+        class="flex min-h-0 flex-1 flex-col border-border"
+        role="status"
+        data-slot="inbox-loading"
+        [class.border-e]="!narrow()"
+        [style.max-width]="narrow() ? null : listDefault()"
+      >
+        <span class="sr-only" i18n="@@admin.inbox.loading">Chargement…</span>
+        @for (row of [1, 2, 3]; track row) {
+          <div class="flex flex-col gap-2 border-b border-border py-4 ps-8 pe-4" aria-hidden="true">
+            <span uiSkeleton class="h-3 w-32 rounded-full"></span>
+            <span uiSkeleton class="h-3 w-44 max-w-full rounded-full"></span>
+            <span uiSkeleton class="h-3 w-64 max-w-full rounded-full"></span>
+          </div>
+        }
+      </div>
+    } @else if (!store.loadCallState().error) {
+      <!-- Nothing follows the list in the tab panel: the fill layout. -->
+      @let current = filter();
+      <div uiEmpty layout="fill">
+        <div uiEmptyHeader>
+          <div uiEmptyMedia variant="icon">
+            <ng-icon [svg]="current.icon" size="16" />
+          </div>
+          <p uiEmptyTitle>{{ current.empty }}</p>
+          <p uiEmptyDescription>{{ current.emptyHint }}</p>
+        </div>
+        @if (filterKey() !== 'all') {
+          <div uiEmptyContent>
+            <button
+              uiBtn
+              variant="secondary"
+              size="xs"
+              class="pointer-coarse:h-10"
+              type="button"
+              (click)="applyFilter('all')"
+              i18n="@@admin.inbox.empty.showAll"
+            >
+              Voir tous les messages
+            </button>
+          </div>
+        }
+      </div>
     }
   </div>
 </div>
@@ -180,7 +182,7 @@
         uiSheetClose
         size="sm"
         variant="ghost"
-        class="ml-auto size-8 shrink-0 rounded-sm px-0"
+        class="ml-auto size-8 shrink-0 px-0 pointer-coarse:size-10"
         aria-label="Fermer"
         i18n-aria-label="@@admin.inbox.sheet.close"
         uiTooltip="Fermer (Échap)"

@@ -9,6 +9,13 @@ export interface RenderedDiagram {
 }
 
 const MAX_SOURCE_LENGTH: number = 10_000;
+
+/**
+ * An SVG inside an `<img>` never sees the web fonts of the page: measuring its labels with Geist while the
+ * browser draws them with a system font would misplace them.
+ */
+const FONT_FAMILY: string = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+
 let nextId: number = 0;
 
 // Mermaid's site configuration is shared. Finish a render before initializing the next palette.
@@ -39,15 +46,14 @@ async function renderImage(
 ): Promise<RenderedDiagram | null> {
   const tokens: CSSStyleDeclaration = getComputedStyle(document.documentElement);
   const token = (name: string): string => tokens.getPropertyValue(name).trim();
-  const surface: string = token('--surface-sunk');
-  const node: string = token('--surface-raised');
-  const alternateSurface: string = token('--surface');
+  // The ground is the card surface of the figure; the nodes take the page surface and stand out by it.
+  const surface: string = token('--surface-raised');
+  const node: string = token('--surface');
   const ink: string = token('--fg');
   const line: string = token('--fg-muted');
-  const border: string = token('--border');
+  const border: string = token('--border-control');
   const cardRadius: string = token('--radius-xl');
   const labelRadius: string = token('--radius-xs');
-  const fontFamily: string = token('--font-sans') || 'system-ui, sans-serif';
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
@@ -75,15 +81,28 @@ async function renderImage(
     theme: 'base',
     // The default Neo look adds gradient borders and shadow filters to rectangular nodes.
     look: 'classic',
-    fontFamily,
+    fontFamily: FONT_FAMILY,
+    // Long labels wrap: a narrow drawing keeps its text near its own size once fitted to the frame.
     flowchart: {
       curve: 'rounded',
-      minNodeWidth: 112,
-      nodeSpacing: 24,
-      padding: 9,
+      minNodeWidth: 80,
+      nodeSpacing: 16,
+      padding: 8,
       rankSpacing: 40,
-      wrappingWidth: 140,
+      wrappingWidth: 110,
     },
+    sequence: {
+      wrap: true,
+      // Without a padding, the lines of a wrapped message overlap.
+      wrapPadding: 4,
+      width: 120,
+      actorMargin: 40,
+      diagramMarginX: 16,
+      // The names under the last row of actors are cut without it.
+      bottomMarginAdj: 10,
+    },
+    // A minimum width leaves the name of a short state at the left of its box.
+    state: { minNodeWidth: 0 },
     themeVariables: {
       darkMode: dark,
       fontSize: token('--text-control') || '15px',
@@ -91,7 +110,7 @@ async function renderImage(
       primaryColor: node,
       primaryBorderColor: border,
       primaryTextColor: ink,
-      secondaryColor: alternateSurface,
+      secondaryColor: surface,
       secondaryBorderColor: border,
       secondaryTextColor: ink,
       tertiaryColor: surface,
@@ -99,14 +118,14 @@ async function renderImage(
       tertiaryTextColor: ink,
       textColor: ink,
       lineColor: line,
-      edgeLabelBackground: node,
+      edgeLabelBackground: surface,
       actorBkg: node,
       actorBorder: border,
       actorTextColor: ink,
-      actorLineColor: line,
+      actorLineColor: token('--border-strong'),
       signalColor: line,
       signalTextColor: ink,
-      noteBkgColor: alternateSurface,
+      noteBkgColor: surface,
       noteBorderColor: border,
       noteTextColor: ink,
     },
@@ -130,7 +149,9 @@ async function renderImage(
         stroke-width: 0 !important;
         transform: translate(1px, 1px) scale(0.8);
       }
-      .edgeLabel rect {
+      .edgeLabel rect,
+      .edgeLabel .label rect {
+        fill: ${surface};
         rx: ${labelRadius};
         ry: ${labelRadius};
         opacity: 1;

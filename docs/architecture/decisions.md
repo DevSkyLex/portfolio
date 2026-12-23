@@ -130,9 +130,8 @@ each HTML response (`apps/web/src/server/csp-nonce`), with a random nonce when t
 ## D21 — Self-hosted fonts
 
 Geist (text) and Geist Mono (details) come from `@fontsource-variable/*`, served by the site; they replaced the mockup's Unbounded, Host Grotesk and Martian Mono, judged hard to read: no request to a third-party service (no IP address transfer to Google Fonts).
-Headings revision: display headings (`font-display`) use Bricolage Grotesque, at the owner's request after a
-comparison of six heading faces, with Geist as fallback; only its weight-axis files are served (41 kB latin)
-rather than the optical-size build (131 kB).
+Headings revision: display headings used Bricolage Grotesque for a time; they are set in Geist like the text
+since D59, and that package is no longer a dependency.
 
 Revision (2026-11-03): `apps/web/src/fonts.css` declares the latin and latin-ext faces only (the copy is French and English; the packages' cyrillic, vietnamese and box-drawing faces cost about 2 kB of initial CSS under the D31 budget). The build writes the font files to `/assets/` (`outputPath.media`), because `/media/` belongs to uploaded images (D40) and Nginx answers 404 for any other name there.
 
@@ -186,6 +185,11 @@ The 500 kB budget was set before the site reproduced the mockup. The initial bun
 
 Revision (2026-11-04): the initial total had reached 701 kB (the global stylesheet 164.7 kB raw, 22.2 kB transferred), because Tailwind scanned all of `libs/frontend` and the public pages loaded every class of the client-rendered administration and of the whole catalogue (D26). The global styles are now two entries. `apps/web/src/styles.css` (initial) disables automatic detection (`source(none)`) and lists only the presentation sources the public import graph reaches: the public features, `content/ui`, the shell without `src/lib/admin`, and the catalogue folders the public pages use, one `@source` each. `npx nx run architecture:test` (`stylesheets.spec.ts`) follows the public imports name by name through the barrels, stops at the lazy admin area, and fails when a reached file is not scanned, a listed folder is no longer reached, or an admin-only source is scanned; the list is therefore maintained, but checked. `apps/web/src/admin.css` is a non-injected bundle (`inject: false`, written as `admin.css`, unhashed): Tailwind's theme and utilities layers without preflight, the tokens imported by `reference` (styles.css defines them; a theme value it does not emit is written as the `var()` fallback), the admin document rule, and every frontend source. With both loaded the utilities are those of the former single stylesheet, identical and in the same order, so the cascade is unchanged on every page. `AdminStylesheetService` appends the link when the `admin` route is first loaded (`/admin/login` included), in parallel with the admin chunk, and the route resolves after the stylesheet's `load` event: no admin screen renders unstyled, a failed stylesheet fails the navigation like a failed chunk, a loaded sheet without any rule (an `ng serve` started before the entry existed answers its SPA `index.html`; restart it after a change of the build styles) is reported by a console error, and the link stays for the session. Prerendered pages never reference it (e2e `startup.spec.ts`). Nginx and the preview serve `/admin.css` with `no-cache` (revalidated, never stale after a publication); public pages cannot link to the admin, which always starts from a no-store `index.csr.html`. Measured on the same sources: initial 701.11 kB → 641.21 kB raw (169.3 → 162.6 kB transferred), `styles-*.css` 164.71 → 104.81 kB (22.2 → 15.6 kB), `admin.css` 150.44 kB (19.0 kB), loaded by the admin only. The 700 kB warning keeps the headroom it had when set.
 
+Revision (2026-12-22): with D59 the initial total is 810 kB raw, 208 kB transferred, below the 860 kB of the
+version it replaces: the stylesheet is down to 98 kB and the canvas scenes are gone. `ui-profile-icon` carries its own
+copy of the Malt mark: importing `@ng-icons/simple-icons` from the initial graph pulls in the logo of every
+technology with it (400 kB), since the pack is a single module.
+
 ## D32 — Progressive enhancement of the animated content
 
 Server-rendered content must stay readable when JavaScript fails or is blocked. The blocking
@@ -196,7 +200,7 @@ hydration consumes and removes the active locale entry before any dynamic import
 network dependency. Administration and error pages do not require the public snapshot. Content load
 failures produce the independently renderable 503 page with an unavailable HTTP status on the server.
 
-The shell sets `data-app` only after successful navigation. Without that marker after 4 s, the theme script removes `data-js` and reveals the static page when the main application bundle is unavailable. A navigation error also removes the hiding markers. Browser tests assert actual readable text, rather than treating marker removal as sufficient proof: an earlier route-error design lost the prerendered DOM during hydration cleanup. The Parcours scene has a `scene-static` variant (reduced motion, no `data-js`, failed chunk or missing canvas context) that lays all steps out in a static two-column flow instead of the mockup's still frame showing only the active steps. A failed decorative planet chunk retains a stationary token-based fallback and never mutates a destroyed owner.
+The shell sets `data-app` only after successful navigation. Without that marker after 4 s, the theme script removes `data-js` and reveals the static page when the main application bundle is unavailable. A navigation error also removes the hiding markers. Browser tests assert actual readable text, rather than treating marker removal as sufficient proof: an earlier route-error design lost the prerendered DOM during hydration cleanup.
 
 ## D33 — Shared Traefik edge, private Nginx origin
 
@@ -218,38 +222,62 @@ The mockup's control borders (`--line`, 1.22:1 on the page) left outline buttons
 
 ## D36 — Admin screens in a dense product style
 
-The administration (login, sidebar shell, project list and editor, inbox) follows a dense product-tool layout in the manner of Linear rather than the public site's editorial one: Geist at 12 to 14 px for the controls and lists, a 232 px sidebar with 32 px entries, a 48 px title bar per page, hairline rows grouped by status, a properties panel beside the project editor, a two-pane inbox, and keyboard use: Ctrl/Cmd+K opens a command palette (pages, projects, actions), Ctrl/Cmd+S saves a project, J/K and E move through and archive messages (a message shown for one second is marked read, 2026-11-04). Destructive actions confirm in an alert dialog rather than `window.confirm`, and the sidebar displays the inbox owner's unread summary, refreshed on navigation and invalidated by message mutations. It keeps the Orbite tokens and the D35 state scale; aurora violet marks the workspace mark, while selection takes the brand accent `accent` and statuses the D37 families (unread is info). The admin stays client-rendered and is localized like the site (D18 revision).
+The administration (login, sidebar shell, project list and editor, inbox) follows a dense product-tool layout in the manner of Linear rather than the public site's editorial one: Geist at 12 to 14 px for the controls and lists, a 232 px sidebar with 32 px entries, one sticky bar per page, framed tables, a properties panel beside the article editor, a two-pane inbox, and keyboard use: Ctrl/Cmd+K opens a command palette (pages, articles, actions), Ctrl/Cmd+S saves the open form, J/K and E move through and archive messages (a message shown for one second is marked read, 2026-11-04). Destructive actions confirm in an alert dialog rather than `window.confirm`, and the sidebar displays the inbox owner's unread summary, refreshed on navigation and invalidated by message mutations. It keeps the Orbite tokens and the D35 state scale; aurora violet marks the workspace mark, while selection takes the brand accent `accent` and statuses the D37 families (unread is info). The admin stays client-rendered and is localized like the site (D18 revision).
 
-Cards revision (2026-11-21, owner request). Admin content no longer runs edge to edge between hairlines:
-every page lays its content on the same gutter as the top bar and the page header (24 px, 16 px below
-640 px) and puts each block in a card (`rounded-xl border border-border`, no background), 16 px apart;
-titled groups of cards (the dashboard reports) sit 32 px apart under their heading. Data tables are
-framed and list rows keep their hairlines inside their card, while forms and settings pages
-(information, maintenance, legal, project, timeline entry, FAQ question, security) stay flat on the
-gutter with their hairline dividers, across the full container width with no narrower column (the
-920 px column of the settings page revision is gone, 2026-11-21); the sortable rows (« Repères », « Liens », FAQ questions) are cards 8 px apart; the side panels
-(dashboard details, project properties) stay panels. The bar, the page header and the content share one
-container: centred at 96 rem with a gutter of at least 32 px (16 px below 640 px), computed as
-`max(2rem, (100% - 96rem) / 2 + 2rem)` (2026-11-22: from 80 rem and 24 px, whose margins grew to
-~230 px at 1920 px). The dashboard has no side panel: its window
-controls and « Détails » sheet sit in the header and each tab shows its figure cards (2026-11-21, with a
-one-year window, `365d`, added to the three others; Search Console keeps 16 months, so the previous
-year it compares with is only partly covered). A page with a side panel (project and timeline entry
-properties) splits the whole page: the column (bar, header, content) keeps the
-container computed on its own width, and the panel runs the full height on the edge, its title row
-continuing the 48 px bar. The dashboard no longer centres its reports
-between hairlines past 1200 px.
+Cards revision (2026-11-21, owner request). Admin content no longer runs edge to edge between hairlines.
+The header and the content of a page share one container: centred at 96 rem with a gutter of at least
+32 px (16 px below 640 px), computed as `max(2rem, (100% - 96rem) / 2 + 2rem)` (2026-11-22: from 80 rem and
+24 px, whose margins grew to ~230 px at 1920 px). Figures and charts are cards (`rounded-xl border
+border-border`, no background), 16 px apart; a table or the list of FAQ questions is one frame whose rows
+keep their hairlines; forms and settings pages stay flat, divided by hairlines, across the full container
+width; the inbox has no frame. A box never sits inside another. The article editor, the one page with a
+side panel, splits the whole page: its column keeps the container computed on its own width, and the
+panel runs the full height on the edge.
+
+Redesign revision (2026-12-22, owner request). The administration read as heavy: a context bar above a title
+band named every page twice, and frames, icons and badges competed with the content. Each screen now has one
+hierarchy (a 17 px page title, 14 px section titles, 13 px text), one primary button, and no icon where the
+word is enough.
+
+- **Page bar**: `ui-page-header` is the only bar of a page, sticky, 56 px high and 96 px with its row of tabs
+  (contract in D43). The parent list is a link in it, not a second bar.
+- **Navigation**: ten entries in one list gave the daily and the occasional pages the same weight. The
+  sidebar has three groups: « Tableau de bord » and « Messages » without a title, « Contenu » (Articles,
+  Expériences, Formations, FAQ) and « Réglages » (Informations, Légal, Maintenance, Sécurité). Only the
+  groups scroll. The footer is « Voir le site », then the theme, the language and the logout as icon
+  buttons on one row. The unread count is a plain figure at the end of its row. Below 1024 px the sidebar
+  is one 48 px bar (workspace, search, « Menu ») whose menu unfolds the same groups and footer; a
+  navigation closes it.
+- **Tables**: the headings are quiet (12 px `fg-faint`, no icon) and the rows 44 px high, 60 px for the articles,
+  which show a cover thumbnail and the summary under the title. A column of secondary interest starts hidden
+  (`hiddenByDefault`) until the viewer picks the columns in « Colonnes ». A facet is a dashed pill at rest and a
+  solid one with a count once it filters, so the active filters stand out. Columns leave as the container
+  narrows, the title never does. A list that fits its smallest page shows its count without pagination.
+- **Languages**: no form has FR/EN tabs any more. Each bilingual field carries its own toggle at the end of its
+  label row (`content-locale-switch` in `uiFieldLabelAside`), so that one text is compared and translated in
+  place. Its dots mark a language with an error (red) or a missing translation (amber); an optional field empty
+  in both languages shows none, since nothing is missing.
+- **Save bar**: one `content-save-bar` for every form, shown only while there is something to save (unsaved
+  changes, a creation, a save in progress), then « Enregistré » for 2.5 s. It keeps its room in the page, so
+  nothing moves when it comes or goes, its status region stays mounted for assistive technology, and the focus
+  it held returns to the form. Ctrl/Cmd+S saves; « Abandonner » confirms first.
+- **Inbox**: the list and the message are separated by one hairline, which is also the resize handle. A row is
+  the sender, the subject, one line of the message and a relative date, unread told by a dot, a weight and a
+  spoken « Non lu »; the open row rests on `surface-selected`. The message reads at 15 px over at most 70ch,
+  with its status, language and deletion date in one quiet line after the text. « Répondre » is the primary
+  action, « Archiver » and « Supprimer » are neutral (D37).
+- **Article editor**: the tab row of the bar lists the sections of the form as plain links that scroll to
+  a heading and focus it, without touching the address or the history. The properties are a panel beside
+  the form, a sheet below 1180 px.
 
 Admin audit 1 revision. Widths that carry content are in pixels, not in percent of the window: a
 resizable panel takes `'<n>px'` sizes and bounds, converted with the group's length measured in the
 browser (a `ResizeObserver`; before the first measure a pixel default is a fixed CSS basis), and keeps its
 pixel width when the window changes. The sidebar opens at 232 px within 200 to 360 px, its width stored in
-pixels (a percentage stored before falls back to 232 px), and drops the search key caps below 224 px; the
-project properties panel stays within 300 to 480 px (default 320) and the inbox list within 320 to 560 px
-(default 380). The sidebar's separator lies inside its `aside`, along its edge, so that every page passes
-the axe `region` rule. Below 1024 px the sidebar is a single top bar (workspace link fitting its name,
-search, sections, then the site and logout entries as same-sized icon buttons). A skip link leads to the
-`main` landmark. Shortcut caps name the platform's modifier only (`ModifierKeyService`: « Ctrl K » on
+pixels (a percentage stored before falls back to 232 px); the article properties panel stays within 300 to
+480 px (default 352) and the inbox list within 320 to 560 px (default 380). The sidebar's separator lies
+inside its `aside`, along its edge, so that every page passes the axe `region` rule. A skip link leads to
+the `main` landmark. Shortcuts name the platform's modifier only (`ModifierKeyService`: « Ctrl K » on
 Windows and Linux, « ⌘ K » on Apple platforms, `Ctrl` before the browser is known) in the sidebar, its
 tooltips (`tooltipShortcut`) and the shortcuts help. The command palette is anchored 15vh below the top
 (`placement: 'top'`), its list up to `min(32rem, 60dvh)`, so that filtering never moves the input. Data
@@ -257,26 +285,23 @@ table rows are no tab stops: keyboard users reach the row's link (Enter follows 
 while a click anywhere still activates the row; an empty result keeps the column widths and offers one
 reset, the toolbar's. `ConfirmDialogService` returns the focus to `restoreFocus`, else to the element
 focused at opening, else to the trigger of the menu that held it, else to `opener`. Short form dialogs
-show only the « Échap » hint; the palette and the shortcuts help keep their richer hints. The login
+carry the « Échap » cap in their cancel button, hidden on touch; the palette and the shortcuts help keep their richer hints. The login
 labels are 14 px and each field shows its own error, without a summary.
 
 Admin audit 2 revision. The public site's `scrollbar-gutter: stable` made every `@container` 10 px
-narrower than the viewport that `matchMedia` reads, so the inbox and the project editor switched their
-CSS and JavaScript layouts 10 px apart (a hidden properties panel rendered next to its sheet, duplicate
-ids), and the CDK overlay container was 10 px narrower than the viewport from which end-aligned menus are
-placed. While mounted, the admin layout marks `<html>` with `data-admin`: the admin stylesheet
-(`apps/web/src/admin.css`, D31) drops the stable gutter there and clips sideways overflow, the layout spans `100vw` (its container width equals
-the `matchMedia` width whether or not the document scrolls) and its page group gives the measured
-scrollbar width back as a right margin (`--admin-scrollbar`). The public site keeps its gutter. Below
-1024 px the top bar is 48 px high (32 px entries), with the site and logout entries at the end of its
-first row and, below 640 px, the sections on a second row; the security page drops its context bar there,
-the top bar already naming the section. The skip link is fixed and moved off-screen until focused, so
-that showing it never moves the page; the sidebar's retry buttons are ghost `xs` buttons; the unread
-count is a 20 px badge with a real plural. The shortcuts help lists the article editor's shortcuts and
-keeps only « Échap » in its footer; the palette names its project group « Ouvrir un projet » and hides its
-key hints below 640 px. Shortcut caps and `aria-keyshortcuts` come from `ModifierKeyService.caps` and
-`ariaKeys` (`Meta+…` on Apple platforms, `⌘ ⌥ ⇧` caps). The login drops its decorative glow and its
-labels follow the dense field type, 13 px.
+narrower than the viewport that `matchMedia` reads, so the inbox and the project editor switched their CSS
+and JavaScript layouts 10 px apart (a hidden properties panel rendered next to its sheet, duplicate ids),
+and the CDK overlay container was 10 px narrower than the viewport from which end-aligned menus are
+placed. While mounted, the admin layouts (login and consent screens included) mark `<html>` with
+`data-admin`: the admin stylesheet (`apps/web/src/admin.css`, D31) drops the stable gutter there and clips
+sideways overflow, the layout spans `100vw` (its container width equals the `matchMedia` width whether or
+not the document scrolls) and its page group gives the measured scrollbar width back as a right margin
+(`--admin-scrollbar`). The public site keeps its gutter. The skip link is fixed and moved off-screen until
+focused, so that showing it never moves the page; the sidebar's retry buttons are ghost `xs` buttons; the
+unread count is read with a real plural. The shortcuts help lists the article editor's shortcuts and keeps
+only « Échap » in its footer (no dialog repeats a cancel hint beside its button); the palette names its article group « Ouvrir un article » and hides its key
+hints below 640 px. Shortcut caps and `aria-keyshortcuts` come from `ModifierKeyService.caps` and
+`ariaKeys` (`Meta+…` on Apple platforms, `⌘ ⌥ ⇧` caps). The login has no decorative glow.
 
 Admin audit 3 revision. The project table selects rows with catalogue checkboxes (the header one
 selects the visible page, indeterminate when partly checked). The selection survives sorting and paging
@@ -291,80 +316,73 @@ version, the feature through a revision of the project's own values (no new endp
 the count, a partial failure as a warning that keeps the failed projects selected, and a conflict
 reloads the list. The table's columns are resizable from a separator on each heading's end edge (drag,
 arrows by 16 px, Home and End, double click to reset), under the fixed layout from the first render,
-the widths kept per viewer in `localStorage`; the actions keep their 40 px. The page size is the
-catalogue `ui-select`, not a native select.
+the widths kept per viewer in `localStorage`. The page size is the catalogue `ui-select`, not a native
+select.
 
-Sidebar collapse revision (2026-11-04). From 1024 px up the sidebar collapses to a 56 px icon rail
-rather than hiding, as in a product tool: the sections stay one click away and the unread count stays
-visible. The rail keeps the workspace mark, the search, the section icons, the site and logout entries
-(and the retry buttons as icons), each named by its visually hidden label and by a tooltip on its right
-on hover or focus; the unread count becomes a 16 px solid info badge on the inbox icon's corner. The
-56 px are the 12 px inset plus a 32 px entry, so the icons do not move. The state lives in the shell's
-`AdminSidebarStateService`, kept per viewer in `localStorage` (`portfolio.admin.layout.sidebar-collapsed`,
-only `true` collapses; a missing, invalid or unreadable value expands). Features may not import the
-shell (`docs/architecture/boundaries.md`), so the toggle is the catalogue's `ui-sidebar-trigger`, which
-reads `SIDEBAR_CONTROL`, a token `uiSidebarProvider` provides with `SidebarService` and the admin
-layout with its service, on the layout element that routed pages inherit, in the manner of shadcn's
-`SidebarProvider` and `SidebarTrigger`. Each page puts it first in its 48 px bar, an icon button named
-« Réduire la barre latérale » or « Déployer la barre latérale », with `aria-expanded`, `aria-controls`
-on the `aside` and a tooltip with its shortcut. The shortcut is `[` outside fields and dialogs (listed
-in the shortcuts help): Ctrl/Cmd+B is the article editor's bold, and Ctrl/Cmd+\ needs AltGr on a
-French keyboard, where AltGr itself reports Ctrl; `[` is matched on the character produced, so AltGr+5
-works. Collapsed, an important `flex: 0 0 56px` overrides the panel's flex, the separator leaves (the
-rail keeps its 1 px `border` hairline in the same place, drawn by a pseudo-element, so nothing shifts),
-and the group keeps the stored width, which expanding restores. The flex transitions with `--dur-roll` and
-`ease-orbit` only during a toggle (dragging and window resizes follow at once) and never under reduced
-motion. Below 1024 px the top bar is unchanged and the trigger renders nothing; a collapsed state waits
-for a wider window.
+Sidebar collapse revision (2026-11-04). From 1024 px up the sidebar collapses to a 56 px icon rail rather
+than hiding, as in a product tool: the sections stay one click away and the unread count stays visible.
+The rail keeps the workspace mark, the search, the section icons and the footer's buttons, stacked (and
+the retry buttons as icons), each named by its visually hidden label and by a tooltip on its right on
+hover or focus; a short hairline stands for each group title, and the unread count becomes a dot on the
+inbox icon's corner. The 56 px are the 12 px inset plus a 32 px entry, so the icons do not move. The state
+lives in the shell's `AdminSidebarStateService`, kept per viewer in `localStorage`
+(`portfolio.admin.layout.sidebar-collapsed`, only `true` collapses; a missing, invalid or unreadable value
+expands). Features may not import the shell (`docs/architecture/boundaries.md`), so the toggle is the
+catalogue's `ui-sidebar-trigger`, which reads `SIDEBAR_CONTROL`, a token `uiSidebarProvider` provides with
+`SidebarService` and the admin layout with its service, on the layout element that routed pages inherit,
+in the manner of shadcn's `SidebarProvider` and `SidebarTrigger`. `ui-page-header` renders it first in the
+bar, an icon button named « Réduire la barre latérale » or « Déployer la barre latérale », with
+`aria-expanded`, `aria-controls` on the `aside` and a tooltip with its shortcut. The shortcut is `[`
+outside fields and dialogs (listed in the shortcuts help): Ctrl/Cmd+B is the article editor's bold, and
+Ctrl/Cmd+\ needs AltGr on a French keyboard, where AltGr itself reports Ctrl; `[` is matched on the
+character produced, so AltGr+5 works. Collapsed, an important `flex: 0 0 56px` overrides the panel's flex,
+the separator leaves (the rail keeps its 1 px `border` hairline in the same place, drawn by a
+pseudo-element, so nothing shifts), and the group keeps the stored width, which expanding restores. The
+flex transitions with `--dur-roll` and `ease-orbit` only during a toggle (dragging and window resizes
+follow at once) and never under reduced motion. Below 1024 px the trigger renders nothing; a collapsed
+state waits for a wider window.
 
-Column resizing revision (2026-11-04). The table fed the widths it measured back into its `colgroup`,
-the title included, so no column took the free room: the browser spread it over every column, a drag
-started from the rendered width but wrote a scaled one, and the edge left the pointer while every column
-moved. The `colgroup` now holds the model only: the selection column (40 px framed, 52 px flush, its
-24 px gutter included) and every column with a `width` are fixed in pixels (the stored width, else the
-`width`), and the first column without one, the title, fills the room left without a handle, down to
-its `minWidth` (200 px by default, 240 px for the projects); past that the table takes the sum as its
-minimum width and the frame scrolls sideways, then also vertically within the viewport so that the
-heading sticks to its top. Measured widths only serve the empty state of tables without resizable
-columns. The fixed columns after the fill column are anchored to the table's end, so each is resized
-from its start edge, the one facing the title: the dragged edge stays under the pointer, the title
-absorbs the change and no other fixed column changes width (a column before the fill column keeps its
-handle on its end edge). Pressing changes no width; the drag applies the pointer once per animation
-frame, writes the `col` in the same frame, stops at the column's bounds and, in a frame that cannot
-scroll, where the title would go below its minimum; a scrolling frame keeps its mode during the drag,
-the table keeps the width it started with and the frame scrolls by the edge's drift, so the edge
-follows there too, the table giving back the overflow it started with on release. During a drag the
-document takes the `col-resize` cursor without text selection, a dashed `border-strong` line runs over
-the table height at the edge, and Escape restores the width; the width is stored on release only. The
-handle is a 12 px target centred on the edge; its bar is 16 px tall, a `border` hairline while the
-heading row is hovered, 2 px `border-strong` under the pointer and 2 px `fg` while dragged or focused.
-Double click or Enter fits the column to its widest heading or visible cell, Shift with either restores
-the default `width`; arrows move the edge by 16 px (64 with Shift), Home and End go to the bounds,
-Escape leaves the handle. Stored widths only apply to existing fixed resizable columns, within their
-bounds; the projects table stores them under a new key, the earlier values having been written by the
-old model. The actions keep 52 px (a 28 px button and the 24 px end gutter) without a handle.
+Column resizing revision (2026-11-04). The table fed the widths it measured back into its `colgroup`, the
+title included, so no column took the free room: the browser spread it over every column, a drag started
+from the rendered width but wrote a scaled one, and the edge left the pointer while every column moved.
+The `colgroup` now holds the model only: the selection column (40 px framed, 52 px flush, its 24 px gutter
+included) and every column with a `width` are fixed in pixels (the stored width, else the `width`), and
+the first column without one, the title, fills the room left without a handle, down to its `minWidth` (200
+px by default, 180 px for the articles, 160 px for the timeline); past that the table takes the sum as its
+minimum width and the frame scrolls sideways, then also vertically within the viewport so that the heading
+sticks to its top. Measured widths only serve the empty state of tables without resizable columns. The
+fixed columns after the fill column are anchored to the table's end, so each is resized from its start
+edge, the one facing the title: the dragged edge stays under the pointer, the title absorbs the change and
+no other fixed column changes width (a column before the fill column keeps its handle on its end edge).
+Pressing changes no width; the drag applies the pointer once per animation frame, writes the `col` in the
+same frame, stops at the column's bounds and, in a frame that cannot scroll, where the title would go
+below its minimum; a scrolling frame keeps its mode during the drag, the table keeps the width it started
+with and the frame scrolls by the edge's drift, so the edge follows there too, the table giving back the
+overflow it started with on release. During a drag the document takes the `col-resize` cursor without text
+selection, a dashed `border-strong` line runs over the table height at the edge, and Escape restores the
+width; the width is stored on release only. The handle is a 12 px target centred on the edge; its bar is
+16 px tall, a `border` hairline while the heading row is hovered, 2 px `border-strong` under the pointer
+and 2 px `fg` while dragged or focused. Double click or Enter fits the column to its widest heading or
+visible cell, Shift with either restores the default `width`; arrows move the edge by 16 px (64 with
+Shift), Home and End go to the bounds, Escape leaves the handle. Stored widths only apply to existing
+fixed resizable columns, within their bounds; the projects table stores them under a new key, the earlier
+values having been written by the old model. The actions keep 56 px without a handle.
 
-Settings page revision (2026-11-04). The « Sécurité » page left a ~640 px block against the sidebar and
-a wide empty area on the right from 1440 px up. Its header stays the standard full-width
-`ui-page-header` (default gutters); the content below sits in the project editor's centred 920 px
-column (`mx-auto max-w-[920px]`, 24 px gutters, 16 px below 640 px), so the margins belong to the
-content, not to the header. Each setting topic is its own section, a grid on the column's named
-container: title, description and, where useful, a short factual note (the compatible applications)
-in a 14rem column beside its rows from 48rem of column width, stacked below; every section uses the
-same grid, so titles and rows line up across sections, and a full-width hairline with 40 px on each
-side (32 px below 640 px) divides them. The rows are flat on the page background, framed and divided
-by hairlines (no card, no side padding; stacked, the divider closes a section's rows instead of a
-second line): a 36 px tile on the field radius (`md`, raised surface), a 14 px title with a neutral
-outlined status badge (D37 dot), a 13 px description of at most 65ch and a 36 px action on the tile's
-line at the end, on its own line below 640 px; a destructive action is a ghost in the danger ink. A
-section title starts on its first row's line, or on the alert's when a failed read replaces the rows.
+Settings layout (2026-11-04 for « Sécurité », shared since 2026-12-22). A narrow block of settings against
+the sidebar left a wide empty area on the right. Each topic is its own section: title, description and,
+where useful, a short factual note in a 14.5rem column, its fields or rows beside it, 40 px apart, from
+48rem of container width, stacked below. Every section uses the same grid, so titles and fields line up
+across sections, and one hairline with 32 px on each side divides them. « Informations », « Maintenance »,
+a FAQ question, a timeline entry and « Sécurité » share it; the identity feature holds its own copy of the
+values, since contexts do not import each other. The rows of « Sécurité » are flat on the page background:
+a title, a status (D37), a description and a secondary action at the end.
 
 Empty state revision (2026-11-04). Empty states had grown one by one: the table's empty cell
 (« Aucune donnée. », a 96 px row), list blocks with ad-hoc paddings (`py-10`, `py-16`), a round
 mark from the public mockup, display-size titles overridden in each consumer, a one-line palette
 message and a dashed cover box. They are now one catalogue composition, `uiEmpty` (shadcn « Empty »):
-an optional 36 px icon tile (`uiEmptyMedia variant="icon"`, the settings rows' tile: `md`, raised
-surface, a 16 px lucide icon of the section), a 14 px medium title, a 13 px muted description of at
+an optional 36 px icon tile (`uiEmptyMedia variant="icon"`: `md`, raised surface, a 16 px lucide icon of
+the section), a 14 px medium title, a 13 px muted description of at
 most 60ch and a row of actions (the primary one first, `xs` buttons), left-aligned like every text of
 the admin (D37). Its height follows its position, through `layout`:
 
@@ -374,18 +392,19 @@ the admin (D37). Its height follows its position, through `layout`:
   its middle, which left it floating far below the header on a tall window.
 - `inline` (the default): something follows it (pagination, another section, more options in the
   command palette). 32 px of block padding, no stretching.
-- `panel`: it is the only content of a bounded pane, sheet or frame (the 16:9 cover frame of the
-  project editor). It fills the box with a 16 px inset, on the box's top third, without making it
+- `panel`: it is the only content of a bounded pane, sheet or frame (a 16:9 picture of the article editor
+  that does not load). It fills the box with a 16 px inset, on the box's top third, without making it
   scroll.
 
 `ui-data-table` takes the rule through `emptyLayout`: its empty and no-result states move from a
 spanning cell to below the heading row (a cell cannot grow into the column), a `fill` table grows
 into its flex column, and a projected `ng-template[uiDataTableEmpty]` receives the layout as its
 context. The no-result state gains a description and « Réinitialiser les filtres » as its action,
-beside the filter bar's own reset (the earlier rule kept only the toolbar's), and is announced
-politely. Every empty state says what is empty and what to do: « Nouvelle expérience » / « Nouvelle
+beside the filter bar's own reset, which shows only with an active facet: the search field clears itself. The state is
+announced politely. Every empty state says what is empty and what to do: « Nouvelle expérience » / « Nouvelle
 formation » on an empty timeline, « Voir tous les messages » on an empty inbox status tab (a failed
-load shows its alert alone), the accepted formats in the empty cover frame. The security page's
+load shows its alert alone). An empty picture slot is not an empty state but a dashed button that opens the
+file picker, the accepted formats under it. The security page's
 trusted-device row stays a settings row: it describes a setting's state, not an empty collection.
 
 Empty state centring (2026-11-04). The owner asked for centred empty states (« J'aimerais centrer les
@@ -414,26 +433,25 @@ longer calls the endpoint. The snapshot follows the dates too: `TimelineEntry.co
 kind by period (start, then end, an ongoing entry last, then identifier) instead of position, so that
 two entries of the same start year keep their chronological order on the public tracks.
 
-Site texts revision (2026-11-04). Two pages join the sidebar after « Formations »: « Informations »
-(`/admin/information`, lucide `info`) and « Légal » (`/admin/legal`, lucide `scale`), both in the
-« Sécurité » layout (the 48 px bar naming the section, hidden below 1024 px; the page header; the centred
-920 px column). « Informations » keeps the FR/EN tabs in its header: their panels hold « Présentation »
-(home introduction, « À propos » statement and lead, with counters) and « Repères » (up to 8
-label/value facts, added, moved and removed by row buttons), and « Liens » follows the panels, common
-to both languages (up to 8 rows: a kind select, the address, an optional label, move and remove; an
-e-mail is typed without `mailto:`). « Légal » puts the document tabs (« Mentions légales »,
-« Confidentialité ») in its header, with the shown document's « Dernière mise à jour » (Paris time) and
-version as meta; each panel stacks the French and English documents in the article editor without
-image, both panels staying mounted so that switching keeps the edits. Each form has the floating save
-bar (Ctrl/Cmd+S saves the shown one, « Abandonner » confirms), server field errors stay on their field
-until it changes, a 412 is an inline alert reloading that document only, and leaving with changes asks
-first. Every text is required in both languages, since these pages are public as soon as they are saved.
+Site texts revision (2026-11-04, forms revised 2026-12-22). Two pages hold the texts of the site:
+« Informations » (`/admin/information`) and « Légal » (`/admin/legal`). « Informations » has three
+sections: « Présentation » (introduction, which no page shows, « À propos » statement and lead, with
+counters), « Repères » (up to 8 label/value facts, which decide whether the home page shows « À propos »,
+D59) and « Liens » (up to 8 rows: a kind select, the address, an optional label; an e-mail is typed without
+`mailto:`). Both lists read as tables, their headings written
+once, and reorder by dragging a grip or with its arrow keys. « Légal » puts the document tabs
+(« Mentions légales », « Confidentialité ») in its header, with the shown document's
+« Dernière mise à jour » (Paris time) and version as meta; each document is one full-width article editor
+without image, its text as wide as the public page (760 px), both panels staying mounted so that switching keeps the edits. Server field errors stay on
+their field until it changes, a 412 is an inline alert reloading that document only, and leaving with
+changes asks first. Every text is required in both languages, since these pages are public as soon as they
+are saved.
 
 ## D37 — Status colours, left alignment and feature folders
 
 The palette had no status colours: `--danger` was orange, success borrowed the cyan `--signal`, unread items the aurora violet, and `--void-sunk`, the scrim and the float shadow were neutral black against a violet-tinted night. `theme.css` now defines four status families, each with a fill, an `-ink` for text (at least 4.5:1 on void, raised and an 8 % tint of itself) and an `on-` colour: **success** green (`--success`: published, saved, read, confirmed), **warning** amber (`--warning`: to complete, pending, needs attention), **danger** red (`--danger`: errors, refusals, deletions), **info** the aurora blue (`--info`: information, unread). `--signal` stays the brand accent (focus, selection, the planet lens) and is never a status; the aurora hues stay decorative. The night is tinted everywhere (`--void-sunk` `#020207`) and the ink slightly softened (`#eeedfb` dark, `#121222` light) to take the glare off 18:1 text.
 
-Statuses go through the catalogue rather than hand-made markup: `uiAlert` (`info`, `success`, `warning`, `danger`), `uiBadge` (same variants, `dot` for a status dot), `uiBtn variant="danger"` for a destructive confirmation, the toaster's `success` / `warning` / `info` / `error`, and `ConfirmDialogService` instead of `window.confirm`. Icons take the ink of their meaning (a check in success, a trash in danger); a destructive toolbar action keeps neutral text with a danger icon. A disabled filled button rests on the control surface (`line-field`, `star-faint` text) instead of half-transparent ink, which read as a neutral grey; a single-choice filter is a `uiToggleGroup` with `required`, which never releases its pressed option. `tools/architecture/src/design.spec.ts` enforces the rules on every frontend source: colour utilities name tokens only (no Tailwind palette, neutral greys included), no raw colour in a class or a stylesheet, and `text-center` only in the calendar, the data-table column alignment and the catalogue empty state (D36 empty state centring). ng-icons styles its host in `@layer ng-icon`, declared first in `apps/web/src/styles.css` so that `text-*` utilities colour icons.
+Statuses go through the catalogue rather than hand-made markup: `uiAlert` (`info`, `success`, `warning`, `danger`), `uiBadge` (same variants, `dot` for a status dot), `uiBtn variant="danger"` for a destructive confirmation, the toaster's `success` / `warning` / `info` / `error`, and `ConfirmDialogService` instead of `window.confirm`. Icons take the ink of their meaning (a check in success, a trash in danger); a destructive entry of a menu or of the selection bar keeps neutral text with a danger icon, and a destructive button of a page is a neutral ghost or secondary button: the danger fill is kept for the confirmation, the step that destroys. A disabled filled button rests on the control surface (`line-field`, `star-faint` text) instead of half-transparent ink, which read as a neutral grey; a single-choice filter is a `uiToggleGroup` with `required`, which never releases its pressed option. `tools/architecture/src/design.spec.ts` enforces the rules on every frontend source: colour utilities name tokens only (no Tailwind palette, neutral greys included), no raw colour in a class or a stylesheet, and `text-center` only in the calendar, the data-table column alignment and the catalogue empty state (D36 empty state centring). ng-icons styles its host in `@layer ng-icon`, declared first in `apps/web/src/styles.css` so that `text-*` utilities colour icons.
 
 Text reads left-aligned: headings, forms and dialogs start on the left; centring is kept for single figures (the error page code), the mockup's centred compositions of the public site and, by the owner's decision, the empty states (`uiEmpty`, D36 empty state centring).
 
@@ -447,9 +465,13 @@ the leading icon in the status ink (4:1 or more in the light theme, 7.9:1 in the
 which balances the glyph's own inset. `uiBadge` also offers `ghost` (no hairline), `soft` (the former
 look, an 8 % tint with ink text, 4.8:1 or more) and `solid` (the fill with `on-fill` text, 4.7:1 or
 more), an `accent` family (its text on its tint stays under 4.5:1 in the light theme, so a soft accent
-badge keeps the `fg` label), a `pill` shape and an `md` 24 px size. Count badges (unread messages,
-fields to complete) carry a dot, and every status shown with an icon in the admin (completeness, the
-save status) goes through `uiBadge`.
+badge keeps the `fg` label), a `pill` shape and an `md` 24 px size.
+
+Status revision (2026-12-22, owner request). Hairline badges in every row still made a grid of small
+boxes. In a list, a table or a meta line a status is a dot in its ink and a word, without a frame
+(`appearance="ghost"`); the hairline badge stays for a status beside a label or a name. « À compléter » is
+written in the warning ink, because it asks for something, and its tooltip lists the missing fields. A
+count is a plain tabular figure.
 
 ## D38 — Owner contracts and administration ports
 
@@ -507,8 +529,9 @@ images) for cards and small screens.
 Files take a random uuid name in the media directory (`CONTENT_MEDIA_DIR`, written then renamed) and are
 served by Nginx at `/media/<uuid>.webp` from that fixed pattern, immutable, with `nosniff`; content-service
 serves them itself only without Nginx (`CONTENT_MEDIA_SERVE`, development and acceptance). Same origin, so
-the CSP stays `img-src 'self' data:` (D20). A project may have a cover `{ media, alt }`, shown at the top of
-the article and on the home cards; the tinted placeholder remains without one. Revising a project checks
+the CSP stays `img-src 'self' data:` (D20). A project may have a cover `{ media, alt, phone? }`, shown at the
+top of the article and on the home cards; `phone` is an optional phone capture `{ media, alt }` (D59), its
+alternative text required like the cover's. Without a cover the tile shows words. Revising a project checks
 that referenced media exist, marks the images it no longer references as unlinked and clears that mark on
 the ones referenced again; a scheduled purge removes images unlinked for more than 7 days and referenced
 nowhere. The media directory is backed up with the database dump (same encryption and retention).
@@ -537,7 +560,11 @@ loads no highlighter.
 Mermaid uses the same code block with `attrs.language: "mermaid"` and carries its source without
 highlight tokens. On project pages, the browser loads the renderer only when a diagram is present.
 It resolves the active Orbite palette, renders in Mermaid's strict mode, and presents the SVG as an
-image with the diagram's accessible description. The server sends the source, which remains the
+image with the diagram's accessible description. The ground is `surface-raised`, the nodes rest on `surface`
+with a `border-control` stroke, and an edge label takes the colour of the ground, so that it cuts its line
+cleanly. An SVG inside an `<img>` never sees the web fonts of the page: labels are measured and drawn in
+the system font, otherwise their boxes would be sized for another one. Diagrams, images and code blocks share
+one frame, the `border` hairline and `rounded-xl`. The server sends the source, which remains the
 fallback when rendering fails. The editor and legal pages display the source as code.
 
 ## D41 — Semantic colour roles
@@ -595,6 +622,18 @@ inks follow at equal contrast: dark `fg` `#ececf2`, `fg-muted` `#a0a0b0`, `fg-fa
 states mix a blue `--ink` (`#b4b4ff` dark at 6 % and 8 %, `#2a2a8a` light at 5 % and 8 %) instead of `fg`, which
 read as neutral grey.
 
+Neutral revision (2026-12-22): D59 returns to neutral greys at the owner's request. Dark `surface` `#090909`,
+`surface-raised` `#111111`, `fg` `#f8f8f8`, `fg-muted` `#a1a1a1`; light `surface` `#ffffff`, `surface-raised` `#f5f5f5`,
+`fg` `#0a0a0a`, `fg-muted` `#5c5c5c`. `--ink` is white or black, `accent` a grey blue kept for focus and selection, and
+`border-control` is the rim of buttons, pills and toggles, lighter than the one of fields.
+
+Same day, owner review of the footer: the secondary text of the dark theme (`#9a9fa8`, `#82878f`) read blue, up to
+14 levels away from grey, while the light theme had none. Every surface, text, border and fill is now a pure
+grey in both themes (`design.spec.ts` checks it), at the same luminance, and `fg-faint` (`#8e8e8e`) is light enough
+for 4.5:1 on a selected row too.
+
+Focus revision (2026-12-23, owner review): `accent` and `info` lose their hue too, see the palette of D59.
+
 ## D42 — Project SEO
 
 Public pages carried a title and one site-wide description only. Each case study now writes its own
@@ -625,9 +664,9 @@ search and sharing metadata, from the snapshot alone (D7), so the prerendered HT
   empty list it writes the project's technology keys instead (`flutter, supabase`), and neither tag when
   the project has no technology either. Every other tag is derived (Open Graph, Twitter, canonical,
   alternates), so it is not editable.
-- **Editor**: the « Référencement » section of each language tab edits the keywords with
-  `ui-tags-input` (« Reprendre les technos » appends the technology keys), and shows the search result,
-  a neutral link card (cover at 1.91:1 or a placeholder, domain, title, description) and a collapsible
+- **Editor**: the « Référencement » section edits the keywords with `ui-tags-input`
+  (« Reprendre les tags » appends the tags of the article), and shows the search result, a neutral link
+  card (cover at 1.91:1 or a placeholder, domain, title, description) and a collapsible
   « Balises générées » list. They are computed by the public functions themselves (`projectPageSeo`,
   `pageSeoMetaTags`, exported by the `admin` entry of `@vfortin/content-web-data-access`), fed with the
   form values, so the editor shows exactly what the public page will emit.
@@ -651,14 +690,14 @@ article toolbar's 10 px buttons inside 6 px of padding).
 `libs/frontend/design-tokens/src/theme.css` now clears Tailwind's radii (`--radius-*: initial`) and defines
 one scale by element size: `2xs` 2 px (hairline details, an item nested in an `xs` chip), `xs` 4 px (kbd,
 badges, checkboxes, chips, inline code), `sm` 6 px (h-7/h-8 controls, menu options, sidebar entries, tab
-triggers), `md` 8 px (fields and buttons from h-9 to h-11, select triggers, input groups), `lg` 10 px (menus,
-select lists, popovers, toolbars, the save bar, h-14 controls) and `xl` 12 px (cards, dialogs, toasts,
-alerts, large previews and the public project cards). Edge-attached sheets stay square. Buttons gain an
-`xs` size (h-7, `rounded-sm`); a caller shrinking a control to h-8 adds `rounded-sm`.
+triggers), `md` 8 px (fields from h-9 to h-11, select triggers, input groups), `lg` 10 px (menus, select lists,
+popovers, toolbars, h-14 controls) and `xl` 12 px (cards, dialogs, toasts, alerts, large previews, the save
+bar). Edge-attached sheets stay square. Buttons gain an `xs` size (h-7); a caller shrinking a field or a
+select to h-8 adds `rounded-sm`.
 
 Nesting rule: an element hugging a rounded container with a gap of 8 px or less, measured edge to edge with
 the border, takes the container radius minus that gap. Menu panels, select lists, the command list, the
-menubar, the article toolbar and the save bar pad 3 px inside a 1 px border, so `lg` (10) = `sm` (6) + 4;
+menubar and the article toolbar pad 3 px inside a 1 px border, so `lg` (10) = `sm` (6) + 4;
 an input group's h-8 button keeps 6 px in an h-9 group, its h-7 button 4 px; the sidebar workspace entry
 (`md`, 4 px inset) holds a 28 px `xs` mark. With a generous padding (dialogs, popovers, cards: 16 px or
 more) the size scale wins and each element keeps its own step. Dialog header and footer bars stay flush:
@@ -670,13 +709,21 @@ comboboxes keep the size of their trigger. A static `class` on an overlay `ng-te
 `class` input (Angular forwards static classes on elements only), which left the facet filter at the 16 px
 popover padding: such templates bind `[class]`.
 
-The 48 px bar of each admin page now carries only the navigation context (the section, or "Tous les
-projets › <projet>"); the `h1`, its meta line, the page actions and the page tabs live in a `ui-page-header`
-band below it (`uiPageHeaderTitle`, `uiPageHeaderMeta`, `uiPageHeaderActions`, `uiPageHeaderTabs`), on the
-page surface behind a hairline, in the manner of fireguard-web's dashboard page header. Each page renders
-its own header, since features cannot import the shell: the project editor's FR/EN tabs and the inbox
-status filter are tab sets whose triggers sit in the header and whose panels hold the form or the list.
-This departs from the mockup's 16 px cards and from the Orbite design system artifact.
+A page of the administration has one bar, `ui-page-header` (2026-12-22; a 48 px context bar and a title
+band used to repeat the name of the page). It sticks to the top on the page surface, above one hairline,
+and is 56 px high, or 96 px with its row of tabs. It renders the sidebar trigger itself, then the link to
+the parent list (`uiPageHeaderBack`), the `h1` (`uiPageHeaderTitle`, 17 px on one line), one muted meta
+line that truncates first (`uiPageHeaderMeta`), the actions at the end (`uiPageHeaderActions`) and the
+tabs (`uiPageHeaderTabs`, a 40 px row that scrolls sideways instead of widening the page). Content without
+a slot is not rendered, so a page cannot grow a second band. Below 640 px the parent link is an arrow
+whose text stays its accessible name, and the meta goes under the title. Each page renders its own header,
+since features cannot import the shell; a tab set has its triggers in the header and its panels in the
+page. The height being fixed, what sticks below it is offset by it: table headings by 56 px, the article
+toolbar by 96 px. This departs from the mockup's 16 px cards and from the Orbite design system artifact.
+
+Pill revision (2026-12-22, D59): text and icon buttons are pills at every size, on the site and in the
+administration. The tools of a toolbar, segmented toggles, options and sidebar entries keep the size scale.
+20 px (`rounded-2xl`) goes to the project tiles, the confirmation of the contact form and the consent banner.
 
 Admin audit 1 revision: menu group labels (dropdown and column-menu labels, select labels, command group
 headings) are Geist sans at 12 px, the mono staying for shortcut hints. A dialog or alert-dialog footer
@@ -685,15 +732,14 @@ padding edge, so `bottom-0` stopped the bar one inset above the panel edge, over
 body.
 
 Admin audit 2 revision: buttons gain square icon sizes on the small-control step (`icon-xs` 28 px,
-`icon-sm` 32 px, `rounded-sm`), and the confirm dialog's h-8 buttons and the data table's h-8 page-size
-select take `rounded-sm`. Dialog widths drifted (420, 448, 512 px): dialogs and alert dialogs now take a
-`size` option, `sm` 420 px (the alert-dialog and confirm default) or `md` 512 px (the dialog default).
-Badges have one 20 px size. `ui-field size="sm"` sets 13 px labels and 12 px hints and errors, and the
-field marks its projected controls `aria-invalid` while it shows an error, so that their danger border
-appears without a binding in each form. A page header meta line led by an icon keeps one row, its text
-wrapping beside the icon. The data table freezes its column widths in a `colgroup` when a search leaves
-no row, shows a checked facet value once (the toolbar chip, its remove button widened to a 24 px target),
-and hides the column menu below 640 px.
+`icon-sm` 32 px), and the data table's h-8 page-size select takes `rounded-sm`. Dialog widths drifted
+(420, 448, 512 px): dialogs and alert dialogs now take a `size` option, `sm` 420 px (the alert-dialog
+default), `md` 512 px (the dialog default) or `lg` 576 px (the confirm dialog, whose footer pairs a key
+hint with two long labels). Badges have one 20 px size. `ui-field size="sm"` sets 13 px labels and 12 px
+hints and errors, and the field marks its projected controls `aria-invalid` while it shows an error, so
+that their danger border appears without a binding in each form. The data table freezes its column widths
+in a `colgroup` when a search leaves no row, counts the checked values on the facet button and names them
+once, in removable chips of 24 px targets, and hides the column menu below 640 px.
 
 ## D44 — Profile links and legal documents as content
 
@@ -845,12 +891,12 @@ both labels.
   months. A period has no text, so `missingFor` no longer reports it and it never blocks a publication.
 - **Label**: the snapshot keeps `periodLabel` (one text per locale), so the public site and the
   snapshot contract do not change. The content presenter writes it with `projectPeriodLabel`
-  (adapters-in, presentation): « 2023 — 2026 » or « 2023 » for whole years, « Mars — avril 2023 » /
-  « March — April 2023 » for months of one year, « Septembre 2023 — juin 2026 » across years,
+  (adapters-in, presentation): « 2023 – 2026 » or « 2023 » for whole years, « Mars – avril 2023 » /
+  « March – April 2023 » for months of one year, « Septembre 2023 – juin 2026 » across years,
   « Mars 2023 » for one month, « Depuis juillet 2026 » / « Since July 2026 » and « Depuis 2023 » while
-  ongoing; an em dash between spaces, the first letter capitalized, French months in lower case. In
-  one year, a whole-year bound beside a month reads as January or December. The seed's labels come
-  out byte-identical, and so does the committed snapshot.
+  ongoing; an en dash between spaces, the typographic mark of a range (2026-12-22), the first letter
+  capitalized, French months in lower case. In one year, a whole-year bound beside a month reads as January
+  or December.
 - **Migration**: 0010 adds a nullable `period` jsonb column, 0011 (custom) writes it from the French
   label, 0012 makes it required and drops `period_label`. The conversion reads the label case- and
   accent-insensitively, splits it on a dash, and takes from each side its first four-digit year and
@@ -860,8 +906,7 @@ both labels.
   reversed bounds swapped. A label without any year becomes ongoing from the current year, its month
   kept: its public label then changes, so such a project needs a look after the migration. 0011 only
   writes rows without a period and does nothing once the label column is gone, so it can be replayed.
-  It queues no site rebuild: the labels it can parse come out unchanged, and the next content change
-  rebuilds the site.
+  It queues no site rebuild: the labels it can parse keep their meaning.
 - **Editor**: « Période » leaves the localized fields for the properties panel's « Réglages », a
   required `ui-period-picker` with `precision="flexible"` (months or years), bounded from January 1990
   to December five years ahead; the API's `period.*` errors show under the picker.
@@ -870,7 +915,8 @@ both labels.
 
 The owner wants one administration page to follow the site's search presence: Google Search Console,
 Google Analytics 4, the Core Web Vitals and an internal audit of the content. This decision covers the
-API, which the page will consume.
+API; D51 covers the page, whose overview tab is built from the same response, without another endpoint or
+another request to Google.
 
 - **Endpoint**: `GET /api/content/admin/seo/dashboard?range=7d|28d|90d|365d` (`@AdminOnly`, `no-store`,
   `28d` by default, `SeoDashboardDtoSchema`) answers the range, the refresh state and four sections. Each
@@ -950,7 +996,9 @@ decidedAt }` and is never sent to a server. A record six calendar months old (or
   link, « Tout refuser » and « Tout accepter » with the same variant and size, and « Personnaliser »,
   which opens a modal `ui` dialog (focus trapped, then restored) with one purpose, « Mesure d'audience
   (Google Analytics) », off unless accepted. When a choice removes the control that had focus, focus
-  moves to `main#content` (`tabindex="-1"`). Withdrawal: « Gérer les cookies » in the footer, in the
+  moves to `main#content` (`tabindex="-1"`). The banner is opaque and enters by its position only, sliding up
+  from the bottom edge: a fade left its muted text at 1.3 to 3.2:1 while it ran, below the 4.5:1 of AA.
+  Reduced motion shows it in place. Withdrawal: « Gérer les cookies » in the footer, in the
   error pages' band and on the privacy page.
 - **GA4**: nothing of Google exists before consent. On acceptance the bundle queues the Consent Mode v2
   defaults (`ad_storage`, `ad_user_data`, `ad_personalization` and `analytics_storage` denied), grants
@@ -1037,35 +1085,42 @@ Any frozen batch left by the former workflow is released automatically before se
 fresh grace period for retained media. No manual action is required to recover those edits. Historical
 tables can remain for a compatible database upgrade, but they do not drive a background build worker.
 
-## D51 — Dashboard tabs, full-width cells and chart forms
+## D51 — Dashboard overview, source tabs and chart forms
 
-The « Tableau de bord » shows one source per tab (Search Console, Audience, Core Web Vitals, Audit
-SEO), its triggers in the page header and the tab kept in `?onglet=` (the first one without a
-parameter, the history entry replaced). Each tab is laid out full width like the project and timeline
-lists: a strip of figure cells, a grid of chart cells separated by hairlines instead of cards, then
-full-width tables (`[framed]="false"`).
+The « Tableau de bord » opens on an overview, then gives one tab to each source (Search Console, Audience,
+Core Web Vitals, Audit SEO). The triggers are in the page header and the tab is kept in `?onglet=` (the
+overview without a parameter, the history entry replaced). The window toggle and « Actualiser » are in the
+header too, the collection date in its meta line, and a source whose collection failed marks its tab with
+a dot. There is no side panel nor details sheet: it repeated what the header and the tabs already say.
+
+- **Overview** (2026-12-22, owner request): five reports side by side answered no question first. Four
+  figures (visitors, page views, clicks, average position) form one card, and the pressed one chooses the
+  single chart below them. Then « À traiter » lists at most five things to act on, errors before warnings
+  (a source that failed or waits for its configuration, and the audit, one row per article and problem,
+  without its information notes), each a link to the place that fixes it, followed by the most viewed
+  pages, the Google searches and the state of each source.
+- **Readable names**: a page is listed by its name on the site instead of its path, the addresses of one
+  page in one language merged, the English one marked « (anglais) »; an unknown path stays as it is. A
+  missing value is said in words, and so is a change of position (« 1,3 place gagnée »): a smaller
+  position is better, which an arrow would show the wrong way round.
+- **Source tabs**: the figures of a tab form one joined card, each chart has its card, the tables are
+  framed and sections sit 40 px apart (D36). A source to configure, or waiting for its first collection,
+  fills its tab. Search Console keeps 16 months, so the previous year the one-year window compares with is
+  only partly covered.
 
 The chart form follows the data: daily counts as columns, a continuous measure as an area or a line,
 three counts of one unit on one line chart, the average position as an inverted line, queries placed by
-position and CTR as a scatter, a whole split in a few parts as a tall segmented bar, category shares and
-per-project severities as stacked bars, two scores of one scale as dumbbells, sessions by weekday and
-week as a heatmap, ranked shares as bar lists. Never two y scales on one chart.
+position and CTR as a scatter, category shares and per-article severities as stacked bars, two scores of one
+scale as dumbbells, sessions by weekday and week as a heatmap, ranked shares and the split by device as bar
+lists. Never two y scales on one chart.
 
-Series colours are the tokens `chart-1` to `chart-3` (violet, cyan, pink stepped into the chart
-lightness band, colour-vision separation checked on every pair in both themes), assigned in that fixed
-order and following the entity (a device keeps its tone); status colours only where the mark is a
-verdict, always with a legend. The heat ramp is four steps of `chart-1` over the surface (50, 65, 80,
-100 %), the faintest still 2:1 against it. Every chart keeps a visually hidden table view and a
-keyboard or printed reading of each value.
-
-Revision (side panel): on a wide window the reports stop at 1200 px, centred between hairlines past
-it, beside a resizable side panel like the project editor's (320 px by default, 280 to 440 px,
-remembered per viewer under `portfolio.admin.layout.dashboard`). The panel holds the window toggle,
-« Actualiser », the active tab's key figures as a list (the change of each, the period compared named
-once) and the collection state of every source with its time; the figure strip leaves the tabs, which
-shortens them. Below 1180 px the panel becomes a « Détails » sheet opened from the page header, the
-window controls return to the header and each tab shows its strip again. The section descriptions
-already carry the method, so the panel adds no method notes.
+Series colours are the tokens `chart-1` to `chart-3` (ink, cyan, pink; `chart-1` was violet until D59 took the
+hue away from what has nothing to tell apart, and is 2:1 or more away from the two others in luminance),
+assigned in that fixed order and following the entity (a device keeps its tone); status colours only where the mark is a
+verdict, always with a legend. The bars of a ranked list are quiet: a neutral fill behind the text, since the
+name and the figure carry the reading. The heat ramp is four steps of `chart-1` over the surface (46, 60, 75,
+90 %), spread between the smallest and the largest value shown, the faintest still 2:1 against it. Every chart
+keeps a visually hidden table view and a keyboard or printed reading of each value.
 
 ## D52 — Demonstration SEO data in development
 
@@ -1198,7 +1253,7 @@ third-party player (no cookies, no consent, no CSP exception).
 
 - **One figure node**: a figure references an image or a video; the media decides. Alternative text,
   caption, the media references of a project, the purge and the MCP Markdown (`![alt](media:<id>)`)
-  stay the same for both. A cover must be an image (`content.cover-not-image`, 422).
+  stay the same for both. A cover and its phone capture must be images (`content.cover-not-image`, 422).
 - **Upload**: the same endpoint accepts an MP4 up to 50 MiB (images stay at 10 MiB; Nginx allows 51m and streams the body to the service, `proxy_request_buffering off`, since its 32 MiB `/var/cache/nginx` tmpfs could not hold a large video).
   `Mp4VideoProbe` reads the `ftyp` box (AVIF and HEIF brands remain images) and the track header of
   the first video track for the display size, rotation applied; the file is kept as sent, without
@@ -1231,3 +1286,109 @@ case studies. The public catalogue at `/articles` includes all articles and its 
 shareable URL parameters.
 All public details use `/articles/:slug` and appear under that path in the runtime sitemap by locale.
 Existing `/projects` URLs permanently redirect to the filtered catalogue or the corresponding detail.
+
+## D59 — A plain portfolio, one picture per project
+
+Owner request (2026-12-22), after two refused directions: a portfolio a recruiter or a client reads at a
+glance, airy, in the neutral colours and the logic of Linear and shadcn. The mockup "One page v2" no longer
+rules the public pages; the plain-page rules (one hierarchy, factual copy, left-aligned text) and the
+progressive enhancement of D32 still do.
+
+- **Palette**: `surface`, text, borders and `fill` are neutral greys in both themes. This replaces the tinted
+  values of D41. A hue must say something (owner review, 2026-12-23: « il y a encore des couleurs parasites »,
+  the blue border of a focused field first). It is left to the logo, the keys of the hero, the statuses
+  `success`, `warning` and `danger`, the second and third series of a chart, and the code of the articles.
+  Focus and selection take the ink (`accent` is `fg`), a focused field has an ink border (`border-accent/80`,
+  stronger than the one under the pointer) and its faint halo; `info` is neutral, its icon telling it apart; a
+  single series is grey (`chart-1`); the star of a required field is `fg-faint`, red being kept for an error; a
+  language is named, without its flag. The colours that a browser adds follow: a field it fills, the selected text, the caret and the flash of a tap.
+- **Home** (owner review, 2026-12-22): the owner asked for the sections a developer's portfolio should have,
+  without excess. The page reads: trade, name and main technologies, the projects, « Ce que je fais », « À
+  propos », the journey, the first questions, the contact. Every section has a visible title of the same size
+  and 192 px above it (128 px on a phone, `pt-section`: the owner found 144 px too small, 2026-12-23); a link to a section
+  stops at its title, not at that room (`--section-anchor`), except the projects: the hero stops short of the bottom of the window, so
+  that their title shows on the first screen. A section without content does not render and leaves the menus
+  (`SiteSectionsService`); without a project, the button of the hero leaves with it.
+- **Hero** (`content-tech-stage`, owner review, 2026-12-23): the first screen was too quiet (« pas assez
+  marquant »). It is now a dark room in both themes, lit from below, where the title, the introduction and the
+  buttons stand beside a pad of large black keys that rises behind the edge of the page. Each key carries the logo
+  of a technology of the content (`padKeys`); the leading ones go down in turn, light up in their hue
+  (`TECH_HUES`), and the room takes this colour. The pointer, a tap or a name of the list presses a key. The pad
+  is drawn in WebGL 2 by `KeyPad`, a framework-free engine without a dependency, loaded after the page: the
+  server renders the words, the light and the logos that the engine engraves, so a browser without WebGL keeps a
+  complete first screen, and the 400 kB catalogue of logos is never loaded for it. The sequence stops with a pause
+  button (WCAG 2.2.2) and off screen; with reduced motion the pad is a picture that still answers.
+- **Projects are not decoration** (owner review, 2026-12-22): a capture of a project shows in the projects and
+  in the articles, nowhere else. The hero and the about drawing carry none, and the hero shows no mock application
+  either (2026-12-23): the owner liked the staging of a lit object behind the edge of the page, but neither the
+  project nor the drawn interface that a phone showed there.
+- **Projects** (owner review, 2026-12-22): the owner asked for thumbnails in 16:9 or close to it, then for the
+  look they had before, only reframed. The first project takes the whole column, the next ones stand by two,
+  and a last one left alone takes the whole column again; one column on a phone. Every tile
+  (`content-project-cover`, 20 px corners) is 16:9 at every width, where fixed heights used to crop a capture
+  differently at each one. Words alone on the whole column are the exception from 700 px: 30:11, since they
+  would leave most of a 16:9 tile empty. Under the tile: the title and the platform on one line, the summary, at most four technologies; the
+  role and the period are on the case study. « Tous les projets » shows only when a project is
+  missing from the page: the list it opens holds nothing but projects.
+- **Pictures**: a cover is laid on its tile as a window with a margin and a shadow, and leaves through the
+  bottom edge; the edge-to-edge covers tried on the same day were refused. On a tile under 700 px it is
+  enlarged from its top left corner, where an interface has its name and its menu, and leaves through the
+  right edge too, so that its text stays readable. A portrait cover stands centred. The phone capture
+  (`phone`, optional, D40) shows in front of a landscape cover on a tile of the whole column, from 700 px. A
+  project without a cover shows its lead, the first sentence in full ink.
+- **Motion**: hovers, the hero (the keys that light up in turn), and the wide
+  screenshot of the home page that stands up as it scrolls in (`scroll-tilt`, CSS scroll timeline). No other canvas than the pad of the hero, no reveal of the home sections; the headings and
+  blocks of an article still fade in once (`uiReveal`). The pixel planets, the
+  ASCII planet, the glyph decorations, the journey scene and the section effects are deleted.
+- **Article header** (`content-article-header`, owner review, 2026-12-22): the picture stood on the whole
+  column between the title and the facts, and the text started 1410 px down a 1440 px page. Of three
+  mockups the owner chose one raised panel: the title, the lead and the site on the left, the pictures
+  (`content-article-cover`) leaving through its right and bottom edges, then the facts and the technologies in
+  one row of plain text; the text starts at 808 px. It is the exception to the 16:9 tiles: the capture is cut
+  on purpose. Without a picture the lead takes its place. A title of more than 14 characters keeps the smaller
+  size, to hold on two lines. The site is a button, « Voir le site », that also says its address to a screen
+  reader. From 1024 px the second fact starts with the text of the article. Under 880 px the panel is stacked:
+  the words, then the pictures.
+- **Articles**: from 1024 px the contents list has a 220 px column where every title wraps in full, since a cut
+  title names nothing. Images, code blocks and diagrams share one hairline frame, and a diagram rests on the
+  raised surface with its nodes on the page surface (D40).
+- **Work** (« Ce que je fais », owner review, 2026-12-22): one frame of cells (`content-skill-cells`), one per kind
+  of work: web interfaces, mobile applications, API and databases, tests and tooling. A cell says the work in
+  one sentence, names its technologies and links to a project that carries it (at least half as many of
+  these technologies as the project that uses the most, `skillProofs`), since a table of technologies says
+  little to a client. The cells come from the skills of the profile, or from the technologies of the
+  projects when no skill is published (`technologyRows`).
+- **About** (owner review, 2026-12-22): the statement, the text and the facts of the profile in one column,
+  beside one drawing (`content-stack-layers`): an interface, its API and its database, three sheets that one
+  request crosses, from a button to a row of the table. It says what fullstack means, without a frame, since the
+  cells above already have one. The interface is drawn; it was first the capture of a project. The labels of its
+  layers, which stood around it, left at the owner's request: the text was scattered over the section. The
+  drawing says its layers in its accessible name only, with the technologies of the skills. Without a technology
+  for each layer the facts take its place. The administration requires both texts (D36), so they cannot say that the section
+  is not ready: the facts do, and the section exists only once one is filled. From 960 px « À propos », the
+  journey, the questions and the contact share the same two columns (5 and 7 parts, 48 px apart).
+- **Contact**: the subject comes first, in a select without a choice made beforehand (three pills were tried;
+  the owner prefers a select), then name, address and message; the company field is gone from the form (`company` stays optional in the contract). The address can be copied. « Me
+  contacter » stays in the header, except below 375 px, where the row has no room for it (WCAG 1.4.10); the
+  menu lists it too.
+- **FAQ**: its own page, `/faq`, linked from the footer and listed in the sitemap only when a question is
+  published; without one the route does not match. Its first three questions also show on the home page, just
+  before the contact, with a link to the page when it holds more (owner review, 2026-12-22).
+- **Landing on the contact**: a visitor who follows « Me contacter » from another page lands on it while the
+  deferred sections of the home page still load (D22). The questions hold the lines of their list, which fills in
+  the task that creates it, and the end of the page keeps the height of the placeholder until the contact is laid
+  out: otherwise Safari leaves the reader above it.
+- **Mark**: the brand mark has two drawings, three bands up to 48 px and four above, as its generator defines
+  them. The headers of the site and of the administration showed the four bands at 28 px, where the gaps
+  close; they show the three bands of the favicon, and the maintenance page (56 px) keeps the four (`full`).
+- **Shared shapes**: a button is a pill in the site and in the administration; the tools of a toolbar and
+  the rows of a list keep a small radius.
+- **Fields** (owner review, 2026-12-22): fields read too large and too outlined. `border-field` is now the thin
+  rim of `border-control` in the site as in the administration, on a `surface-field` halfway between the page
+  and the raised surface in the dark theme; the local override of `admin.css` is gone. The rim is below 3:1:
+  the label and the placeholder identify a field (WCAG 1.4.11, as in the light fields revision of D41), and
+  focus, error and hover keep their stronger borders; checkboxes and radios keep `border-strong`. `uiInput`,
+  the select, the time and the code fields measure 36, 40 and 44 px for `sm`, `md` and `lg` instead of 36, 44
+  and 52, and the buttons and toggles beside them share the first two heights; the contact and login forms use
+  `md`. On a touch screen the text of a
+  `md` field stays at 16 px, below which Safari zooms into it.

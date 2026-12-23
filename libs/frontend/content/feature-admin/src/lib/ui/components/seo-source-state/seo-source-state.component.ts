@@ -27,12 +27,12 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
  * @class SeoSourceStateComponent
  *
  * @description
- * What a Google section of the « Tableau de bord » shows instead of, or above, its report (D47): a
- * dashed empty state naming the content-service variables still to set (`not-configured`, in mono,
- * with the operations guide's section), a dashed empty state before the first collection (`pending`),
- * or an alert for a failed collection, with the French reason, the API's code and message, the time
- * of the attempt and, when the last good report stays on screen, its time (a warning; a danger
- * without any report). Renders nothing for `ok`.
+ * What a Google section of the « Tableau de bord » shows instead of, or above, its report (D47): an
+ * empty state filling the tab with the content-service variables still to set (`not-configured`, in
+ * mono, with the operations guide's section) or announcing the first collection (`pending`), without
+ * any frame since nothing else is on screen; or an alert for a failed collection, with the French
+ * reason, the API's code and message, the time of the attempt and, when the last good report stays on
+ * screen, its time (a warning; a danger without any report). Renders nothing for `ok`.
  */
 @Component({
   selector: 'content-seo-source-state',
@@ -42,7 +42,7 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
   template: `
     @switch (view().status) {
       @case ('not-configured') {
-        <div uiEmpty appearance="dashed">
+        <div uiEmpty layout="fill">
           <div uiEmptyHeader>
             <div uiEmptyMedia variant="icon">
               <ng-icon [svg]="icons.setup" size="16" />
@@ -64,7 +64,7 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
               @for (name of view().missing; track name) {
                 <li>
                   <code
-                    class="rounded-xs border border-border bg-surface px-1.5 py-0.5 font-mono text-[12px]/4 text-fg"
+                    class="rounded-xs border border-border px-1.5 py-0.5 font-mono text-[12px]/4 text-fg"
                     >{{ name }}</code
                   >
                 </li>
@@ -74,7 +74,7 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
         </div>
       }
       @case ('pending') {
-        <div uiEmpty appearance="dashed">
+        <div uiEmpty layout="fill">
           <div uiEmptyHeader>
             <div uiEmptyMedia variant="icon">
               <ng-icon [svg]="icons.pending" size="16" />

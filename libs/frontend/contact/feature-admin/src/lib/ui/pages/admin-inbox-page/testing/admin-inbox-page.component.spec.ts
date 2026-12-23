@@ -340,6 +340,21 @@ function measureGroup(width: number): void {
   });
 }
 
+/**
+ * Function details
+ *
+ * @description
+ * Text of the details block under the message on screen, in the reading pane or in the sheet.
+ *
+ * @returns {string | undefined} Normalized text, `undefined` without a message.
+ */
+function details(): string | undefined {
+  return document
+    .querySelector('article [data-slot="message-details"]')
+    ?.textContent?.replace(/\s+/g, ' ')
+    .trim();
+}
+
 describe('AdminInboxPageComponent', () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -432,12 +447,82 @@ describe('AdminInboxPageComponent', () => {
     backend.expectNone(list(null));
     expect(root.querySelectorAll('li')).toHaveLength(1);
     expect(root.querySelector('li')?.textContent).not.toContain('Non lu');
-    expect(root.querySelector('article dd [data-slot="badge"]')?.textContent?.trim()).toBe('Lu');
+    expect(details()).toContain('Message lu.');
     expect(toasts.success).not.toHaveBeenCalled();
     expect(toasts.error).not.toHaveBeenCalled();
     // Once per message.
     await vi.advanceTimersByTimeAsync(2000);
     backend.expectNone('/api/contact/admin/messages/m1/read');
+  });
+
+  it('keeps the focus on an action while the message is marked read, and ignores its press', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    document.body.append(root);
+    backend.expectOne(list(null)).flush({ member: [message], totalItems: 1 });
+    await settle();
+    const action = (label: string): HTMLButtonElement | undefined =>
+      [...root.querySelectorAll<HTMLButtonElement>('article button')].find((b) =>
+        b.textContent?.includes(label),
+      );
+    action('Archiver')?.focus();
+    await vi.advanceTimersByTimeAsync(1000);
+    await settle();
+    const read: TestRequest = backend.expectOne('/api/contact/admin/messages/m1/read');
+    for (const label of ['Archiver', 'Supprimer']) {
+      expect(action(label)?.disabled).toBe(false);
+      expect(action(label)?.getAttribute('aria-disabled')).toBe('true');
+      action(label)?.click();
+    }
+    await settle();
+    expect(document.activeElement).toBe(action('Archiver'));
+    backend.expectNone('/api/contact/admin/messages/m1/archive');
+    expect(document.querySelector('[data-slot="alert-dialog-content"]')).toBeNull();
+
+    read.flush({ ...message, status: 'read', version: 2 });
+    await settle();
+    expect(document.activeElement).toBe(action('Archiver'));
+    expect(action('Archiver')?.hasAttribute('aria-disabled')).toBe(false);
+    action('Archiver')?.click();
+    const archive: TestRequest = backend.expectOne('/api/contact/admin/messages/m1/archive');
+    expect(archive.request.headers.get('if-match')).toBe('"2"');
+    root.remove();
+  });
+
+  it('returns to the place of a deleted message that was marked read behind the confirmation', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    stubNarrow();
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    document.body.append(root);
+    const second: AdminMessage = { ...message, id: 'm2', name: 'Hugo Lefèvre' };
+    const third: AdminMessage = { ...message, id: 'm3', name: 'Nora Petit' };
+    backend.expectOne(list(null)).flush({ member: [message, second, third], totalItems: 3 });
+    await settle();
+    root.querySelector<HTMLButtonElement>('#message-m2')?.click();
+    await settle();
+    const remove: HTMLButtonElement | undefined = [
+      ...document.querySelectorAll<HTMLButtonElement>('[data-slot="sheet-content"] button'),
+    ].find((b) => b.textContent?.includes('Supprimer'));
+    remove?.focus();
+    remove?.click();
+    await settle();
+    await vi.advanceTimersByTimeAsync(1000);
+    backend
+      .expectOne('/api/contact/admin/messages/m2/read')
+      .flush({ ...second, status: 'read', version: 2 });
+    await settle();
+    [...document.querySelectorAll<HTMLButtonElement>('[data-slot="alert-dialog-content"] button')]
+      .find((b) => b.textContent?.trim() === 'Supprimer')
+      ?.click();
+    await settle();
+    backend
+      .expectOne('/api/contact/admin/messages/m2')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    backend.expectOne(list(null)).flush({ member: [message, third], totalItems: 2 });
+    await settle();
+    expect(document.activeElement?.id).toBe('message-m3');
+    root.remove();
   });
 
   it('marks nothing while J and K pass over messages faster than the reading delay', async () => {
@@ -522,20 +607,21 @@ describe('AdminInboxPageComponent', () => {
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
     const [first, second]: HTMLLIElement[] = [...root.querySelectorAll('li')];
-    expect(first?.querySelector('[data-slot="avatar"]')?.textContent?.trim()).toBe('CM');
-    expect(second?.querySelector('[data-slot="avatar"]')?.textContent?.trim()).toBe('L');
     expect(first?.textContent).toContain('Non lu');
     expect(second?.textContent).not.toContain('Non lu');
     const pane: () => HTMLElement | null = (): HTMLElement | null => root.querySelector('article');
+    const initials: () => string | undefined = (): string | undefined =>
+      pane()?.querySelector('[data-slot="avatar"]')?.textContent?.trim();
     expect(pane()?.getAttribute('aria-label')).toBe('Message de Camille Martin');
-    expect(pane()?.textContent).toContain('Non lu');
+    expect(initials()).toBe('CM');
+    expect(details()).toContain('Message non lu. Écrit en français.');
 
     second?.querySelector('button')?.click();
     await fixture.whenStable();
     expect(second?.querySelector('button')?.getAttribute('aria-current')).toBe('true');
     expect(pane()?.getAttribute('aria-label')).toBe('Message de   léa  ');
-    expect(pane()?.textContent).not.toContain('Non lu');
-    expect(pane()?.textContent).toContain('Anglais');
+    expect(initials()).toBe('L');
+    expect(details()).toContain('Message lu. Écrit en anglais.');
   });
 
   it('deletes a message only once the deletion is confirmed in the dialog', async () => {
@@ -560,7 +646,8 @@ describe('AdminInboxPageComponent', () => {
       document.querySelector('[data-slot="alert-dialog-content"]');
     const answer: (label: string) => Promise<void> = async (label: string): Promise<void> => {
       [...(dialog()?.querySelectorAll('button') ?? [])]
-        .find((b) => b.textContent?.trim() === label)
+        // The cancelling button also holds the Escape key cap.
+        .find((b) => b.textContent?.trim().startsWith(label))
         ?.click();
       await flush();
       await fixture.whenStable();
@@ -662,17 +749,19 @@ describe('AdminInboxPageComponent', () => {
     const { backend, fixture, root, settle }: ReturnType<typeof setup> = setup();
     fixture.detectChanges();
     expect(root.querySelector('[role="status"]')?.textContent).toContain('Chargement…');
-    expect(root.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(6);
+    // Three rows of three lines at the width of the list, without a frame around them.
+    const loading: HTMLElement | null = root.querySelector('[data-slot="inbox-loading"]');
+    expect(loading?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(9);
+    expect(loading?.style.maxWidth).toBe('380px');
     backend
       .expectOne(list(null))
       .flush({ member: [{ ...message, status: 'archived' }], totalItems: 1 });
     await settle();
     // The default tab lists every status: its total is the heading figure, without a count request.
     backend.expectNone(count);
-    // The navigation bar names the section; the heading and the filters live in the page header.
-    expect(root.querySelector('header')?.textContent?.trim()).toBe('Messages');
-    // The bar starts with the layout's sidebar toggle, which renders nothing outside the layout.
-    expect(root.querySelector('header')?.firstElementChild?.tagName).toBe('UI-SIDEBAR-TRIGGER');
+    // One header holds the heading and the filters; the page draws no bar of its own.
+    expect(root.querySelectorAll('h1')).toHaveLength(1);
+    expect(root.querySelector('[data-slot="inbox-loading"]')).toBeNull();
     expect(root.querySelector('ui-page-header h1')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       'Messages 1 message',
     );
@@ -691,14 +780,14 @@ describe('AdminInboxPageComponent', () => {
       'Lus',
       'Archivés',
     ]);
+    // The words are enough: no icon in the tabs.
+    expect(root.querySelector('ui-page-header [role="tab"] ng-icon')).toBeNull();
     expect(selected()).toBe('Tous');
     const panel: () => HTMLElement | null = (): HTMLElement | null =>
       root.querySelector('[role="tabpanel"]');
     expect(panel()?.getAttribute('aria-labelledby')).toBe(filters()[0]?.id);
     expect(root.querySelector('ul')?.getAttribute('aria-label')).toBe('Tous les messages');
-    const badge: Element | null = root.querySelector('[role="tabpanel"] [data-slot="badge"]');
-    expect(badge?.textContent?.trim()).toBe('Archivé');
-    expect(badge?.getAttribute('data-variant')).toBe('outline');
+    expect(details()).toContain('Message archivé.');
     const router: Router = TestBed.inject<Router>(Router);
     expect(router.url).toBe('/');
 
@@ -730,6 +819,97 @@ describe('AdminInboxPageComponent', () => {
     await settle();
     expect(selected()).toBe('Tous');
     expect(router.url).toBe('/');
+  });
+
+  it('leaves the keys of an open menu, and the arrows of the tabs, to them', async () => {
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    const second: AdminMessage = { ...message, id: 'm2', name: 'Hugo Lefèvre' };
+    backend.expectOne(list(null)).flush({ member: [message, second], totalItems: 2 });
+    await settle();
+    const open: () => string | null | undefined = (): string | null | undefined =>
+      root.querySelector('article')?.getAttribute('aria-label');
+    // The language menu of the sidebar: « e » is its type-ahead for « English ».
+    const menu: HTMLElement = document.body.appendChild(document.createElement('div'));
+    menu.setAttribute('role', 'menu');
+    const item: HTMLButtonElement = menu.appendChild(document.createElement('button'));
+    item.focus();
+    for (const key of ['e', 'j', 'k', 'ArrowDown', 'ArrowUp'])
+      expect(press(key, {}, item).defaultPrevented).toBe(false);
+    menu.setAttribute('role', 'listbox');
+    expect(press('ArrowDown', {}, item).defaultPrevented).toBe(false);
+    // A key that a widget has already handled is not a shortcut either.
+    menu.removeAttribute('role');
+    menu.addEventListener('keydown', (event: KeyboardEvent): void => event.preventDefault());
+    press('ArrowDown', {}, item);
+    await settle();
+    expect(open()).toBe('Message de Camille Martin');
+    expect(document.activeElement).toBe(item);
+    backend.expectNone('/api/contact/admin/messages/m1/archive');
+    menu.remove();
+
+    const tab: HTMLButtonElement | null = root.querySelector('ui-page-header [role="tab"]');
+    tab?.focus();
+    press('ArrowDown', {}, tab ?? window);
+    await settle();
+    expect(document.activeElement).toBe(tab);
+    expect(open()).toBe('Message de Camille Martin');
+    // The letters still work after a click on a tab, which keeps the focus.
+    press('j', {}, tab ?? window);
+    await settle();
+    expect(open()).toBe('Message de Hugo Lefèvre');
+  });
+
+  it('gives the focus to the message then shown after an archive or a deletion, to the panel at the end', async () => {
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    document.body.append(root);
+    const second: AdminMessage = { ...message, id: 'm2', name: 'Hugo Lefèvre' };
+    backend.expectOne(list(null)).flush({ member: [message, second], totalItems: 2 });
+    await settle();
+    root.querySelector<HTMLButtonElement>('#message-m1')?.focus();
+    press('e', {}, document.activeElement ?? window);
+    backend
+      .expectOne('/api/contact/admin/messages/m1/archive')
+      .flush({ ...message, status: 'archived', version: 2 });
+    await settle();
+    backend.expectOne(list(null)).flush({ member: [second], totalItems: 1 });
+    await settle();
+    expect(document.activeElement?.id).toBe('message-m2');
+    expect(root.querySelector('article')?.getAttribute('aria-label')).toBe(
+      'Message de Hugo Lefèvre',
+    );
+
+    // The button now acts on the next message, unseen: it does not keep the focus either.
+    const archive: HTMLButtonElement | undefined = [
+      ...root.querySelectorAll<HTMLButtonElement>('article button'),
+    ].find((b) => b.textContent?.includes('Archiver'));
+    const third: AdminMessage = { ...message, id: 'm3', name: 'Nora Petit' };
+    archive?.focus();
+    archive?.click();
+    backend
+      .expectOne('/api/contact/admin/messages/m2/archive')
+      .flush({ ...second, status: 'archived', version: 2 });
+    await settle();
+    backend.expectOne(list(null)).flush({ member: [third], totalItems: 1 });
+    await settle();
+    expect(document.activeElement?.id).toBe('message-m3');
+
+    const remove: HTMLButtonElement | undefined = [
+      ...root.querySelectorAll<HTMLButtonElement>('article button'),
+    ].find((b) => b.textContent?.includes('Supprimer'));
+    remove?.focus();
+    remove?.click();
+    await settle();
+    [...document.querySelectorAll<HTMLButtonElement>('[data-slot="alert-dialog-content"] button')]
+      .find((b) => b.textContent?.trim() === 'Supprimer')
+      ?.click();
+    await settle();
+    backend
+      .expectOne('/api/contact/admin/messages/m3')
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await settle();
+    backend.expectOne(list(null)).flush({ member: [], totalItems: 0 });
+    await settle();
+    expect(document.activeElement).toBe(root.querySelector('[role="tabpanel"]'));
   });
 
   it('moves along the filter tabs with the arrows and loads one only on Enter', async () => {
@@ -777,9 +957,7 @@ describe('AdminInboxPageComponent', () => {
     backend.expectOne(list('read')).flush({ member: [message], totalItems: 1 });
     await settle();
     expect(alert()).toBeNull();
-    const badge: Element | null = root.querySelector('[data-slot="badge"]');
-    expect(badge?.textContent?.trim()).toBe('Non lu');
-    expect(badge?.getAttribute('data-variant')).toBe('info');
+    expect(details()).toContain('Message non lu.');
 
     [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Archiver'))?.click();
     backend
@@ -798,7 +976,7 @@ describe('AdminInboxPageComponent', () => {
     );
     expect(toasts.success).not.toHaveBeenCalled();
     expect(alert()).toBeNull();
-    expect(root.querySelector('[data-slot="badge"]')?.getAttribute('data-variant')).toBe('success');
+    expect(details()).toContain('Message lu.');
   });
 
   it('reports a failed automatic read in an error toast with its cause, without retrying it', async () => {
@@ -850,12 +1028,8 @@ describe('AdminInboxPageComponent', () => {
     };
     expect(await tip('Archiver')).toEqual({ text: 'Raccourci', keys: ['E'], shortcut: 'E' });
     expect(root.querySelectorAll('article [aria-keyshortcuts]')).toHaveLength(1);
-    // The list hints name the keys left: no R, since showing a message marks it read.
-    const hints: string[] = [
-      ...(root.querySelector('contact-message-list-dataview > p')?.querySelectorAll('kbd') ?? []),
-    ].map((k) => k.textContent?.trim() ?? '');
-    expect(hints).toEqual(['J', 'K', 'E', '?']);
-    expect(root.textContent).toContain('raccourcis');
+    // No bar of key hints under the list: the shortcuts dialog of the layout (?) names J and K.
+    expect(root.querySelector('contact-message-list-dataview kbd')).toBeNull();
   });
 
   it('opens a message in a right sheet on narrow screens and acts on it there', async () => {
@@ -925,6 +1099,8 @@ describe('AdminInboxPageComponent', () => {
     await settle();
     expect(toasts.success).toHaveBeenCalledWith('Message archivé.');
     expect(sheet()).toBeNull();
+    // The row that opened the sheet is gone: the one in its place takes the focus.
+    expect(document.activeElement?.id).toBe('message-m2');
 
     root.querySelector<HTMLButtonElement>('li button')?.click();
     await settle();
@@ -984,9 +1160,8 @@ describe('AdminInboxPageComponent', () => {
     await settle();
     expect(toasts.warning).not.toHaveBeenCalled();
     expect(toasts.error).not.toHaveBeenCalled();
-    expect(document.querySelector('[data-slot="sheet-content"] article dd')?.textContent).toContain(
-      'Lu',
-    );
+    expect(document.querySelector('[data-slot="sheet-content"] article')).not.toBeNull();
+    expect(details()).toContain('Message lu.');
   });
 
   it('closes the reading sheet when a conflicting read reloads the list without its message', async () => {
@@ -1109,11 +1284,12 @@ describe('AdminInboxPageComponent', () => {
       totalItems: 120,
     });
     await settle();
-    // The loaded unread list gives the count of its tab: a grey figure capped at 99+, then the
+    // The loaded unread list gives the count of its tab: a plain figure capped at 99+, then the
     // spoken words.
     expect(unread()?.textContent?.trim()).toBe('99+ non lus');
     expect(unread()?.querySelector('.sr-only')?.textContent).toBe(' non lus');
-    expect(unread()?.className).toContain('bg-surface-selected');
+    expect(unread()?.className).toContain('bg-transparent');
+    expect(unread()?.className).not.toContain('bg-surface-selected');
     expect(unread()?.getAttribute('data-variant')).toBeNull();
     expect(unread()?.closest('[role="tab"]')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       'Non lus 99+ non lus',
@@ -1180,69 +1356,84 @@ describe('AdminInboxPageComponent', () => {
     });
     await settle();
     const [current, read, unread] = [...root.querySelectorAll<HTMLButtonElement>('li > button')];
-    for (const row of [unread, read]) {
-      expect(row?.className).toContain('grid-cols-[28px_minmax(0,1fr)_auto]');
-      expect(row?.querySelector('time')?.className).toContain('col-start-3');
-      expect(row?.querySelector('time')?.getAttribute('datetime')).toBe(message.receivedAt);
-    }
-    const name: (row: Element | undefined) => Element | null | undefined = (
+    const part: (row: Element | undefined, name: string) => Element | null | undefined = (
       row: Element | undefined,
-    ): Element | null | undefined => row?.querySelector('.col-start-2.row-start-1');
-    expect(name(unread)?.textContent?.trim()).toBe('Camille Martin');
-    expect(name(unread)?.className).toContain('font-semibold');
-    expect(name(read)?.className).toContain('font-medium');
-    // Unread rows take the start bar of the current row in neutral ink; the current one keeps the
-    // accent, and the state is spoken too.
+      name: string,
+    ): Element | null | undefined => row?.querySelector(`[data-slot="${name}"]`);
     for (const row of [current, read, unread]) {
-      expect(row?.className).toContain('before:w-0.5');
-      expect(row?.className).toContain('aria-[current=true]:before:bg-accent');
-      expect(row?.querySelector('.bg-info')).toBeNull();
+      expect(row?.className).toContain('grid-cols-[8px_minmax(0,1fr)_auto]');
+      expect(row?.querySelector('time')?.className).toContain('col-start-3 row-start-1');
+      expect(row?.querySelector('time')?.getAttribute('datetime')).toBe(message.receivedAt);
+      expect(part(row, 'message-sender')?.textContent?.trim()).toBe('Camille Martin');
+      expect(part(row, 'message-subject')?.textContent?.trim()).toBe('Une offre de poste');
+      // One line of the message, cut by the pane.
+      expect(part(row, 'message-excerpt')?.textContent).toContain('nous recrutons.');
+      expect(part(row, 'message-excerpt')?.classList).toContain('truncate');
+      expect(row?.querySelector('[data-slot="avatar"]')).toBeNull();
     }
-    expect(current?.getAttribute('aria-current')).toBe('true');
-    expect(current?.className).toContain('before:bg-border-strong');
-    expect(unread?.className).toContain('before:bg-border-strong');
-    expect(read?.className).not.toContain('before:bg-border-strong');
-    expect(unread?.querySelector('.sr-only')?.textContent).toBe('Non lu');
+    // Unread: a dot before the sender in semibold, and the state in words.
+    for (const row of [current, unread]) {
+      expect(part(row, 'unread-dot')?.getAttribute('aria-hidden')).toBe('true');
+      expect(part(row, 'message-sender')?.classList).toContain('font-semibold');
+      expect(row?.querySelector('.sr-only')?.textContent).toBe('Non lu');
+    }
+    expect(part(read, 'unread-dot')).toBeNull();
+    expect(part(read, 'message-sender')?.classList).not.toContain('font-semibold');
     expect(read?.querySelector('.sr-only')).toBeNull();
+    expect(current?.getAttribute('aria-current')).toBe('true');
+    expect(current?.className).toContain('aria-[current=true]:bg-surface-selected');
     // The panes let their content shrink instead of overflowing.
     const pane: HTMLElement | null = root.querySelector('[uiResizablePanel]');
     expect(pane?.className).toContain('grid-cols-[minmax(0,1fr)]');
     expect(root.querySelector('contact-message-list-dataview')?.className).toContain('min-w-0');
   });
 
-  it('heads the reading pane with the subject and the sender, then the properties and the body', async () => {
+  it('separates the two panes by the handle alone, without a frame around them', async () => {
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    backend.expectOne(list(null)).flush({ member: [message], totalItems: 1 });
+    await settle();
+    const group: HTMLElement | null = root.querySelector('[uiResizablePanelGroup]');
+    expect(group).not.toBeNull();
+    for (const element of [group, group?.parentElement]) {
+      expect(element?.className).not.toMatch(/(^|\s)(border|bg-surface-raised|rounded-(lg|xl))/);
+    }
+    expect(root.querySelectorAll('ui-resizable-handle')).toHaveLength(1);
+  });
+
+  it('heads the reading pane with the subject and the sender, then the text and its details', async () => {
     const { backend, root, settle }: ReturnType<typeof setup> = setup();
     backend.expectOne(list(null)).flush({ member: [message], totalItems: 1 });
     await settle();
     const article: HTMLElement | null = root.querySelector('article');
+    const actions: string[] = [
+      ...(article?.querySelectorAll('article > div:first-child > :is(a, button)') ?? []),
+    ].map((action) => action.textContent?.trim() ?? '');
+    expect(actions).toEqual(['Répondre', 'Archiver', 'Supprimer']);
     const header: HTMLElement | null | undefined = article?.querySelector('header');
     expect(header?.querySelector('h2')?.textContent?.trim()).toBe('Une offre de poste');
-    const sender: string[] = [...(header?.querySelectorAll('p > *') ?? [])].map(
-      (part) => part.textContent?.trim() ?? '',
+    expect(header?.querySelector('p')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Camille Martin · Atelier Nord',
     );
-    expect(sender).toEqual(['Camille Martin', '· Atelier Nord', '·', 'camille@exemple.fr']);
+    expect(header?.querySelector('a')?.textContent).toBe('camille@exemple.fr');
     expect(header?.querySelector('a')?.getAttribute('href')).toBe('mailto:camille@exemple.fr');
-    const terms: string[] = [...(article?.querySelectorAll('dt') ?? [])].map(
-      (term) => term.textContent?.trim() ?? '',
-    );
-    expect(terms).toEqual(['Statut', 'Reçu le', 'Langue', 'Suppression auto le']);
-    // Terms read as in the project properties panel.
-    for (const term of article?.querySelectorAll('dt') ?? []) {
-      expect(term.className).toBe('font-medium text-fg-muted');
-    }
-    const values: NodeListOf<HTMLElement> | undefined = article?.querySelectorAll('dd');
-    const status: Element | null | undefined = values?.[0]?.querySelector('[data-slot="badge"]');
-    expect(status?.textContent?.trim()).toBe('Non lu');
-    // In the definition list a status reads as plain text after its coloured dot, without a frame.
-    expect(status?.getAttribute('data-appearance')).toBe('ghost');
-    expect(status?.classList).toContain('text-fg');
-    expect(values?.[2]?.textContent?.trim()).toBe('Français');
-    expect(values?.[3]?.textContent?.trim()).toBe('02/11/2029');
-    const body: HTMLElement | null | undefined = article?.querySelector('dl + p');
+    // The full date is beside the sender, its meaning spoken.
+    const received: HTMLTimeElement | null | undefined = header?.querySelector('time');
+    expect(received?.getAttribute('datetime')).toBe(message.receivedAt);
+    expect(received?.textContent?.replace(/\s+/g, ' ')).toMatch(/^2 nov\. 2026 à \d{2}:\d{2}$/);
+    expect(received?.previousElementSibling?.textContent).toBe('Reçu le');
+
+    // The text comes right after the header, the details after it, in one line without a list.
+    const body: HTMLElement | null | undefined = article?.querySelector('header + p');
     expect(body?.textContent).toBe('Bonjour,\nnous recrutons.');
-    // The column spans the pane; only the body text keeps a reading measure.
-    expect(body?.className).toContain('max-w-[75ch]');
-    expect(article?.querySelector('header')?.parentElement?.className).not.toContain('max-w-');
+    expect(body?.className).toContain('whitespace-pre-line');
+    expect(body?.nextElementSibling?.getAttribute('data-slot')).toBe('message-details');
+    expect(details()).toBe(
+      'Message non lu. Écrit en français. Suppression automatique le 2 nov. 2029.',
+    );
+    expect(article?.querySelector('dl')).toBeNull();
+    // The whole message keeps one measure of 70 characters of its 15 px text.
+    expect(body?.parentElement?.className).toContain('max-w-[70ch]');
+    expect(body?.parentElement?.className).toContain('text-[15px]/[26px]');
   });
 
   it('takes the singular for zero messages in French', async () => {
@@ -1271,7 +1462,7 @@ describe('AdminInboxPageComponent', () => {
       .expectOne(list('archived'))
       .flush({ member: [{ ...message, status: 'archived' }], totalItems: 1 });
     await settle();
-    expect(root.querySelectorAll('article dd')[3]?.textContent?.trim()).toBe('11/2/29');
+    expect(details()).toContain('Nov 2, 2029');
   });
 
   it('pages through the messages', async () => {

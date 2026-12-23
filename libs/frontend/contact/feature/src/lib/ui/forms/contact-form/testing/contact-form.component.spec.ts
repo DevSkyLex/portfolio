@@ -50,6 +50,11 @@ async function setup(): Promise<{
     await fixture.whenStable();
   };
   const fill: () => Promise<void> = async (): Promise<void> => {
+    root.querySelector<HTMLButtonElement>('#contact-subject')?.click();
+    await fixture.whenStable();
+    // The list opens in an overlay, outside the form.
+    document.querySelectorAll<HTMLElement>('[role="option"]')[1]?.click();
+    await fixture.whenStable();
     await type('contact-name', 'Camille Martin');
     await type('contact-email', 'camille@exemple.fr');
     await type('contact-message', 'Bonjour, je voudrais discuter d’un projet web.');
@@ -65,7 +70,6 @@ describe('ContactFormComponent', () => {
     expect(emitted).toEqual([
       {
         name: 'Camille Martin',
-        company: '',
         email: 'camille@exemple.fr',
         subject: 'project',
         message: 'Bonjour, je voudrais discuter d’un projet web.',
@@ -79,19 +83,41 @@ describe('ContactFormComponent', () => {
     const { root, emitted, type, submit, fill, toastError }: Awaited<ReturnType<typeof setup>> =
       await setup();
     await fill();
-    await type('contact-company', 'x'.repeat(121));
+    await type('contact-name', 'x'.repeat(101));
     await submit();
     expect(emitted).toEqual([]);
-    expect(toastError).toHaveBeenCalledWith("Le message n'est pas parti.", {
+    expect(toastError).toHaveBeenCalledWith('Le message n’est pas parti.', {
       id: 'contact-form',
-      description: 'Un champ est à corriger ci-dessous.',
+      description: 'Un champ est à corriger dans le formulaire.',
     });
-    expect(root.querySelector('#contact-company-error')?.textContent).toContain(
-      "Le nom de l'entreprise est trop long.",
-    );
+    expect(root.querySelector('#contact-name-error')?.textContent).toContain('Indiquez votre nom.');
     expect(root.textContent).toContain(
       `${'Bonjour, je voudrais discuter d’un projet web.'.length} / 2000`,
     );
+  });
+
+  it('chooses no subject for the visitor and asks for one', async () => {
+    const { fixture, root, emitted, submit, fill }: Awaited<ReturnType<typeof setup>> =
+      await setup();
+    const subject: HTMLButtonElement | null = root.querySelector('#contact-subject');
+    expect(subject?.getAttribute('role')).toBe('combobox');
+    expect(subject?.getAttribute('aria-required')).toBe('true');
+    expect(subject?.textContent?.trim()).toBe('Choisir un objet');
+    expect(subject?.getAttribute('aria-invalid')).toBeNull();
+    await submit();
+    expect(subject?.getAttribute('aria-invalid')).toBe('true');
+    expect(subject?.getAttribute('aria-describedby')).toBe('contact-subject-error');
+    expect(root.querySelector('#contact-subject-error')?.textContent).toContain(
+      'Choisissez un objet.',
+    );
+    expect(document.activeElement).toBe(subject);
+
+    await fill();
+    await fixture.whenStable();
+    expect(subject?.textContent?.trim()).toBe('Un projet à construire');
+    expect(subject?.getAttribute('aria-invalid')).toBeNull();
+    await submit();
+    expect(emitted.map((values) => values.subject)).toEqual(['project']);
   });
 
   it('holds back the error of a field blurred by a press until the pointer is released', async () => {
@@ -130,7 +156,7 @@ describe('ContactFormComponent', () => {
     fixture.componentRef.setInput('failure', 'Trop de tentatives.');
     fixture.componentRef.setInput('pending', true);
     await fixture.whenStable();
-    expect(toastError).toHaveBeenCalledWith("Le message n'est pas parti.", {
+    expect(toastError).toHaveBeenCalledWith('Le message n’est pas parti.', {
       description: 'Trop de tentatives.',
     });
     const button: HTMLButtonElement | null =

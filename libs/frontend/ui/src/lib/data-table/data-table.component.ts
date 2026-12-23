@@ -67,7 +67,10 @@ import type { DataTableEmptyContext } from '@internal/ui/lib/data-table/models/d
 import type { DataTableEmptyLayout } from '@internal/ui/lib/data-table/models/data-table/data-table-empty-layout.type';
 import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-table/data-table-labels.interface';
 import type { DataTableSearchPredicate } from '@internal/ui/lib/data-table/models/data-table/data-table-search-predicate.type';
-import { alignClasses } from '@internal/ui/lib/data-table/constants/data-table.constants';
+import {
+  alignClasses,
+  justifyClasses,
+} from '@internal/ui/lib/data-table/constants/data-table.constants';
 import { dataTableDensityClasses } from '@internal/ui/lib/data-table/constants/data-table-density.constants';
 import { DATA_TABLE_INITIAL_STATE } from '@internal/ui/lib/data-table/constants/data-table-initial-state.constants';
 import { DATA_TABLE_LABELS } from '@internal/ui/lib/data-table/constants/data-table-labels.constants';
@@ -114,7 +117,8 @@ interface DataTableResizeHandle<T> {
  * @description
  * Client-side data table: a toolbar (global search, faceted filters with counts and removable chips,
  * column visibility, projected `[uiDataTableToolbar]` actions), sortable headers (`aria-sort`,
- * Shift+click adds a key), pagination, selection, optional row activation, skeleton loading rows and
+ * Shift+click adds a key; the arrow of an unsorted one shows on hover, focus and touch), pagination
+ * reduced to a count when the rows fit in the smallest page size, selection, optional row activation, skeleton loading rows and
  * distinct empty and no-result states, rendered below the heading row as `uiEmpty` blocks whose height
  * follows `emptyLayout` (`fill` makes the table grow into the rest of its flex column). Search, facets, sort, page and hidden columns live in one
  * serialisable `state` model that a page can mirror in its URL; changing the search, a facet or the page
@@ -627,18 +631,36 @@ export class DataTableComponent<T> {
   });
 
   /**
+   * Property hiddenColumns
+   * @readonly
+   *
+   * @description
+   * Ids of the hidden columns: those of `state.hidden`, or the `hiddenByDefault` ones until the
+   * "Colonnes" menu is used.
+   *
+   * @type {Signal<readonly string[]>}
+   */
+  private readonly hiddenColumns: Signal<readonly string[]> = computed<readonly string[]>(
+    () =>
+      this.state().hidden ??
+      this.columns()
+        .filter((column) => column.hideable !== false && column.hiddenByDefault)
+        .map((column) => column.id),
+  );
+
+  /**
    * Property visibleColumns
    * @readonly
    *
    * @description
-   * Columns rendered: every column but the hideable ones listed in `state.hidden`.
+   * Columns rendered: every column but the hideable ones listed in `hiddenColumns`.
    *
    * @type {Signal<readonly DataTableColumn<T>[]>}
    */
   protected readonly visibleColumns: Signal<readonly DataTableColumn<T>[]> = computed<
     readonly DataTableColumn<T>[]
   >(() => {
-    const hidden: readonly string[] = this.state().hidden;
+    const hidden: readonly string[] = this.hiddenColumns();
     return this.columns().filter(
       (column) => column.hideable === false || !hidden.includes(column.id),
     );
@@ -649,20 +671,23 @@ export class DataTableComponent<T> {
    * @readonly
    *
    * @description
-   * Hideable columns listed in the "Colonnes" menu.
+   * Hideable columns listed in the "Colonnes" menu; the ones a responsive class hides at this width
+   * (measured with resizable columns) are neither shown nor offered.
    *
    * @type {Signal<DataTableColumnToggle[]>}
    */
   protected readonly columnToggles: Signal<DataTableColumnToggle[]> = computed<
     DataTableColumnToggle[]
   >(() => {
-    const hidden: readonly string[] = this.state().hidden;
+    const hidden: readonly string[] = this.hiddenColumns();
+    const unavailable: ReadonlySet<string> = this.layout().hidden;
     return this.columns()
       .filter((column) => column.hideable !== false)
       .map((column) => ({
         id: column.id,
         header: column.header,
-        visible: !hidden.includes(column.id),
+        visible: !hidden.includes(column.id) && !unavailable.has(column.id),
+        unavailable: unavailable.has(column.id),
       }));
   });
 
@@ -869,18 +894,6 @@ export class DataTableComponent<T> {
   );
 
   /**
-   * Property emptyClasses
-   * @readonly
-   *
-   * @description
-   * Gutters of the default empty and no-result states, the same as the first cell's: the page gutters
-   * of a flush table (the `fill` layout carries them already), the cell inset of a framed one. They
-   * stick to the start edge, so that a frame scrolled sideways (stored widths wider than the frame)
-   * keeps the centred content in view.
-   *
-   * @type {Signal<string>}
-   */
-  /**
    * Property emptyFrameClasses
    * @readonly
    *
@@ -900,6 +913,18 @@ export class DataTableComponent<T> {
         ),
   );
 
+  /**
+   * Property emptyClasses
+   * @readonly
+   *
+   * @description
+   * Gutters of the default empty and no-result states, the same as the first cell's: the page gutters
+   * of a flush table (the `fill` layout carries them already), the cell inset of a framed one. They
+   * stick to the start edge, so that a frame scrolled sideways (stored widths wider than the frame)
+   * keeps the centred content in view.
+   *
+   * @type {Signal<string>}
+   */
   protected readonly emptyClasses: Signal<string> = computed<string>((): string => {
     if (this.framed()) return 'sticky start-0 px-3';
     return this.emptyLayout() === 'inline'
@@ -1061,6 +1086,19 @@ export class DataTableComponent<T> {
    */
   protected readonly colgroup: Signal<boolean> = computed<boolean>(
     (): boolean => this.resizableColumns() || (this.rows().length === 0 && this.frozen()),
+  );
+
+  /**
+   * Property filterBar
+   * @readonly
+   *
+   * @description
+   * Toolbar, which takes the focus when the no-result state and its reset button go away.
+   *
+   * @type {Signal<DataTableFilterBarComponent | undefined>}
+   */
+  protected readonly filterBar: Signal<DataTableFilterBarComponent | undefined> = viewChild(
+    DataTableFilterBarComponent,
   );
 
   /**
@@ -1304,9 +1342,10 @@ export class DataTableComponent<T> {
    * with the column it resizes (owner review: a divider works as in a spreadsheet). A divider resizes
    * the column on its left, dragging right widens it, the fill column absorbing the change; only the
    * divider right after the fill column resizes the column on its right, from that column's start
-   * edge. Dividers before the fill column sit on the end edge of the left header, the others on the
-   * start edge of the right one, so the dragged edge stays under the pointer either way. Without a
-   * fill column every resizable column keeps its end edge, the last one included.
+   * edge. A column a responsive class hides at this width has no divider: the one drawn there joins
+   * its visible neighbours. Dividers before the fill column sit on the end edge of the left header,
+   * the others on the start edge of the right one, so the dragged edge stays under the pointer either
+   * way. Without a fill column every resizable column keeps its end edge, the last one included.
    *
    * @type {Signal<ReadonlyMap<string, DataTableResizeHandle<T>>>}
    */
@@ -1317,7 +1356,10 @@ export class DataTableComponent<T> {
         DataTableResizeHandle<T>
       >();
       const fill: string | null = this.fillColumn();
-      const columns: readonly DataTableColumn<T>[] = this.visibleColumns();
+      const hidden: ReadonlySet<string> = this.layout().hidden;
+      const columns: readonly DataTableColumn<T>[] = this.visibleColumns().filter(
+        (column: DataTableColumn<T>): boolean => !hidden.has(column.id),
+      );
       const fillIndex: number = columns.findIndex(
         (column: DataTableColumn<T>): boolean => column.id === fill,
       );
@@ -2362,18 +2404,66 @@ export class DataTableComponent<T> {
    * @method sortButtonClasses
    *
    * @description
-   * Heading sort button, in the heading's case and full ink once sorted.
+   * Heading sort button, in full ink once sorted. Its negative margins cancel its padding, so that the
+   * label stands on the edge of the values; an end-aligned one puts the arrow before the label for the
+   * same reason.
    *
    * @param {DataTableColumn<T>} column - Column of the button.
    * @returns {string} Button class list.
    */
   protected sortButtonClasses(column: DataTableColumn<T>): string {
     return cn(
-      '-mx-1.5 inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm px-1.5 outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none',
-      this.density() === 'comfortable' && 'uppercase',
+      'group/sort -mx-1.5 flex h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1.5 outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none',
+      column.align === 'end' && 'flex-row-reverse',
       this.sortOf(column) && 'text-fg',
-      this.resizableColumns() && 'max-w-[calc(100%+0.75rem)]',
     );
+  }
+
+  /**
+   * Method sortIconClasses
+   * @method sortIconClasses
+   *
+   * @description
+   * Arrow of a sort button: always there on the sorted column, otherwise only on hover, on focus and on
+   * a touch screen, which has no hover. It keeps its room while hidden, so that nothing moves.
+   *
+   * @param {DataTableColumn<T>} column - Column of the button.
+   * @returns {string} Icon class list.
+   */
+  protected sortIconClasses(column: DataTableColumn<T>): string {
+    return this.sortOf(column)
+      ? 'shrink-0'
+      : 'shrink-0 opacity-0 transition-opacity duration-(--dur-pop) ease-orbit group-hover/sort:opacity-75 group-focus-visible/sort:opacity-75 motion-reduce:transition-none pointer-coarse:opacity-75';
+  }
+
+  /**
+   * Method contentClasses
+   * @method contentClasses
+   *
+   * @description
+   * Row holding a heading's or a cell's content. A flex row centres a text, a badge, an icon or a
+   * button on the cell's middle, whereas in the cell's own line box an inline-flex badge sits on the
+   * text baseline, a pixel or two off its neighbours. A cell template thus renders one element, or
+   * several in a row.
+   *
+   * @param {DataTableColumn<T>} column - Column of the cell.
+   * @returns {string} Row class list.
+   */
+  protected contentClasses(column: DataTableColumn<T>): string {
+    return cn('flex min-w-0 items-center', justifyClasses[column.align ?? 'start']);
+  }
+
+  /**
+   * Method valueClasses
+   * @method valueClasses
+   *
+   * @description
+   * Plain value of a cell without template; in a resizable column a long word ends in an ellipsis.
+   *
+   * @returns {string} Value class list.
+   */
+  protected valueClasses(): string {
+    return this.resizableColumns() ? 'min-w-0 overflow-hidden text-ellipsis' : 'min-w-0';
   }
 
   /**
@@ -2395,6 +2485,21 @@ export class DataTableComponent<T> {
       column.class,
       this.resizableColumns() && 'overflow-hidden text-ellipsis',
     );
+  }
+
+  /**
+   * Method plainHeaderClasses
+   * @method plainHeaderClasses
+   *
+   * @description
+   * Classes of the selection and spacer headings, as high as the others: a body cell's height would
+   * raise the heading row of a selectable table.
+   *
+   * @param {string} extra - Cell-specific classes.
+   * @returns {string} Merged class list.
+   */
+  protected plainHeaderClasses(extra: string): string {
+    return cn(dataTableDensityClasses[this.density()].header, this.edgeClasses(), extra);
   }
 
   /**
@@ -2476,11 +2581,10 @@ export class DataTableComponent<T> {
    * @param {string} id - Column id.
    */
   protected toggleColumn(id: string): void {
+    const hidden: readonly string[] = this.hiddenColumns();
     this.state.update((state) => ({
       ...state,
-      hidden: state.hidden.includes(id)
-        ? state.hidden.filter((column) => column !== id)
-        : [...state.hidden, id],
+      hidden: hidden.includes(id) ? hidden.filter((column) => column !== id) : [...hidden, id],
     }));
   }
 

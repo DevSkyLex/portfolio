@@ -496,9 +496,11 @@ export class SelectComponent<T = unknown> implements FormValueControl<T | null>,
       inputVariants({ size: this.size() }),
       'flex cursor-pointer items-center justify-between gap-2.5 text-left',
       // A button shows its ring for keyboard focus only.
-      'focus:border-border-field focus:outline-transparent focus:hover:border-border-hover focus-visible:border-accent/55 focus-visible:outline-accent/12',
-      // Open: the focus ring gives way to the blue border, which would otherwise overlap the list.
-      'aria-expanded:border-accent/55 aria-expanded:hover:border-accent/55 aria-expanded:focus-visible:outline-transparent',
+      'focus:border-border-field focus:outline-transparent focus:hover:border-border-hover focus-visible:border-accent/80 focus-visible:outline-accent/12',
+      // Open: the focus ring gives way to the ink border, which would otherwise overlap the list.
+      'aria-expanded:border-accent/80 aria-expanded:hover:border-accent/80 aria-expanded:focus-visible:outline-transparent',
+      // The danger ring of an invalid field follows the same two rules.
+      'aria-invalid:focus:outline-transparent aria-invalid:not-aria-expanded:focus-visible:outline-danger/65',
       this.class(),
     ),
   );

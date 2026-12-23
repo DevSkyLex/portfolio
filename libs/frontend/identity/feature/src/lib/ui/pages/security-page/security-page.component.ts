@@ -12,17 +12,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideCircleAlert,
-  lucideCopy,
-  lucideMonitorSmartphone,
-  lucideShield,
-} from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideCopy } from '@ng-icons/lucide';
 import { TwoFactorStore, type TwoFactorStoreType } from '@vfortin/identity-web-data-access';
 import {
   AlertDirective,
   BadgeDirective,
-  EMPTY_IMPORTS,
   ButtonDirective,
   type DialogRef,
   type DialogSize,
@@ -31,13 +25,16 @@ import {
   DialogService,
   DialogTitleDirective,
   PAGE_HEADER_IMPORTS,
-  SidebarTriggerComponent,
   SkeletonDirective,
   ToastService,
   TooltipDirective,
 } from '@vfortin/ui';
 import type { TwoFactorMaterial } from '@internal/identity-web-feature/lib/models/two-factor-material/two-factor-material.type';
 import type { TwoFactorFailure } from '@internal/identity-web-feature/lib/models/two-factor-failure/two-factor-failure.type';
+import {
+  SETTINGS_SECTION,
+  SETTING_ROW,
+} from '@internal/identity-web-feature/lib/constants/settings-section.constants';
 import { TWO_FACTOR_TOASTS } from '@internal/identity-web-feature/lib/constants/two-factor-toasts.constants';
 import { QrCodeComponent } from '@internal/identity-web-feature/lib/ui/components/qr-code/qr-code.component';
 import { ConnectedApplicationsSectionComponent } from '@internal/identity-web-feature/lib/ui/sections/connected-applications-section/connected-applications-section.component';
@@ -54,21 +51,19 @@ import { toSecretGroups } from '@internal/identity-web-feature/lib/utils/secret-
  * @class SecurityPageComponent
  *
  * @description
- * "Sécurité" administration page (D17, D36), laid out like a settings page across the page
- * container: sections split by hairline rules, each with its title and description beside flat hairline rows
- * (stacked on a narrow column), for the optional one-time code (status and action), the trusted
- * devices and the connected MCP applications (D45, their own section component), and the dialogs
- * that enable it (password, then QR code or key, then a code) or disable it (password and code). The
- * pending secret lives only in this component while the enrollment dialog is open; closing the dialog
- * or leaving the page forgets it. Wrong passwords and codes are shown on their field, other failures
- * in a toast.
+ * "Sécurité" administration page (D17, D36), on the settings layout of the administration: a
+ * « Connexion » section whose setting rows (title, one line of status, action at the end) are the
+ * optional one-time code and the trusted devices, then the connected MCP applications (D45, their own
+ * section component), and the dialogs that enable the code (password, then QR code or key, then a
+ * code) or disable it (password and code). The pending secret lives only in this component while the
+ * enrollment dialog is open; closing the dialog or leaving the page forgets it. Wrong passwords and
+ * codes are shown on their field, other failures in a toast.
  */
 @Component({
   selector: 'identity-security-page',
   imports: [
     AlertDirective,
     BadgeDirective,
-    EMPTY_IMPORTS,
     ButtonDirective,
     ConnectedApplicationsSectionComponent,
     DialogDescriptionDirective,
@@ -77,7 +72,6 @@ import { toSecretGroups } from '@internal/identity-web-feature/lib/utils/secret-
     NgIcon,
     PAGE_HEADER_IMPORTS,
     QrCodeComponent,
-    SidebarTriggerComponent,
     SkeletonDirective,
     TooltipDirective,
     TwoFactorCodeFormComponent,
@@ -160,19 +154,37 @@ export class SecurityPageComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the code and trusted-device rows, the copy button and the load failure.
+   * Lucide icons of the copy button and the load failure.
    */
   protected readonly icons: {
     readonly copy: typeof lucideCopy;
-    readonly devices: typeof lucideMonitorSmartphone;
     readonly error: typeof lucideCircleAlert;
-    readonly shield: typeof lucideShield;
   } = {
     copy: lucideCopy,
-    devices: lucideMonitorSmartphone,
     error: lucideCircleAlert,
-    shield: lucideShield,
   } as const;
+
+  /**
+   * Property settings
+   * @readonly
+   *
+   * @description
+   * Classes of the settings sections.
+   *
+   * @type {typeof SETTINGS_SECTION}
+   */
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
+
+  /**
+   * Property setting
+   * @readonly
+   *
+   * @description
+   * Classes of the setting rows.
+   *
+   * @type {typeof SETTING_ROW}
+   */
+  protected readonly setting: typeof SETTING_ROW = SETTING_ROW;
 
   /**
    * Property material

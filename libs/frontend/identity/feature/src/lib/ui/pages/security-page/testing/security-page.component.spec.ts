@@ -110,18 +110,34 @@ function submitDialog(): void {
 }
 
 /**
- * Function button
+ * Function labelOf
  *
  * @description
- * Clicks a button by its visible text inside a root.
+ * Visible text of a button without its key cap, which is hidden from assistive technologies.
+ *
+ * @param {HTMLButtonElement} button - Button read.
+ *
+ * @returns {string} Label.
+ */
+function labelOf(button: HTMLButtonElement): string {
+  const copy: HTMLElement = button.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('kbd').forEach((cap: Element): void => cap.remove());
+  return copy.textContent?.trim() ?? '';
+}
+
+/**
+ * Function click
+ *
+ * @description
+ * Clicks a button by its label inside a root.
  *
  * @param {ParentNode} root - Element or document to search.
- * @param {string} text - Visible text of the button.
+ * @param {string} text - Label of the button.
  */
 function click(root: ParentNode, text: string): void {
   const target: HTMLButtonElement | undefined = [
     ...root.querySelectorAll<HTMLButtonElement>('button'),
-  ].find((candidate) => candidate.textContent?.trim() === text);
+  ].find((candidate) => labelOf(candidate) === text);
   if (!target) throw new Error(text);
   target.click();
 }
@@ -141,19 +157,25 @@ function toastMessages(): string[] {
 }
 
 /**
- * Function footerHints
+ * Function expectEscapeInCancel
  *
  * @description
- * Spoken keyboard hints of the open dialog's footer bar.
+ * Checks that the footer bar of the open dialog says Escape once, inside its « Annuler » button: a key
+ * cap for the eye only, away from a touch screen, beside the shortcut the button declares.
  *
- * @returns {(string | null)[]} One sentence per hint.
+ * @returns {void}
  */
-function footerHints(): (string | null)[] {
-  return [
-    ...document.querySelectorAll<HTMLElement>(
-      '[role="dialog"] [data-slot="dialog-footer"][data-variant="bar"] [data-slot="kbd-hint"] .sr-only',
-    ),
-  ].map((hint) => hint.textContent);
+function expectEscapeInCancel(): void {
+  const footer: HTMLElement | null = overlay(
+    '[role="dialog"] [data-slot="dialog-footer"][data-variant="bar"]',
+  );
+  const caps: HTMLElement[] = [...(footer?.querySelectorAll<HTMLElement>('kbd') ?? [])];
+  expect(caps.map((cap) => cap.textContent?.trim())).toEqual(['Échap']);
+  expect(caps[0]?.getAttribute('aria-hidden')).toBe('true');
+  expect(caps[0]?.classList).toContain('pointer-coarse:hidden');
+  const cancel: HTMLButtonElement | null | undefined = caps[0]?.closest('button');
+  expect(cancel && labelOf(cancel)).toBe('Annuler');
+  expect(cancel?.getAttribute('aria-keyshortcuts')).toBe('Escape');
 }
 
 /**
@@ -183,6 +205,40 @@ async function setup(enabled: boolean): Promise<{
   await fixture.whenStable();
   return { fixture, backend };
 }
+
+/**
+ * Function settingRows
+ *
+ * @description
+ * Setting rows of the « Connexion » section, each as its title and its line of status.
+ *
+ * @param {ParentNode} root - Page element.
+ *
+ * @returns {(readonly [string, string])[]} Title and status of each row.
+ */
+function settingRows(root: ParentNode): (readonly [string, string])[] {
+  return [...root.querySelectorAll('[data-slot="setting-row"]')].map(
+    (row) =>
+      [
+        row.querySelector('h3')?.textContent?.trim() ?? '',
+        row.querySelector('h3 + *')?.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+      ] as const,
+  );
+}
+
+/**
+ * Constant OFF_ROWS
+ *
+ * @description
+ * Rows of the « Connexion » section while the second factor is off.
+ */
+const OFF_ROWS: readonly (readonly [string, string])[] = [
+  ['Double authentification', 'Désactivée'],
+  [
+    'Appareils approuvés',
+    'Avec la double authentification, un appareil peut être approuvé pour se connecter sans code pendant 30 jours.',
+  ],
+];
 
 /**
  * Function settle
@@ -217,78 +273,37 @@ describe('SecurityPageComponent', () => {
     TestBed.inject<HttpTestingController>(HttpTestingController).verify();
   });
 
-  it('shows a disabled second factor as an empty state with its action', async () => {
+  it('shows a disabled second factor as a plain setting row with its action', async () => {
     const { fixture }: Awaited<ReturnType<typeof setup>> = await setup(false);
     const root: HTMLElement = fixture.nativeElement as HTMLElement;
-    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Sécurité');
-    // The navigation bar names the section; the heading and its description form the page header.
-    expect(root.querySelector('header h1')).toBeNull();
-    // The bar starts with the layout's sidebar toggle, which renders nothing outside the layout.
-    expect(root.querySelector('header')?.firstElementChild?.tagName).toBe('UI-SIDEBAR-TRIGGER');
-    expect(
-      root.querySelector('ui-page-header h1 + [data-slot="page-header-meta"]')?.textContent,
-    ).toContain('compte administrateur');
-    // Disabled, each section shows a dashed empty state (owner review), the first with its action.
+    // One header with the title alone; the page draws no bar of its own.
+    expect(root.querySelector('ui-page-header h1')?.textContent?.trim()).toBe('Sécurité');
+    expect(root.querySelectorAll('h1')).toHaveLength(1);
+    expect(root.querySelector('[data-slot="page-header-meta"]')).toBeNull();
+
+    // Off: a word as the status and the action at the end; one sentence for the devices, no frame.
+    expect(settingRows(root)).toEqual(OFF_ROWS);
     expect(root.querySelector('[data-slot="badge"]')).toBeNull();
-    const empties: HTMLElement[] = [
-      ...root.querySelectorAll<HTMLElement>('[data-slot="empty"][data-appearance="dashed"]'),
+    expect(root.querySelector('[data-slot="empty"]')).toBeNull();
+    const buttons: HTMLButtonElement[] = [
+      ...root.querySelectorAll<HTMLButtonElement>('section button'),
     ];
-    expect(
-      empties.map((empty) => empty.querySelector('[data-slot="empty-title"]')?.textContent?.trim()),
-    ).toEqual(['Double authentification désactivée', 'Aucun appareil approuvé']);
-    expect(empties[0]?.textContent).toContain('La connexion ne demande que le mot de passe.');
-    expect(
-      empties[0]?.querySelector('[data-slot="empty-content"] button')?.textContent?.trim(),
-    ).toBe('Activer');
-    // Two settings sections, each with its title and description beside its own flat rows.
-    const section: HTMLElement | null = root.querySelector(
-      'section[aria-labelledby="two-factor-title"]',
-    );
-    const devices: HTMLElement | null = root.querySelector(
-      'section[aria-labelledby="trusted-devices-title"]',
-    );
-    expect([...root.querySelectorAll('section h2')].map((h) => h.textContent?.trim())).toEqual([
-      'Double authentification',
-      'Appareils approuvés',
-    ]);
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Activer']);
+    expect(buttons[0]?.closest('[data-slot="setting-row"]')?.lastElementChild).toBe(buttons[0]);
+    expect(buttons[0]?.getAttribute('aria-describedby')).toBe(root.querySelector('h3')?.id);
+
+    // The section names the rows it holds and says what the code is, in the settings layout.
+    const section: HTMLElement | null = root.querySelector('section');
+    expect(section?.getAttribute('aria-labelledby')).toBe(section?.querySelector('h2')?.id);
+    expect(section?.querySelector('h2')?.textContent?.trim()).toBe('Connexion');
+    expect(section?.className).toContain('@3xl/settings:grid-cols-[14.5rem_minmax(0,1fr)]');
     // Factual compatibility note: the server issues standard SHA1, 6-digit, 30 s codes.
-    expect(section?.textContent).toContain(
+    expect(section?.querySelector('header')?.textContent).toContain(
       'Compatible avec Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden et toute application TOTP.',
     );
-    expect(devices?.textContent).toContain(
-      'Après le code, un appareil peut être approuvé pour 30 jours : la connexion n’y demande plus que le mot de passe.',
-    );
-    expect(devices?.querySelector('[data-slot="empty-title"]')?.textContent?.trim()).toBe(
-      'Aucun appareil approuvé',
-    );
-    expect(devices?.textContent).toContain(
-      'l’écran du code propose de faire confiance à l’appareil pendant 30 jours',
-    );
-    // The standard full-width header; the content spans the container on its gutter, no narrower column.
-    const column: HTMLElement | null | undefined = section?.parentElement;
-    expect(column?.classList).toContain('py-6');
-    expect([...(column?.classList ?? [])].some((name) => name.includes('max-w-'))).toBe(false);
-    expect(devices?.parentElement).toBe(column);
-    expect(
-      [...(root.querySelector('ui-page-header')?.classList ?? [])].some((name) =>
-        name.startsWith('px-'),
-      ),
-    ).toBe(false);
-    // Both sections share the grid, so titles and rows line up; a hairline rule divides them.
-    for (const current of [section, devices]) {
-      expect(current?.classList).toContain('@3xl/settings:grid-cols-[14rem_minmax(0,1fr)]');
-    }
-    expect(devices?.classList).toContain('border-t');
-    expect(section?.classList).not.toContain('border-t');
-    expect(devices?.classList).toContain('pt-10');
-    expect(section?.classList).toContain('pb-10');
-    // No card or hairline rows while disabled: only the dashed empty states, each a 36 px action at most.
-    expect(root.querySelector('section .border-y')).toBeNull();
-    expect(root.querySelector('section div.py-4.items-start')).toBeNull();
-    expect(section?.querySelector('button')?.classList).toContain('h-9');
   });
 
-  it('keeps both rows and the action slot while the status loads', async () => {
+  it('names both rows and holds the place of the action while the status loads', async () => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
@@ -298,16 +313,15 @@ describe('SecurityPageComponent', () => {
       TestBed.createComponent(SecurityPageComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement as HTMLElement;
-    // The device row's title depends on the status: only the authenticator row is named yet.
     expect([...root.querySelectorAll('h3')].map((h) => h.textContent?.trim())).toEqual([
-      'Application d’authentification',
+      'Double authentification',
+      'Appareils approuvés',
     ]);
-    expect(root.querySelectorAll('section div.py-4.items-start')).toHaveLength(2);
-    // One spoken status; the placeholders of the descriptions, device title and button stay silent.
+    // One spoken status; the placeholders of the two lines and of the button stay silent.
     expect(root.querySelectorAll('[role="status"]')).toHaveLength(1);
     expect(
       root.querySelectorAll('section [data-slot="skeleton"][aria-hidden="true"]'),
-    ).toHaveLength(4);
+    ).toHaveLength(3);
     expect(root.querySelector('section button')).toBeNull();
     backend.expectOne('/api/auth/totp').flush({ enabled: false });
     await settle(fixture);
@@ -318,6 +332,8 @@ describe('SecurityPageComponent', () => {
   it('enables the second factor: password, QR code and key, then the code', async () => {
     const { fixture, backend }: Awaited<ReturnType<typeof setup>> = await setup(false);
     const root: HTMLElement = fixture.nativeElement as HTMLElement;
+    const action: HTMLButtonElement | null = root.querySelector('section button');
+    action?.focus();
     click(root, 'Activer');
     await settle(fixture);
     expect(overlay('[role="dialog"]')?.getAttribute('aria-label')).toBe(
@@ -325,7 +341,7 @@ describe('SecurityPageComponent', () => {
     );
     // The QR code sits beside the key: the medium catalogue width.
     expect(overlay('[role="dialog"]')?.classList).toContain('max-w-lg');
-    expect(footerHints()).toEqual(['Échap : Annuler']);
+    expectEscapeInCancel();
     expect(
       overlay('[role="dialog"] > [data-slot="dialog-header"]')?.getAttribute('data-variant'),
     ).toBe('bar');
@@ -354,6 +370,8 @@ describe('SecurityPageComponent', () => {
     backend.expectOne('/api/auth/totp/setup').flush({ secret: SECRET, provisioningUri: URI });
     await settle(fixture);
 
+    // The password field is gone: digits typed at once go to the code.
+    expect(document.activeElement?.id).toBe('two-factor-enable-totp');
     const qr: HTMLElement | null = overlay('svg[role="img"]');
     expect(qr?.getAttribute('aria-label')).toBe(
       'QR code de la clé, à scanner avec l’application d’authentification',
@@ -361,11 +379,11 @@ describe('SecurityPageComponent', () => {
     expect(qr?.querySelector('path')?.getAttribute('d')).toMatch(/^M\d+ \d+h\d+v1h-\d+z/);
     expect(qr?.getAttribute('viewBox')).toMatch(/^-4 -4 \d+ \d+$/);
     expect(overlay('code')?.textContent?.trim()).toBe('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
-    expect(footerHints()).toEqual(['Échap : Annuler']);
+    expectEscapeInCancel();
 
-    // A 28 px icon button on the small-control radius (D43).
+    // A 28 px icon button with the pill shape of every button (D43).
     expect(overlay('button[aria-label="Copier la clé"]')?.classList).toContain('size-7');
-    expect(overlay('button[aria-label="Copier la clé"]')?.classList).toContain('rounded-sm');
+    expect(overlay('button[aria-label="Copier la clé"]')?.classList).toContain('rounded-full');
     overlay('button[aria-label="Copier la clé"]')?.click();
     await settle(fixture);
     expect(clipboard.writeText).toHaveBeenCalledWith(SECRET);
@@ -390,6 +408,10 @@ describe('SecurityPageComponent', () => {
     expect(toastMessages()).toContain('Double authentification activée.');
     expect(root.querySelector('[data-slot="badge"]')?.textContent?.trim()).toBe('Activée');
     expect(document.body.textContent).not.toContain('JBSW');
+    // The same button now disables: the focus comes back to it instead of falling to the page.
+    expect(root.querySelector('section button')).toBe(action);
+    expect(action?.textContent?.trim()).toBe('Désactiver');
+    expect(document.activeElement).toBe(action);
   });
 
   it('forgets the pending secret when the dialog closes', async () => {
@@ -475,23 +497,20 @@ describe('SecurityPageComponent', () => {
     const badge: HTMLElement | null = root.querySelector('[data-slot="badge"]');
     expect(badge?.textContent?.trim()).toBe('Activée');
     expect(badge?.classList).toContain('before:bg-success-ink');
-    // Disabling is a danger ghost on the page; the dialog's confirmation is the filled danger button.
-    const action: HTMLButtonElement | undefined = [
-      ...root.querySelectorAll<HTMLButtonElement>('section button'),
-    ].find((candidate) => candidate.textContent?.trim() === 'Désactiver');
-    expect(action?.classList).toContain('text-danger-ink');
-    expect(action?.classList).not.toContain('bg-danger');
-    expect(root.textContent).toContain(
-      'Chaque connexion depuis un appareil non approuvé demande le code de votre application.',
-    );
-    // The devices section says what disabling costs: every trusted device is forgotten.
-    const devices: HTMLElement | null = root.querySelector(
-      'section[aria-labelledby="trusted-devices-title"]',
-    );
-    expect(devices?.querySelector('h3')?.textContent?.trim()).toBe('Approbation à la connexion');
-    expect(devices?.textContent).toContain(
-      'Désactiver la double authentification oublie tous les appareils approuvés.',
-    );
+    // The status is a word after its dot, without a frame.
+    expect(badge?.getAttribute('data-appearance')).toBe('ghost');
+    // Disabling is a neutral button on the page; the dialog's confirmation is the filled danger one.
+    const action: HTMLButtonElement | null = root.querySelector('section button');
+    expect(action?.textContent?.trim()).toBe('Désactiver');
+    expect(action?.className).not.toContain('danger');
+    // The devices row says what disabling costs: every trusted device is forgotten.
+    expect(settingRows(root)).toEqual([
+      ['Double authentification', 'Activée'],
+      [
+        'Appareils approuvés',
+        'Un appareil approuvé se connecte sans code pendant 30 jours. Désactiver la double authentification oublie tous les appareils approuvés.',
+      ],
+    ]);
     click(root, 'Désactiver');
     await settle(fixture);
     expect(overlay('[role="dialog"]')?.getAttribute('aria-label')).toBe(
@@ -503,7 +522,7 @@ describe('SecurityPageComponent', () => {
       ...document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container button'),
     ].find((candidate) => candidate.textContent?.trim() === 'Désactiver');
     expect(confirm?.className).toContain('bg-danger');
-    expect(footerHints()).toEqual(['Échap : Annuler']);
+    expectEscapeInCancel();
     expect(
       overlay('[role="dialog"] > [data-slot="dialog-header"]')?.getAttribute('data-variant'),
     ).toBe('bar');
@@ -512,7 +531,7 @@ describe('SecurityPageComponent', () => {
         ...document.querySelectorAll<HTMLButtonElement>(
           '[role="dialog"] [data-variant="bar"] button',
         ),
-      ].map((button) => button.textContent?.trim()),
+      ].map(labelOf),
     ).toEqual(['Annuler', 'Désactiver']);
 
     // Nothing is sent before both factors are valid.
@@ -553,9 +572,8 @@ describe('SecurityPageComponent', () => {
     await settle(fixture);
     expect(overlay('[role="dialog"]')).toBeNull();
     expect(toastMessages()).toContain('Double authentification désactivée.');
-    expect(root.querySelector('[data-slot="empty-title"]')?.textContent?.trim()).toBe(
-      'Double authentification désactivée',
-    );
+    expect(settingRows(root)).toEqual(OFF_ROWS);
+    expect(action?.textContent?.trim()).toBe('Activer');
   });
 
   it('ends with the connected applications section', async () => {
@@ -585,18 +603,12 @@ describe('SecurityPageComponent', () => {
     // An unknown status leaves the alert alone beside the section title, without empty rows.
     expect(root.querySelector('section [data-slot="alert"]')).not.toBeNull();
     expect(root.querySelector('h3')).toBeNull();
-    // The title drops the offset that lines it up with the first row and starts beside the alert.
-    expect(root.querySelector('section')?.firstElementChild?.classList).toContain(
-      '@3xl/settings:group-has-[[data-slot=alert]]/section:pt-0',
-    );
     click(root, 'Réessayer');
     await settle(fixture);
     backend.expectOne('/api/auth/totp').flush({ enabled: false });
     await settle(fixture);
     expect(root.querySelector('[data-slot="alert"]')).toBeNull();
-    expect(root.querySelector('[data-slot="empty-title"]')?.textContent?.trim()).toBe(
-      'Double authentification désactivée',
-    );
+    expect(settingRows(root)).toEqual(OFF_ROWS);
   });
 
   it('reports a clipboard failure', async () => {

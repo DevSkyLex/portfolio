@@ -23,10 +23,11 @@ export const menuSeparatorClasses: string = '-mx-[3px] my-1 h-px shrink-0 bg-bor
  * Constant menuShortcutClasses
  *
  * @description
- * Trailing monospace alignment and typography for shortcut hints inside menu rows.
+ * Trailing alignment and typography for shortcut hints inside menu rows: plain keys in the type of the
+ * `uiKbd` caps, without their ground.
  */
 export const menuShortcutClasses: string =
-  'ml-auto pl-4 font-mono text-[12px] leading-4 tracking-wide text-fg-faint';
+  'ml-auto pl-4 font-sans text-[11px]/4 font-medium text-fg-faint';
 
 /**
  * Constant menuIndicatorClasses

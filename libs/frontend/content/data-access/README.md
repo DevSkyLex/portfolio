@@ -40,6 +40,9 @@ capability. HTTP services own transport, not view state.
   failures propagate rather than falling back to committed content.
 - Missing public content must not prevent administration startup. Hydration consumes TransferState
   without a duplicate public API request.
+- `SiteSectionsService` lists the optional home sections the snapshot fills, in page order
+  (`projects`, `skills`, `about`, `journey`, `faq`). The about texts are mandatory in the administration, so
+  the profile facts decide for `about`. Before any snapshot (error pages) it lists `projects` alone.
 - Runtime schema validation stays behind `/server` and outside browser entries (D10).
 - Replaceable reads discard obsolete responses; writes retain observed `If-Match` versions.
 - A 412 remains a visible conflict, never an automatic overwrite.

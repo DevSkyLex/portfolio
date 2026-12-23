@@ -25,7 +25,10 @@ duplicate unread-count queries.
 
 - Filter/query changes discard obsolete answers and maintain a valid page after mutations.
 - Writes preserve observed versions and make conflicts visible.
-- Destructive erasure uses accessible confirmation and respects pending state.
+- Destructive erasure uses accessible confirmation and respects pending state: while a write runs, such
+  as the automatic read of the message shown, the actions ignore presses but keep the focus.
+- After an archive or an erasure the focus goes to the row that took the place of the message, then to
+  the panel of the empty list.
 - Message bodies render as text, never trusted HTML; transport details stay in data access.
 - Keyboard actions operate on active selection and do not intercept typing in form controls.
 - Pages are localized (`@@admin.inbox.*`, D18), client-rendered and excluded from the public initial

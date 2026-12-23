@@ -9,17 +9,11 @@ import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/u
  * @class HostComponent
  *
  * @description
- * Binds the shown language, the states and the attachment of a toggle.
+ * Binds the shown language and the states of a toggle.
  */
 @Component({
   imports: [LocaleSwitchComponent],
-  template: `<content-locale-switch
-    label="Intitulé"
-    [attached]="attached()"
-    [compact]="compact()"
-    [states]="states()"
-    [(value)]="shown"
-  />`,
+  template: `<content-locale-switch label="Intitulé" [states]="states()" [(value)]="shown" />`,
 })
 class HostComponent {
   // #region Properties
@@ -45,28 +39,6 @@ class HostComponent {
    */
   public readonly states: WritableSignal<Readonly<Record<ContentLocale, LocaleFieldState>>> =
     signal<Readonly<Record<ContentLocale, LocaleFieldState>>>({ fr: 'filled', en: 'empty' });
-
-  /**
-   * Property attached
-   * @readonly
-   *
-   * @description
-   * Whether the toggle joins the control before it.
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  public readonly attached: WritableSignal<boolean> = signal<boolean>(true);
-
-  /**
-   * Property compact
-   * @readonly
-   *
-   * @description
-   * Whether the buttons are the small ones of a strip or toolbar.
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  public readonly compact: WritableSignal<boolean> = signal<boolean>(false);
   // #endregion
 }
 
@@ -74,7 +46,7 @@ class HostComponent {
  * Function setup
  *
  * @description
- * Mounts the host and returns its two flag buttons.
+ * Mounts the host and returns its two language buttons.
  *
  * @returns {Promise<{ fixture: ComponentFixture<HostComponent>; fr: HTMLButtonElement; en: HTMLButtonElement }>} Handles.
  */
@@ -86,7 +58,7 @@ async function setup(): Promise<{
   const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
   await fixture.whenStable();
   const [fr, en] = [...fixture.nativeElement.querySelectorAll('button')] as HTMLButtonElement[];
-  if (!fr || !en) throw new Error('flag buttons missing');
+  if (!fr || !en) throw new Error('language buttons missing');
   return { fixture, fr, en };
 }
 
@@ -94,21 +66,39 @@ async function setup(): Promise<{
  * Function name
  *
  * @description
- * Text a screen reader announces for a button, spaces collapsed.
+ * Accessible name of a button: its text without the parts hidden from screen readers, spaces
+ * collapsed.
  *
  * @param {HTMLElement} button - Button.
  *
  * @returns {string} Text.
  */
 const name = (button: HTMLElement): string =>
-  button.textContent?.replace(/\s+/g, ' ').replace(' ,', ',').trim() ?? '';
+  [...button.children]
+    .filter((part: Element): boolean => part.getAttribute('aria-hidden') !== 'true')
+    .map((part: Element): string => part.textContent ?? '')
+    .join('')
+    .trim();
+
+/**
+ * Function text
+ *
+ * @description
+ * Visible text of a button.
+ *
+ * @param {HTMLElement} button - Button.
+ *
+ * @returns {string | undefined} Text.
+ */
+const text = (button: HTMLElement): string | undefined =>
+  button.querySelector('[aria-hidden="true"]')?.textContent?.trim();
 
 describe('LocaleSwitchComponent', (): void => {
-  it('shows one flag per language, the shown one pressed, named and dotted by its state', async (): Promise<void> => {
+  it('shows FR and EN, the shown one pressed, named in full and dotted by its state', async (): Promise<void> => {
     const { fixture, fr, en } = await setup();
     const group: HTMLElement | null = fixture.nativeElement.querySelector('[role="group"]');
     expect(group?.getAttribute('aria-label')).toBe('Langue du champ Intitulé');
-    expect(fr.querySelector('ng-icon')).not.toBeNull();
+    expect([text(fr), text(en)]).toEqual(['FR', 'EN']);
     expect(fr.getAttribute('aria-pressed')).toBe('true');
     expect(en.getAttribute('aria-pressed')).toBe('false');
     expect(name(fr)).toBe('Français');
@@ -142,19 +132,25 @@ describe('LocaleSwitchComponent', (): void => {
     expect(fixture.componentInstance.shown()).toBe('en');
   });
 
-  it('draws one frame, joined to the control before it or standing alone, compact on demand', async (): Promise<void> => {
-    const { fixture } = await setup();
-    const frame: HTMLElement = fixture.nativeElement.querySelector('[role="group"]');
-    expect(frame.className).toContain('border-border-field');
-    expect(frame.className).toContain('rounded-s-none');
-    expect(frame.className).toContain('h-9');
-    fixture.componentInstance.attached.set(false);
+  it('names the language and its state in the tooltip', async (): Promise<void> => {
+    const { fixture, en } = await setup();
+    en.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await fixture.whenStable();
-    expect(frame.className).not.toContain('rounded-s-none');
-    // The small control of a strip under a textarea or of an editor toolbar.
-    fixture.componentInstance.compact.set(true);
-    await fixture.whenStable();
-    expect(frame.className).toContain('h-7');
-    expect(frame.className).toContain('rounded-sm');
+    expect(document.querySelector('[role="tooltip"]')?.textContent?.trim()).toBe(
+      'English : à compléter',
+    );
+    fixture.destroy();
+  });
+
+  it('is a 24 px row without a frame, with a 40 px target on a touch screen', async (): Promise<void> => {
+    const { fixture, fr } = await setup();
+    const group: HTMLElement = fixture.nativeElement.querySelector('[role="group"]');
+    expect(group.classList).toContain('h-6');
+    expect(group.className).not.toMatch(/\bborder/);
+    expect(fr.classList).toContain('h-6');
+    expect(fr.classList).not.toContain('h-9');
+    expect(fr.classList).toContain('text-[11px]/4');
+    expect(fr.classList).toContain('pointer-coarse:after:-top-2.5');
+    expect(fr.classList).toContain('pointer-coarse:after:-bottom-1.5');
   });
 });

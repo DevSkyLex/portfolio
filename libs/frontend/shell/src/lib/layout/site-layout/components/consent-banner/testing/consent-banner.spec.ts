@@ -107,6 +107,8 @@ describe('ConsentBannerComponent', (): void => {
     expect(reject.className).toBe(accept.className);
     expect(button(fixture.nativeElement, 'Personnaliser')).toBeTruthy();
     expect(region?.querySelector('a')?.getAttribute('href')).toBe('/privacy');
+    // Its entrance moves the panel only: a fade would show half transparent text (WCAG 1.4.3).
+    expect(region?.className).not.toMatch(/animate-fade|opacity/);
   });
 
   it('refuses from the banner, then hands the focus to the main content', async (): Promise<void> => {

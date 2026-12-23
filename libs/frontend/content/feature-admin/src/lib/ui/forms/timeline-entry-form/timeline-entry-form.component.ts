@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
-  afterNextRender,
   booleanAttribute,
   computed,
   effect,
@@ -11,13 +11,10 @@ import {
   output,
   signal,
   untracked,
-  viewChild,
-  type ElementRef,
   type InputSignal,
   type InputSignalWithTransform,
   type OutputEmitterRef,
   type Signal,
-  type TemplateRef,
   type WritableSignal,
 } from '@angular/core';
 import {
@@ -31,31 +28,34 @@ import {
   type FieldTree,
 } from '@angular/forms/signals';
 import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucideCircleCheck } from '@ng-icons/lucide';
+import { lucideCircleAlert } from '@ng-icons/lucide';
 import {
   AlertDirective,
   AlertTitleDirective,
   AutocompleteComponent,
-  ButtonDirective,
   ConfirmDialogService,
   FieldComponent,
   FieldErrorDirective,
   FieldSetDirective,
   InputDirective,
-  KbdDirective,
-  ModifierKeyService,
   PeriodPickerComponent,
   TagsInputComponent,
   type PeriodBound,
 } from '@vfortin/ui';
 import { techKey } from '@vfortin/content-web-ui';
+import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { TIMELINE_ENTRY_LIMITS } from '@internal/content-web-feature-admin/lib/constants/timeline-entry-limits.constants';
 import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
+import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
 import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import type { TimelineKindTexts } from '@internal/content-web-feature-admin/lib/models/timeline-kind-texts/timeline-kind-texts.interface';
 import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
+import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { TimelineEntryFormModel } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/models/timeline-entry-form-model.model';
 import type { TimelineEntryFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/models/timeline-entry-form-values.model';
+import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
+import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
+import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 import {
   toTimelineFormModel,
   toTimelineFormValues,
@@ -83,14 +83,13 @@ type FormError = { kind: string; message: string } | null;
  * @class TimelineEntryFormComponent
  *
  * @description
- * Bilingual timeline entry editor: the title, place and description (counters within the contract
- * bounds), each field switching between its French and English text with the language selector
- * joined to its end (its menu marks a language still empty or in error), and a sticky save bar (« Abandonner » after a confirmation, « Enregistrer » with
- * Ctrl/Cmd+S from the page). The period and technologies, shared by both languages, are the `settings`
- * template that the page renders in its properties panel, still fields of this Signal Form. An entry is
- * public at once, so both languages are required; the period is one `ui-period-picker` of months,
- * « En cours » leaving the end empty. Server field errors stay on their fields until the value sent
- * changes. Copy is French source with English targets.
+ * Bilingual timeline entry editor in two `SETTINGS_SECTION` sections: « Contenu » with the title, place
+ * and description (counters within the contract bounds), each field switching between its French and
+ * English text with the language toggle of its label row, and « Période et technos », shared by both
+ * languages; then the `content-save-bar` (« Abandonner » after a confirmation, « Enregistrer » with
+ * Ctrl/Cmd+S from the page). An entry is public at once, so both languages are required; the period is
+ * one `ui-period-picker` of months, « En cours » leaving the end empty. Server field errors stay on
+ * their fields until the value sent changes. Copy is French source with English targets.
  */
 @Component({
   selector: 'content-timeline-entry-form',
@@ -98,16 +97,15 @@ type FormError = { kind: string; message: string } | null;
     AlertDirective,
     AlertTitleDirective,
     AutocompleteComponent,
-    ButtonDirective,
     FieldComponent,
     FieldErrorDirective,
     FieldSetDirective,
     FormField,
     InputDirective,
-    KbdDirective,
     LocaleSwitchComponent,
     NgIcon,
     PeriodPickerComponent,
+    SaveBarComponent,
     TagsInputComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -205,18 +203,6 @@ export class TimelineEntryFormComponent {
     output<TimelineEntryFormValues>();
 
   /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Period and technologies, rendered by the page in its properties panel.
-   *
-   * @type {Signal<TemplateRef<unknown>>}
-   */
-  public readonly settings: Signal<TemplateRef<unknown>> =
-    viewChild.required<TemplateRef<unknown>>('settings');
-
-  /**
    * Property shown
    * @readonly
    *
@@ -300,6 +286,17 @@ export class TimelineEntryFormComponent {
   protected readonly techLimit: number = TIMELINE_ENTRY_LIMITS.techs;
 
   /**
+   * Property techsHint
+   * @readonly
+   *
+   * @description
+   * How a technology is added, under its field.
+   *
+   * @type {string}
+   */
+  protected readonly techsHint: string = $localize`:@@admin.timeline.form.techsNote:${TIMELINE_ENTRY_LIMITS.techs}:max: clés au plus. Entrée ou une virgule ajoute la clé.`;
+
+  /**
    * Property normalizeTech
    * @readonly
    *
@@ -316,23 +313,55 @@ export class TimelineEntryFormComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the alert and the save bar.
+   * Lucide icon of the alert and the field errors.
    */
-  protected readonly icons: {
-    readonly alert: typeof lucideCircleAlert;
-    readonly saved: typeof lucideCircleCheck;
-  } = { alert: lucideCircleAlert, saved: lucideCircleCheck } as const;
+  protected readonly icons: { readonly alert: typeof lucideCircleAlert } = {
+    alert: lucideCircleAlert,
+  } as const;
 
   /**
-   * Property modifier
+   * Property settings
    * @readonly
    *
    * @description
-   * Platform modifier shown on the save shortcut.
+   * Section layout classes.
    *
-   * @type {ModifierKeyService}
+   * @type {typeof SETTINGS_SECTION}
    */
-  protected readonly modifier: ModifierKeyService = inject<ModifierKeyService>(ModifierKeyService);
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
+
+  /**
+   * Property fieldName
+   * @readonly
+   *
+   * @description
+   * Accessible name of a localized control (« Intitulé en français »).
+   *
+   * @type {typeof localizedFieldName}
+   */
+  protected readonly fieldName: typeof localizedFieldName = localizedFieldName;
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Host element, searched for the first field in error.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the focus on the first error, once the messages are rendered.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
 
   /**
    * Property confirmations
@@ -345,29 +374,6 @@ export class TimelineEntryFormComponent {
    */
   private readonly confirmations: ConfirmDialogService =
     inject<ConfirmDialogService>(ConfirmDialogService);
-
-  /**
-   * Property injector
-   * @readonly
-   *
-   * @description
-   * Injector of the focus moves after a discard.
-   *
-   * @type {Injector}
-   */
-  private readonly injector: Injector = inject<Injector>(Injector);
-
-  /**
-   * Property status
-   * @readonly
-   *
-   * @description
-   * Save status of the save bar, focused after a discard.
-   *
-   * @type {Signal<ElementRef<HTMLElement> | undefined>}
-   */
-  private readonly status: Signal<ElementRef<HTMLElement> | undefined> =
-    viewChild<ElementRef<HTMLElement>>('status');
 
   /**
    * Property sentValues
@@ -467,25 +473,12 @@ export class TimelineEntryFormComponent {
   );
 
   /**
-   * Property canSave
-   * @readonly
-   *
-   * @description
-   * Whether « Enregistrer » is offered: changes to save, or a new entry.
-   *
-   * @type {Signal<boolean>}
-   */
-  protected readonly canSave: Signal<boolean> = computed<boolean>(
-    (): boolean => !this.pending() && (this.dirty() || this.creating()),
-  );
-
-  /**
    * Property summary
    * @readonly
    *
    * @description
-   * Message above the form once a submission found errors; it names the properties panel when only
-   * the period or the technologies are wrong.
+   * Message above the form once a submission found errors; it names the period and the technologies
+   * when only they are wrong.
    *
    * @type {Signal<string | null>}
    */
@@ -498,7 +491,7 @@ export class TimelineEntryFormComponent {
     );
     return textsInvalid
       ? $localize`:@@admin.timeline.form.summary.texts:Corrigez les champs signalés, en français et en anglais, avant d’enregistrer.`
-      : $localize`:@@admin.timeline.form.summary.settings:Corrigez la période ou les technos dans le panneau Propriétés.`;
+      : $localize`:@@admin.timeline.form.summary.shared:Corrigez la période ou les technos avant d’enregistrer.`;
   });
   // #endregion
 
@@ -538,7 +531,6 @@ export class TimelineEntryFormComponent {
     if (this.pending()) return;
     const state: FieldState<TimelineEntryFormModel, string | number> = this.entryForm();
     if (state.invalid()) {
-      state.markAsTouched();
       this.revealErrors();
       return;
     }
@@ -565,7 +557,7 @@ export class TimelineEntryFormComponent {
    * @method discard
    *
    * @description
-   * Restores the loaded values once confirmed, then focuses the save status.
+   * Restores the loaded values once confirmed; the save bar then leaves and hands its focus to the form.
    *
    * @returns {Promise<void>} Completion after the decision.
    */
@@ -580,10 +572,6 @@ export class TimelineEntryFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.entryForm().reset(toTimelineFormModel(this.values()));
-    afterNextRender(
-      { read: (): void => this.status()?.nativeElement.focus() },
-      { injector: this.injector },
-    );
   }
 
   /**
@@ -600,24 +588,6 @@ export class TimelineEntryFormComponent {
    */
   protected textError(key: TextKey, locale: ContentLocale): string | null {
     return this.visibleError(this.entryForm[key][locale]());
-  }
-
-  /**
-   * Method fieldName
-   * @method fieldName
-   *
-   * @description
-   * Accessible name of a localized control: its label and the language it shows.
-   *
-   * @param {string} label - Field label.
-   * @param {ContentLocale} locale - Language shown.
-   *
-   * @returns {string} Name, « Intitulé en français ».
-   */
-  protected fieldName(label: string, locale: ContentLocale): string {
-    return locale === 'fr'
-      ? $localize`:@@admin.timeline.form.inFrench:${label}:label: en français`
-      : $localize`:@@admin.timeline.form.inEnglish:${label}:label: en anglais`;
   }
 
   /**
@@ -664,20 +634,17 @@ export class TimelineEntryFormComponent {
    * @method localeStates
    *
    * @description
-   * State of each language of a field for its switch: a shown error, else an empty text, else filled.
+   * State of each language of a field for its switch.
    *
    * @param {TextKey} key - Field.
    *
    * @returns {Readonly<Record<ContentLocale, LocaleFieldState>>} States.
    */
   protected localeStates(key: TextKey): Readonly<Record<ContentLocale, LocaleFieldState>> {
-    const state = (locale: ContentLocale): LocaleFieldState =>
-      this.textError(key, locale)
-        ? 'error'
-        : this.textLength(key, locale) === 0
-          ? 'empty'
-          : 'filled';
-    return { fr: state('fr'), en: state('en') };
+    return localeFieldStates((locale: ContentLocale): LocaleFieldReading => ({
+      error: this.textError(key, locale) !== null,
+      empty: this.textLength(key, locale) === 0,
+    }));
   }
 
   /**
@@ -704,13 +671,11 @@ export class TimelineEntryFormComponent {
    *
    * @param {string} id - Control identifier.
    * @param {string | null} error - Visible error.
-   * @param {boolean} counter - Whether the control has a counter.
    *
-   * @returns {string | null} Identifiers, or `null`.
+   * @returns {string} Identifiers.
    */
-  protected describedBy(id: string, error: string | null, counter: boolean = false): string | null {
-    const ids: string[] = [...(error ? [`${id}-error`] : []), ...(counter ? [`${id}-count`] : [])];
-    return ids.length > 0 ? ids.join(' ') : null;
+  protected describedBy(id: string, error: string | null): string {
+    return error ? `${id}-error ${id}-count` : `${id}-count`;
   }
 
   /**
@@ -735,10 +700,11 @@ export class TimelineEntryFormComponent {
    * @method revealErrors
    *
    * @description
-   * Switches each field whose shown language is valid to its other language when that one holds an
-   * error.
+   * Shows every error, switches each field whose shown language is valid to its other language when
+   * that one holds an error, then focuses the first field in error.
    */
   private revealErrors(): void {
+    this.entryForm().markAsTouched();
     const shown: Record<TextKey, ContentLocale> = { ...this.shown() };
     for (const field of this.fields) {
       const current: ContentLocale = shown[field.key];
@@ -750,6 +716,7 @@ export class TimelineEntryFormComponent {
         shown[field.key] = other;
     }
     this.shown.set(shown);
+    focusFirstError(this.host, this.injector);
   }
 
   /**

@@ -111,6 +111,21 @@ describe('contentWidth', (): void => {
     expect(contentWidth(cell, false, '[data-skip]')).toBe(190);
   });
 
+  it('counts an item told to fill its row through its content only', (): void => {
+    const cell: HTMLTableCellElement = document.createElement('td');
+    cell.style.padding = '0px';
+    cell.innerHTML =
+      '<div style="display: flex"><div class="fill" style="display: flex; width: 0; min-width: 100%">' +
+      '<a class="title"></a></div></div>';
+    document.body.append(cell);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ): DOMRect {
+      return new DOMRect(0, 0, this.className === 'title' ? 150 : 640, 20);
+    });
+    expect(contentWidth(cell, false, '[data-skip]')).toBe(150);
+  });
+
   it('measures from the right edge in right-to-left text, and counts text through a range', (): void => {
     const cell: HTMLTableCellElement = document.createElement('td');
     cell.textContent = 'Châteauroux';

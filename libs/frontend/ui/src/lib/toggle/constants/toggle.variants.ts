@@ -21,12 +21,12 @@ export const toggleVariants = cva(
     variants: {
       variant: {
         default: '',
-        outline: 'border-border-field hover:border-border-hover aria-pressed:border-border-hover',
+        outline: 'border-border-control aria-pressed:border-border-hover',
       },
       size: {
         sm: 'h-9 min-w-9 px-2.5',
-        md: 'h-11 min-w-11 px-3',
-        lg: 'h-14 min-w-14 rounded-lg px-4',
+        md: 'h-10 min-w-10 px-3',
+        lg: 'h-12 min-w-12 rounded-lg px-4',
       },
     },
     defaultVariants: { variant: 'default', size: 'md' },

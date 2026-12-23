@@ -28,16 +28,17 @@ import { TooltipDirective } from '@internal/ui/lib/tooltip/tooltip.directive';
  * is announced politely. Put it after the list, in the page flow: its host has no height, and its
  * `mt-auto` takes it to the bottom of a full-height flex column when the list is short; its `mb-4`
  * equals its sticky offset, so that sticking never moves it past the end of the page (no scrollbar for a
- * page that fits). When the selection empties while the focus is inside the bar (clear button, a bulk
- * action that clears), the focus goes back where it came from (a row checkbox), else to
- * `returnFocus`. The texts are the caller's: the bar holds no copy of its own.
+ * page that fits). On a narrow page the actions wrap, 16 px from the sides of the column, and a touch
+ * screen gets 40 px buttons, the projected ones included. When the selection empties while the focus is
+ * inside the bar (clear button, a bulk action that clears), the focus goes back where it came from (a
+ * row checkbox), else to `returnFocus`. The texts are the caller's: the bar holds no copy of its own.
  */
 @Component({
   selector: 'ui-selection-bar',
   imports: [ButtonDirective, NgIcon, SeparatorDirective, TooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'sticky bottom-4 z-10 mt-auto mb-4 flex h-0 items-end justify-center',
+    class: 'sticky bottom-4 z-10 mt-auto mb-4 flex h-0 items-end justify-center px-4',
     'data-slot': 'selection-bar',
     '(document:keydown.escape)': 'onEscape($event)',
     '(focusin)': 'onFocusIn($event)',
@@ -47,7 +48,7 @@ import { TooltipDirective } from '@internal/ui/lib/tooltip/tooltip.directive';
     @if (count() > 0) {
       <div
         role="region"
-        class="flex items-center gap-1 rounded-lg border border-border bg-surface-float p-[3px] ps-3 text-[13px] text-fg-muted shadow-float transition-[opacity,translate] duration-(--dur-pop) ease-orbit motion-reduce:transition-none starting:translate-y-1.5 starting:opacity-0"
+        class="flex max-w-full flex-wrap items-center gap-1 rounded-lg border border-border bg-surface-float p-[3px] ps-3 text-[13px] text-fg-muted shadow-float transition-[opacity,translate] duration-(--dur-pop) ease-orbit motion-reduce:transition-none starting:translate-y-1.5 starting:opacity-0 pointer-coarse:**:data-[slot=button]:h-10"
         data-slot="selection-bar-panel"
         [attr.aria-label]="label()"
       >
@@ -61,6 +62,7 @@ import { TooltipDirective } from '@internal/ui/lib/tooltip/tooltip.directive';
           type="button"
           variant="ghost"
           size="icon-sm"
+          class="pointer-coarse:size-10"
           data-slot="selection-bar-clear"
           [attr.aria-label]="clearLabel()"
           [attr.aria-keyshortcuts]="'Escape'"

@@ -71,6 +71,11 @@ describe('ProgressComponent', (): void => {
     const indicator: HTMLElement | null = bar.querySelector<HTMLElement>(
       '[data-slot="progress-indicator"]',
     );
-    expect(indicator?.className).toContain('animate-[pulse');
+    // The framework's own animation: it names no token the admin stylesheet would leave undefined.
+    expect(indicator?.classList).toContain('animate-pulse');
+    expect(indicator?.classList).toContain('motion-reduce:animate-none');
+    fixture.componentInstance.value.set(40);
+    await fixture.whenStable();
+    expect(indicator?.classList).not.toContain('animate-pulse');
   });
 });

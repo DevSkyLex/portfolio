@@ -1,104 +1,62 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  type ElementRef,
-  afterNextRender,
-  inject,
-  viewChild,
-  type Signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, type Signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AsciiPlanetComponent } from '@vfortin/content-web-ui';
-import { ButtonDirective, GlyphComponent, ScrollFrameService } from '@vfortin/ui';
-import type { HeroLetter } from '@internal/content-web-feature/lib/ui/sections/hero-section/models/hero-letter/hero-letter.interface';
-import { heroLetters } from '@internal/content-web-feature/lib/ui/sections/hero-section/utils/hero-letters/hero-letters.utils';
+import { SiteContentService } from '@vfortin/content-web-data-access';
+import { TechListComponent, TechStageComponent, leadingTechs } from '@vfortin/content-web-ui';
+import { ButtonDirective, ProfileIconComponent } from '@vfortin/ui';
+import { homeTechnologies } from '@internal/content-web-feature/lib/ui/sections/utils/home-technologies/home-technologies.utils';
+
+/** Public link of the profile. */
+type ProfileLink = ReturnType<SiteContentService['profile']>['links'][number];
+
+/** Technologies named under the introduction. */
+const STACK_SIZE: number = 6;
 
 /**
  * Component HeroSectionComponent
  * @class HeroSectionComponent
  *
  * @description
- * Renders the greeting, the animated job title, the pinned planet and the call to action; scroll progress drives the hero exit when motion is allowed.
+ * First screen: what job and where in large type, then who, with which technologies, and the ways to go
+ * further, beside the logos of these technologies on a pad of lit keys (D59). The text is prerendered and never waits for a script.
  */
 @Component({
   selector: 'content-hero-section',
-  imports: [AsciiPlanetComponent, ButtonDirective, GlyphComponent, RouterLink],
+  imports: [
+    ButtonDirective,
+    ProfileIconComponent,
+    RouterLink,
+    TechListComponent,
+    TechStageComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero-section.component.html',
-  host: { class: 'block @container' },
+  host: { class: 'block' },
 })
 export class HeroSectionComponent {
   // #region Properties
-  /**
-   * Property title
-   * @readonly
-   *
-   * @description
-   * Job title displayed large, localized; assistive technologies read it whole from the heading's hidden
-   * text.
-   *
-   * @type {string}
-   */
-  protected readonly title: string = $localize`:@@hero.title:Développeur web fullstack`;
+  protected readonly content: SiteContentService = inject<SiteContentService>(SiteContentService);
 
-  /**
-   * Property words
-   * @readonly
-   *
-   * @description
-   * Title characters paired with stagger indexes, glyph shapes and aurora colors for the template.
-   *
-   * @type {readonly (readonly HeroLetter[])[]}
-   */
-  protected readonly words: readonly (readonly HeroLetter[])[] = heroLetters(this.title.split(' '));
+  private readonly rows: Signal<ReturnType<typeof homeTechnologies>> = computed(
+    (): ReturnType<typeof homeTechnologies> => homeTechnologies(this.content),
+  );
 
-  /**
-   * Property hero
-   * @readonly
-   *
-   * @description
-   * Required hero host queried after rendering to measure scroll-linked exit progress.
-   *
-   * @type {Signal<ElementRef<HTMLElement>>}
-   */
-  private readonly hero: Signal<ElementRef<HTMLElement>> =
-    viewChild.required<ElementRef<HTMLElement>>('hero');
-  // #endregion
+  /** Main technologies: the first ones of each domain. */
+  protected readonly stack: Signal<readonly string[]> = computed<readonly string[]>(
+    (): readonly string[] => leadingTechs(this.rows(), STACK_SIZE),
+  );
 
-  // #region Constructor
-  /**
-   * Constructor
-   * @constructor
-   *
-   * @description
-   * Registers scroll-frame work after the hero renders unless reduced motion is requested, and binds cleanup to the component lifecycle.
-   */
-  public constructor() {
-    const frames: ScrollFrameService = inject<ScrollFrameService>(ScrollFrameService);
-    const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
+  /** Every technology of the home page, for the keys around the main ones. */
+  protected readonly technologies: Signal<readonly string[]> = computed<readonly string[]>(
+    (): readonly string[] =>
+      this.rows().flatMap(({ techs }: ReturnType<typeof homeTechnologies>[number]): string[] =>
+        techs.map(({ key }: { readonly key: string }): string => key),
+      ),
+  );
 
-    // Exit progress: 0 while the hero is in place, 1 once 80 % of it has left the top of the screen.
-    afterNextRender((): void => {
-      const win: (Window & typeof globalThis) | null =
-        this.hero().nativeElement.ownerDocument.defaultView;
-      if (!win || win.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-      const el: HTMLElement = this.hero().nativeElement;
-      let hp: string = '';
-      el.setAttribute('data-scroll', '');
-      const remove: () => void = frames.add({
-        read: (): void => {
-          const r: DOMRect = el.getBoundingClientRect();
-          hp = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height * 0.8))).toFixed(4);
-        },
-        write: (): boolean => {
-          if (el.style.getPropertyValue('--hp') === hp) return false;
-          el.style.setProperty('--hp', hp);
-          return true;
-        },
-      });
-      destroyRef.onDestroy(remove);
-    });
-  }
+  /** Public profiles; the e-mail address stays in the contact section. */
+  protected readonly profiles: Signal<readonly ProfileLink[]> = computed<readonly ProfileLink[]>(
+    (): readonly ProfileLink[] =>
+      this.content.profile().links.filter((link: ProfileLink): boolean => link.kind !== 'email'),
+  );
   // #endregion
 }

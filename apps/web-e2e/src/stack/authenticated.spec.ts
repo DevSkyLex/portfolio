@@ -115,7 +115,7 @@ test.describe('isolated stack acceptance @stack', (): void => {
     // The administration lands on the « Tableau de bord » (D47).
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
     await expect(page.getByRole('heading', { name: 'Tableau de bord', exact: true })).toBeVisible();
-    await expect(page.getByRole('tabpanel', { name: 'Search Console' })).toHaveCSS('opacity', '1');
+    await expect(page.getByRole('tabpanel', { name: 'Vue d’ensemble' })).toHaveCSS('opacity', '1');
     await assertAdminAccessibility(page);
     await page.goto('/admin/projects');
     await expect(page).toHaveURL(/\/admin\/articles$/);
@@ -157,12 +157,16 @@ test.describe('isolated stack acceptance @stack', (): void => {
       exact: true,
     });
     await titleField.fill(`${second.title.fr} draft`);
-    await page.getByRole('link', { name: 'Tous les articles', exact: true }).click();
+    // The page header's way back: the sidebar has an « Articles » link too.
+    const back: Locator = page
+      .locator('[data-slot="page-header"]')
+      .getByRole('link', { name: 'Articles', exact: true });
+    await back.click();
     const discard: Locator = page.getByRole('alertdialog', { name: 'Quitter sans enregistrer ?' });
     await expect(discard).toBeVisible();
     await discard.getByRole('button', { name: 'Continuer la modification', exact: true }).click();
     await expect(titleField).toHaveValue(`${second.title.fr} draft`);
-    await page.getByRole('link', { name: 'Tous les articles', exact: true }).click();
+    await back.click();
     await discard.getByRole('button', { name: 'Quitter', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/articles$/);
 
@@ -213,7 +217,7 @@ test.describe('isolated stack acceptance @stack', (): void => {
     await page.getByRole('button', { name: 'Enregistrer', exact: false }).click();
     expect((await uiSave).status()).toBe(200);
     await expect(page.getByRole('heading', { name: updatedTitle, exact: true })).toBeVisible();
-    await expect(page.getByText('Tout est enregistré', { exact: true })).toBeVisible();
+    await expect(page.locator('[data-slot="save-status"]')).toHaveText('Enregistré');
 
     const current: APIResponse<unknown> = await page.request.get(
       `/api/content/admin/articles/${first.id}`,
@@ -298,6 +302,10 @@ test.describe('isolated stack acceptance @stack', (): void => {
       await contact.getByRole('textbox', { name: 'Message', exact: false }).fill('Bonjour');
       await expect(contact.getByText('7 / 2000')).toBeVisible({ timeout: 500 });
     }).toPass();
+    const subject: Locator = contact.getByRole('combobox', { name: 'Objet' });
+    await subject.click();
+    await page.getByRole('option', { name: 'Une offre de poste', exact: true }).click();
+    await expect(subject).toHaveText('Une offre de poste');
     await contact.getByRole('textbox', { name: 'Nom', exact: false }).fill('Acceptance sender');
     await contact
       .getByRole('textbox', { name: 'Adresse e-mail', exact: false })

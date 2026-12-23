@@ -297,12 +297,12 @@ describe('TagsInputComponent', () => {
         'rounded-sm',
         'bg-surface-field',
         'border-border-field',
-        'has-focus-visible:border-accent/55',
+        'has-focus-visible:border-accent/80',
         'focus-within:outline-accent/12',
       ]),
     );
     expect(tagsInputVariants().split(' ')).toEqual(
-      expect.arrayContaining(['min-h-9', 'rounded-md']),
+      expect.arrayContaining(['min-h-9', 'rounded-md', 'pointer-coarse:min-h-10']),
     );
   });
 
@@ -316,6 +316,10 @@ describe('TagsInputComponent', () => {
     expect(items[0]?.className).toContain('border-border');
     expect(removeButtons(host)[0]?.getAttribute('aria-label')).toBe('Retirer angular');
     expect(removeButtons(host)[0]?.tabIndex).toBe(-1);
+    // The 16 px remove button widens its pointer target to 24 px without a taller tag.
+    expect([...(removeButtons(host)[0]?.classList ?? [])]).toEqual(
+      expect.arrayContaining(['relative', 'size-4', 'after:absolute', 'after:-inset-1']),
+    );
     expect(input.placeholder).toBe('');
     expect(input.getAttribute('aria-describedby')).toBe('techs-hint');
     expect(input.maxLength).toBe(8);
@@ -519,6 +523,9 @@ describe('TagsInputComponent', () => {
     await fixture.whenStable();
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(host.className).toContain('data-invalid:border-danger');
+    expect(host.className).toContain('data-invalid:focus-within:outline-danger/65');
+    // 16 px on a touch screen, against the zoom of Safari.
+    expect(input.className).toContain('pointer-coarse:text-base');
   });
 
   it('disables the input and hides the remove buttons with the form rule', async () => {

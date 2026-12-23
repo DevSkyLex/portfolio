@@ -42,16 +42,16 @@ const RETRY_AFTER_SECONDS: string = '3600';
   host: { class: '@container flex min-h-dvh flex-col bg-surface text-fg' },
   template: `
     <main class="wrap flex flex-1 items-center py-24 @max-[768px]:py-12">
-      <div class="flex max-w-[560px] flex-col items-start gap-8">
-        <app-site-logo class="size-18" />
-        <div class="flex flex-col gap-4">
+      <div class="flex max-w-[760px] flex-col items-start gap-8">
+        <app-site-logo class="size-14" full />
+        <div class="flex flex-col gap-7 @max-[768px]:gap-5">
           <h1
-            class="font-display text-d1 text-fg @max-[768px]:text-d1-sm"
+            class="font-display text-hero text-balance text-fg @max-[768px]:text-hero-sm"
             i18n="@@maintenance.title"
           >
             Site en maintenance
           </h1>
-          <p class="text-[20px]/8 text-pretty text-fg-muted @max-[768px]:text-[18px]/7">
+          <p class="text-lead text-pretty text-fg-muted @max-[768px]:text-lead-sm">
             @if (maintenance().message; as message) {
               {{ message }}
             } @else {

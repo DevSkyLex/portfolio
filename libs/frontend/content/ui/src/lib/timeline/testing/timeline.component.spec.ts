@@ -1,89 +1,60 @@
-import type { MockInstance } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { TimelineStep } from '@vfortin/content-web-model';
 import { TimelineComponent } from '@internal/content-web-ui/lib/timeline/timeline.component';
 
-// Preloaded so that the component's lazy import resolves before the test ends.
-import '@internal/content-web-ui/lib/timeline/renderers/parallel-scene/parallel-scene';
-
-/**
- * Constant step
- *
- * @description
- * Builds a one-year timeline fixture with its identifier reused as title and place.
- */
-const step: (id: string, kind: TimelineStep['kind'], start: number) => TimelineStep = (
+/** Builds a step, one year long by default. */
+function step(
   id: string,
   kind: TimelineStep['kind'],
   start: number,
-): TimelineStep => ({
-  id,
-  kind,
-  title: id,
-  place: 'Ville-Exemple',
-  description: 'Description.',
-  start,
-  end: start + 1,
-  dateLabel: String(start),
-  techs: [],
-});
+  end: number = start + 1,
+): TimelineStep {
+  return {
+    id,
+    kind,
+    title: id,
+    place: 'Ville-Exemple',
+    description: 'Description.',
+    start,
+    end,
+    dateLabel: String(Math.floor(start)),
+    techs: [],
+  };
+}
 
 describe('TimelineComponent', (): void => {
-  afterEach((): void => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  /**
-   * Constant render
-   *
-   * @description
-   * Creates the component with unsorted education and experience fixtures and waits for the lazy scene import.
-   */
-  const render: () => Promise<HTMLElement> = async (): Promise<HTMLElement> => {
+  async function render(): Promise<ComponentFixture<TimelineComponent>> {
     const fixture: ComponentFixture<TimelineComponent> = TestBed.createComponent(TimelineComponent);
     fixture.componentRef.setInput('steps', [
-      step('xp', 'experience', 2023),
+      step('xp', 'experience', 2023.5),
       step('bts', 'education', 2021),
-      step('master', 'education', 2024),
+      step('short', 'education', 2024),
+      step('long', 'experience', 2024, 2027),
     ]);
     fixture.componentRef.setInput('educationLabel', 'Formation');
     fixture.componentRef.setInput('experienceLabel', 'Expérience');
     await fixture.whenStable();
-    await new Promise((resolve: (value: unknown) => void): ReturnType<typeof setTimeout> =>
-      setTimeout(resolve),
-    );
-    return fixture.nativeElement as HTMLElement;
-  };
+    return fixture;
+  }
 
-  it('lists each line of the journey in time order, labelled', async (): Promise<void> => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    const host: HTMLElement = await render();
-    const tracks: HTMLOListElement[] = [...host.querySelectorAll('ol')];
+  it('lists every step in one list, latest first, then longest first', async (): Promise<void> => {
+    const host: HTMLElement = (await render()).nativeElement;
     expect(
-      tracks.map((ol: HTMLOListElement): string | null => ol.getAttribute('aria-label')),
-    ).toEqual(['Formation', 'Expérience']);
+      [...host.querySelectorAll('ol h3')].map((title: Element): string => title.textContent.trim()),
+    ).toEqual(['long', 'short', 'xp', 'bts']);
+  });
+
+  it('names the kind of each step beside its dates', async (): Promise<void> => {
+    const host: HTMLElement = (await render()).nativeElement;
     expect(
-      [...(tracks[0]?.querySelectorAll('li[data-start]') ?? [])].map((li: Element): string | null =>
-        li.getAttribute('data-start'),
+      [...host.querySelectorAll('ol > li > p')].map((dates: Element): string[] =>
+        [...dates.children].map((line: Element): string => line.textContent.trim()),
       ),
-    ).toEqual(['2021.00', '2024.00']);
-  });
-
-  it('falls back to the static layout when the scene cannot draw', async (): Promise<void> => {
-    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
-    const host: HTMLElement = await render();
-    expect(host.hasAttribute('data-static')).toBe(true);
-  });
-
-  it('does not load the scene with reduced motion', async (): Promise<void> => {
-    vi.stubGlobal('matchMedia', (): { matches: boolean } => ({ matches: true }));
-    const getContext: MockInstance<HTMLCanvasElement['getContext']> = vi.spyOn(
-      HTMLCanvasElement.prototype,
-      'getContext',
-    );
-    const host: HTMLElement = await render();
-    expect(getContext).not.toHaveBeenCalled();
-    expect(host.hasAttribute('data-static')).toBe(false);
+    ).toEqual([
+      ['2024', 'Expérience'],
+      ['2024', 'Formation'],
+      ['2023', 'Expérience'],
+      ['2021', 'Formation'],
+    ]);
   });
 });

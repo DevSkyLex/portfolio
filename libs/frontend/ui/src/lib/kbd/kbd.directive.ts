@@ -6,7 +6,7 @@ import { cn } from '@internal/ui/lib/class-names/class-names.utils';
  * @class KbdDirective
  *
  * @description
- * Styles a native keyboard-key element with a compact monospace keycap treatment.
+ * Styles a native keyboard-key element as a flat cap: 11 px sans text on a quiet ground, no edge.
  */
 @Directive({
   selector: 'kbd[uiKbd]',
@@ -30,14 +30,14 @@ export class KbdDirective {
    * @readonly
    *
    * @description
-   * Host class string for a non-interactive keyboard key; a thicker, lighter lower edge gives the
-   * keycap its relief.
+   * Host class string for a non-interactive keyboard key. The ground is the translucent hover ink, so
+   * that a cap reads the same on the page, a card, a menu or a tooltip.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
     cn(
-      'pointer-events-none inline-flex h-[18px] w-fit min-w-[18px] items-center justify-center gap-0.5 rounded-xs border border-b-2 border-border border-b-border-hover bg-surface-raised px-1 font-mono text-[10px]/3 font-medium text-fg-muted select-none',
+      'pointer-events-none inline-flex h-[18px] w-fit min-w-[18px] items-center justify-center gap-0.5 rounded-xs bg-surface-hover px-1 font-sans text-[11px]/3 font-medium text-fg-muted select-none',
       '[&_svg]:size-2.5',
       this.class(),
     ),
@@ -74,12 +74,12 @@ export class KbdGroupDirective {
    * @readonly
    *
    * @description
-   * Compact monospace inline layout for the key combination and separators.
+   * Compact inline layout for the key combination and separators, in the type of the caps.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
-    cn('inline-flex items-center gap-0.5 font-mono text-[10px]/3 text-fg-faint', this.class()),
+    cn('inline-flex items-center gap-0.5 font-sans text-[11px]/3 text-fg-faint', this.class()),
   );
   // #endregion
 }

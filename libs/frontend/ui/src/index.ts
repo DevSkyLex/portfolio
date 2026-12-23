@@ -50,6 +50,7 @@ export * from '@internal/ui/lib/chart/components/stacked-bars/stacked-bars.compo
 export * from '@internal/ui/lib/chart/constants/chart-tone.constants';
 export * from '@internal/ui/lib/chart/models/chart/chart-legend-entry.interface';
 export * from '@internal/ui/lib/chart/models/chart/chart-series.interface';
+export * from '@internal/ui/lib/chart/models/chart/chart-size.type';
 export * from '@internal/ui/lib/chart/models/chart/chart-tone.type';
 export * from '@internal/ui/lib/chart/models/chart/dumbbell-row.interface';
 export * from '@internal/ui/lib/chart/models/chart/heatmap-row.interface';
@@ -104,11 +105,6 @@ export * from '@internal/ui/lib/date-range-picker/models/date-range/date-range.i
 export * from '@internal/ui/lib/date-range-picker/models/date-range-picker-prompts/date-range-picker-prompts.interface';
 export * from '@internal/ui/lib/date-range-picker/constants/date-range-picker.constants';
 export * from '@internal/ui/lib/date-time-picker/date-time-picker.component';
-export * from '@internal/ui/lib/deco/models/deco/deco-glyph.interface';
-export * from '@internal/ui/lib/deco/models/deco/deco-tint.type';
-export * from '@internal/ui/lib/deco/deco.component';
-export * from '@internal/ui/lib/deco/models/deco/glyph-shape.type';
-export * from '@internal/ui/lib/deco/components/glyph/glyph.component';
 export * from '@internal/ui/lib/dialog/models/dialog/dialog-content-type.type';
 export * from '@internal/ui/lib/dialog/constants/dialog-content.variants';
 export * from '@internal/ui/lib/dialog/models/dialog/dialog-context.interface';
@@ -171,7 +167,9 @@ export * from '@internal/ui/lib/navigation-menu/directives/navigation-menu-item/
 export * from '@internal/ui/lib/navigation-menu/components/navigation-menu-viewport/navigation-menu-viewport.component';
 export * from '@internal/ui/lib/navigation-menu/navigation-menu.directive';
 export * from '@internal/ui/lib/navigation-menu/constants/navigation-menu.imports';
+export * from '@internal/ui/lib/page-header/components/page-header-back/page-header-back.component';
 export * from '@internal/ui/lib/page-header/directives/page-header-parts/page-header-parts.directive';
+export * from '@internal/ui/lib/page-header/directives/page-header-tabs/page-header-tabs.directive';
 export * from '@internal/ui/lib/page-header/page-header.component';
 export * from '@internal/ui/lib/page-header/constants/page-header.imports';
 export * from '@internal/ui/lib/pagination/components/numbered-pagination/numbered-pagination.component';
@@ -189,6 +187,7 @@ export * from '@internal/ui/lib/popover/models/overlay/overlay-side.type';
 export * from '@internal/ui/lib/popover/constants/popover-content.variants';
 export * from '@internal/ui/lib/popover/models/popover/popover-context.interface';
 export * from '@internal/ui/lib/popover/popover.directive';
+export * from '@internal/ui/lib/profile-icon/profile-icon.component';
 export * from '@internal/ui/lib/progress/models/progress/progress-state.type';
 export * from '@internal/ui/lib/progress/progress.component';
 export * from '@internal/ui/lib/progress/constants/progress.variants';
@@ -210,9 +209,6 @@ export * from '@internal/ui/lib/scroll-frame/models/scroll-frame/scroll-frame-ta
 export * from '@internal/ui/lib/scroll-frame/scroll-frame.service';
 export * from '@internal/ui/lib/scroll-progress/scroll-progress.directive';
 export * from '@internal/ui/lib/scroll-progress/utils/scroll-progress/scroll-progress.utils';
-export * from '@internal/ui/lib/section-fx/constants/section-fx.constants';
-export * from '@internal/ui/lib/section-fx/section-fx.directive';
-export * from '@internal/ui/lib/section-fx/utils/section-fx/section-fx.utils';
 export * from '@internal/ui/lib/section-heading/section-heading.component';
 export * from '@internal/ui/lib/select/components/select-option/select-option.component';
 export * from '@internal/ui/lib/select/directives/select-parts/select-parts.directive';

@@ -22,6 +22,9 @@ import type { InputSize } from '@internal/ui/lib/input/constants/input.variants'
  * shows, the projected catalogue controls (`uiInput`, `uiTextarea`, `uiInputGroupInput`, `ui-select`,
  * `ui-input-otp`, `ui-tags-input`) carry `aria-invalid="true"` through `FIELD_HOST`: callers bind `[error]` only.
  * `size="sm"` sets the dense admin type: 13 px label, 12 px hint and error.
+ *
+ * Two slots stand on the end side: `[uiFieldLabelAside]` in the label row, at most 24 px high (a
+ * language switch), and `[uiFieldAside]` under the control, level with the hint (a counter).
  */
 @Component({
   selector: 'ui-field',
@@ -122,7 +125,7 @@ export class FieldComponent implements FieldHost {
    * @type {Signal<string>}
    */
   protected readonly labelClasses: Signal<string> = computed<string>(
-    () => ({ sm: 'text-[13px]/5', md: 'text-[15px]/5', lg: 'text-base/6' })[this.size()],
+    () => ({ sm: 'text-[13px]/5', md: 'text-[14px]/5', lg: 'text-[15px]/5' })[this.size()],
   );
 
   /**

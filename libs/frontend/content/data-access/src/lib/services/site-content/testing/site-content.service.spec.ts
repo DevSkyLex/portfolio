@@ -185,7 +185,7 @@ describe('SiteContentService', (): void => {
     expect(links.profiles()).toEqual([]);
   });
 
-  it('serves the questions and publishes the FAQ section only while it has one', (): void => {
+  it('serves the questions and publishes the sections the snapshot fills', (): void => {
     const faq: ContentSnapshot['faq'] = [
       { id: 'availability', question: 'Êtes-vous disponible ?', answer: 'Oui.' },
     ];
@@ -200,12 +200,55 @@ describe('SiteContentService', (): void => {
       ],
     });
     expect(TestBed.inject<SiteContentService>(SiteContentService).faq()).toEqual(faq);
-    expect(TestBed.inject<SiteSectionsService>(SiteSectionsService).optional()).toEqual(['faq']);
+    expect(TestBed.inject<SiteSectionsService>(SiteSectionsService).optional()).toEqual([
+      'projects',
+      // Filled by the technologies of the projects, the snapshot listing no skill.
+      'skills',
+      'journey',
+      'faq',
+    ]);
   });
 
-  it('publishes no optional section without a question', (): void => {
-    expect(setup('fr').faq()).toEqual([]);
-    expect(TestBed.inject<SiteSectionsService>(SiteSectionsService).optional()).toEqual([]);
+  it('publishes the about section, between the skills and the journey, once the profile has a fact', (): void => {
+    const profile: ContentSnapshot['profile'] = {
+      ...base.profile,
+      facts: [{ label: 'Lieu', value: 'Ville-Exemple' }],
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: LOCALE_ID, useValue: 'fr' },
+        provideContentSnapshotValidation(),
+        provideContentSnapshots({
+          fr: { ...base, locale: 'fr', projects: HOME, profile },
+          en: { ...base, locale: 'en', projects: [] },
+        }),
+      ],
+    });
+    TestBed.inject<SiteContentService>(SiteContentService);
+    expect(TestBed.inject<SiteSectionsService>(SiteSectionsService).optional()).toEqual([
+      'projects',
+      'skills',
+      'about',
+      'journey',
+    ]);
+  });
+
+  it('publishes no section the snapshot leaves empty', (): void => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: LOCALE_ID, useValue: 'fr' },
+        provideContentSnapshotValidation(),
+        provideContentSnapshots({
+          fr: { ...base, locale: 'fr', projects: [], timeline: [] },
+          en: { ...base, locale: 'en', projects: [] },
+        }),
+      ],
+    });
+    const sections: SiteSectionsService = TestBed.inject<SiteSectionsService>(SiteSectionsService);
+    // An error page, rendered without the snapshot, keeps its link to the projects.
+    expect(sections.optional()).toEqual(['projects']);
+    expect(TestBed.inject<SiteContentService>(SiteContentService).faq()).toEqual([]);
+    expect(sections.optional()).toEqual([]);
   });
 
   it('separates the featured project from the others', (): void => {
@@ -247,7 +290,7 @@ describe('SiteContentService', (): void => {
     const service: SiteContentService = setup('fr');
     expect(service.timeline().map((s): string => s.dateLabel)).toEqual([
       'Depuis 2023',
-      '2021 — 2023',
+      '2021 – 2023',
     ]);
     expect(service.project('accessibility-notebook')?.site).toEqual({
       url: 'https://example.com/fr/',

@@ -369,7 +369,9 @@ export class AccordionItemDirective {
  *
  * @description
  * Connects a heading button to its item state and implements the CDK focusable-option contract for
- * roving keyboard navigation. Place the button inside a heading with the appropriate document level.
+ * roving keyboard navigation. Place the button inside a heading with the appropriate document level. A
+ * title on several lines has them balanced: French puts a space before `?`, which would otherwise wrap
+ * alone on the last one (Firefox leaves it there with `text-pretty`).
  */
 @Directive({
   selector: 'button[uiAccordionTrigger]',
@@ -446,7 +448,7 @@ export class AccordionTriggerDirective implements FocusableOption {
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
     cn(
-      'flex w-full flex-1 items-center justify-between gap-4 rounded-sm border border-transparent py-4 text-left text-control text-fg',
+      'flex w-full flex-1 items-center justify-between gap-4 rounded-sm border border-transparent py-4 text-left text-control text-balance text-fg',
       'transition-[color,border-color] duration-(--dur-pop) ease-orbit hover:text-fg-muted',
       'outline-4 outline-offset-0 outline-transparent focus-visible:border-fg/55 focus-visible:outline-fg/12',
       'disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none',
@@ -562,7 +564,9 @@ export class AccordionIconComponent {
  *
  * @description
  * Renders an item section linked to its trigger and animates its grid row between collapsed and
- * content height.
+ * content height. A closed section is hidden only while scripts run (`data-js`, set by theme.js before
+ * the first paint) or once the application does (`data-app`): without them no trigger could open it, so
+ * a prerendered page shows every section.
  */
 @Component({
   selector: 'ui-accordion-content',
@@ -570,7 +574,7 @@ export class AccordionIconComponent {
   host: {
     role: 'region',
     class:
-      'grid transition-[grid-template-rows,visibility] duration-(--dur-roll) ease-orbit motion-reduce:transition-none data-[state=closed]:invisible data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr]',
+      'grid grid-rows-[1fr] transition-[grid-template-rows,visibility] duration-(--dur-roll) ease-orbit motion-reduce:transition-none in-[[data-js],[data-app]]:data-[state=closed]:invisible in-[[data-js],[data-app]]:data-[state=closed]:grid-rows-[0fr]',
     'data-slot': 'accordion-content',
     '[id]': 'item.contentId',
     '[attr.aria-labelledby]': 'item.triggerId',

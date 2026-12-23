@@ -1,4 +1,3 @@
-<!-- Figure strip and chart grid: each figure and chart is a card (D36 cards revision). -->
 <section class="flex flex-col gap-4" aria-labelledby="audit-summary">
   <content-seo-section-header
     headingId="audit-summary"
@@ -7,54 +6,42 @@
     description="Problèmes relevés sur les textes de recherche, les images et les traductions des articles publiés."
     i18n-description="@@admin.dashboard.audit.summaryHint"
   />
-  @if (strip()) {
-    <div class="contents">
-      <div
-        class="grid grid-cols-2 gap-4 @min-[48rem]/dashboard:grid-cols-3 @min-[72rem]/dashboard:grid-cols-6"
-      >
-        @for (total of totals(); track total.id) {
-          <content-seo-kpi-tile [label]="total.label" [value]="total.value" [compared]="false" />
-        }
-      </div>
-    </div>
-  }
+  <content-seo-figure-list [figures]="totals()" />
 
   @if (rows().length) {
-    <div class="contents">
-      <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
-        <section
-          class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-          aria-labelledby="audit-projects"
-        >
-          <h3 id="audit-projects" class="text-[13px]/5 font-medium text-fg">
-            <ng-container i18n="@@admin.dashboard.audit.byProject"
-              >Problèmes par article</ng-container
-            >
-          </h3>
-          <ui-stacked-bars
-            label="Problèmes par article"
-            i18n-label="@@admin.dashboard.audit.byProject"
-            nameHeader="Article"
-            i18n-nameHeader="@@admin.dashboard.audit.project"
-            scale="absolute"
-            [rows]="byProject()"
-            [legend]="severityLegend"
-          />
-        </section>
-        <section
-          class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-          aria-labelledby="audit-kinds"
-        >
-          <h3 id="audit-kinds" class="text-[13px]/5 font-medium text-fg">
-            <ng-container i18n="@@admin.dashboard.audit.byKind">Problèmes par type</ng-container>
-          </h3>
-          <ui-bar-list
-            label="Problèmes par type"
-            i18n-label="@@admin.dashboard.audit.byKind"
-            [items]="byKind()"
-          />
-        </section>
-      </div>
+    <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
+      <section
+        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+        aria-labelledby="audit-projects"
+      >
+        <h3 id="audit-projects" class="text-[13px]/5 font-medium text-fg">
+          <ng-container i18n="@@admin.dashboard.audit.byProject"
+            >Problèmes par article</ng-container
+          >
+        </h3>
+        <ui-stacked-bars
+          label="Problèmes par article"
+          i18n-label="@@admin.dashboard.audit.byProject"
+          nameHeader="Article"
+          i18n-nameHeader="@@admin.dashboard.audit.project"
+          scale="absolute"
+          [rows]="byProject()"
+          [legend]="severityLegend"
+        />
+      </section>
+      <section
+        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+        aria-labelledby="audit-kinds"
+      >
+        <h3 id="audit-kinds" class="text-[13px]/5 font-medium text-fg">
+          <ng-container i18n="@@admin.dashboard.audit.byKind">Problèmes par type</ng-container>
+        </h3>
+        <ui-bar-list
+          label="Problèmes par type"
+          i18n-label="@@admin.dashboard.audit.byKind"
+          [items]="byKind()"
+        />
+      </section>
     </div>
   }
 </section>
@@ -90,16 +77,8 @@
     </ng-template>
 
     <ng-template uiDataTableCell="langue" [uiDataTableCellRows]="rows()" let-row>
-      @if (row.localeFlag; as flag) {
-        <span class="flex items-center gap-2">
-          <ng-icon
-            class="block shrink-0 overflow-hidden rounded-2xs"
-            [svg]="flag"
-            size="16"
-            aria-hidden="true"
-          />
-          <span class="truncate">{{ row.locale }}</span>
-        </span>
+      @if (row.locale) {
+        <span class="truncate">{{ row.locale }}</span>
       } @else {
         <span class="text-fg-faint" aria-hidden="true">—</span>
         <span class="sr-only" i18n="@@admin.dashboard.audit.noLocale">Toutes les langues</span>
@@ -108,7 +87,7 @@
 
     <ng-template uiDataTableCell="projet" [uiDataTableCellRows]="rows()" let-row>
       <a
-        class="block max-w-56 truncate font-medium whitespace-nowrap text-fg outline-2 outline-offset-2 outline-transparent hover:underline focus-visible:rounded-xs focus-visible:outline-accent/55"
+        class="block max-w-56 truncate py-0.5 font-medium whitespace-nowrap text-fg outline-2 outline-offset-2 outline-transparent hover:underline focus-visible:rounded-xs focus-visible:outline-accent/55"
         [routerLink]="['/admin/articles', row.projectId]"
         >{{ row.project }}</a
       >

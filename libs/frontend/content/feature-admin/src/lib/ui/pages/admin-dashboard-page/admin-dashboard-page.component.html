@@ -1,49 +1,91 @@
-<!-- Below 1024 px the top bar already names the section: the bar would repeat the title. -->
-<header
-  class="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] text-[13px] @max-[1024px]:hidden"
->
-  <ui-sidebar-trigger class="-ml-2" />
-  <span class="font-medium text-fg" aria-current="page" i18n="@@admin.dashboard.title"
-    >Tableau de bord</span
-  >
-</header>
-
 <!-- One tab set: its triggers sit in the page header, its panels hold one source each (D51). -->
 <div uiTabs class="flex flex-1 flex-col gap-0" [value]="tab()" (valueChange)="selectTab($event)">
   <ui-page-header>
     <h1 uiPageHeaderTitle i18n="@@admin.dashboard.title">Tableau de bord</h1>
-    <p uiPageHeaderMeta>
-      @if (lastFetched(); as fetched) {
-        <span i18n="@@admin.dashboard.meta.fetched">Dernière collecte Google le {{ fetched }}</span>
+    <!-- Below 640 px the header leaves about 120 px beside its controls: the day alone shows there. -->
+    <p uiPageHeaderMeta class="relative">
+      @if (collected(); as collection) {
+        <span>
+          <span class="@max-[640px]:sr-only" i18n="@@admin.dashboard.meta.collected"
+            >Collecte du {{ collection.day }} à {{ collection.time }}</span
+          >
+          <span
+            class="hidden @max-[640px]:inline"
+            aria-hidden="true"
+            i18n="@@admin.dashboard.meta.collectedShort"
+            >Collecte du {{ collection.day }}</span
+          >
+        </span>
       } @else if (dashboard()) {
-        <span i18n="@@admin.dashboard.meta.never">Aucune collecte Google pour l’instant</span>
-      } @else {
-        <span i18n="@@admin.dashboard.meta"
-          >Search Console, audience, Core Web Vitals et audit SEO</span
-        >
+        <span i18n="@@admin.dashboard.meta.none">Aucune collecte</span>
       }
     </p>
-    <!-- The window controls and the « Détails » sheet (key figures, sources) sit in the header. -->
-    <div uiPageHeaderActions class="flex flex-wrap items-center gap-2 empty:hidden">
-      <ng-container [ngTemplateOutlet]="controls" />
+    <div uiPageHeaderActions class="flex-nowrap">
+      <div
+        uiToggleGroup
+        required
+        class="gap-0.5 rounded-md border border-border-control p-0.5 @max-[640px]:gap-0"
+        i18n-aria-label="@@admin.dashboard.range.label"
+        aria-label="Période"
+        [value]="store.range()"
+        (valueChange)="selectRange($event)"
+      >
+        <!-- Static items: the group reads every item's value while the first one renders,
+          which an item still being created by a repeater does not have yet. -->
+        <button uiToggleGroupItem type="button" value="7d" [class]="rangeClasses">
+          <ng-container
+            [ngTemplateOutlet]="rangeName"
+            [ngTemplateOutletContext]="{ name: rangeLabels['7d'], short: rangeShortLabels['7d'] }"
+          />
+        </button>
+        <button uiToggleGroupItem type="button" value="28d" [class]="rangeClasses">
+          <ng-container
+            [ngTemplateOutlet]="rangeName"
+            [ngTemplateOutletContext]="{ name: rangeLabels['28d'], short: rangeShortLabels['28d'] }"
+          />
+        </button>
+        <button uiToggleGroupItem type="button" value="90d" [class]="rangeClasses">
+          <ng-container
+            [ngTemplateOutlet]="rangeName"
+            [ngTemplateOutletContext]="{ name: rangeLabels['90d'], short: rangeShortLabels['90d'] }"
+          />
+        </button>
+        <button uiToggleGroupItem type="button" value="365d" [class]="rangeClasses">
+          <ng-container
+            [ngTemplateOutlet]="rangeName"
+            [ngTemplateOutletContext]="{
+              name: rangeLabels['365d'],
+              short: rangeShortLabels['365d'],
+            }"
+          />
+        </button>
+      </div>
       <button
         uiBtn
-        variant="ghost"
+        variant="secondary"
         size="xs"
         type="button"
-        aria-haspopup="dialog"
-        [attr.aria-expanded]="detailsOpen()"
-        (click)="openDetails()"
+        class="relative @max-[640px]:w-7 @max-[640px]:px-0 pointer-coarse:h-10 pointer-coarse:@max-[640px]:w-10"
+        [disabled]="store.refreshing()"
+        [attr.aria-busy]="store.refreshing() ? 'true' : null"
+        [uiTooltip]="refreshTooltip()"
+        (click)="refresh()"
       >
-        <ng-icon [svg]="icons.details" size="14" aria-hidden="true" />
-        <ng-container i18n="@@admin.dashboard.details">Détails</ng-container>
+        @if (store.refreshing()) {
+          <ui-spinner size="sm" label="" />
+          <span class="@max-[640px]:sr-only" i18n="@@admin.dashboard.refresh.running"
+            >Actualisation…</span
+          >
+        } @else {
+          <ng-icon [svg]="icons.refresh" size="14" aria-hidden="true" />
+          <span class="@max-[640px]:sr-only" i18n="@@admin.dashboard.refresh">Actualiser</span>
+        }
       </button>
     </div>
     <div uiPageHeaderTabs>
       <div uiTabsList class="gap-5" i18n-aria-label="@@admin.dashboard.tabs" aria-label="Rapports">
         @for (entry of tabs(); track entry.id) {
           <button class="h-10 shrink-0 text-[13px] font-medium" [uiTabsTrigger]="entry.id">
-            <ng-icon [svg]="entry.icon" size="14" aria-hidden="true" />
             {{ entry.label }}
             @if (entry.failed) {
               <span class="size-1.5 rounded-full bg-warning" aria-hidden="true"></span>
@@ -57,8 +99,7 @@
     </div>
   </ui-page-header>
 
-  <!-- No side panel: the key figures are cards in each report, like on a narrow screen (D36 cards
-    revision). The page scrolls with the document, so the bar keeps sticking. -->
+  <!-- The page scrolls with the document, so the header keeps sticking. -->
   <div class="@container/main flex flex-1 flex-col">
     <div
       class="flex w-full min-w-0 flex-1 flex-col gap-6 self-stretch px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
@@ -75,6 +116,7 @@
               uiBtn
               variant="secondary"
               size="xs"
+              class="pointer-coarse:h-10"
               type="button"
               (click)="reload()"
               i18n="@@admin.dashboard.retry"
@@ -97,6 +139,7 @@
               uiBtn
               variant="secondary"
               size="xs"
+              class="pointer-coarse:h-10"
               type="button"
               (click)="reload()"
               i18n="@@admin.dashboard.reload"
@@ -109,7 +152,18 @@
 
       <div class="@container/dashboard flex min-w-0 flex-1 flex-col">
         <!-- Panel shells stay mounted so every tab controls an existing element while loading. -->
-        <div uiTabsContent="search-console" class="flex flex-col gap-8">
+        <div uiTabsContent="overview" class="flex flex-col gap-6">
+          @if (tab() === 'overview' && dashboard(); as current) {
+            <content-seo-overview-panel
+              [dashboard]="current"
+              [stale]="stale()"
+              (tabRequested)="openTab($event)"
+            />
+          } @else if (tab() === 'overview') {
+            <ng-container [ngTemplateOutlet]="loadingDashboard" />
+          }
+        </div>
+        <div uiTabsContent="search-console" class="flex flex-col gap-6">
           @if (tab() === 'search-console' && searchConsole(); as view) {
             <ng-container
               [ngTemplateOutlet]="sourceState"
@@ -122,7 +176,7 @@
             <ng-container [ngTemplateOutlet]="loadingDashboard" />
           }
         </div>
-        <div uiTabsContent="audience" class="flex flex-col gap-8">
+        <div uiTabsContent="audience" class="flex flex-col gap-6">
           @if (tab() === 'audience' && analytics(); as view) {
             <ng-container
               [ngTemplateOutlet]="sourceState"
@@ -135,7 +189,7 @@
             <ng-container [ngTemplateOutlet]="loadingDashboard" />
           }
         </div>
-        <div uiTabsContent="vitals" class="flex flex-col gap-8">
+        <div uiTabsContent="vitals" class="flex flex-col gap-6">
           @if (tab() === 'vitals' && webVitals(); as view) {
             <ng-container
               [ngTemplateOutlet]="sourceState"
@@ -148,7 +202,7 @@
             <ng-container [ngTemplateOutlet]="loadingDashboard" />
           }
         </div>
-        <div uiTabsContent="audit" class="flex flex-col gap-8">
+        <div uiTabsContent="audit" class="flex flex-col gap-6">
           @if (tab() === 'audit' && dashboard(); as current) {
             <content-seo-audit-panel [audit]="current.audit" />
           } @else if (tab() === 'audit') {
@@ -160,131 +214,10 @@
   </div>
 </div>
 
-<!-- Window toggle and « Actualiser », in the page header. -->
-<ng-template #controls>
-  <div
-    uiToggleGroup
-    required
-    variant="outline"
-    class="gap-0.5 rounded-md border border-border-field p-0.5"
-    i18n-aria-label="@@admin.dashboard.range.label"
-    aria-label="Période"
-    [value]="store.range()"
-    (valueChange)="selectRange($event)"
-  >
-    <!-- Static items: the group reads every item's value while the first one renders,
-      which an item still being created by a repeater does not have yet. -->
-    <button
-      uiToggleGroupItem
-      type="button"
-      class="h-6 min-w-0 rounded-sm border-0 px-2 text-[12px]"
-      value="7d"
-    >
-      {{ rangeLabels['7d'] }}
-    </button>
-    <button
-      uiToggleGroupItem
-      type="button"
-      class="h-6 min-w-0 rounded-sm border-0 px-2 text-[12px]"
-      value="28d"
-    >
-      {{ rangeLabels['28d'] }}
-    </button>
-    <button
-      uiToggleGroupItem
-      type="button"
-      class="h-6 min-w-0 rounded-sm border-0 px-2 text-[12px]"
-      value="90d"
-    >
-      {{ rangeLabels['90d'] }}
-    </button>
-    <button
-      uiToggleGroupItem
-      type="button"
-      class="h-6 min-w-0 rounded-sm border-0 px-2 text-[12px]"
-      value="365d"
-    >
-      {{ rangeLabels['365d'] }}
-    </button>
-  </div>
-  <button
-    uiBtn
-    variant="secondary"
-    size="xs"
-    type="button"
-    [disabled]="store.refreshing()"
-    [attr.aria-busy]="store.refreshing() ? 'true' : null"
-    [uiTooltip]="refreshTooltip()"
-    (click)="refresh()"
-  >
-    @if (store.refreshing()) {
-      <ui-spinner size="sm" label="" />
-      <ng-container i18n="@@admin.dashboard.refresh.running">Actualisation…</ng-container>
-    } @else {
-      <ng-icon [svg]="icons.refresh" size="14" aria-hidden="true" />
-      <ng-container i18n="@@admin.dashboard.refresh">Actualiser</ng-container>
-    }
-  </button>
-</ng-template>
-
-<!-- Key figures of the tab shown and state of every source: the body of the « Détails » sheet. -->
-<ng-template #details>
-  <section class="flex flex-col gap-3" aria-labelledby="dashboard-figures">
-    <h2
-      id="dashboard-figures"
-      class="text-[14px]/5 font-semibold text-fg"
-      i18n="@@admin.dashboard.figures"
-    >
-      Chiffres clés
-    </h2>
-    @if (figures(); as current) {
-      <content-seo-figure-list
-        [figures]="current.items"
-        [comparison]="current.comparison"
-        [compared]="current.compared"
-      />
-    } @else if (dashboard()) {
-      <p class="text-[12px]/4 text-fg-muted" i18n="@@admin.dashboard.figures.none">
-        Les chiffres de cette source apparaîtront après sa première collecte.
-      </p>
-    } @else {
-      <div class="flex flex-col gap-2.5" aria-hidden="true">
-        @for (cell of skeletonCells; track cell) {
-          <span uiSkeleton class="h-5 w-full"></span>
-        }
-      </div>
-    }
-  </section>
-  <section class="flex flex-col gap-3" aria-labelledby="dashboard-sources">
-    <h2
-      id="dashboard-sources"
-      class="text-[14px]/5 font-semibold text-fg"
-      i18n="@@admin.dashboard.sources"
-    >
-      Sources
-    </h2>
-    @if (sources(); as list) {
-      <content-seo-source-list [sources]="list" />
-    } @else {
-      <div class="flex flex-col gap-2.5" aria-hidden="true">
-        @for (cell of skeletonCells; track cell) {
-          <span uiSkeleton class="h-9 w-full"></span>
-        }
-      </div>
-    }
-  </section>
-</ng-template>
-
-<!-- « Détails » sheet: the key figures of the tab and the state of every source. -->
-<ng-template #detailsSheet>
-  <div uiSheetHeader>
-    <h2 uiSheetTitle class="font-sans text-[14px]/5 font-semibold">
-      <ng-container i18n="@@admin.dashboard.details">Détails</ng-container>
-    </h2>
-  </div>
-  <div class="flex flex-col gap-8">
-    <ng-container [ngTemplateOutlet]="details" />
-  </div>
+<!-- Name of a window: in full, shortened on a narrow page where the full one stays as hidden text. -->
+<ng-template #rangeName let-name="name" let-short="short">
+  <span class="@max-[640px]:sr-only">{{ name }}</span>
+  <span class="hidden @max-[640px]:inline" aria-hidden="true">{{ short }}</span>
 </ng-template>
 
 <!-- The selected report owns the loading announcement and its placeholder. -->
@@ -294,26 +227,28 @@
       >Chargement du tableau de bord…</span
     >
     <div class="flex flex-col gap-4" aria-hidden="true">
-      <div class="grid grid-cols-2 gap-4 @min-[48rem]/dashboard:grid-cols-4">
-        @for (cell of skeletonCells; track cell) {
-          <div class="flex flex-col gap-2 rounded-xl border border-border px-5 py-4">
-            <span uiSkeleton class="h-4 w-24"></span>
-            <span uiSkeleton class="h-7 w-16"></span>
-          </div>
-        }
-      </div>
-      <div class="rounded-xl border border-border px-5 py-5">
-        <span uiSkeleton class="h-48 w-full"></span>
+      <div class="overflow-hidden rounded-xl border border-border">
+        <div class="grid grid-cols-2 @min-[48rem]/dashboard:grid-cols-4">
+          @for (cell of skeletonCells; track cell) {
+            <div
+              class="-ms-px -mt-px flex flex-col gap-2 border-s border-t border-border p-5 @max-[640px]:px-4"
+            >
+              <span uiSkeleton class="h-4 w-24 max-w-full"></span>
+              <span uiSkeleton class="h-6 w-16"></span>
+            </div>
+          }
+        </div>
+        <div class="border-t border-border p-5 @max-[640px]:px-4">
+          <span uiSkeleton class="block h-60 w-full"></span>
+        </div>
       </div>
     </div>
   }
 </ng-template>
 
-<!-- Setup, first collection or failure of a source, in a card like the reports. -->
+<!-- Setup, first collection or failure of a source. -->
 <ng-template #sourceState let-view let-source="source">
   @if (view.status !== 'ok') {
-    <div class="flex flex-col rounded-xl border border-border px-5 py-5">
-      <content-seo-source-state [source]="source" [view]="view" />
-    </div>
+    <content-seo-source-state [source]="source" [view]="view" />
   }
 </ng-template>

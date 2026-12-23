@@ -145,6 +145,15 @@ describe('ArticleCodeComponent', (): void => {
     expect(header?.textContent?.trim()).toBe('Copier');
   });
 
+  it('puts the code in the tab order as a named group, for the arrow keys to scroll it', async (): Promise<void> => {
+    const code: HTMLElement | null = (await render(PLAIN)).nativeElement.querySelector(
+      'pre',
+    ) as HTMLElement | null;
+    expect(code?.getAttribute('tabindex')).toBe('0');
+    expect(code?.getAttribute('role')).toBe('group');
+    expect(code?.getAttribute('aria-label')).toBe('Code');
+  });
+
   it('names the copy button and keeps an empty polite status before any copy', async (): Promise<void> => {
     const fixture: ComponentFixture<ArticleCodeComponent> = await render(PLAIN);
     expect(button(fixture).getAttribute('type')).toBe('button');

@@ -18,7 +18,8 @@ export const tabsTriggerVariants = cva(
     variants: {
       orientation: {
         horizontal: [
-          '-mb-px h-11 px-0',
+          // 24 px at least, the smallest pointer target, for a one-word label.
+          '-mb-px h-11 min-w-6 justify-center px-0',
           'after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-right after:scale-x-0',
           'hover:after:origin-left hover:after:scale-x-100 hover:after:bg-border-strong',
           'aria-selected:after:origin-left aria-selected:after:scale-x-100 aria-selected:after:bg-fill',

@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   LOCALE_ID,
   computed,
   effect,
@@ -16,7 +18,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert } from '@ng-icons/lucide';
+import { lucideCircleAlert, lucidePlus } from '@ng-icons/lucide';
 import {
   type AdminTimelineEntry,
   AdminTimelineStore,
@@ -29,12 +31,12 @@ import {
   ButtonDirective,
   ConfirmDialogService,
   PAGE_HEADER_IMPORTS,
-  SidebarTriggerComponent,
   ToastService,
 } from '@vfortin/ui';
 import { TIMELINE_KIND_TEXTS } from '@internal/content-web-feature-admin/lib/constants/timeline-kind-texts.constants';
 import type { TimelineKindTexts } from '@internal/content-web-feature-admin/lib/models/timeline-kind-texts/timeline-kind-texts.interface';
 import { TimelineListDataviewComponent } from '@internal/content-web-feature-admin/lib/ui/dataviews/timeline-list-dataview/timeline-list-dataview.component';
+import { keepRowFocus } from '@internal/content-web-feature-admin/lib/utils/keep-row-focus/keep-row-focus.utils';
 import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
 import {
   timelineCount,
@@ -53,7 +55,7 @@ import { timelineDocumentTitle } from '@internal/content-web-feature-admin/lib/u
  * most recent first (the public timeline places the entries by date, so the list offers no manual
  * order, D36 timeline selection revision), offers « Nouvelle expérience » / « Nouvelle formation » in
  * the page header (D43), opens the editor of an activated row, deletes after a danger confirmation
- * (focus back on the row's menu button), and toasts each outcome with the site rebuild notice. A
+ * (focus back on the row's menu button, or on the next row's once it is gone), and toasts each outcome with the site rebuild notice. A
  * version conflict reloads the list and warns; a failed load stays an inline alert offering to retry.
  * The selection bar deletes the checked entries after one danger confirmation, one after the other,
  * each with its own version (every deletion answers the remaining list and its new version); one
@@ -71,7 +73,6 @@ import { timelineDocumentTitle } from '@internal/content-web-feature-admin/lib/u
     NgIcon,
     PAGE_HEADER_IMPORTS,
     RouterLink,
-    SidebarTriggerComponent,
     TimelineListDataviewComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -174,9 +175,13 @@ export class AdminTimelinePageComponent {
    * @readonly
    *
    * @description
-   * Lucide icon of the load alert.
+   * Lucide icons of the creation link and the load alert.
    */
-  protected readonly icons: { readonly error: typeof lucideCircleAlert } = {
+  protected readonly icons: {
+    readonly create: typeof lucidePlus;
+    readonly error: typeof lucideCircleAlert;
+  } = {
+    create: lucidePlus,
     error: lucideCircleAlert,
   } as const;
 
@@ -214,6 +219,42 @@ export class AdminTimelinePageComponent {
    * @type {ActivatedRoute}
    */
   private readonly route: ActivatedRoute = inject<ActivatedRoute>(ActivatedRoute);
+
+  /**
+   * Property createLink
+   * @readonly
+   *
+   * @description
+   * Creation link, focused once the last row is deleted.
+   *
+   * @type {Signal<ElementRef<HTMLElement> | undefined>}
+   */
+  private readonly createLink: Signal<ElementRef<HTMLElement> | undefined> = viewChild<
+    unknown,
+    ElementRef<HTMLElement>
+  >('createLink', { read: ElementRef });
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Host element, holding the rows.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the focus move after a deletion.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
 
   /**
    * Property confirmations
@@ -311,17 +352,25 @@ export class AdminTimelinePageComponent {
    * @returns {Promise<void>} Completion after the request.
    */
   protected async remove(entry: AdminTimelineEntry): Promise<void> {
+    const trigger: HTMLButtonElement | null = this.dataview()?.actionsTrigger(entry) ?? null;
     const confirmed: boolean = await this.confirmations.confirm({
       title: $localize`:@@admin.timeline.confirm.delete.title:Supprimer « ${entry.title.fr}:title: » ?`,
-      description: $localize`:@@admin.timeline.confirm.delete.description:Elle disparaîtra du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.`,
+      description: $localize`:@@admin.timeline.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.timeline.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.timeline.action.cancel:Annuler`,
       tone: 'danger',
       // The menu item that opened the dialog is gone: its row's menu button takes the focus back.
-      restoreFocus: this.dataview()?.actionsTrigger(entry) ?? null,
+      restoreFocus: trigger,
     });
     if (!confirmed) return;
+    const keepFocus: () => void = keepRowFocus(
+      this.host,
+      trigger,
+      (): HTMLElement | undefined => this.createLink()?.nativeElement,
+      this.injector,
+    );
     if (await this.store.remove(entry)) {
+      keepFocus();
       this.toasts.success(
         $localize`:@@admin.timeline.toast.deleted:« ${entry.title.fr}:title: » supprimée.`,
         {
@@ -355,8 +404,8 @@ export class AdminTimelinePageComponent {
         ? $localize`:@@admin.timeline.confirm.delete.title:Supprimer « ${entries[0]?.title.fr}:title: » ?`
         : $localize`:@@admin.timeline.confirm.deleteMany.title:Supprimer ${timelineCount(texts, entries.length, this.locale)}:count: ?`,
       description: one
-        ? $localize`:@@admin.timeline.confirm.delete.description:Elle disparaîtra du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.`
-        : $localize`:@@admin.timeline.confirm.deleteMany.description:Elles disparaîtront du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.`,
+        ? $localize`:@@admin.timeline.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`
+        : $localize`:@@admin.timeline.confirm.deleteMany.consequence:Elles disparaîtront du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.timeline.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.timeline.action.cancel:Annuler`,
       tone: 'danger',

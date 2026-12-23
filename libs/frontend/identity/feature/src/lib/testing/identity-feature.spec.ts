@@ -386,8 +386,12 @@ describe('LoginPageComponent', () => {
     expect(document.activeElement?.id).toBe('login-email');
     // A plain product-tool page: no decorative glow behind the form.
     expect(root.querySelector('[class*="blur-"]')).toBeNull();
-    // Dense admin field: 13 px label, and the field's error marks its input invalid.
-    expect(root.querySelector('label[for="login-email"]')?.className).toContain('text-[13px]/5');
+    // The text of the back link ends on the edge of the fields: 16 + 8 px, the page's own 24 px.
+    expect(root.querySelector('main')?.classList).toContain('px-6');
+    const back: DOMTokenList | undefined = root.querySelector('main > a')?.classList;
+    expect(['right-4', 'px-2'].every((name: string): boolean => !!back?.contains(name))).toBe(true);
+    // Default field of the catalogue: 14 px label, and the field's error marks its input invalid.
+    expect(root.querySelector('label[for="login-email"]')?.className).toContain('text-[14px]/5');
     expect(root.querySelector('#login-email')?.getAttribute('aria-invalid')).toBe('true');
     expect(root.querySelector('#login-password')?.getAttribute('aria-invalid')).toBe('true');
 

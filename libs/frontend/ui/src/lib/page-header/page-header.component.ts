@@ -4,38 +4,65 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  contentChild,
   input,
 } from '@angular/core';
+import { NgIcon } from '@ng-icons/core';
+import { lucideChevronRight } from '@ng-icons/lucide';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
+import { PageHeaderBackComponent } from '@internal/ui/lib/page-header/components/page-header-back/page-header-back.component';
+import { SidebarTriggerComponent } from '@internal/ui/lib/sidebar/sidebar.component';
 
 /**
  * Component PageHeaderComponent
  * @class PageHeaderComponent
  *
  * @description
- * Title band of an application page, below its navigation bar: the `uiPageHeaderTitle` heading and
- * its `uiPageHeaderMeta` lines on the left, the `uiPageHeaderActions` of the page on the right, and
- * optional `uiPageHeaderTabs` underneath, whose underline rests on the band's hairline. When the title
- * and the actions no longer fit side by side, the actions wrap under the title, left-aligned; the inset
- * narrows below a 640 px container, as the admin pages do. The band keeps the page surface:
- * only the hairline separates it from the content (D36, D41). It renders no text of its own.
+ * The one bar of an application page, sticky at the top of the page: the `ui-sidebar-trigger` of the
+ * enclosing layout (which renders nothing without a sidebar to toggle), the `uiPageHeaderBack` link to
+ * the parent list followed by a chevron, the `uiPageHeaderTitle` heading, one muted `uiPageHeaderMeta`
+ * line and, at the end, the `uiPageHeaderActions`, then an optional row of `uiPageHeaderTabs`. It
+ * renders no text of its own, and pages draw no other bar.
+ *
+ * Its height, bottom hairline included, is 56 px (`3.5rem`) and 96 px (`6rem`) with tabs: whatever a
+ * page sticks under it uses these offsets (`--data-table-sticky-top`, a side panel, a toolbar), and its
+ * anchors a matching `scroll-mt-*`. The title and the meta truncate, the meta first. Below a 640 px
+ * page container the meta takes its own line under the title and the back link becomes an arrow, in the
+ * same height. The bar only grows past it when the actions leave less than 96 px to the title, by
+ * wrapping them under it: a page keeps a few short actions there on a phone.
  */
 @Component({
   selector: 'ui-page-header',
+  imports: [NgIcon, SidebarTriggerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': 'classes()', 'data-slot': 'page-header' },
   template: `
+    <!-- One pixel short of 56: the host's hairline completes it. -->
     <div
-      class="flex flex-wrap items-start gap-x-6 gap-y-3 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] pt-5 pb-4 @max-[640px]:px-4"
+      class="flex min-h-[calc(3.5rem-1px)] flex-wrap items-center gap-x-3 gap-y-1 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-1 @max-[640px]:px-4"
+      data-slot="page-header-row"
     >
-      <div class="flex min-w-0 flex-[1_1_20rem] flex-col gap-1.5">
+      <ui-sidebar-trigger class="-mx-2 shrink-0" />
+      <ng-content select="[uiPageHeaderBack]" />
+      @if (back()) {
+        <!-- An icon's own display wins over a utility: the box around it hides it. -->
+        <span
+          class="-mx-1.5 flex shrink-0 text-fg-faint @max-[640px]:hidden"
+          data-slot="page-header-separator"
+          aria-hidden="true"
+          ><ng-icon class="rtl:-scale-x-100" [svg]="icons.chevron" size="14"
+        /></span>
+      }
+      <div
+        class="flex min-w-0 flex-[1_1_6rem] items-center gap-x-3 @max-[640px]:flex-col @max-[640px]:items-stretch"
+        data-slot="page-header-heading"
+      >
         <ng-content select="[uiPageHeaderTitle]" />
         <ng-content select="[uiPageHeaderMeta]" />
       </div>
       <ng-content select="[uiPageHeaderActions]" />
     </div>
     <ng-content select="[uiPageHeaderTabs]" />
-    <ng-content />
   `,
 })
 export class PageHeaderComponent {
@@ -45,23 +72,49 @@ export class PageHeaderComponent {
    * @readonly
    *
    * @description
-   * Additional host classes merged with the band layout.
+   * Additional host classes merged with the bar layout.
    *
    * @type {InputSignal<string>}
    */
   public readonly class: InputSignal<string> = input<string>('');
 
   /**
+   * Property back
+   * @readonly
+   *
+   * @description
+   * Projected link to the parent list, whose chevron the bar draws.
+   *
+   * @type {Signal<PageHeaderBackComponent | undefined>}
+   */
+  protected readonly back: Signal<PageHeaderBackComponent | undefined> =
+    contentChild<PageHeaderBackComponent>(PageHeaderBackComponent);
+
+  /**
+   * Property icons
+   * @readonly
+   *
+   * @description
+   * Lucide glyph between the back link and the title.
+   *
+   * @type {{ readonly chevron: typeof lucideChevronRight }}
+   */
+  protected readonly icons: { readonly chevron: typeof lucideChevronRight } = {
+    chevron: lucideChevronRight,
+  } as const;
+
+  /**
    * Property classes
    * @readonly
    *
    * @description
-   * Hairline band on the page surface.
+   * Sticky bar on the page surface, over the sticky headings and toolbars of the page (`z-20`), with
+   * one bottom hairline. `shrink-0` keeps its height in a flex column.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
-    cn('block border-b border-border bg-surface', this.class()),
+    cn('sticky top-0 z-20 block shrink-0 border-b border-border bg-surface', this.class()),
   );
   // #endregion
 }

@@ -1,17 +1,18 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   inject,
   input,
   output,
+  viewChild,
   type InputSignal,
   type OutputEmitterRef,
   type Signal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucideListFilter } from '@ng-icons/lucide';
 import { ButtonDirective } from '@internal/ui/lib/button/button.directive';
+import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import { RenderIdService } from '@internal/ui/lib/render-id/render-id.service';
 import { CheckboxComponent } from '@internal/ui/lib/checkbox/checkbox.component';
 import {
@@ -29,22 +30,18 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
  * @description
  * Toolbar button of one facet opening a popover of checkboxes, each with the number of rows it would
  * match. The popover stays open while options are checked (a menu would close on each click); Escape or
- * an outside click closes it and focus returns to the button. The checked values show once, as the
- * table toolbar's removable chips, so the button carries no count (`data-active` marks it).
+ * an outside click closes it and focus returns to the button. The button is a dashed pill holding the
+ * label alone; with checked values (`data-active`) it turns solid and adds their number, their names
+ * being the removable chips of the filter bar.
  */
 @Component({
   selector: 'ui-data-table-facet-filter',
-  imports: [
-    ButtonDirective,
-    CheckboxComponent,
-    NgIcon,
-    PopoverContentDirective,
-    PopoverTriggerDirective,
-  ],
+  imports: [ButtonDirective, CheckboxComponent, PopoverContentDirective, PopoverTriggerDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents', 'data-slot': 'data-table-facet-filter' },
   template: `
     <button
+      #trigger
       uiBtn
       variant="secondary"
       size="sm"
@@ -54,12 +51,11 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
       [uiPopoverTrigger]="panel"
       [attr.data-active]="selectedCount() > 0 ? '' : null"
     >
-      <ng-icon
-        [svg]="facet().icon ?? icons.filter"
-        [size]="size() === 'lg' ? '16' : '14'"
-        aria-hidden="true"
-      />
-      {{ facet().label }}
+      <span class="min-w-0 truncate">{{ facet().label }}</span>
+      @if (selectedCount(); as count) {
+        <span class="text-fg-muted tabular-nums" aria-hidden="true">{{ count }}</span>
+        <span class="sr-only">, {{ labels().facetSelected(count) }}</span>
+      }
     </button>
     <ng-template
       #panel="uiPopoverContent"
@@ -90,9 +86,7 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
               [for]="baseId + '-' + $index"
             >
               <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
-              <span class="font-mono text-[12px] text-fg-faint tabular-nums">{{
-                option.count
-              }}</span>
+              <span class="text-[12px] text-fg-faint tabular-nums">{{ option.count }}</span>
             </label>
           </div>
         }
@@ -139,15 +133,30 @@ export class DataTableFacetFilterComponent {
   public readonly labels: InputSignal<DataTableLabels> = input.required<DataTableLabels>();
 
   /**
-   * Size of the trigger: `sm` (32 px) for the dense admin toolbars, `lg` (44 px) for a public page
-   * where the filters sit beside 44 px buttons. The popover keeps the one compact menu density.
+   * Size of the trigger: `sm` (32 px) for the dense admin toolbars, `lg` (40 px) for a public page
+   * where the filters sit beside 40 px fields. The popover keeps the one compact menu density.
    */
   public readonly size: InputSignal<'sm' | 'lg'> = input<'sm' | 'lg'>('sm');
 
+  /**
+   * Property triggerClasses
+   * @readonly
+   *
+   * @description
+   * Size of the pill, 40 px high on a touch screen, dashed until a value is checked.
+   *
+   * @type {Signal<string>}
+   */
   protected readonly triggerClasses: Signal<string> = computed<string>((): string =>
-    this.size() === 'lg'
-      ? 'h-11 gap-2 rounded-md border-dashed px-4 text-[15px] font-medium'
-      : 'h-8 gap-1.5 rounded-sm border-dashed px-2.5 text-[13px] font-medium',
+    cn(
+      'max-w-full font-medium',
+      this.size() === 'lg'
+        ? 'h-10 gap-2 px-4 text-[15px]'
+        : 'h-8 gap-1.5 px-3 text-[13px] pointer-coarse:h-10',
+      this.selectedCount() > 0
+        ? 'border-solid bg-surface-selected hover:bg-surface-selected focus-visible:bg-surface-selected'
+        : 'border-dashed',
+    ),
   );
 
   /**
@@ -175,6 +184,20 @@ export class DataTableFacetFilterComponent {
   );
 
   /**
+   * Property trigger
+   * @readonly
+   *
+   * @description
+   * Button of the facet, focused by the filter bar.
+   *
+   * @type {Signal<ElementRef<HTMLButtonElement>>}
+   */
+  private readonly trigger: Signal<ElementRef<HTMLButtonElement>> = viewChild.required<
+    string,
+    ElementRef<HTMLButtonElement>
+  >('trigger', { read: ElementRef });
+
+  /**
    * Property baseId
    * @readonly
    *
@@ -185,22 +208,20 @@ export class DataTableFacetFilterComponent {
    */
   protected readonly baseId: string =
     inject<RenderIdService>(RenderIdService).next('ui-data-table-facet-');
-
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Lucide glyph of the facet button.
-   *
-   * @type {{ readonly filter: typeof lucideListFilter }}
-   */
-  protected readonly icons: { readonly filter: typeof lucideListFilter } = {
-    filter: lucideListFilter,
-  } as const;
   // #endregion
 
   // #region Methods
+  /**
+   * Method focus
+   * @method focus
+   *
+   * @description
+   * Focuses the facet button.
+   */
+  public focus(): void {
+    this.trigger().nativeElement.focus();
+  }
+
   /**
    * Method toggle
    * @method toggle

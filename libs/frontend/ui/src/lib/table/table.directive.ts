@@ -41,7 +41,7 @@ export class TableContainerDirective {
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'relative w-full overflow-x-auto rounded-lg outline-4 outline-offset-0 outline-transparent focus-visible:outline-accent/12',
+      'relative w-full overflow-x-auto rounded-lg outline-2 outline-offset-0 outline-transparent focus-visible:outline-accent/55',
       this.class(),
     ),
   );

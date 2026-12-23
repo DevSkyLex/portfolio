@@ -19,6 +19,8 @@ export const switchVariants = cva(
     'disabled:cursor-not-allowed disabled:opacity-50',
     'before:block before:rounded-full before:bg-fg-muted before:transition-[translate,background-color] before:duration-(--dur-pop) before:ease-orbit',
     'aria-checked:before:bg-surface motion-reduce:transition-none motion-reduce:before:transition-none',
+    // Forced colours paint every background alike: the thumb and the checked track name theirs.
+    'forced-colors:before:bg-[ButtonText] forced-colors:aria-checked:bg-[Highlight] forced-colors:aria-checked:before:bg-[HighlightText]',
   ],
   {
     variants: {

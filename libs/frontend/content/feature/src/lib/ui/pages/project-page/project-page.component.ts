@@ -16,24 +16,20 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { Router, RouterLink, Scroll, type Params } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideArrowLeft, lucideArrowRight, lucideSquareArrowOutUpRight } from '@ng-icons/lucide';
 import { PageSeoService, SiteContentService } from '@vfortin/content-web-data-access';
 import {
   ARTICLE_TYPOGRAPHY,
   ArticleBlocksComponent,
-  TechTagsComponent,
-  imageSrcset,
+  ProjectCardComponent,
 } from '@vfortin/content-web-ui';
-import { RevealDirective, ScrollFrameService, ScrollProgressDirective } from '@vfortin/ui';
+import { RevealDirective, ScrollFrameService } from '@vfortin/ui';
 import type { Subscription } from 'rxjs';
-import { ContentPageHeroComponent } from '@internal/content-web-feature/lib/ui/components/content-page-hero/content-page-hero.component';
-import { PROJECT_ARROW_CLASSES } from '@internal/content-web-feature/lib/ui/pages/project-page/constants/project-arrow-classes.constants';
-import { PROJECT_ENTER_CLASSES } from '@internal/content-web-feature/lib/ui/pages/project-page/constants/project-enter-classes.constants';
+import { ArticleHeaderComponent } from '@internal/content-web-feature/lib/ui/components/article-header/article-header.component';
 import { PROJECT_REVEAL_CLASSES } from '@internal/content-web-feature/lib/ui/pages/project-page/constants/project-reveal-classes.constants';
-import { PROJECT_VISUAL_TINTS } from '@internal/content-web-feature/lib/ui/pages/project-page/constants/project-visual-tints.constants';
+import { bindPunctuation } from '@internal/content-web-feature/lib/ui/utils/bind-punctuation/bind-punctuation.utils';
 
 type Publication = ReturnType<SiteContentService['publication']>;
+type Neighbour = NonNullable<ReturnType<SiteContentService['neighbours']>>['next'];
 
 /**
  * Component ProjectPageComponent
@@ -47,12 +43,10 @@ type Publication = ReturnType<SiteContentService['publication']>;
   selector: 'content-project-page',
   imports: [
     ArticleBlocksComponent,
-    ContentPageHeroComponent,
-    NgIcon,
+    ArticleHeaderComponent,
+    ProjectCardComponent,
     RevealDirective,
     RouterLink,
-    ScrollProgressDirective,
-    TechTagsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-page.component.html',
@@ -115,16 +109,38 @@ export class ProjectPageComponent {
       ? $localize`:@@project.back:Tous les projets`
       : $localize`:@@article.back:Tous les articles`,
   );
-  protected readonly previousLabel: Signal<string> = computed(() =>
+  protected readonly othersLabel: Signal<string> = computed(() =>
     this.isProject()
-      ? $localize`:@@project.previous:Projet précédent`
-      : $localize`:@@article.previous:Article précédent`,
+      ? $localize`:@@project.others:Autres projets`
+      : $localize`:@@article.others:Autres articles`,
   );
-  protected readonly nextLabel: Signal<string> = computed(() =>
-    this.isProject()
-      ? $localize`:@@project.next:Projet suivant`
-      : $localize`:@@article.next:Article suivant`,
+
+  /** Text under the title: its size on a phone breaks a line every few words. */
+  protected readonly lead: Signal<string> = computed<string>((): string =>
+    // « à » and « y » stay with the word that follows.
+    bindPunctuation(this.project()?.lead ?? '').replace(/ ([ày]) /g, ' $1\u00a0'),
   );
+
+  /** What the project was, in the words a reader looks for; the parts left empty are not listed. */
+  protected readonly facts: Signal<readonly { readonly label: string; readonly value: string }[]> =
+    computed(() => {
+      const publication: Publication = this.project();
+      if (!publication) return [];
+      if (!this.isProject()) {
+        return [
+          {
+            label: $localize`:@@articles.category:Catégorie`,
+            value: publication.taxonomy.category.label,
+          },
+        ];
+      }
+      return [
+        { label: $localize`:@@project.role:Rôle`, value: publication.role },
+        { label: $localize`:@@project.client:Client`, value: publication.client },
+        { label: $localize`:@@project.period:Période`, value: publication.periodLabel },
+        { label: $localize`:@@project.place:Support`, value: publication.place },
+      ].filter((fact): boolean => fact.value !== '');
+    });
 
   /**
    * Property sections
@@ -143,33 +159,19 @@ export class ProjectPageComponent {
       this.project()?.sections ?? [],
   );
 
-  /**
-   * Property neighbours
-   * @readonly
-   *
-   * @description
-   * Previous and next articles in the content service's navigation order.
-   *
-   * @type {Signal<{ previous: ProjectArticle; next: ProjectArticle } | null>}
-   */
-  protected readonly neighbours: Signal<ReturnType<SiteContentService['neighbours']>> = computed<
-    ReturnType<SiteContentService['neighbours']>
-  >(() => this.content.neighbours(this.slug(), this.isProject() ? 'projects' : 'articles'));
-
-  /**
-   * Property tint
-   * @readonly
-   *
-   * @description
-   * Placeholder background, used without a cover, selected by the project's index in the full content
-   * order.
-   *
-   * @type {Signal<string | undefined>}
-   */
-  protected readonly tint: Signal<string | undefined> = computed<string | undefined>(() => {
-    const index: number = this.content.slugs().indexOf(this.slug());
-    return PROJECT_VISUAL_TINTS[Math.max(index, 0) % PROJECT_VISUAL_TINTS.length];
-  });
+  /** Next then previous publication in the content service's navigation order, each once. */
+  protected readonly others: Signal<readonly Neighbour[]> = computed<readonly Neighbour[]>(
+    (): readonly Neighbour[] => {
+      const around: ReturnType<SiteContentService['neighbours']> = this.content.neighbours(
+        this.slug(),
+        this.isProject() ? 'projects' : 'articles',
+      );
+      if (!around) return [];
+      return around.next.slug === around.previous.slug
+        ? [around.next]
+        : [around.next, around.previous];
+    },
+  );
 
   /**
    * Property active
@@ -186,25 +188,6 @@ export class ProjectPageComponent {
   );
 
   /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Icon glyphs used for back, next, and external project links.
-   *
-   * @type {{ back: typeof lucideArrowLeft; next: typeof lucideArrowRight; external: typeof lucideSquareArrowOutUpRight }}
-   */
-  protected readonly icons: {
-    back: typeof lucideArrowLeft;
-    next: typeof lucideArrowRight;
-    external: typeof lucideSquareArrowOutUpRight;
-  } = {
-    back: lucideArrowLeft,
-    next: lucideArrowRight,
-    external: lucideSquareArrowOutUpRight,
-  };
-
-  /**
    * Property typography
    * @readonly
    *
@@ -216,17 +199,6 @@ export class ProjectPageComponent {
   protected readonly typography: typeof ARTICLE_TYPOGRAPHY = ARTICLE_TYPOGRAPHY;
 
   /**
-   * Property enter
-   * @readonly
-   *
-   * @description
-   * Classes for the hero entrance animation, with `--rd` controlling each line's stagger delay.
-   *
-   * @type {string}
-   */
-  protected readonly enter: string = PROJECT_ENTER_CLASSES;
-
-  /**
    * Property reveal
    * @readonly
    *
@@ -236,17 +208,6 @@ export class ProjectPageComponent {
    * @type {string}
    */
   protected readonly reveal: string = PROJECT_REVEAL_CLASSES;
-
-  /**
-   * Property arrow
-   * @readonly
-   *
-   * @description
-   * Shared link-arrow classes for hover movement and text-color transition.
-   *
-   * @type {string}
-   */
-  protected readonly arrow: string = PROJECT_ARROW_CLASSES;
   // #endregion
 
   // #region Constructor
@@ -282,29 +243,14 @@ export class ProjectPageComponent {
 
   // #region Methods
   /**
-   * Method srcset
-   * @method srcset
-   *
-   * @description
-   * Lists the renditions of the cover shown at the top of the article.
-   *
-   * @param {NonNullable<NonNullable<ReturnType<SiteContentService['project']>>['cover']>} image - Project cover.
-   *
-   * @returns {string | null} `srcset` value, or `null` without a 960 px rendition.
-   */
-  protected srcset(
-    image: NonNullable<NonNullable<ReturnType<SiteContentService['project']>>['cover']>,
-  ): string | null {
-    return imageSrcset(image);
-  }
-
-  /**
    * Method spy
    * @method spy
    *
    * @description
    * Marks the last section to reach the reading line. While following a fragment, keeps its title
-   * in place if blocks above it change size after hydration.
+   * in place if blocks above it change size after hydration, until the reader acts: the wheel, a
+   * touch, the pointer (a drag of the scrollbar included) or a key. A scroll position alone does not
+   * tell, since the browser's own glide to the fragment still moves the page after a correction.
    *
    * @param {Window} window - Window owning the rendered article document.
    * @param {ScrollFrameService} frames - Shared scroll and resize scheduler.
@@ -346,13 +292,9 @@ export class ProjectPageComponent {
           const moved: boolean = previousTop === null || top !== previousTop;
           previousTop = top;
           if (Math.abs(desired - scrollY) > 1) {
-            if (moved) {
-              destination = desired;
-              next = anchored.id;
-              return;
-            }
-            // A new scroll position with unchanged layout means the reader has moved on.
-            anchored = undefined;
+            if (moved) destination = desired;
+            next = anchored.id;
+            return;
           }
         }
         // Fractional CSS positions can round to a neighbouring pixel when the browser scrolls.

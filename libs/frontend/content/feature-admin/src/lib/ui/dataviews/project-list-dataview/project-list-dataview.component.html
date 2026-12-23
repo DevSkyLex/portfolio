@@ -6,7 +6,7 @@
   resizableColumns
   stickyHeader
   emptyLayout="fill"
-  class="[--data-table-sticky-top:3rem]"
+  class="[--data-table-sticky-top:3.5rem]"
   [columnWidthsKey]="'portfolio.admin.table.articles.v1'"
   [data]="rows()"
   [columns]="columns"
@@ -22,13 +22,55 @@
   (rowActivated)="projectOpened.emit($event)"
 >
   <ng-template uiDataTableCell="titre" [uiDataTableCellRows]="rows()" let-project>
-    <!-- Zero intrinsic width, then the cell's: the title truncates instead of widening the table. -->
-    <div class="flex w-0 min-w-full items-baseline gap-2.5">
-      <a
-        class="truncate font-medium text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
-        [routerLink]="[project.id]"
-        >{{ project.title.fr }}</a
+    <!-- Zero intrinsic width, then the cell's: the texts truncate instead of widening the table. -->
+    <div class="flex w-0 min-w-full items-center gap-3">
+      <span
+        class="grid h-9 w-14 shrink-0 place-items-center overflow-hidden rounded-sm border border-border bg-surface-raised text-fg-faint"
+        data-slot="project-thumbnail"
       >
+        @if (thumbnail(project); as src) {
+          <img
+            class="size-full object-cover"
+            alt=""
+            width="56"
+            height="36"
+            loading="lazy"
+            decoding="async"
+            [src]="src"
+          />
+        } @else {
+          <ng-icon [svg]="icons.cover" size="14" aria-hidden="true" />
+        }
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="flex min-w-0 items-center gap-1.5">
+          <a
+            class="truncate text-[14px]/5 font-medium text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
+            [routerLink]="[project.id]"
+            >{{ project.title.fr }}</a
+          >
+          @if (project.featured) {
+            <span
+              class="inline-flex shrink-0 text-fg-muted"
+              data-slot="project-featured"
+              uiTooltip="Mis en avant"
+              i18n-uiTooltip="@@admin.projects.heading.featured"
+            >
+              <ng-icon [svg]="icons.featured" size="14" aria-hidden="true" />
+              <span class="sr-only" i18n="@@admin.projects.heading.featured">Mis en avant</span>
+            </span>
+          }
+        </div>
+        @if (detail(project); as text) {
+          <p class="truncate text-[12px]/4 text-fg-faint @max-[640px]:hidden">{{ text }}</p>
+        }
+        <!-- The status column leaves a narrow page: the status takes the second line. -->
+        <content-project-status
+          class="@min-[641px]:hidden"
+          [status]="project.status"
+          [missing]="missingText(project)"
+        />
+      </div>
     </div>
   </ng-template>
 
@@ -54,20 +96,12 @@
   </ng-template>
 
   <ng-template uiDataTableCell="statut" [uiDataTableCellRows]="rows()" let-project>
-    @if (project.status === 'published') {
-      <span uiBadge dot variant="success" i18n="@@admin.projects.status.published">Publié</span>
-    } @else {
-      <span uiBadge variant="outline" dot i18n="@@admin.projects.status.draft">Brouillon</span>
-    }
+    <content-project-status [status]="project.status" [missing]="missingText(project)" />
   </ng-template>
 
   <ng-template uiDataTableCell="accueil" [uiDataTableCellRows]="rows()" let-project>
     @if (project.featured) {
-      <span class="inline-flex items-center gap-1.5 text-fg-muted" data-slot="project-featured">
-        <ng-icon class="text-info-ink" [svg]="icons.featured" size="14" aria-hidden="true" />
-        <ng-container i18n="@@admin.projects.featured.yes">Oui</ng-container
-        ><span class="sr-only" i18n="@@admin.projects.featured.srSuffix">, mis en avant</span>
-      </span>
+      <span class="text-fg-muted" i18n="@@admin.projects.featured.yes">Oui</span>
     } @else {
       <ui-data-table-empty-cell />
     }
@@ -104,18 +138,14 @@
         <ui-data-table-empty-cell />
       }
       @for (tag of tags.slice(0, 2); track tag.key) {
-        <span
-          uiBadge
-          variant="outline"
-          class="h-5 min-w-0 shrink px-1.5 font-mono text-[11px] font-normal"
-          [title]="tag.label"
+        <span uiBadge variant="outline" class="min-w-0 shrink font-normal" [title]="tag.label"
+          ><span class="truncate">{{ tag.label }}</span></span
         >
-          <content-tech-icon class="size-3 shrink-0" [tech]="tag.key" />
-          <span class="truncate">{{ tag.label }}</span>
-        </span>
       }
       @if (tags.length > 2) {
-        <span class="shrink-0 text-[12px] text-fg-faint" [title]="additionalTagLabels(tags)"
+        <span
+          class="ms-0.5 shrink-0 text-[12px]/4 text-fg-faint tabular-nums"
+          [title]="additionalTagLabels(tags)"
           >+{{ tags.length - 2 }}</span
         >
       }
@@ -123,7 +153,7 @@
   </ng-template>
 
   <ng-template uiDataTableCell="version" [uiDataTableCellRows]="rows()" let-project>
-    <span class="font-mono text-[12px] text-fg-muted">v{{ project.version }}</span>
+    <span class="text-fg-muted tabular-nums">{{ project.version }}</span>
   </ng-template>
 
   <ng-template uiDataTableCell="actions" [uiDataTableCellRows]="rows()" let-project>
@@ -132,11 +162,12 @@
       variant="ghost"
       size="icon-xs"
       type="button"
+      class="pointer-coarse:size-10"
       uiTooltip="Actions"
       i18n-uiTooltip="@@admin.projects.row.menu"
       align="end"
       [attr.aria-label]="actionsLabel(project)"
-      [attr.data-project-actions]="project.id"
+      [attr.data-entry-actions]="project.id"
       [uiDropdownMenuTrigger]="actions"
     >
       <ng-icon [svg]="icons.more" size="16" aria-hidden="true" />
@@ -209,7 +240,7 @@
       variant="ghost"
       size="sm"
       type="button"
-      class="h-8 rounded-sm px-2.5 text-[13px]"
+      class="h-8 px-2.5 text-[13px]"
       [attr.data-bulk-action]="action.action"
       [disabled]="writing() || eligible(action.action) === 0"
       (click)="bulkRequested.emit({ action: action.action, projects: selection() })"

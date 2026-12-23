@@ -24,15 +24,21 @@ export function relativeDelta(
 ): SeoDelta | null {
   if (previous <= 0) return null;
   const change: number = (current - previous) / previous;
-  return delta(change, Math.abs(change) < 0.0005, format.signedPercent(change), better);
+  return {
+    display: format.signedPercent(change),
+    tone:
+      Math.abs(change) < 0.0005 ? 'flat' : change > 0 === (better === 'higher') ? 'good' : 'bad',
+  };
 }
 
 /**
  * Function positionDelta
  *
  * @description
- * Change of the average search position, in positions: lower is better, and a position of 0 means
- * no impression, so either period at 0 gives `null`. A change under 0.05 is flat.
+ * Change of the average search position in words, since a lower number is better and its sign alone
+ * would mislead: places gained (« 1,3 place gagnée ») or lost. A position of 0 means no impression, so
+ * either period at 0 gives `null`; a change under 0.05 is unchanged. `$localize` has no plural forms:
+ * the French singular covers everything below 2.
  *
  * @param {number} current - Average position of the window.
  * @param {number} previous - Average position of the period before.
@@ -46,34 +52,26 @@ export function positionDelta(
   format: SeoFormatter,
 ): SeoDelta | null {
   if (current <= 0 || previous <= 0) return null;
-  const change: number = current - previous;
-  return delta(change, Math.abs(change) < 0.05, format.signedDecimal(change), 'lower');
-}
-
-/**
- * Function delta
- *
- * @description
- * Direction and tone of a signed change.
- *
- * @param {number} change - Signed change.
- * @param {boolean} flat - Whether the change is too small to count.
- * @param {string} display - Formatted change.
- * @param {'higher' | 'lower'} better - Which way is good.
- *
- * @returns {SeoDelta} Change.
- */
-function delta(
-  change: number,
-  flat: boolean,
-  display: string,
-  better: 'higher' | 'lower',
-): SeoDelta {
-  if (flat) return { display, direction: 'flat', tone: 'flat' };
-  const direction: 'up' | 'down' = change > 0 ? 'up' : 'down';
+  const gained: number = previous - current;
+  // Rounded as displayed, so that « 2,0 » takes the plural and « 0,0 » reads as unchanged.
+  const amount: number = Math.round(Math.abs(gained) * 10) / 10;
+  if (amount === 0)
+    return {
+      display: $localize`:@@admin.dashboard.kpi.placesUnchanged:inchangée`,
+      tone: 'flat',
+    };
+  const places: string = format.amount(amount);
+  if (gained > 0)
+    return {
+      display: format.singular(amount)
+        ? $localize`:@@admin.dashboard.kpi.placesGained.one:${places}:places: place gagnée`
+        : $localize`:@@admin.dashboard.kpi.placesGained.other:${places}:places: places gagnées`,
+      tone: 'good',
+    };
   return {
-    display,
-    direction,
-    tone: (direction === 'up') === (better === 'higher') ? 'good' : 'bad',
+    display: format.singular(amount)
+      ? $localize`:@@admin.dashboard.kpi.placesLost.one:${places}:places: place perdue`
+      : $localize`:@@admin.dashboard.kpi.placesLost.other:${places}:places: places perdues`,
+    tone: 'bad',
   };
 }

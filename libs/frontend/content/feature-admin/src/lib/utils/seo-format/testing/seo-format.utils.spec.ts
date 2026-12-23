@@ -25,8 +25,13 @@ describe('seoFormatter', (): void => {
     expect(plain(fr.signedPercent(0.12))).toBe('+12 %');
     expect(plain(fr.signedPercent(-0.035))).toBe('-3,5 %');
     expect(fr.decimal(8.26)).toBe('8,3');
-    expect(fr.signedDecimal(-1.24)).toBe('-1,2');
     expect(fr.shift(0.052)).toBe('0,05');
+    expect([1.3, 2].map(fr.amount)).toEqual(['1,3', '2']);
+  });
+
+  it('knows the number whose noun is singular in the build locale', (): void => {
+    expect([0, 1, 1.3, 2].map(fr.singular)).toEqual([true, true, true, false]);
+    expect([0, 1, 1.3, 2].map(en.singular)).toEqual([false, true, false, false]);
   });
 
   it('writes durations as minutes and seconds', (): void => {
@@ -42,5 +47,7 @@ describe('seoFormatter', (): void => {
     expect(fr.day('2026-11-04')).toBe('4 nov.');
     expect(en.day('2026-11-04')).toBe('Nov 4');
     expect(plain(fr.span('2026-10-08', '2026-11-04'))).toBe('8 oct. – 4 nov. 2026');
+    expect(plain(fr.shortSpan('2026-10-27', '2026-11-23'))).toBe('27 oct. – 23 nov.');
+    expect(plain(fr.instantDay('2026-12-22T12:00:00.000Z'))).toBe('22 déc.');
   });
 });

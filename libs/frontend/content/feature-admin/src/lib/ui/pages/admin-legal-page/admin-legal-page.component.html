@@ -1,11 +1,3 @@
-<!-- Below 1024 px the top bar already names the section: the bar would repeat the title. -->
-<header
-  class="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] text-[13px] @max-[1024px]:hidden"
->
-  <ui-sidebar-trigger class="-ml-2" />
-  <span class="font-medium text-fg" aria-current="page" i18n="@@admin.legal.title">Légal</span>
-</header>
-
 <!-- One tab set: its triggers sit in the page header, its panels hold the document forms. -->
 <div uiTabs class="flex-1 gap-0" [(value)]="tab">
   <ui-page-header>
@@ -16,32 +8,24 @@
         <span class="text-fg-faint" aria-hidden="true">·</span>
         <span i18n="@@admin.legal.version">Version {{ document.version }}</span>
       </p>
-    } @else {
-      <p uiPageHeaderMeta i18n="@@admin.legal.meta">
-        Mentions légales et politique de confidentialité du site
-      </p>
     }
     <div uiPageHeaderTabs>
-      <div uiTabsList class="gap-5" i18n-aria-label="@@admin.legal.tabs" aria-label="Document">
+      <div uiTabsList i18n-aria-label="@@admin.legal.tabs" aria-label="Document">
         @for (kind of kinds; track kind) {
-          <button class="h-10 text-[13px] font-medium" [uiTabsTrigger]="kind">
-            <ng-icon [svg]="icons[kind]" size="14" aria-hidden="true" />
-            {{ texts[kind].tab }}
-          </button>
+          <button [uiTabsTrigger]="kind">{{ texts[kind].tab }}</button>
         }
       </div>
     </div>
   </ui-page-header>
 
-  <!-- The full container on the header gutter; a single document stays flat (D36 cards revision). -->
   <div
-    class="flex w-full min-w-0 flex-1 flex-col px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
+    class="flex w-full min-w-0 flex-1 flex-col px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-8 @max-[640px]:px-4 @max-[640px]:py-6"
   >
-    @if (values(); as initial) {
+    @if (store.documents(); as documents) {
       @for (kind of kinds; track kind) {
-        <div class="flex flex-1 flex-col gap-4" [uiTabsContent]="kind">
+        <div class="flex flex-1 flex-col gap-6" [uiTabsContent]="kind">
           @if (store.conflict() === kind) {
-            <div uiAlert variant="warning">
+            <div uiAlert contentConflictAlert variant="warning">
               <ng-icon [svg]="icons.conflict" size="16" aria-hidden="true" />
               <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.legal.conflict.title">
                 « {{ texts[kind].tab }} » a été modifié ailleurs depuis son ouverture.
@@ -54,6 +38,7 @@
                   uiBtn
                   variant="secondary"
                   size="xs"
+                  class="pointer-coarse:h-10"
                   type="button"
                   (click)="reload(kind)"
                   i18n="@@admin.legal.conflict.reload"
@@ -63,12 +48,13 @@
               </div>
             </div>
           }
-          <!-- Stretched to the page bottom, so the save bar sticks to the viewport. -->
+          <!-- Stretched to the page bottom, so the save bar sticks to the viewport. The store keeps the
+            body of a document it did not save: its form, unsaved text included, is not reset. -->
           <content-legal-document-form
-            class="flex-1"
+            class="flex flex-1 flex-col"
             [kind]="kind"
             [texts]="texts[kind]"
-            [values]="initial[kind]"
+            [values]="documents[kind].body"
             [pending]="store.writing()"
             [serverErrors]="fieldErrors(kind)"
             (submitted)="save(kind, $event)"
@@ -87,6 +73,7 @@
             uiBtn
             variant="secondary"
             size="xs"
+            class="pointer-coarse:h-10"
             type="button"
             (click)="retry()"
             i18n="@@admin.legal.retry"
@@ -100,8 +87,8 @@
         >Chargement des documents légaux…</span
       >
       <div class="flex flex-col gap-6" aria-hidden="true">
-        <span uiSkeleton class="h-5 w-40"></span>
-        <span uiSkeleton class="h-64 w-full"></span>
+        <span uiSkeleton class="h-10 w-full max-w-160"></span>
+        <span uiSkeleton class="h-96 w-full"></span>
       </div>
     }
   </div>

@@ -192,6 +192,18 @@ describe('LineChartComponent', (): void => {
     expect(host.querySelector('.shadow-float')).toBeNull();
   });
 
+  it('grows the plot when tall, its empty note included', async (): Promise<void> => {
+    const { fixture, host, plot } = await setup();
+    expect(plot.className).toContain('h-36');
+    fixture.componentRef.setInput('size', 'tall');
+    await fixture.whenStable();
+    expect(plot.className).toContain('h-48');
+    expect(plot.className).not.toContain('h-36');
+    fixture.componentRef.setInput('series', []);
+    await fixture.whenStable();
+    expect(host.querySelector('p')?.className).toContain('h-54');
+  });
+
   it('keeps its room with a note on the empty surface when there is nothing to draw', async (): Promise<void> => {
     TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'fr' }] });
     const fixture: ComponentFixture<LineChartComponent> =

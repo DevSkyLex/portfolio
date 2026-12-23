@@ -108,8 +108,8 @@ export function resizeDirection(side: 'start' | 'end', rtl: boolean): 1 | -1 {
  * @description
  * Width a cell needs to show its content on one line: the farthest reach of its text and of its
  * content-sized elements (inline-level, replaced, flex or grid items: badges, buttons, icons),
- * measured from the cell's start edge, plus its end padding. Any other block-level box stretches to
- * the column, so it only counts through its content, or through its scroll width when it clips an
+ * measured from the cell's start edge, plus its end padding. Any other block-level box, and an item
+ * told to fill its row (`min-width: 100%`, a title that truncates), stretches to the column, so it only counts through its content, or through its scroll width when it clips an
  * overflow (a truncated label, a row of badges cut by its wrapper). Elements matching `skip` (the
  * resize handle) are left out with their content, and so are boxes that are not rendered. Measure
  * with the content unwrapped (`white-space: nowrap`) and the column wide enough for its shrinking
@@ -153,8 +153,7 @@ export function contentWidth(cell: HTMLElement, rtl: boolean, skip: string): num
       if (
         own.display.startsWith('inline') ||
         node instanceof SVGElement ||
-        parent.endsWith('flex') ||
-        parent.endsWith('grid')
+        ((parent.endsWith('flex') || parent.endsWith('grid')) && own.minWidth !== '100%')
       ) {
         extend(node.getBoundingClientRect(), scroll);
       } else if (clipped) {

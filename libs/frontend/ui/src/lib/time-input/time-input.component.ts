@@ -274,7 +274,7 @@ export class TimeInputComponent implements FormValueControl<string> {
    * @readonly
    *
    * @description
-   * Box size, the heights and text sizes of `uiInput` (`sm` 36 px, `md` 44 px, `lg` 56 px).
+   * Box size, the heights and text sizes of `uiInput` (`sm` 36 px, 40 px on a touch screen, `md` 40 px, `lg` 44 px).
    *
    * @type {InputSignal<TimeInputSize>}
    */

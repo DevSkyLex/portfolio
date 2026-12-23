@@ -5,8 +5,9 @@
         <ng-icon [svg]="icons.search" [size]="size() === 'lg' ? '16' : '14'" aria-hidden="true" />
       </div>
       <input
+        #searchInput
         uiInputGroupInput
-        [class]="size() === 'lg' ? 'text-[15px]' : 'text-[13px]'"
+        [class]="searchTextClasses()"
         type="search"
         [value]="state().search"
         [placeholder]="labels().searchPlaceholder"
@@ -14,6 +15,20 @@
         [attr.aria-controls]="controls() ?? null"
         (input)="onSearch($event)"
       />
+      @if (state().search) {
+        <div uiInputGroupAddon align="inline-end">
+          <button
+            uiInputGroupButton
+            size="icon-xs"
+            class="pointer-coarse:size-9"
+            data-slot="data-table-search-clear"
+            [attr.aria-label]="labels().clearSearch"
+            (click)="clearSearch()"
+          >
+            <ng-icon [svg]="icons.remove" size="14" aria-hidden="true" />
+          </button>
+        </div>
+      }
     </div>
   }
   @for (facet of facetViews(); track facet.id) {
@@ -27,15 +42,16 @@
   <div class="ms-auto flex items-center gap-2"><ng-content /></div>
 </div>
 <!--
-    Active filters, in their own bar under the toolbar. It opens and closes like an accordion: the
-    grid row animates from 0fr to 1fr with its hairline on the moving edge, and the closed bar is inert, so it is neither seen, focused nor
-    read.
+    Active filters, in their own bar under the toolbar. It opens for a chip, never for the search text
+    alone: the text is in its field, and typing must not push the list down. It opens and closes like
+    an accordion: the grid row animates from 0fr to 1fr with its hairline on the moving edge, and the
+    closed bar is inert, so it is neither seen, focused nor read.
   -->
 <div
   data-slot="data-table-filters"
   [class]="filterBarFrameClasses()"
-  [attr.data-open]="filtersActive() ? '' : null"
-  [inert]="!filtersActive()"
+  [attr.data-open]="chipsShown() ? '' : null"
+  [inert]="!chipsShown()"
 >
   <div class="min-h-0 overflow-hidden">
     <div [class]="filterBarClasses()">
@@ -47,28 +63,25 @@
           {{ filter.label }}
           <!-- A 20 px button whose ::after widens the pointer target to 24 px (WCAG 2.5.8). -->
           <button
+            #removeButton
             type="button"
             class="relative inline-flex size-5 cursor-pointer items-center justify-center rounded-2xs text-fg-faint outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit after:absolute after:-inset-0.5 hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none"
             [attr.aria-label]="labels().removeFilter(filter.facetLabel, filter.label)"
-            (click)="removeFilter(filter)"
+            (click)="removeFilter(filter, $index)"
           >
             <ng-icon [svg]="icons.remove" size="12" aria-hidden="true" />
           </button>
         </span>
       }
-      @if (filtersActive()) {
+      @if (chipsShown()) {
         <button
           uiBtn
           variant="ghost"
           size="sm"
           type="button"
-          [class]="
-            size() === 'lg'
-              ? 'h-9 rounded-md px-3 text-[14px]'
-              : 'h-8 rounded-sm px-2.5 text-[13px]'
-          "
+          [class]="resetClasses()"
           data-slot="data-table-reset"
-          (click)="resetRequested.emit()"
+          (click)="reset()"
         >
           {{ labels().reset }}
         </button>

@@ -105,6 +105,8 @@ describe('InputGroupDirective', () => {
     const button: HTMLButtonElement = group.querySelector('button') as HTMLButtonElement;
     expect(group.getAttribute('role')).toBe('group');
     expect(group.className).toContain('h-9');
+    expect(group.className).toContain('pointer-coarse:h-10');
+    expect(group.className).toContain('pointer-coarse:text-base');
     expect(group.className).toContain(
       'has-[[data-slot=input-group-control]:focus-visible]:outline-accent/12',
     );

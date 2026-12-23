@@ -1,13 +1,20 @@
-<label
-  class="flex items-baseline gap-2 font-medium text-fg"
-  [class]="labelClasses()"
-  [attr.for]="controlId()"
->
-  {{ label() }}
-  @if (required()) {
-    <span class="-ml-1 font-semibold text-danger-ink" aria-hidden="true">*</span>
-  }
-</label>
+<!--
+  24 px row in the 20 px of the label line, whether or not something stands beside the label: the
+  controls of a grid stay level, and a field without an aside keeps its height.
+-->
+<div class="-my-0.5 flex min-h-6 items-center justify-between gap-3" data-slot="field-label-row">
+  <label
+    class="flex min-w-0 items-baseline gap-2 font-medium text-fg"
+    [class]="labelClasses()"
+    [attr.for]="controlId()"
+  >
+    {{ label() }}
+    @if (required()) {
+      <span class="-ml-1 font-semibold text-fg-faint" aria-hidden="true">*</span>
+    }
+  </label>
+  <ng-content select="[uiFieldLabelAside]" />
+</div>
 <ng-content />
 <div class="flex justify-between gap-4 empty:hidden">
   @if (error(); as message) {

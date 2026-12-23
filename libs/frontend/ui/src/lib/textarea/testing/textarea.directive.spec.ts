@@ -7,23 +7,35 @@ import { TextareaDirective } from '@internal/ui/lib/textarea/textarea.directive'
  * @class HostComponent
  *
  * @description
- * Renders a fixed-size textarea and an auto-resizing textarea for directive class assertions.
+ * Renders a small textarea and a default one with rows for directive class assertions.
  */
 @Component({
   imports: [TextareaDirective],
-  template: `<textarea uiTextarea size="sm"></textarea><textarea uiTextarea autoResize></textarea>`,
+  template: `<textarea uiTextarea size="sm"></textarea><textarea uiTextarea rows="5"></textarea>`,
 })
 class HostComponent {}
 
 describe('TextareaDirective', (): void => {
-  it('applies the mockup heights and the optional growth with the content', async (): Promise<void> => {
+  it('applies the mockup heights and grows with the content from its rows', async (): Promise<void> => {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
-    const [small, growing] = fixture.nativeElement.querySelectorAll('[data-slot="textarea"]');
-    expect(small.className).toContain('min-h-30');
-    expect(small.className).not.toContain('min-h-36');
-    expect(small.className).toContain('resize-y');
-    expect(growing.className).toContain('min-h-42');
-    expect(growing.className).toContain('field-sizing-content');
+    const [small, medium]: HTMLElement[] = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+        '[data-slot="textarea"]',
+      ),
+    ];
+    // 80 px at least by default, 120 px for the medium size.
+    expect(small?.className).not.toContain('[--field-min-height:');
+    expect(medium?.className).toContain('[--field-min-height:--spacing(30)]');
+    expect(medium?.style.getPropertyValue('--field-rows')).toBe('5');
+    for (const area of [small, medium]) {
+      expect([...(area?.classList ?? [])]).toEqual(
+        expect.arrayContaining([
+          'resize-y',
+          'field-sizing-content',
+          'min-h-[max(var(--field-min-height,--spacing(20)),calc(var(--field-rows,2)*1lh+1rem+2px))]',
+        ]),
+      );
+    }
   });
 });

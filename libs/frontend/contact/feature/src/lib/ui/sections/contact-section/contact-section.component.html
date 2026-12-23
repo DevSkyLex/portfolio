@@ -1,33 +1,60 @@
 <section
-  class="@container/contact relative scroll-mt-24 bg-surface pt-80 pb-40 shadow-[0_-1px_0_var(--surface)] @max-[768px]:pt-40 @max-[768px]:pb-16"
+  class="@container/contact scroll-mt-(--section-anchor) pt-section"
   id="contact"
-  uiSectionFx
   aria-labelledby="contact-title"
 >
-  <ui-deco [glyphs]="deco" />
-  <div class="relative z-1 wrap" [class]="sectionFx">
-    <ui-section-heading headingId="contact-title" i18n="@@section.contact"
-      >Contact</ui-section-heading
-    >
-
+  <div class="wrap">
     <div
-      class="grid items-start gap-12 @min-[960px]/contact:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] @min-[960px]/contact:gap-16"
+      class="grid items-start gap-x-12 gap-y-14 @max-[768px]:gap-y-10 @min-[960px]/contact:grid-cols-[5fr_7fr]"
     >
-      <div class="flex flex-col gap-6" [class]="reveal" uiReveal>
-        <p class="max-w-measure text-body text-fg-muted" i18n="@@contact.lead">
+      <div class="flex flex-col items-start">
+        <ui-section-heading headingId="contact-title" i18n="@@section.contact"
+          >Contact</ui-section-heading
+        >
+        <p
+          class="font-display text-d1 text-balance text-fg-muted @max-[768px]:text-d1-sm"
+          i18n="@@contact.lead"
+        >
           Pour un poste, une mission ou une question.
         </p>
-        @if (links().length > 0) {
-          <ul class="flex flex-col" role="list">
-            @for (item of links(); track item.href) {
+        @if (email(); as address) {
+          <div class="mt-8 flex max-w-full flex-wrap items-center gap-x-3 gap-y-2">
+            <a
+              class="text-[19px]/7 font-medium wrap-anywhere text-fg underline decoration-border-hover decoration-1 underline-offset-[7px] transition-[text-decoration-color] duration-(--dur-pop) ease-orbit hover:decoration-current motion-reduce:transition-none"
+              [href]="address.href"
+              >{{ address.label }}</a
+            >
+            <button
+              class="size-10 px-0"
+              uiBtn
+              variant="secondary"
+              type="button"
+              i18n-aria-label="@@contact.copy"
+              aria-label="Copier l’adresse e-mail"
+              (click)="copy(address.label)"
+            >
+              <ng-icon
+                [svg]="copied() ? icons.sent : icons.copy"
+                size="17"
+                strokeWidth="1.75"
+                aria-hidden="true"
+              />
+            </button>
+            <span class="text-small text-fg-muted" role="status">{{ copyStatus() }}</span>
+          </div>
+        }
+        @if (profiles().length > 0) {
+          <ul class="mt-6 flex flex-wrap gap-2" role="list">
+            @for (item of profiles(); track item.href) {
               <li>
-                <a [class]="link" [href]="item.href">
-                  @defer (on immediate; hydrate never) {
-                    <contact-link-icon class="mr-2.5 size-4 shrink-0" [kind]="item.kind" />
-                  } @placeholder {
-                    <span class="mr-2.5 inline-block size-4 shrink-0" aria-hidden="true"></span>
-                  }
-                  {{ item.label }}
+                <a
+                  class="size-10 px-0"
+                  uiBtn
+                  variant="secondary"
+                  [href]="item.href"
+                  [attr.aria-label]="item.label"
+                >
+                  <ui-profile-icon class="size-4.5" [kind]="item.kind" />
                 </a>
               </li>
             }
@@ -35,22 +62,16 @@
         }
       </div>
 
-      <div class="@container relative z-1 [--rd:80ms]" [class]="reveal" uiReveal>
+      <div class="@container relative">
         @if (sent(); as confirmation) {
           <div
-            class="flex flex-col items-center justify-center gap-6 rounded-xl border border-border p-8 text-center @max-[520px]:p-6"
+            class="flex flex-col items-start justify-center gap-6 rounded-2xl bg-surface-raised p-14 @max-[520px]:p-7"
             role="status"
             [style.min-height.px]="formHeight()"
           >
-            <span
-              class="grid size-14 place-items-center rounded-full bg-success/12 text-success-ink"
-              aria-hidden="true"
-            >
-              <ng-icon [svg]="icons.sent" size="26" strokeWidth="2.25" />
-            </span>
-            <div class="flex flex-col items-center gap-2">
+            <div class="flex flex-col gap-2">
               <h3
-                class="font-display text-2xl font-semibold tracking-[-0.01em] text-fg outline-none"
+                class="font-display text-d2 text-fg outline-none"
                 id="contact-sent-title"
                 tabindex="-1"
                 i18n="@@contact.sent.title"

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   computed,
   inject,
@@ -19,25 +20,27 @@ import {
   AlertDescriptionDirective,
   AlertDirective,
   AlertTitleDirective,
-  BadgeDirective,
   ButtonDirective,
   ConfirmDialogService,
   PAGE_HEADER_IMPORTS,
-  SidebarTriggerComponent,
   SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
+import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { MaintenanceFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/maintenance-form/maintenance-form.component';
 import type { MaintenanceFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/maintenance-form/models/maintenance-form-values.model';
+import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
+import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 
 /**
  * Component AdminMaintenancePageComponent
  * @class AdminMaintenancePageComponent
  *
  * @description
- * « Maintenance » page: the stored state as a badge in the page header, and the form switching the
- * public site's maintenance screen and editing its message. A save applies to the next public
- * request; a stale version shows the conflict alert with a reload, as on « Informations ».
+ * « Maintenance » page: the form switching the public site's maintenance screen, with the stored state
+ * beside the switch, and editing its message. A save applies to the next public request and shows in
+ * that state and in the save bar; a toast reports a failure, and a stale version shows the conflict
+ * alert with a reload, as on « Informations ».
  */
 @Component({
   selector: 'content-admin-maintenance-page',
@@ -45,12 +48,11 @@ import type { MaintenanceFormValues } from '@internal/content-web-feature-admin/
     AlertDescriptionDirective,
     AlertDirective,
     AlertTitleDirective,
-    BadgeDirective,
     ButtonDirective,
+    ConflictAlertDirective,
     MaintenanceFormComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
-    SidebarTriggerComponent,
     SkeletonDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -107,6 +109,17 @@ export class AdminMaintenancePageComponent {
   } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
 
   /**
+   * Property settings
+   * @readonly
+   *
+   * @description
+   * Section layout classes, for the skeleton.
+   *
+   * @type {typeof SETTINGS_SECTION}
+   */
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
+
+  /**
    * Property form
    * @readonly
    *
@@ -131,6 +144,17 @@ export class AdminMaintenancePageComponent {
   protected readonly dirty: Signal<boolean> = computed<boolean>(
     (): boolean => this.form()?.dirty() ?? false,
   );
+
+  /**
+   * Property document
+   * @readonly
+   *
+   * @description
+   * Document searched for an open dialog before the save shortcut.
+   *
+   * @type {Document}
+   */
+  private readonly document: Document = inject<Document>(DOCUMENT);
 
   /**
    * Property confirmations
@@ -216,13 +240,14 @@ export class AdminMaintenancePageComponent {
    * @method shortcut
    *
    * @description
-   * Saves with Ctrl+S or Cmd+S when the form holds changes.
+   * Saves with Ctrl+S or Cmd+S when the form holds changes and no dialog is open.
    *
    * @param {Event} event - Keyboard event.
    * @returns {void} Completes after submitting.
    */
   protected shortcut(event: Event): void {
     event.preventDefault();
+    if (modalOpen(this.document)) return;
     const form: MaintenanceFormComponent | undefined = this.form();
     if (form?.dirty()) form.submit();
   }
@@ -246,22 +271,15 @@ export class AdminMaintenancePageComponent {
    * @method save
    *
    * @description
-   * Saves the values and reports the outcome; a conflict is shown by the alert instead.
+   * Saves the values: the save bar confirms a success and a toast reports a failure; a conflict is
+   * shown by the alert instead.
    *
    * @param {MaintenanceFormValues} values - Form values.
    * @returns {Promise<void>} Completion.
    */
   protected async save(values: MaintenanceFormValues): Promise<void> {
     if (this.store.writing()) return;
-    const saved: AdminMaintenance | null = await this.store.save(values);
-    if (saved) {
-      this.toasts.success($localize`:@@admin.maintenance.toast.saved:Maintenance enregistrée.`, {
-        description: saved.enabled
-          ? $localize`:@@admin.maintenance.toast.on:Le site public affiche l’écran de maintenance.`
-          : $localize`:@@admin.maintenance.toast.off:Le site public est en ligne.`,
-      });
-      return;
-    }
+    if (await this.store.save(values)) return;
     const error: { readonly message: string } | null = this.store.writeError();
     if (error && !this.store.conflict()) this.toasts.error(error.message);
   }

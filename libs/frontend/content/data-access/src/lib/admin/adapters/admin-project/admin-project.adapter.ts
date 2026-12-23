@@ -7,6 +7,7 @@ import type {
 import { toAdminMedia } from '@internal/content-web-data-access/lib/admin/adapters/admin-media/admin-media.adapter';
 import type { AdminProject } from '@internal/content-web-data-access/lib/admin/models/admin-project/admin-project.type';
 import type { ArticleDocumentDraft } from '@internal/content-web-data-access/lib/admin/models/article-document/article-document-draft.interface';
+import type { ProjectCover } from '@internal/content-web-data-access/lib/admin/models/project-cover/project-cover.interface';
 import type { ProjectSeo } from '@internal/content-web-data-access/lib/admin/models/project-seo/project-seo.interface';
 
 /**
@@ -49,6 +50,23 @@ function seoView(dto: AdminProjectDto): ProjectSeo {
     title: seo ? optionalView(seo.title) : {},
     description: seo ? optionalView(seo.description) : {},
     keywords: { fr: [...(keywords?.fr ?? [])], en: [...(keywords?.en ?? [])] },
+  };
+}
+
+/**
+ * Function coverView
+ *
+ * @description
+ * Copies the cover and its phone capture, left out when there is none.
+ */
+function coverView(cover: AdminProjectDto['cover']): ProjectCover | null {
+  if (!cover) return null;
+  return {
+    media: cover.media,
+    alt: localizedView(cover.alt),
+    ...(cover.phone
+      ? { phone: { media: cover.phone.media, alt: localizedView(cover.phone.alt) } }
+      : {}),
   };
 }
 
@@ -98,7 +116,7 @@ export function toAdminProject(dto: AdminProjectDto): AdminProject {
       fr: documentView(dto.article.fr),
       en: dto.article.en === undefined ? null : documentView(dto.article.en),
     },
-    cover: dto.cover ? { media: dto.cover.media, alt: localizedView(dto.cover.alt) } : null,
+    cover: coverView(dto.cover),
     seo: seoView(dto),
     media: dto.media.map(toAdminMedia),
   };

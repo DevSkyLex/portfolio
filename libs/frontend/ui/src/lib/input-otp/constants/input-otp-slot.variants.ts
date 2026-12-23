@@ -19,7 +19,7 @@ export const inputOtpSlotVariants = cva(
   ],
   {
     variants: {
-      size: { sm: 'h-9 text-sm', md: 'h-11 text-[17px]', lg: 'h-14 text-xl' },
+      size: { sm: 'h-9 text-sm', md: 'h-10 text-base', lg: 'h-11 text-[17px]' },
       active: { true: 'z-10 outline-accent/55', false: '' },
       invalid: { true: 'border-danger', false: '' },
     },

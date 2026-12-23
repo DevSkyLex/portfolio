@@ -131,7 +131,7 @@ describe('legal pages', (): void => {
   it('render the legal notice from its port: a labelled section per heading and the date', async (): Promise<void> => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
     const root: HTMLElement = harness.routeNativeElement as HTMLElement;
-    expect(root.querySelector('h1')?.textContent).toBe('Mentions légales');
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Mentions légales');
     expect(root.textContent).toContain('Dernière mise à jour : 2 novembre 2026');
     const section: HTMLElement | null = root.querySelector(
       'section[aria-labelledby="legal-hebergement"]',
@@ -146,7 +146,7 @@ describe('legal pages', (): void => {
   it('render the privacy policy blocks without innerHTML', async (): Promise<void> => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/privacy');
     const root: HTMLElement = harness.routeNativeElement as HTMLElement;
-    expect(root.querySelector('h1')?.textContent).toBe('Politique de confidentialité');
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Politique de confidentialité');
     expect(root.textContent).toContain('Préambule.');
     expect(root.textContent).toContain('trois ans après leur réception');
     const mail: HTMLAnchorElement | null = root.querySelector(
@@ -156,7 +156,12 @@ describe('legal pages', (): void => {
     expect(root.querySelector('ul[role="list"] li')).not.toBeNull();
     expect(root.querySelector('h3 em')?.textContent).toBe('Durée');
     expect(root.querySelector('blockquote p')).not.toBeNull();
-    expect(root.querySelector('pre code')?.textContent).toBe('npx nx test');
+    const code: HTMLElement | null = root.querySelector('pre');
+    expect(code?.querySelector('code')?.textContent).toBe('npx nx test');
+    // Long lines scroll: the block takes the focus under a name (WCAG 2.1.1).
+    expect(code?.getAttribute('tabindex')).toBe('0');
+    expect(code?.getAttribute('role')).toBe('group');
+    expect(code?.getAttribute('aria-label')).toBe('Code');
     expect(root.querySelector('hr')).not.toBeNull();
     expect(root.querySelector('ol')?.getAttribute('start')).toBe('3');
     expect(root.querySelector('ol br')).not.toBeNull();

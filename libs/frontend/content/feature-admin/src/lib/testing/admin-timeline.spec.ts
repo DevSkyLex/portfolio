@@ -127,7 +127,7 @@ const toasts: () => [string, string][] = (): [string, string][] =>
  * Constant REBUILD
  *
  * @description
- * Site rebuild notice every timeline write merges into its toast, since each one triggers a build.
+ * Site rebuild notice merged into the toast of a timeline write without a save bar (creation, deletion).
  */
 const REBUILD: string = 'Le site sera mis à jour automatiquement après les modifications.';
 
@@ -382,7 +382,10 @@ async function facet(opened: Opened, label: string): Promise<void> {
     ...opened
       .root()
       .querySelectorAll<HTMLButtonElement>('[data-slot="data-table-facet-filter"] button'),
-  ].find((candidate: HTMLButtonElement): boolean => candidate.textContent?.trim() === label);
+    // An active facet adds its number of checked values after its label.
+  ].find((candidate: HTMLButtonElement): boolean =>
+    (candidate.textContent?.trim() ?? '').startsWith(label),
+  );
   if (!trigger) throw new Error(`${label} facet missing`);
   trigger.click();
   await opened.settle();
@@ -664,16 +667,40 @@ describe('AdminTimelinePageComponent', (): void => {
     expect(rows(root)[1]).toContain('janv. 2022 – aujourd’hui');
     expect(rows(root)[1]).toContain('Poste oaas');
     expect(rows(root)[1]).toContain('Lieu oaas');
-    expect(rows(root)[1]).toContain('+1');
+    // Two technologies by their name, then the count of the other two.
+    const techs: Element | null | undefined = root
+      .querySelectorAll('tbody tr')[1]
+      ?.querySelector('td[data-column="technos"]');
+    expect(
+      [...(techs?.querySelectorAll('[data-slot="badge"]') ?? [])].map(
+        (badge: Element): string => badge.textContent?.trim() ?? '',
+      ),
+    ).toEqual(['Angular', 'Django']);
+    expect(techs?.textContent).toContain('+2');
+    // On a narrow page the period column leaves and the period goes under the title.
+    expect(root.querySelector('td[data-column="periode"]')?.className).toContain(
+      '@max-[640px]:hidden',
+    );
+    const narrow: Element | null | undefined = root.querySelector(
+      'td[data-column="intitule"] a + span',
+    );
+    expect(narrow?.classList).toContain('@min-[641px]:hidden');
+    expect(narrow?.textContent?.trim()).toBe('mars 2023 – avr. 2023');
+    // Search and footer name the entries of the kind.
+    expect(root.querySelector<HTMLInputElement>('input[type="search"]')?.placeholder).toBe(
+      'Rechercher une expérience',
+    );
+    expect(root.querySelector('[data-slot="data-table-pagination"]')?.textContent?.trim()).toBe(
+      '2 expériences',
+    );
     // No manual order, so no sentence about it under the title.
     expect(root.querySelector('[data-slot="page-header-meta"]')).toBeNull();
     const create: HTMLAnchorElement | null = root.querySelector('a[href="/admin/experiences/new"]');
     expect(create?.textContent?.trim()).toBe('Nouvelle expérience');
     expect(TestBed.inject(Title).getTitle()).toBe('Expériences — Administration');
-    // The 48 px bar names the section and starts with the layout's sidebar toggle.
-    const bar: HTMLElement | null = root.querySelector('header');
-    expect(bar?.firstElementChild?.tagName).toBe('UI-SIDEBAR-TRIGGER');
-    expect(bar?.textContent?.trim()).toBe('Expériences');
+    // The page header holds the layout's sidebar toggle: no second bar above it.
+    expect(root.querySelector('header')).toBeNull();
+    expect(root.querySelectorAll('ui-sidebar-trigger')).toHaveLength(1);
     opened.backend.verify();
   });
 
@@ -912,9 +939,11 @@ describe('AdminTimelinePageComponent', (): void => {
     const call: TestRequest = opened.backend.expectOne(`${API}/experience/entries/a`);
     expect(call.request.method).toBe('DELETE');
     expect(call.request.headers.get('if-match')).toBe('"2"');
+    opened.root().querySelector<HTMLButtonElement>('button[data-entry-actions="a"]')?.focus();
     call.flush(listOf(5, [entry('b', 0)]));
     await opened.settle();
     expect(rows(opened.root())).toHaveLength(1);
+    expect(document.activeElement?.getAttribute('data-entry-actions')).toBe('b');
     expect(toasts()).toEqual([['success', '« Poste a » supprimée.']]);
     expect(descriptions()).toEqual([REBUILD]);
   });
@@ -931,6 +960,8 @@ describe('AdminTimelinePageComponent', (): void => {
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
     await opened.settle();
     expect(opened.root().textContent).toContain('Impossible de charger les expériences');
+    // The count stays out of the title while it is unknown: no false zero.
+    expect(opened.root().querySelector('[data-slot="timeline-count"]')).toBeNull();
     button(opened.root(), 'Réessayer').click();
     await opened.settle();
     opened.backend.expectOne(`${API}/experience/entries`).flush(listOf(4, [entry('a', 0)]));
@@ -984,7 +1015,7 @@ describe('AdminTimelinePageComponent', (): void => {
     expect(facetOptions('Lieu')).toEqual(['Paris 1', 'Ville-Exemple 2']);
     await facet(opened, 'Lieu');
     await facet(opened, 'Technos');
-    expect(facetOptions('Technos')).toEqual(['angular 2', 'php 1', 'vue 1']);
+    expect(facetOptions('Technos')).toEqual(['Angular 2', 'PHP 1', 'Vue.js 1']);
   });
 
   it('filters by the checked facets, combined with the search, and clears them from their chips', async (): Promise<void> => {
@@ -1042,11 +1073,11 @@ describe('AdminTimelinePageComponent', (): void => {
     await opened.settle();
     expect(titles(root)).toEqual(['Poste oaas', 'Poste open-reading-collective', 'Poste bts']);
     await facet(opened, 'Technos');
-    await checkOption(opened, 'Technos', 'php');
-    await checkOption(opened, 'Technos', 'vue');
+    await checkOption(opened, 'Technos', 'PHP');
+    await checkOption(opened, 'Technos', 'Vue.js');
     await facet(opened, 'Technos');
     expect(titles(root)).toEqual(['Poste oaas', 'Poste open-reading-collective']);
-    expect(chips(root)).toEqual(['Technos : php', 'Technos : vue']);
+    expect(chips(root)).toEqual(['Technos : PHP', 'Technos : Vue.js']);
     await search(opened, 'paris');
     expect(titles(root)).toEqual(['Poste open-reading-collective']);
   });
@@ -1062,16 +1093,35 @@ describe('AdminTimelinePageComponent', (): void => {
   });
 });
 
+/**
+ * Function saveStatus
+ *
+ * @description
+ * Text of the save bar's live region, empty while the bar is away.
+ *
+ * @param {HTMLElement} root - Page.
+ *
+ * @returns {string | undefined} Text.
+ */
+const saveStatus = (root: HTMLElement): string | undefined =>
+  root.querySelector('[role="status"][data-slot="save-status"]')?.textContent?.trim();
+
 describe('AdminTimelineEditPageComponent', (): void => {
-  it('shows the entry with its language tabs and properties, then saves it with If-Match', async (): Promise<void> => {
+  it('shows the entry with its two sections, then saves it with If-Match', async (): Promise<void> => {
     const opened: Opened = await edit(entry('oaas', 0));
     const root: HTMLElement = opened.root();
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Poste oaas');
-    const bar: HTMLElement | null = root.querySelector('header');
-    expect(bar?.firstElementChild?.tagName).toBe('UI-SIDEBAR-TRIGGER');
-    expect(bar?.querySelector('a[href]')?.textContent?.trim()).toBe('Toutes les expériences');
-    expect(root.textContent).toContain('janv. 2022 – aujourd’hui');
-    expect(root.textContent).toContain('Version 2');
+    // The page header holds the layout's sidebar toggle: no second bar above it.
+    expect(root.querySelectorAll('ui-sidebar-trigger')).toHaveLength(1);
+    expect(root.querySelector('ui-page-header ui-sidebar-trigger')).not.toBeNull();
+    const back: HTMLAnchorElement | null = root.querySelector('a[uiPageHeaderBack]');
+    expect(back?.textContent?.trim()).toBe('Expériences');
+    expect(back?.getAttribute('href')).toBe('/admin/experiences');
+    const meta: string | null | undefined = root.querySelector(
+      '[data-slot="page-header-meta"]',
+    )?.textContent;
+    expect(meta).toContain('janv. 2022 – aujourd’hui');
+    expect(meta).toContain('Version 2');
     // No language tabs: each localized field has its own selector, French first.
     expect(root.querySelector('[role="tab"]')).toBeNull();
     expect(
@@ -1088,7 +1138,26 @@ describe('AdminTimelineEditPageComponent', (): void => {
     expect(root.querySelector<HTMLInputElement>('#edit-timeline-title-fr')?.value).toBe(
       'Poste oaas',
     );
-    expect(root.querySelector('aside[aria-label="Propriétés"]')).not.toBeNull();
+    // The settings shared by both languages follow the texts: no side panel at any width.
+    expect(root.querySelector('aside')).toBeNull();
+    expect(
+      [...root.querySelectorAll('h2')].map((title: Element): string | undefined =>
+        title.textContent?.trim(),
+      ),
+    ).toEqual(['Contenu', 'Période et technos']);
+    const shared: HTMLElement | null = root.querySelector(
+      'fieldset[aria-labelledby="edit-timeline-shared"]',
+    );
+    expect(shared?.querySelector('#edit-timeline-period')).not.toBeNull();
+    expect(shared?.querySelector('#edit-timeline-techs')?.getAttribute('aria-describedby')).toBe(
+      'edit-timeline-techs-hint',
+    );
+    expect(root.querySelector('#edit-timeline-techs-hint')?.textContent?.trim()).toBe(
+      '12 clés au plus. Entrée ou une virgule ajoute la clé.',
+    );
+    // Nothing to save: the save bar is away.
+    expect(saveStatus(root)).toBe('');
+    expect(root.querySelector('button[type="submit"]')).toBeNull();
     const period: HTMLButtonElement | null = root.querySelector('#edit-timeline-period');
     expect(period?.getAttribute('aria-labelledby')).toBe(
       'edit-timeline-period-label edit-timeline-period',
@@ -1109,8 +1178,9 @@ describe('AdminTimelineEditPageComponent', (): void => {
     call.flush(entry('oaas', 0, { version: 3, place: { fr: 'Paris', en: 'Place oaas' } }));
     await opened.settle();
     expect(root.textContent).toContain('Version 3');
-    expect(toasts()).toEqual([['success', 'Enregistré.']]);
-    expect(descriptions()).toEqual([REBUILD]);
+    // The save bar says it: no toast repeats it.
+    expect(saveStatus(root)).toBe('Enregistré');
+    expect(toasts()).toEqual([]);
     expect(TestBed.inject(Title).getTitle()).toBe('Poste oaas — Expériences — Administration');
   });
 
@@ -1124,6 +1194,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
       .root()
       .querySelector<HTMLInputElement>('#edit-timeline-title-en');
     expect(field?.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(field);
     expect(opened.root().textContent).toContain(
       'Le texte anglais est obligatoire : l’entrée est publiée dès son enregistrement.',
     );
@@ -1197,6 +1268,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
     await places(opened);
     const root: HTMLElement = opened.root();
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Nouvelle formation');
+    expect(saveStatus(root)).toBe('Pas encore enregistrée');
     for (const [id, value] of [
       ['edit-timeline-title-fr', 'Licence'],
       ['edit-timeline-title-en', 'Degree'],
@@ -1305,6 +1377,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
     expect(
       opened.root().querySelector('#edit-timeline-period')?.getAttribute('aria-describedby'),
     ).toBe('edit-timeline-period-error');
+    expect(document.activeElement?.id).toBe('edit-timeline-period');
     await pickPeriod(opened, ['2023-09', '2024-07']);
     expect(opened.root().querySelector('#edit-timeline-period-error')).toBeNull();
   });
@@ -1357,7 +1430,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
     ).toEqual({ fr: 'Interfaces.', en: 'Angular front ends.' });
   });
 
-  it('discards the changes once confirmed and focuses the save status', async (): Promise<void> => {
+  it('discards the changes once confirmed, then gives the focus to the form', async (): Promise<void> => {
     const opened: Opened = await edit(entry('oaas', 0), [
       {
         provide: ConfirmDialogService,
@@ -1365,13 +1438,16 @@ describe('AdminTimelineEditPageComponent', (): void => {
       },
     ]);
     await type(opened, 'edit-timeline-title-fr', 'Autre');
-    expect(opened.root().textContent).toContain('Modifications non enregistrées');
-    button(opened.root(), 'Abandonner').click();
+    expect(saveStatus(opened.root())).toBe('Modifications non enregistrées');
+    const discard: HTMLButtonElement = button(opened.root(), 'Abandonner');
+    discard.focus();
+    discard.click();
     await opened.settle();
     expect(opened.root().querySelector<HTMLInputElement>('#edit-timeline-title-fr')?.value).toBe(
       'Poste oaas',
     );
-    expect(document.activeElement?.getAttribute('data-slot')).toBe('save-status');
+    expect(saveStatus(opened.root())).toBe('');
+    expect(document.activeElement?.id).toBe('edit-timeline-form');
   });
 
   it('explains an English text refused by the API and keeps its error on the field', async (): Promise<void> => {
@@ -1388,25 +1464,6 @@ describe('AdminTimelineEditPageComponent', (): void => {
     await opened.settle();
     expect(toasts()).toEqual([['error', 'Complétez les deux langues.']]);
     expect(opened.root().textContent).toContain('English required.');
-  });
-
-  it('shows the properties below the form on a narrow page', async (): Promise<void> => {
-    const matchMedia: typeof window.matchMedia = window.matchMedia;
-    window.matchMedia = ((query: string): MediaQueryList =>
-      ({
-        matches: true,
-        media: query,
-        addEventListener: (): void => undefined,
-        removeEventListener: (): void => undefined,
-      }) as unknown as MediaQueryList) as typeof window.matchMedia;
-    try {
-      const opened: Opened = await edit(entry('oaas', 0));
-      expect(opened.root().querySelector('aside')).toBeNull();
-      expect(opened.root().querySelector('section[aria-label="Propriétés"]')).not.toBeNull();
-      expect(opened.root().querySelector('#edit-timeline-period')).not.toBeNull();
-    } finally {
-      window.matchMedia = matchMedia;
-    }
   });
 
   it('offers to retry an entry that failed to load', async (): Promise<void> => {
@@ -1430,8 +1487,13 @@ describe('AdminTimelineEditPageComponent', (): void => {
       .flush({ code: 'content.not-found' }, { status: 404, statusText: 'Not Found' });
     await opened.settle();
     expect(opened.root().textContent).toContain('Entrée introuvable');
-    expect(opened.root().querySelector('a[href="/admin/experiences"]')?.textContent?.trim()).toBe(
-      'Toutes les expériences',
-    );
+    // The page keeps its header: a title and the way back.
+    expect(opened.root().querySelector('h1')?.textContent?.trim()).toBe('Entrée');
+    expect(
+      opened
+        .root()
+        .querySelector('[data-slot="alert"] a[href="/admin/experiences"]')
+        ?.textContent?.trim(),
+    ).toBe('Toutes les expériences');
   });
 });

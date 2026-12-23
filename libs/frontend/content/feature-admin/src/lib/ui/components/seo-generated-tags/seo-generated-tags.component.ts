@@ -36,7 +36,7 @@ import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/mo
         uiCollapsibleTrigger
         variant="ghost"
         size="xs"
-        class="group -ml-2 w-fit gap-1.5 text-[13px] text-fg-muted hover:text-fg"
+        class="group -ml-2 w-fit gap-1.5 text-[13px] text-fg-muted hover:text-fg pointer-coarse:h-10"
       >
         <ng-icon
           class="transition-transform duration-(--dur-pop) ease-orbit group-data-[state=open]:rotate-90 motion-reduce:transition-none"
@@ -46,7 +46,7 @@ import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/mo
         />
         <ng-container i18n="@@admin.project.seo.generatedTags"
           >Balises générées
-          <span class="font-mono text-[12px] font-normal text-fg-faint">{{
+          <span class="text-[12px] font-normal text-fg-muted tabular-nums">{{
             tags().length
           }}</span></ng-container
         >
@@ -61,7 +61,7 @@ import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/mo
               class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-baseline gap-x-3 px-4 py-0.5"
               data-slot="seo-generated-tag"
             >
-              <dt class="truncate font-mono text-[12px]/5 text-fg-faint" lang="en">
+              <dt class="truncate font-mono text-[12px]/5 text-fg-muted" lang="en">
                 {{ tag.name }}
               </dt>
               <dd class="truncate font-mono text-[12px]/5 text-fg" [title]="tag.full">

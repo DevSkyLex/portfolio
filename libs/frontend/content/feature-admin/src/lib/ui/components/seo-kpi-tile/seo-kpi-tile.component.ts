@@ -2,132 +2,81 @@ import {
   ChangeDetectionStrategy,
   Component,
   booleanAttribute,
-  computed,
   input,
   type InputSignal,
   type InputSignalWithTransform,
-  type Signal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import {
-  SEO_DELTA_ICONS,
-  SEO_DELTA_TONE_CLASSES,
-} from '@internal/content-web-feature-admin/lib/constants/seo-delta-tones.constants';
+import { SEO_DELTA_TONE_CLASSES } from '@internal/content-web-feature-admin/lib/constants/seo-delta-tones.constants';
 import type { SeoDelta } from '@internal/content-web-feature-admin/lib/models/seo-delta/seo-delta.interface';
+import type { SeoFigure } from '@internal/content-web-feature-admin/lib/models/seo-figure/seo-figure.interface';
 
 /**
  * Component SeoKpiTileComponent
  * @class SeoKpiTileComponent
  *
  * @description
- * Stat tile of the « Tableau de bord »: the figure's name, its value of the window (proportional
- * figures, the dashboard's sans) and its change against the period before, signed, with an arrow and
- * the ink of its meaning for the site; screen readers also hear whether the change is favourable, so
- * the colour never carries it alone. Without a period to compare, a muted note replaces the change.
+ * Key figure of the « Tableau de bord »: its name, its value of the window and, beside it, its change
+ * against the period before in the ink of its meaning for the site; screen readers also hear whether the
+ * change is favourable, so the colour never carries it alone. Without a value, the figure's note says
+ * why in words. The tile draws no frame: the joined card of `content-seo-figure-list` or a selectable
+ * button of the overview holds it, hence its inline elements only.
  */
 @Component({
   selector: 'content-seo-kpi-tile',
-  imports: [NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // One cell of the dashboard's full-width figure strip: the strip draws the hairlines between cells.
-  host: { class: 'block min-w-0 rounded-xl border border-border' },
+  host: {
+    class:
+      'flex min-w-0 flex-col gap-1 p-5 transition-opacity duration-(--dur-pop) data-stale:opacity-50 motion-reduce:transition-none @max-[640px]:px-4',
+    '[attr.data-stale]': 'stale() ? "" : null',
+  },
   template: `
-    <div class="flex h-full flex-col gap-1 px-5 py-4">
-      <p class="truncate text-[13px]/5 text-fg-muted">{{ label() }}</p>
-      <p class="text-[22px]/7 font-semibold tracking-tight text-fg">{{ value() }}</p>
-      @if (delta(); as change) {
-        <p class="flex flex-wrap items-center gap-x-1.5 text-[12px]/4">
-          <span [class]="toneClasses()">
-            <ng-icon [svg]="icon()" size="12" aria-hidden="true" />
+    <span class="text-[13px]/5 font-normal text-fg-muted">{{ figure().label }}</span>
+    <span class="flex flex-wrap items-baseline gap-x-2.5">
+      @if (figure().value; as value) {
+        <span class="text-[24px]/7 font-semibold tracking-tight text-fg tabular-nums">{{
+          value
+        }}</span>
+        @if (figure().delta; as change) {
+          <span class="text-[12px]/5 font-medium tabular-nums" [class]="toneClasses[change.tone]">
             {{ change.display }}
+            @if (change.tone === 'good') {
+              <span class="sr-only" i18n="@@admin.dashboard.kpi.favourable">(favorable)</span>
+            } @else if (change.tone === 'bad') {
+              <span class="sr-only" i18n="@@admin.dashboard.kpi.unfavourable">(défavorable)</span>
+            }
           </span>
-          <span class="text-fg-faint">{{ comparison() }}</span>
-          @if (change.tone === 'good') {
-            <span class="sr-only" i18n="@@admin.dashboard.kpi.favourable">(favorable)</span>
-          } @else if (change.tone === 'bad') {
-            <span class="sr-only" i18n="@@admin.dashboard.kpi.unfavourable">(défavorable)</span>
-          }
-        </p>
-      } @else if (compared()) {
-        <p class="text-[12px]/4 text-fg-faint" i18n="@@admin.dashboard.kpi.noComparison">
-          Pas de période précédente à comparer
-        </p>
+        }
+      } @else {
+        <span class="text-[14px]/7 font-medium text-fg-muted">{{ figure().note }}</span>
       }
-    </div>
+    </span>
   `,
 })
 export class SeoKpiTileComponent {
   // #region Properties
   /**
-   * Property label
+   * Property figure
    * @readonly
    *
    * @description
-   * Name of the figure (« Clics »).
+   * Figure shown.
    *
-   * @type {InputSignal<string>}
+   * @type {InputSignal<SeoFigure>}
    */
-  public readonly label: InputSignal<string> = input.required<string>();
+  public readonly figure: InputSignal<SeoFigure> = input.required<SeoFigure>();
 
   /**
-   * Property value
+   * Property stale
    * @readonly
    *
    * @description
-   * Formatted value of the window.
-   *
-   * @type {InputSignal<string>}
-   */
-  public readonly value: InputSignal<string> = input.required<string>();
-
-  /**
-   * Property delta
-   * @readonly
-   *
-   * @description
-   * Change against the period before, `null` without one.
-   *
-   * @type {InputSignal<SeoDelta | null>}
-   */
-  public readonly delta: InputSignal<SeoDelta | null> = input<SeoDelta | null>(null);
-
-  /**
-   * Property comparison
-   * @readonly
-   *
-   * @description
-   * Name of the period compared (« vs 28 jours précédents »).
-   *
-   * @type {InputSignal<string>}
-   */
-  public readonly comparison: InputSignal<string> = input<string>('');
-
-  /**
-   * Property compared
-   * @readonly
-   *
-   * @description
-   * Whether the figure has a period to compare: a count of the current state (audit totals) has
-   * none, so a missing change prints no note.
+   * Whether another window is loading: the previous figure stays, dimmed.
    *
    * @type {InputSignalWithTransform<boolean, unknown>}
    */
-  public readonly compared: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    true,
+  public readonly stale: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
+    false,
     { transform: booleanAttribute },
-  );
-
-  /**
-   * Property icon
-   * @readonly
-   *
-   * @description
-   * Arrow of the change's direction.
-   *
-   * @type {Signal<string>}
-   */
-  protected readonly icon: Signal<string> = computed<string>(
-    (): string => SEO_DELTA_ICONS[this.delta()?.direction ?? 'flat'],
   );
 
   /**
@@ -135,12 +84,11 @@ export class SeoKpiTileComponent {
    * @readonly
    *
    * @description
-   * Classes of the change, in the ink of its tone.
+   * Ink of the change by its tone.
    *
-   * @type {Signal<string>}
+   * @type {Readonly<Record<SeoDelta['tone'], string>>}
    */
-  protected readonly toneClasses: Signal<string> = computed<string>(
-    (): string => SEO_DELTA_TONE_CLASSES[this.delta()?.tone ?? 'flat'],
-  );
+  protected readonly toneClasses: Readonly<Record<SeoDelta['tone'], string>> =
+    SEO_DELTA_TONE_CLASSES;
   // #endregion
 }

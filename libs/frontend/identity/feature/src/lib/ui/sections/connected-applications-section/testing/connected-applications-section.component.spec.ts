@@ -125,15 +125,26 @@ function toastMessages(): string[] {
 describe('ConnectedApplicationsSectionComponent', () => {
   afterEach(() => TestBed.inject<HttpTestingController>(HttpTestingController).verify());
 
-  it('shows the empty state when no application is connected', async () => {
+  it('says in one plain block that no application is connected', async () => {
     const { fixture, backend }: Awaited<ReturnType<typeof setup>> = await setup();
     const root: HTMLElement = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('[role="status"]')?.textContent).toContain('Chargement…');
     backend.expectOne('/api/auth/admin/oauth/applications').flush({ items: [] });
     await settle(fixture);
     expect(root.querySelector('h2')?.textContent?.trim()).toBe('Applications connectées');
-    expect(root.querySelector('[data-slot="empty"]')?.textContent).toContain(
+    expect(
+      [...root.querySelectorAll('[data-slot="no-application"] p')].map((p) =>
+        p.textContent?.trim(),
+      ),
+    ).toEqual([
       'Aucune application connectée',
+      'Une application apparaît ici une fois autorisée depuis son écran de connexion.',
+    ]);
+    // No framed empty state, and no list without a row.
+    expect(root.querySelector('[data-slot="empty"]')).toBeNull();
+    expect(root.querySelector('ul')).toBeNull();
+    expect(root.querySelector('section')?.className).toContain(
+      '@3xl/settings:grid-cols-[14.5rem_minmax(0,1fr)]',
     );
   });
 
@@ -156,7 +167,11 @@ describe('ConnectedApplicationsSectionComponent', () => {
     expect((rows[1]?.textContent ?? '').replace(/\s+/g, ' ')).toContain(
       'Dernière utilisation : jamais',
     );
-    expect(rows[1]?.querySelector('button')?.getAttribute('aria-label')).toBe('Révoquer 127.0.0.1');
+    const revoke: HTMLButtonElement | null | undefined = rows[1]?.querySelector('button');
+    expect(revoke?.getAttribute('aria-label')).toBe('Révoquer 127.0.0.1');
+    // The action ends the row, neutral: the red one is the confirmation.
+    expect(rows[1]?.lastElementChild).toBe(revoke);
+    expect(revoke?.className).not.toContain('danger');
   });
 
   it('draws the Claude logo when Claude publishes none, never for an unverified client', async () => {
@@ -197,8 +212,30 @@ describe('ConnectedApplicationsSectionComponent', () => {
     await settle(fixture);
     expect(toastMessages()).toContain('Accès révoqué.');
     expect(
-      (fixture.nativeElement as HTMLElement).querySelector('[data-slot="empty"]'),
+      (fixture.nativeElement as HTMLElement).querySelector('[data-slot="no-application"]'),
     ).not.toBeNull();
+  });
+
+  it('keeps the focus in the section: the next « Révoquer », then the heading', async () => {
+    const { fixture, backend }: Awaited<ReturnType<typeof setup>> = await setup();
+    const root: HTMLElement = fixture.nativeElement as HTMLElement;
+    document.body.append(root);
+    backend.expectOne('/api/auth/admin/oauth/applications').flush({ items: [CLAUDE, TOOL] });
+    await settle(fixture);
+    const revokeFirst: (id: string) => Promise<void> = async (id: string): Promise<void> => {
+      const button: HTMLButtonElement | null = root.querySelector('li button');
+      button?.focus();
+      button?.click();
+      await settle(fixture);
+      backend
+        .expectOne(`/api/auth/admin/oauth/applications/${id}`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await settle(fixture);
+    };
+    await revokeFirst('g1');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Révoquer 127.0.0.1');
+    await revokeFirst('g2');
+    expect(document.activeElement?.id).toBe('connected-applications-title');
   });
 
   it('does nothing when the confirmation is cancelled', async () => {

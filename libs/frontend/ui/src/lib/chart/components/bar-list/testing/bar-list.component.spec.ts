@@ -17,23 +17,23 @@ describe('BarListComponent', (): void => {
     expect(host.querySelector('ul')?.getAttribute('aria-label')).toBe('Sessions par canal');
     const rows: HTMLLIElement[] = [...host.querySelectorAll<HTMLLIElement>('li')];
     const text = (row: HTMLLIElement): string =>
-      [...row.querySelectorAll('div > span')].map((span: Element) => span.textContent).join(' ');
+      [...row.querySelectorAll('span:not([aria-hidden])')]
+        .map((span: Element) => span.textContent)
+        .join(' ');
     expect(rows.map(text)).toEqual([
       'Organic Search 80 · 67 %',
       'Direct 40 · 33 %',
       'Email 0 · 0 %',
     ]);
     const bars: (HTMLElement | null)[] = rows.map((row: HTMLLIElement) =>
-      row.querySelector<HTMLElement>('.bg-chart-1'),
+      row.querySelector<HTMLElement>('[data-slot="bar-list-bar"]'),
     );
     expect(bars[0]?.style.width).toBe('100%');
     expect(bars[1]?.style.width).toBe('50%');
-    // A zero draws no fill, only the empty track.
+    // The value is printed: the bar behind the row stays neutral, and a zero draws none.
+    expect(bars[0]?.className).toContain('bg-surface-selected');
+    expect(bars[0]?.getAttribute('aria-hidden')).toBe('true');
     expect(bars[2]).toBeNull();
-    expect(bars[0]?.className).toContain('rounded-xs');
-    expect(rows[2]?.querySelector('[aria-hidden="true"]')?.className).toContain(
-      'bg-surface-raised',
-    );
   });
 
   it('dims stale rows', async (): Promise<void> => {

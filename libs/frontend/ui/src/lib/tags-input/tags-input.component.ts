@@ -175,7 +175,8 @@ export class TagsInputComponent implements FormValueControl<readonly string[]> {
    * @readonly
    *
    * @description
-   * Box size: `sm` 32 px (dense admin forms), `md` 36 px (default, the height of `uiInput size="sm"`).
+   * Box size: `sm` 32 px (dense admin forms), `md` 36 px (default, the height of `uiInput size="sm"`);
+   * both are 40 px on a touch screen.
    *
    * @type {InputSignal<TagsInputSize>}
    */
@@ -488,13 +489,14 @@ export class TagsInputComponent implements FormValueControl<readonly string[]> {
    * @readonly
    *
    * @description
-   * Borderless text input taking the rest of the row, wrapping below 80 px.
+   * Borderless text input taking the rest of the row, wrapping below 80 px; 16 px text on a touch
+   * screen, where Safari zooms into a smaller one.
    *
    * @type {Signal<string>}
    */
   protected readonly inputClasses: Signal<string> = computed<string>(() =>
     cn(
-      'h-5 w-20 min-w-0 grow bg-transparent px-1.5 text-fg outline-none placeholder:text-fg-faint disabled:cursor-not-allowed',
+      'h-5 w-20 min-w-0 grow bg-transparent px-1.5 text-fg outline-none placeholder:text-fg-faint disabled:cursor-not-allowed pointer-coarse:h-7 pointer-coarse:text-base',
       this.mono() && 'font-mono text-[12px]',
     ),
   );

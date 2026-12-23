@@ -86,6 +86,17 @@ import { readToolbar } from '@internal/content-web-feature-admin/lib/ui/componen
 import { imageFileError } from '@internal/content-web-feature-admin/lib/utils/image-file/image-file.utils';
 
 /**
+ * Constant TOOLBAR_OFFSET
+ *
+ * @description
+ * Height in pixels of a page header with its row of tabs, under which the toolbar sticks (`top-24`):
+ * both editors of the administration sit below one.
+ *
+ * @type {number}
+ */
+const TOOLBAR_OFFSET: number = 96;
+
+/**
  * Component ArticleEditorComponent
  * @class ArticleEditorComponent
  *
@@ -95,8 +106,6 @@ import { imageFileError } from '@internal/content-web-feature-admin/lib/utils/im
  * the preview. A sticky toolbar of catalogue controls formats the text, and images are uploaded through
  * the page's `upload` function from the image button, a drop or a paste; a figure is inserted only once
  * the server has answered. Loading a value never marks the form dirty: only user edits write `value`.
- * Content marked `articleToolbarEnd` is projected at the far end of the toolbar (the project form's
- * language selector); its buttons share the toolbar's roving tab stop.
  */
 @Component({
   selector: 'content-article-editor',
@@ -621,7 +630,7 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
    *
    * @description
    * Follows the sentinel above the toolbar on scroll and resize (passive listeners, one read per
-   * event): once the sentinel is above the 48 px page bar, the toolbar is stuck under it.
+   * event): once the sentinel is under the page header, the toolbar is stuck below it.
    *
    * @param {DestroyRef} lifetime - Lifetime of the editor, which removes the listeners.
    */
@@ -629,7 +638,7 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
     const sentinel: HTMLElement = this.stuckSentinel().nativeElement;
     const view: (Window & typeof globalThis) | null = sentinel.ownerDocument.defaultView;
     if (!view) return;
-    const check = (): void => this.stuck.set(sentinel.getBoundingClientRect().top < 48);
+    const check = (): void => this.stuck.set(sentinel.getBoundingClientRect().top < TOOLBAR_OFFSET);
     view.addEventListener('scroll', check, { passive: true });
     view.addEventListener('resize', check, { passive: true });
     check();

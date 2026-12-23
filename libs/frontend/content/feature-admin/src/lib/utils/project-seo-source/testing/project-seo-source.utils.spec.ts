@@ -31,7 +31,11 @@ const VALUES: ProjectFormValues = {
     ...EMPTY_PROJECT_DRAFT.taxonomy,
     tags: [{ key: 'flutter', label: { fr: 'Flutter', en: 'Flutter' } }],
   },
-  cover: { media: MEDIA.id, alt: { fr: ' Accueil ', en: '' } },
+  cover: {
+    media: MEDIA.id,
+    alt: { fr: ' Accueil ', en: '' },
+    phone: { media: '', alt: { fr: '', en: '' } },
+  },
   seo: {
     title: { fr: '  ', en: ' Library Trails in short ' },
     description: { fr: ' Une app. ', en: '' },

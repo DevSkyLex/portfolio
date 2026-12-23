@@ -25,7 +25,7 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
       [attr.aria-labelledby]="captionId()"
     >
       <figcaption
-        class="mb-2 text-[12px]/4 font-medium text-fg-faint"
+        class="mb-2 text-[12px]/4 font-medium text-fg-muted"
         i18n="@@admin.project.seo.socialPreview"
         [id]="captionId()"
       >
@@ -53,7 +53,7 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
         }
         <div class="flex min-w-0 flex-col gap-0.5 border-t border-border px-3 py-2.5">
           <span
-            class="truncate text-[12px]/4 text-fg-faint"
+            class="truncate text-[12px]/4 text-fg-muted"
             data-slot="social-preview-domain"
             lang="en"
             >{{ preview().domain }}</span
@@ -102,7 +102,7 @@ export class SocialPreviewComponent {
    * @readonly
    *
    * @description
-   * Id of the caption naming the figure, unique per language tab.
+   * Id of the caption naming the figure, unique per language.
    *
    * @type {InputSignal<string>}
    */

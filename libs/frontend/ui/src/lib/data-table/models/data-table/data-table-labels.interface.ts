@@ -12,6 +12,8 @@ export interface DataTableLabels {
   readonly searchPlaceholder: string;
   /** Accessible name of the search field. */
   readonly searchLabel: string;
+  /** Accessible name of the button clearing the search field. */
+  readonly clearSearch: string;
   /** Toolbar button clearing the search and every facet. */
   readonly reset: string;
   /** Action of the no-result state. */
@@ -34,6 +36,11 @@ export interface DataTableLabels {
   readonly rowsPerPage: string;
   /** Range of the rendered rows, "1–10 sur 42". */
   readonly range: (from: number, to: number, total: number) => string;
+  /**
+   * Number of rows, shown alone when they fit in the smallest page size: "4 lignes". A consumer passes
+   * its own noun ("4 articles").
+   */
+  readonly count: (total: number) => string;
   /** Current page among the pages, "Page 2 sur 5". */
   readonly pageStatus: (page: number, total: number) => string;
   /** Accessible names of the page buttons. */
@@ -47,6 +54,8 @@ export interface DataTableLabels {
   readonly selectRow: (name: string | number) => string;
   /** Button of a facet popover clearing its checked options. */
   readonly facetClear: string;
+  /** Spoken form of the count on an active facet button, "2 valeurs choisies". */
+  readonly facetSelected: (count: number) => string;
   /** Accessible name of a facet popover. */
   readonly facetPanel: (facet: string) => string;
   /** Accessible name of a column's resize handle. */

@@ -1,55 +1,44 @@
 import { ChangeDetectionStrategy, Component, input, type InputSignal } from '@angular/core';
-import { RouterLink, type Params } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideArrowLeft } from '@ng-icons/lucide';
-import { AsciiPlanetComponent } from '@vfortin/content-web-ui';
+import type { Params } from '@angular/router';
+import { BackLinkComponent } from '@internal/content-web-feature/lib/ui/components/back-link/back-link.component';
 
-/** Shared public heading and sky for collection and detail pages. */
+/**
+ * Shared public heading of the list pages: the way back, the title, then what it projects.
+ * The title starts at the height of the home page's and keeps the same space under it.
+ */
 @Component({
   selector: 'content-page-hero',
-  imports: [AsciiPlanetComponent, NgIcon, RouterLink],
+  imports: [BackLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="relative pt-8 pb-16 shadow-[0_-1px_0_var(--surface)]">
-      <div
-        class="pointer-events-auto absolute inset-x-0 top-0 -bottom-[240px] overflow-hidden mask-[linear-gradient(to_bottom,#000_calc(100%-240px),transparent)] opacity-90 [&_canvas]:mask-[linear-gradient(to_bottom,#000_40%,transparent_96%)]"
-        aria-hidden="true"
+    <section class="wrap pt-10 pb-16 @max-[768px]/page:pt-3 @max-[768px]/page:pb-12">
+      <content-back-link
+        [link]="backLink()"
+        [queryParams]="backQueryParams()"
+        [label]="backLabel()"
+      />
+      <header
+        class="mt-7 flex flex-col items-start gap-7 @max-[768px]/page:mt-4 @max-[768px]/page:gap-5"
       >
-        <content-ascii-planet forms="squares" [scale]="0.55" [lift]="0.08" [height]="640" />
-      </div>
-      <div class="relative z-1 wrap">
-        <a
-          class="inline-flex min-h-11 items-center gap-2 text-[15px]/5 font-medium text-fg-muted transition-colors hover:text-fg"
-          [routerLink]="backLink()"
-          [queryParams]="backQueryParams()"
+        <h1
+          class="max-w-[18ch] font-display text-hero text-balance text-fg @max-[768px]/page:text-hero-sm"
         >
-          <ng-icon [svg]="backIcon" size="16" strokeWidth="2.25" aria-hidden="true" />
-          {{ backLabel() }}
-        </a>
-
-        <header
-          class="mt-12 flex max-w-[980px] flex-col gap-6 @max-[768px]/page:mt-6 @max-[768px]/page:gap-4"
-        >
-          <h1
-            class="overflow-hidden pb-[0.08em] font-display text-[clamp(36px,7cqi,104px)] leading-none font-semibold tracking-[-0.04em] text-fg"
-          >
-            <span
-              class="inline-block transition-transform duration-(--dur-reveal) ease-orbit motion-reduce:transition-none starting:translate-y-[105%]"
-              >{{ title() }}</span
-            >
-          </h1>
-          <ng-content />
-        </header>
-      </div>
+          {{ title() }}
+        </h1>
+        <ng-content />
+      </header>
     </section>
   `,
 })
 export class ContentPageHeroComponent {
+  // #region Properties
   public readonly title: InputSignal<string> = input.required<string>();
-  public readonly backLink: InputSignal<string> = input.required<string>();
-  public readonly backQueryParams: InputSignal<Params | null> = input<Params | null>(null);
-  public readonly backLabel: InputSignal<string> = input.required<string>();
 
-  protected readonly backIcon: typeof lucideArrowLeft = lucideArrowLeft;
+  public readonly backLink: InputSignal<string> = input.required<string>();
+
+  public readonly backQueryParams: InputSignal<Params | null> = input<Params | null>(null);
+
+  public readonly backLabel: InputSignal<string> = input.required<string>();
+  // #endregion
 }

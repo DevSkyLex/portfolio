@@ -34,7 +34,7 @@ export interface Profile {
    * @readonly
    *
    * @description
-   * Main profile statement split into words for the about section's reading effect.
+   * Main statement of the about section, its first sentence in full ink.
    *
    * @type {string}
    */
@@ -56,7 +56,8 @@ export interface Profile {
    * @readonly
    *
    * @description
-   * Label and value pairs shown as profile facts.
+   * Label and value pairs shown as profile facts; the about section exists only when there is one, since
+   * its texts are mandatory.
    *
    * @type {readonly { readonly label: string; readonly value: string }[]}
    */
@@ -687,7 +688,7 @@ export interface ProjectSummary {
    * @readonly
    *
    * @description
-   * Localized period text retained for the project card.
+   * Localized period text shown on the case study.
    *
    * @type {string}
    */
@@ -723,11 +724,23 @@ export interface ProjectSummary {
    * @readonly
    *
    * @description
-   * Uploaded cover image, or `null` when the card and the article keep their tinted placeholder.
+   * Uploaded cover image, or `null` when the tile shows the lead instead.
    *
    * @type {ProjectImage | null}
    */
   readonly cover: ProjectImage | null;
+
+  /**
+   * Property phone
+   * @readonly
+   *
+   * @description
+   * Phone capture shown in front of a landscape cover on a tile of the whole column (home page) and in the
+   * header of the article, or `null` without one; only a project with a cover has it.
+   *
+   * @type {ProjectImage | null | undefined}
+   */
+  readonly phone?: ProjectImage | null;
   // #endregion
 }
 
@@ -1080,7 +1093,7 @@ export interface FaqEntry {
  * @interface SkillColumn
  *
  * @description
- * Localized group of technologies displayed as one skills column.
+ * Localized group of technologies displayed as one cell of the skills section.
  */
 export interface SkillColumn {
   // #region Properties
@@ -1089,7 +1102,7 @@ export interface SkillColumn {
    * @readonly
    *
    * @description
-   * Stable identifier used to track the skills column.
+   * Stable identifier used to track the cell.
    *
    * @type {string}
    */
@@ -1111,7 +1124,7 @@ export interface SkillColumn {
    * @readonly
    *
    * @description
-   * Technology catalogue keys and optional language labels shown in this column.
+   * Technology catalogue keys and optional language labels shown in this cell.
    *
    * @type {readonly { readonly key: string; readonly language: string | null }[]}
    */

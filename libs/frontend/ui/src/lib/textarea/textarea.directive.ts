@@ -1,10 +1,10 @@
 import {
   type InputSignal,
-  type InputSignalWithTransform,
   type Signal,
   Directive,
-  booleanAttribute,
+  ElementRef,
   computed,
+  inject,
   input,
 } from '@angular/core';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
@@ -17,11 +17,12 @@ import { reflectFieldInvalid } from '@internal/ui/lib/field/utils/field-invalid/
  * @class TextareaDirective
  *
  * @description
- * Applies Orbite input and multiline sizing classes to a native textarea element.
+ * Applies Orbite input and multiline sizing classes to a native textarea element, which grows with its
+ * text from its static `rows` to 60 % of the screen (`inputVariants`).
  */
 @Directive({
   selector: 'textarea[uiTextarea]',
-  host: { '[class]': 'classes()', 'data-slot': 'textarea' },
+  host: { '[class]': 'classes()', '[style.--field-rows]': 'rows', 'data-slot': 'textarea' },
 })
 export class TextareaDirective {
   // #region Properties
@@ -37,22 +38,6 @@ export class TextareaDirective {
   public readonly size: InputSignal<InputSize> = input<InputSize>('md');
 
   /**
-   * Property autoResize
-   * @readonly
-   *
-   * @description
-   * Whether the textarea grows with its content when browser field sizing is available.
-   *
-   * @type {InputSignalWithTransform<boolean, unknown>}
-   */
-  public readonly autoResize: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    false,
-    {
-      transform: booleanAttribute,
-    },
-  );
-
-  /**
    * Property class
    * @readonly
    *
@@ -64,18 +49,30 @@ export class TextareaDirective {
   public readonly class: InputSignal<string> = input<string>('');
 
   /**
+   * Property rows
+   * @readonly
+   *
+   * @description
+   * Static `rows` of the element, the least number of lines shown while the field grows.
+   *
+   * @type {string | null}
+   */
+  protected readonly rows: string | null =
+    inject<ElementRef<HTMLTextAreaElement>>(ElementRef).nativeElement.getAttribute('rows');
+
+  /**
    * Property classes
    * @readonly
    *
    * @description
-   * Multiline input classes combining shared input styling, resize behavior and caller classes.
+   * Multiline input classes combining shared input styling, the size spacing and caller classes.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
       inputVariants({ size: this.size(), multiline: true }),
-      textareaVariants({ size: this.size(), autoResize: this.autoResize() }),
+      textareaVariants({ size: this.size() }),
       this.class(),
     ),
   );

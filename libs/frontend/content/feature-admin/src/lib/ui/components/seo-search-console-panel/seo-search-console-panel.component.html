@@ -1,109 +1,89 @@
-<!-- Figure strip and chart grid: each figure and chart is a card (D36 cards revision). -->
 <section class="flex flex-col gap-4" aria-labelledby="sc-performance">
   <content-seo-section-header
     headingId="sc-performance"
     heading="Performance dans Google"
     i18n-heading="@@admin.dashboard.searchConsole.performance"
-    description="Clics, impressions, taux de clic et position moyenne de la période, comparés à la période précédente."
-    i18n-description="@@admin.dashboard.searchConsole.performanceHint"
+    [description]="comparison()"
   />
-  @if (strip()) {
-    <div class="contents">
-      <div class="grid grid-cols-2 gap-4 @min-[48rem]/dashboard:grid-cols-4">
-        @for (kpi of kpis(); track kpi.id) {
-          <content-seo-kpi-tile
-            [label]="kpi.label"
-            [value]="kpi.value"
-            [delta]="kpi.delta"
-            [comparison]="comparison()"
-          />
-        }
-      </div>
-    </div>
-  }
+  <content-seo-figure-list [figures]="kpis()" [stale]="stale()" />
 
-  <div class="contents">
-    <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="sc-clicks"
-      >
-        <h3 id="sc-clicks" class="text-[13px]/5 font-medium text-fg">
-          <ng-container i18n="@@admin.dashboard.searchConsole.clicksPerDay"
-            >Clics par jour</ng-container
+  <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="sc-clicks"
+    >
+      <h3 id="sc-clicks" class="text-[13px]/5 font-medium text-fg">
+        <ng-container i18n="@@admin.dashboard.searchConsole.clicksPerDay"
+          >Clics par jour</ng-container
+        >
+      </h3>
+      <ui-column-chart
+        label="Clics par jour"
+        i18n-label="@@admin.dashboard.searchConsole.clicksPerDay"
+        valueHeader="Clics"
+        i18n-valueHeader="@@admin.dashboard.searchConsole.clicks"
+        [points]="clicks()"
+        [formatTick]="format.compact"
+        [stale]="stale()"
+      />
+    </section>
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="sc-impressions"
+    >
+      <h3 id="sc-impressions" class="text-[13px]/5 font-medium text-fg">
+        <ng-container i18n="@@admin.dashboard.searchConsole.impressionsPerDay"
+          >Impressions par jour</ng-container
+        >
+      </h3>
+      <ui-area-chart
+        label="Impressions par jour"
+        i18n-label="@@admin.dashboard.searchConsole.impressionsPerDay"
+        valueHeader="Impressions"
+        i18n-valueHeader="@@admin.dashboard.searchConsole.impressions"
+        [points]="impressions()"
+        [formatTick]="format.compact"
+        [stale]="stale()"
+      />
+    </section>
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="sc-ctr"
+    >
+      <h3 id="sc-ctr" class="text-[13px]/5 font-medium text-fg">
+        <ng-container i18n="@@admin.dashboard.searchConsole.ctrPerDay">CTR par jour</ng-container>
+      </h3>
+      <ui-line-chart
+        label="CTR par jour"
+        i18n-label="@@admin.dashboard.searchConsole.ctrPerDay"
+        [series]="ctr()"
+        [formatTick]="format.percent"
+        [stale]="stale()"
+      />
+    </section>
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="sc-position"
+    >
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 id="sc-position" class="text-[13px]/5 font-medium text-fg">
+          <ng-container i18n="@@admin.dashboard.searchConsole.positionPerDay"
+            >Position moyenne par jour</ng-container
           >
         </h3>
-        <ui-column-chart
-          label="Clics par jour"
-          i18n-label="@@admin.dashboard.searchConsole.clicksPerDay"
-          valueHeader="Clics"
-          i18n-valueHeader="@@admin.dashboard.searchConsole.clicks"
-          [points]="clicks()"
-          [formatTick]="format.compact"
-          [stale]="stale()"
-        />
-      </section>
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="sc-impressions"
-      >
-        <h3 id="sc-impressions" class="text-[13px]/5 font-medium text-fg">
-          <ng-container i18n="@@admin.dashboard.searchConsole.impressionsPerDay"
-            >Impressions par jour</ng-container
-          >
-        </h3>
-        <ui-area-chart
-          label="Impressions par jour"
-          i18n-label="@@admin.dashboard.searchConsole.impressionsPerDay"
-          valueHeader="Impressions"
-          i18n-valueHeader="@@admin.dashboard.searchConsole.impressions"
-          [points]="impressions()"
-          [formatTick]="format.compact"
-          [stale]="stale()"
-        />
-      </section>
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="sc-ctr"
-      >
-        <h3 id="sc-ctr" class="text-[13px]/5 font-medium text-fg">
-          <ng-container i18n="@@admin.dashboard.searchConsole.ctrPerDay">CTR par jour</ng-container>
-        </h3>
-        <ui-line-chart
-          label="CTR par jour"
-          i18n-label="@@admin.dashboard.searchConsole.ctrPerDay"
-          [series]="ctr()"
-          [formatTick]="format.percent"
-          [stale]="stale()"
-        />
-      </section>
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="sc-position"
-      >
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 id="sc-position" class="text-[13px]/5 font-medium text-fg">
-            <ng-container i18n="@@admin.dashboard.searchConsole.positionPerDay"
-              >Position moyenne par jour</ng-container
-            >
-          </h3>
-          <p
-            class="text-[12px]/4 text-fg-faint"
-            i18n="@@admin.dashboard.searchConsole.positionHint"
-          >
-            Plus haut est meilleur
-          </p>
-        </div>
-        <ui-line-chart
-          label="Position moyenne par jour"
-          i18n-label="@@admin.dashboard.searchConsole.positionPerDay"
-          invert
-          [series]="position()"
-          [formatTick]="format.decimal"
-          [stale]="stale()"
-        />
-      </section>
-    </div>
+        <p class="text-[12px]/4 text-fg-muted" i18n="@@admin.dashboard.searchConsole.positionHint">
+          Plus haut est meilleur
+        </p>
+      </div>
+      <ui-line-chart
+        label="Position moyenne par jour"
+        i18n-label="@@admin.dashboard.searchConsole.positionPerDay"
+        invert
+        [series]="position()"
+        [formatTick]="format.decimal"
+        [stale]="stale()"
+      />
+    </section>
   </div>
 </section>
 
@@ -112,62 +92,73 @@
     headingId="sc-reach"
     heading="Requêtes et appareils"
     i18n-heading="@@admin.dashboard.searchConsole.reach"
-    description="Position et taux de clic de chaque requête, et appareils des clics."
-    i18n-description="@@admin.dashboard.searchConsole.reachHint"
+    description="Position et taux de clic de chaque requête, clics et impressions par appareil."
+    i18n-description="@@admin.dashboard.searchConsole.reachDevicesHint"
   />
-  <div class="contents">
-    <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="sc-opportunities"
-      >
-        <div class="flex flex-col gap-1">
-          <h3 id="sc-opportunities" class="text-[13px]/5 font-medium text-fg">
-            <ng-container i18n="@@admin.dashboard.searchConsole.ctrByPosition"
-              >CTR selon la position, par requête</ng-container
-            >
-          </h3>
-          <p
-            class="text-[12px]/4 text-fg-faint"
-            i18n="@@admin.dashboard.searchConsole.ctrByPositionHint"
+  <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="sc-opportunities"
+    >
+      <div class="flex flex-col gap-1">
+        <h3 id="sc-opportunities" class="text-[13px]/5 font-medium text-fg">
+          <ng-container i18n="@@admin.dashboard.searchConsole.ctrByPosition"
+            >CTR selon la position, par requête</ng-container
           >
-            Une requête bien placée mais peu cliquée appelle un meilleur titre ou une meilleure
-            description.
-          </p>
-        </div>
-        <ui-scatter-chart
-          label="CTR selon la position, par requête"
-          i18n-label="@@admin.dashboard.searchConsole.ctrByPosition"
-          nameHeader="Requête"
-          i18n-nameHeader="@@admin.dashboard.searchConsole.query"
-          xHeader="Position"
-          i18n-xHeader="@@admin.dashboard.searchConsole.positionShort"
-          yHeader="CTR"
-          i18n-yHeader="@@admin.dashboard.searchConsole.ctr"
-          [points]="opportunities()"
-          [formatY]="format.percent"
-          [stale]="stale()"
-        />
-      </section>
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="sc-devices"
-      >
+        </h3>
+        <p
+          class="text-[12px]/4 text-fg-muted"
+          i18n="@@admin.dashboard.searchConsole.ctrByPositionHint"
+        >
+          Une requête bien placée mais peu cliquée appelle un meilleur titre ou une meilleure
+          description.
+        </p>
+      </div>
+      <ui-scatter-chart
+        label="CTR selon la position, par requête"
+        i18n-label="@@admin.dashboard.searchConsole.ctrByPosition"
+        nameHeader="Requête"
+        i18n-nameHeader="@@admin.dashboard.searchConsole.query"
+        xHeader="Position"
+        i18n-xHeader="@@admin.dashboard.searchConsole.positionShort"
+        yHeader="CTR"
+        i18n-yHeader="@@admin.dashboard.searchConsole.ctr"
+        [points]="opportunities()"
+        [formatY]="format.percent"
+        [stale]="stale()"
+      />
+    </section>
+    <section
+      class="flex min-w-0 flex-col gap-6 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="sc-devices"
+    >
+      <div class="flex flex-col gap-3">
         <h3 id="sc-devices" class="text-[13px]/5 font-medium text-fg">
           <ng-container i18n="@@admin.dashboard.searchConsole.devices"
             >Clics par appareil</ng-container
           >
         </h3>
-        <ui-stacked-bars
+        <ui-bar-list
           label="Clics par appareil"
           i18n-label="@@admin.dashboard.searchConsole.devices"
-          size="tall"
-          [rows]="devices()"
-          [legend]="deviceLegend()"
+          [items]="deviceClicks()"
           [stale]="stale()"
         />
-      </section>
-    </div>
+      </div>
+      <div class="flex flex-col gap-3">
+        <h3 class="text-[13px]/5 font-medium text-fg">
+          <ng-container i18n="@@admin.dashboard.searchConsole.deviceImpressions"
+            >Impressions par appareil</ng-container
+          >
+        </h3>
+        <ui-bar-list
+          label="Impressions par appareil"
+          i18n-label="@@admin.dashboard.searchConsole.deviceImpressions"
+          [items]="deviceImpressions()"
+          [stale]="stale()"
+        />
+      </div>
+    </section>
   </div>
 </section>
 

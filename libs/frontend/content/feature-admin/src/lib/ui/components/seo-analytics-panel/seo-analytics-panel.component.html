@@ -1,49 +1,30 @@
-<!-- Figure strip and chart grid: each figure and chart is a card (D36 cards revision). -->
 <section class="flex flex-col gap-4" aria-labelledby="ga-traffic">
   <content-seo-section-header
     headingId="ga-traffic"
     heading="Fréquentation"
     i18n-heading="@@admin.dashboard.analytics.traffic"
-    description="Visiteurs, sessions et pages vues de la période, comparés à la période précédente."
-    i18n-description="@@admin.dashboard.analytics.trafficHint"
+    [description]="comparison()"
   />
-  @if (strip()) {
-    <div class="contents">
-      <div
-        class="grid grid-cols-2 gap-4 @min-[48rem]/dashboard:grid-cols-3 @min-[72rem]/dashboard:grid-cols-5"
-      >
-        @for (kpi of kpis(); track kpi.id) {
-          <content-seo-kpi-tile
-            [label]="kpi.label"
-            [value]="kpi.value"
-            [delta]="kpi.delta"
-            [comparison]="comparison()"
-          />
-        }
-      </div>
-    </div>
-  }
+  <content-seo-figure-list [figures]="kpis()" [stale]="stale()" />
 
-  <div class="contents">
-    <div class="grid gap-4">
-      <section
-        class="col-span-full flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="ga-daily"
-      >
-        <h3 id="ga-daily" class="text-[13px]/5 font-medium text-fg">
-          <ng-container i18n="@@admin.dashboard.analytics.daily"
-            >Utilisateurs, sessions et vues par jour</ng-container
-          >
-        </h3>
-        <ui-line-chart
-          label="Utilisateurs, sessions et vues par jour"
-          i18n-label="@@admin.dashboard.analytics.daily"
-          [series]="daily()"
-          [formatTick]="format.compact"
-          [stale]="stale()"
-        />
-      </section>
-    </div>
+  <div class="grid">
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="ga-daily"
+    >
+      <h3 id="ga-daily" class="text-[13px]/5 font-medium text-fg">
+        <ng-container i18n="@@admin.dashboard.analytics.dailyTraffic"
+          >Visiteurs, sessions et pages vues par jour</ng-container
+        >
+      </h3>
+      <ui-line-chart
+        label="Visiteurs, sessions et pages vues par jour"
+        i18n-label="@@admin.dashboard.analytics.dailyTraffic"
+        [series]="daily()"
+        [formatTick]="format.compact"
+        [stale]="stale()"
+      />
+    </section>
   </div>
 </section>
 
@@ -55,58 +36,57 @@
     description="Jours de visite, canaux d’acquisition et pays des sessions."
     i18n-description="@@admin.dashboard.analytics.originHint"
   />
-  <div class="contents">
-    <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="ga-channels"
-      >
-        <h3 id="ga-channels" class="text-[13px]/5 font-medium text-fg">
-          <ng-container i18n="@@admin.dashboard.analytics.channels"
-            >Sessions par canal</ng-container
-          >
-        </h3>
-        <ui-bar-list
-          label="Sessions par canal"
-          i18n-label="@@admin.dashboard.analytics.channels"
-          [items]="channels()"
-          [stale]="stale()"
-        />
-      </section>
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="ga-countries"
-      >
-        <h3 id="ga-countries" class="text-[13px]/5 font-medium text-fg">
-          <ng-container i18n="@@admin.dashboard.analytics.countries"
-            >Sessions par pays</ng-container
-          >
-        </h3>
-        <ui-bar-list
-          label="Sessions par pays"
-          i18n-label="@@admin.dashboard.analytics.countries"
-          [items]="countries()"
-          [stale]="stale()"
-        />
-      </section>
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @min-[56rem]/dashboard:col-span-2"
-        aria-labelledby="ga-weekdays"
-      >
-        <h3 id="ga-weekdays" class="text-[13px]/5 font-medium text-fg">
-          <ng-container i18n="@@admin.dashboard.analytics.weekdays"
-            >Sessions par jour de la semaine</ng-container
-          >
-        </h3>
-        <ui-heatmap
-          label="Sessions par jour de la semaine"
-          i18n-label="@@admin.dashboard.analytics.weekdays"
-          [rows]="calendar().rows"
-          [columns]="calendar().columns"
-          [stale]="stale()"
-        />
-      </section>
-    </div>
+  <!-- Short windows have few weeks: the calendar is a third card; a year takes a row of its own. -->
+  <div
+    class="grid gap-4 @min-[40rem]/dashboard:grid-cols-2"
+    [class]="yearly() ? '' : '@min-[60rem]/dashboard:grid-cols-3'"
+  >
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="ga-channels"
+    >
+      <h3 id="ga-channels" class="text-[13px]/5 font-medium text-fg">
+        <ng-container i18n="@@admin.dashboard.analytics.channels">Sessions par canal</ng-container>
+      </h3>
+      <ui-bar-list
+        label="Sessions par canal"
+        i18n-label="@@admin.dashboard.analytics.channels"
+        [items]="channels()"
+        [stale]="stale()"
+      />
+    </section>
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="ga-countries"
+    >
+      <h3 id="ga-countries" class="text-[13px]/5 font-medium text-fg">
+        <ng-container i18n="@@admin.dashboard.analytics.countries">Sessions par pays</ng-container>
+      </h3>
+      <ui-bar-list
+        label="Sessions par pays"
+        i18n-label="@@admin.dashboard.analytics.countries"
+        [items]="countries()"
+        [stale]="stale()"
+      />
+    </section>
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4 @min-[40rem]/dashboard:col-span-2"
+      [class]="yearly() ? '' : '@min-[60rem]/dashboard:col-span-1'"
+      aria-labelledby="ga-weekdays"
+    >
+      <h3 id="ga-weekdays" class="text-[13px]/5 font-medium text-fg">
+        <ng-container i18n="@@admin.dashboard.analytics.weekdays"
+          >Sessions par jour de la semaine</ng-container
+        >
+      </h3>
+      <ui-heatmap
+        label="Sessions par jour de la semaine"
+        i18n-label="@@admin.dashboard.analytics.weekdays"
+        [rows]="calendar().rows"
+        [columns]="calendar().columns"
+        [stale]="stale()"
+      />
+    </section>
   </div>
 </section>
 

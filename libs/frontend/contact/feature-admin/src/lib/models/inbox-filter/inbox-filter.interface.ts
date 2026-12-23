@@ -6,7 +6,7 @@ import type { InboxFilterKey } from '@internal/contact-web-feature-admin/lib/mod
  * @interface InboxFilter
  *
  * @description
- * One status filter of the inbox title bar.
+ * One status filter of the inbox page header.
  */
 export interface InboxFilter {
   // #region Properties
@@ -81,7 +81,7 @@ export interface InboxFilter {
    * @readonly
    *
    * @description
-   * ng-icons glyph shown before the tab label; one already bundled elsewhere, since every lucide
+   * ng-icons glyph of the filter's empty state; one already bundled elsewhere, since every lucide
    * icon lands in the initial bundle (D31).
    *
    * @type {string}

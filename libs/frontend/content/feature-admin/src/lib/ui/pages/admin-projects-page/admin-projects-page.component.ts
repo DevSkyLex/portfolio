@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
   computed,
   inject,
   signal,
@@ -10,6 +12,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink, type ParamMap } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
+import { lucidePlus } from '@ng-icons/lucide';
 import { type AdminProject, AdminProjectsStore } from '@vfortin/content-web-data-access/admin';
 import {
   ButtonDirective,
@@ -24,8 +28,8 @@ import { PROJECT_TABLE_PAGE_SIZE } from '@internal/content-web-feature-admin/lib
 import type { ProjectBulkAction } from '@internal/content-web-feature-admin/lib/models/project-bulk-action/project-bulk-action.type';
 import type { ProjectBulkRequest } from '@internal/content-web-feature-admin/lib/models/project-bulk-action/project-bulk-request.interface';
 import type { ProjectBulkTexts } from '@internal/content-web-feature-admin/lib/models/project-bulk-action/project-bulk-texts.interface';
-import { ProjectListToolbarComponent } from '@internal/content-web-feature-admin/lib/ui/components/project-list-toolbar/project-list-toolbar.component';
 import { ProjectListDataviewComponent } from '@internal/content-web-feature-admin/lib/ui/dataviews/project-list-dataview/project-list-dataview.component';
+import { keepRowFocus } from '@internal/content-web-feature-admin/lib/utils/keep-row-focus/keep-row-focus.utils';
 import {
   projectTableQuery,
   projectTableState,
@@ -46,22 +50,16 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
  * Project list route: loads the collection into the project table, mirrors the table's search, facets,
  * sort and page in the query parameters (replacing the history entry, so that a reload and the way back
  * from the editor restore them), counts the kept projects in the title ("N sur M" while filtered), opens
- * the editor of an activated row, confirms unpublication (focus back on the row's menu button) and toasts
- * each request's outcome; after a version conflict it reloads the list and warns. A bulk action of
+ * the editor of an activated row, confirms unpublication (focus back on the row's menu button, or on the
+ * next row's when an active filter hides the changed one) and toasts each request's outcome; after a version conflict it reloads the list and warns. A bulk action of
  * the selection bar keeps the eligible selected projects, confirms once when it changes the public
  * site, writes them one after the other (each with `If-Match` on its latest version), toasts the count
  * (a partial failure as a warning) and empties the selection, or keeps the failed projects selected.
- * A write that changes the public site carries the rebuild notice in its result toast, once per action.
+ * A write that changes the public site carries the update notice in its result toast, once per action.
  */
 @Component({
   selector: 'content-admin-projects-page',
-  imports: [
-    ButtonDirective,
-    PAGE_HEADER_IMPORTS,
-    ProjectListDataviewComponent,
-    ProjectListToolbarComponent,
-    RouterLink,
-  ],
+  imports: [ButtonDirective, NgIcon, PAGE_HEADER_IMPORTS, ProjectListDataviewComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Fills the layout's main column, so that the table's selection bar rests at the bottom of the window.
   host: { class: 'flex flex-auto flex-col' },
@@ -178,6 +176,17 @@ export class AdminProjectsPageComponent {
   });
 
   /**
+   * Property icons
+   * @readonly
+   *
+   * @description
+   * Lucide icon of the creation link.
+   */
+  protected readonly icons: { readonly create: typeof lucidePlus } = {
+    create: lucidePlus,
+  } as const;
+
+  /**
    * Property dataview
    * @readonly
    *
@@ -189,6 +198,42 @@ export class AdminProjectsPageComponent {
   private readonly dataview: Signal<ProjectListDataviewComponent | undefined> = viewChild<
     ProjectListDataviewComponent | undefined
   >(ProjectListDataviewComponent);
+
+  /**
+   * Property createLink
+   * @readonly
+   *
+   * @description
+   * Creation link, focused when a filter leaves no row after a write.
+   *
+   * @type {Signal<ElementRef<HTMLElement> | undefined>}
+   */
+  private readonly createLink: Signal<ElementRef<HTMLElement> | undefined> = viewChild<
+    unknown,
+    ElementRef<HTMLElement>
+  >('createLink', { read: ElementRef });
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Host element, whose rows are searched for the next focus.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the focus moves after a row has left the list.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
 
   /**
    * Property confirmations
@@ -278,7 +323,9 @@ export class AdminProjectsPageComponent {
    * @returns {Promise<void>} Completion after the write and any conflict reload.
    */
   protected async publish(project: AdminProject): Promise<void> {
+    const keepFocus: () => void = this.keepFocus(this.dataview()?.actionsTrigger(project) ?? null);
     if (await this.store.publish(project)) {
+      keepFocus();
       this.toasts.success(
         $localize`:@@admin.projects.toast.published:« ${project.title.fr}:title: » publié.`,
         { description: withSiteRebuildNotice() },
@@ -301,19 +348,22 @@ export class AdminProjectsPageComponent {
    * @returns {Promise<void>} Completion after cancellation, or after the write and any conflict reload.
    */
   protected async unpublish(project: AdminProject): Promise<void> {
+    const trigger: HTMLButtonElement | null = this.dataview()?.actionsTrigger(project) ?? null;
     // The catalogue's localized « Annuler » cancels.
     const confirmed: boolean = await this.confirmations.confirm({
       title: $localize`:@@admin.projects.unpublish.confirmTitle:Dépublier « ${project.title.fr}:title: » ?`,
-      description: $localize`:@@admin.projects.unpublish.confirmDescription:L’article repasse en brouillon et disparaît du site public à la prochaine reconstruction (quelques minutes).`,
+      description: $localize`:@@admin.projects.unpublish.consequence:L’article repasse en brouillon et disparaît du site public.`,
       confirmLabel: $localize`:@@admin.projects.action.unpublish:Dépublier`,
       tone: 'danger',
       // The menu item that opened the dialog is gone: its row's menu button takes the focus back.
-      restoreFocus: this.dataview()?.actionsTrigger(project) ?? null,
+      restoreFocus: trigger,
     });
     if (!confirmed) {
       return;
     }
+    const keepFocus: () => void = this.keepFocus(trigger);
     if (await this.store.unpublish(project)) {
+      keepFocus();
       this.toasts.success(
         $localize`:@@admin.projects.toast.unpublished:« ${project.title.fr}:title: » retiré du site public.`,
         { description: withSiteRebuildNotice() },
@@ -385,6 +435,26 @@ export class AdminProjectsPageComponent {
     this.report(request.action, targets.length, failed.length, siteChanged, conflict, message);
     if (conflict) await this.load();
     this.selection.set(this.store.projects().filter((p: AdminProject): boolean => kept.has(p.id)));
+  }
+
+  /**
+   * Method keepFocus
+   *
+   * @description
+   * Reads the place of a row whose write may hide it, when a filter is active, and returns the step
+   * that keeps the keyboard in the list.
+   *
+   * @param {HTMLButtonElement | null} trigger - Menu button of the row.
+   *
+   * @returns {() => void} Step to run after the write.
+   */
+  private keepFocus(trigger: HTMLButtonElement | null): () => void {
+    return keepRowFocus(
+      this.host,
+      trigger,
+      (): HTMLElement | undefined => this.createLink()?.nativeElement,
+      this.injector,
+    );
   }
 
   /**

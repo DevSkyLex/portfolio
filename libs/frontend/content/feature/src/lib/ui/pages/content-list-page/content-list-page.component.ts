@@ -57,8 +57,8 @@ type Publication = ReturnType<SiteContentService['publications']>[number];
   template: `
     <div class="@container/page">
       <content-page-hero [title]="heading" backLink="/" [backLabel]="homeLabel" />
-      <section class="@container relative wrap pb-24">
-        <div class="relative z-1 mb-10 flex flex-col gap-3">
+      <section class="@container wrap">
+        <div class="relative z-1 mb-12 flex flex-col gap-3 @max-[768px]/page:mb-10">
           <ui-data-table-filter-bar
             [state]="filters()"
             [facetViews]="facetViews()"
@@ -78,11 +78,15 @@ type Publication = ReturnType<SiteContentService['publications']>[number];
           </p>
         </div>
         <div
-          class="grid grid-cols-3 gap-x-8 gap-y-16 @max-[960px]/page:grid-cols-2 @max-[768px]/page:grid-cols-1 @max-[768px]/page:gap-12"
+          class="grid grid-cols-2 gap-x-8 gap-y-16 @max-[768px]/page:grid-cols-1 @max-[768px]/page:gap-y-12"
           id="article-results"
         >
           @for (item of items(); track item.slug) {
-            <content-project-card [project]="item" [link]="['/articles', item.slug]" />
+            <content-project-card
+              [project]="item"
+              [link]="['/articles', item.slug]"
+              [kind]="item.kind"
+            />
           } @empty {
             <div uiEmpty class="col-span-full">
               <div uiEmptyHeader>

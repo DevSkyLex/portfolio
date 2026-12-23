@@ -1,11 +1,35 @@
 <form
-  class="flex flex-col gap-6"
+  class="flex flex-col gap-5"
   novalidate
   i18n-aria-label="@@contact.form.label"
   aria-label="Formulaire de contact"
   (submit)="send($event)"
 >
-  <div class="grid gap-6 @min-[520px]:grid-cols-2">
+  <ui-field
+    i18n-label="@@contact.field.subject"
+    label="Objet"
+    controlId="contact-subject"
+    [required]="true"
+    [error]="error('subject')"
+  >
+    <!-- Bound by hand: [formField] would flag the select before the visitor has touched it. -->
+    <ui-select
+      triggerId="contact-subject"
+      i18n-placeholder="@@contact.field.subject.placeholder"
+      placeholder="Choisir un objet"
+      [required]="true"
+      [ariaDescribedby]="describedBy('subject') ?? undefined"
+      [value]="contactForm.subject().value()"
+      (valueChange)="choose($event)"
+      (touch)="contactForm.subject().markAsTouched()"
+    >
+      @for (subject of subjects; track subject.value) {
+        <ui-select-option [value]="subject.value">{{ subject.label }}</ui-select-option>
+      }
+    </ui-select>
+  </ui-field>
+
+  <div class="grid gap-x-5 gap-y-5 @min-[520px]:grid-cols-2">
     <ui-field
       i18n-label="@@contact.field.name"
       label="Nom"
@@ -25,52 +49,25 @@
       />
     </ui-field>
     <ui-field
-      i18n-label="@@contact.field.company"
-      label="Entreprise"
-      controlId="contact-company"
-      [error]="error('company')"
+      i18n-label="@@contact.field.email"
+      label="Adresse e-mail"
+      controlId="contact-email"
+      [required]="true"
+      [error]="error('email')"
     >
       <input
         uiInput
-        id="contact-company"
-        type="text"
-        autocomplete="organization"
-        [formField]="contactForm.company"
-        [attr.aria-invalid]="error('company') ? 'true' : null"
-        [attr.aria-describedby]="describedBy('company')"
+        id="contact-email"
+        type="email"
+        autocomplete="email"
+        inputmode="email"
+        aria-required="true"
+        [formField]="contactForm.email"
+        [attr.aria-invalid]="error('email') ? 'true' : null"
+        [attr.aria-describedby]="describedBy('email')"
       />
     </ui-field>
   </div>
-
-  <ui-field
-    i18n-label="@@contact.field.email"
-    label="Adresse e-mail"
-    controlId="contact-email"
-    [required]="true"
-    [error]="error('email')"
-  >
-    <input
-      uiInput
-      id="contact-email"
-      type="email"
-      autocomplete="email"
-      inputmode="email"
-      aria-required="true"
-      i18n-placeholder="@@contact.field.email.placeholder"
-      placeholder="nom@domaine.fr"
-      [formField]="contactForm.email"
-      [attr.aria-invalid]="error('email') ? 'true' : null"
-      [attr.aria-describedby]="describedBy('email')"
-    />
-  </ui-field>
-
-  <ui-field i18n-label="@@contact.field.subject" label="Objet" controlId="contact-subject">
-    <ui-select triggerId="contact-subject" [formField]="contactForm.subject">
-      @for (subject of subjects; track subject.value) {
-        <ui-select-option [value]="subject.value">{{ subject.label }}</ui-select-option>
-      }
-    </ui-select>
-  </ui-field>
 
   <ui-field
     i18n-label="@@contact.field.message"
@@ -78,19 +75,21 @@
     controlId="contact-message"
     [required]="true"
     [error]="error('message')"
-    i18n-hint="@@contact.field.message.hint"
-    hint="Le contexte, le délai, le budget si vous l'avez."
   >
     <textarea
       uiTextarea
       id="contact-message"
-      rows="6"
+      rows="5"
       aria-required="true"
       [formField]="contactForm.message"
       [attr.aria-invalid]="error('message') ? 'true' : null"
-      [attr.aria-describedby]="describedBy('message', true)"
+      [attr.aria-describedby]="describedBy('message')"
     ></textarea>
-    <p class="font-mono text-data whitespace-nowrap text-fg-faint" uiFieldAside aria-hidden="true">
+    <p
+      class="ml-auto text-[13px]/5 whitespace-nowrap text-fg-faint tabular-nums"
+      uiFieldAside
+      aria-hidden="true"
+    >
       {{ length() }} / {{ limits.messageMax }}
     </p>
   </ui-field>
@@ -107,40 +106,34 @@
     />
   </div>
 
-  <button
-    class="group w-full"
-    uiBtn
-    size="lg"
-    type="submit"
-    [attr.aria-busy]="pending()"
-    [disabled]="pending()"
-  >
-    @if (pending()) {
-      <span
-        class="size-4 shrink-0 animate-[spin_700ms_linear_infinite] rounded-full border-[1.5px] border-current border-r-transparent motion-reduce:animate-none"
-        aria-hidden="true"
-      ></span>
-      <ng-container i18n="@@contact.sending">Envoi en cours</ng-container>
-    } @else {
-      <ng-container i18n="@@contact.send">Envoyer le message</ng-container>
-      <ng-icon
-        class="transition-transform duration-(--dur-roll) ease-orbit-roll group-hover:translate-x-[3px] group-focus-visible:translate-x-[3px] motion-reduce:transition-none"
-        [svg]="icons.send"
-        size="16"
-        strokeWidth="2.25"
-        aria-hidden="true"
-      />
-    }
-  </button>
-
-  <p class="text-sm text-fg-faint" i18n="@@contact.privacy">
-    Vos informations servent uniquement à vous répondre ; le message est supprimé au bout de trois
-    ans.
-  </p>
-  <a
-    class="-mt-3 w-fit text-sm text-fg-muted underline decoration-border-strong underline-offset-4 hover:text-fg"
-    routerLink="/privacy"
-    i18n="@@contact.privacyLink"
-    >Politique de confidentialité</a
-  >
+  <div class="flex flex-col items-start gap-5">
+    <button
+      class="@max-[520px]:w-full"
+      uiBtn
+      type="submit"
+      [attr.aria-busy]="pending()"
+      [disabled]="pending()"
+    >
+      @if (pending()) {
+        <span
+          class="size-4 shrink-0 animate-[spin_700ms_linear_infinite] rounded-full border-[1.5px] border-current border-r-transparent motion-reduce:animate-none"
+          aria-hidden="true"
+        ></span>
+        <ng-container i18n="@@contact.sending">Envoi en cours</ng-container>
+      } @else {
+        <ng-container i18n="@@contact.send">Envoyer le message</ng-container>
+      }
+    </button>
+    <p class="max-w-measure text-sm text-pretty text-fg-muted">
+      <ng-container i18n="@@contact.privacy"
+        >Vos informations servent uniquement à vous répondre ; le message est supprimé au bout de
+        trois ans.</ng-container
+      >&ngsp;<a
+        class="text-fg underline decoration-border-hover underline-offset-4 hover:decoration-current"
+        routerLink="/privacy"
+        i18n="@@contact.privacyLink"
+        >Politique de confidentialité</a
+      >
+    </p>
+  </div>
 </form>

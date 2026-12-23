@@ -5,10 +5,11 @@ import { Injectable, signal, type Signal, type WritableSignal } from '@angular/c
  * @class SiteSectionsService
  *
  * @description
- * Optional home sections the content snapshot fills (the FAQ, absent while it has no question), so
- * that the site layout links only to sections that render. `SiteContentService` publishes them once it
- * has read the snapshot, the way it hands over the links (`SiteLinksService`); a page rendered without
- * the snapshot (error pages) lists none.
+ * Optional home sections the content snapshot fills, in page order (the FAQ is absent while it has no
+ * question, « À propos » while the profile has no fact), so that the site layout links only to sections
+ * that render. `SiteContentService` publishes them once it has read the snapshot, the way it hands over the
+ * links (`SiteLinksService`). A page rendered without the snapshot (error pages) lists the projects alone:
+ * they are what a lost visitor came for, and only the snapshot could tell that there are none.
  */
 @Injectable({ providedIn: 'root' })
 export class SiteSectionsService {
@@ -18,11 +19,13 @@ export class SiteSectionsService {
    * @readonly
    *
    * @description
-   * Fragment identifiers of the optional sections published so far.
+   * Fragment identifiers of the optional sections published so far, the projects before any snapshot.
    *
    * @type {WritableSignal<readonly string[]>}
    */
-  private readonly current: WritableSignal<readonly string[]> = signal<readonly string[]>([]);
+  private readonly current: WritableSignal<readonly string[]> = signal<readonly string[]>([
+    'projects',
+  ]);
 
   /**
    * Property optional

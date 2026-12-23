@@ -180,6 +180,24 @@ describe('toSiteContent', (): void => {
     expect(article?.cover?.alt).toBe('Accueil de Library Trails');
   });
 
+  it('separates the phone capture from the cover, null when absent', (): void => {
+    const dto: ProjectDto = project({ title: null, description: null, keywords: [] });
+    if (dto.cover === null) throw new Error('cover missing');
+    const phone: NonNullable<ProjectDto['cover']>['phone'] = {
+      src: '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.webp',
+      small: null,
+      width: 780,
+      height: 1688,
+      alt: 'Library Trails sur mobile',
+    };
+    const [both, single, none] = toSiteContent(
+      snapshot([{ ...dto, cover: { ...dto.cover, phone } }, dto, { ...dto, cover: null }]),
+    ).projects;
+    expect([both?.cover, both?.phone]).toEqual([dto.cover, phone]);
+    expect([single?.cover, single?.phone]).toEqual([dto.cover, null]);
+    expect([none?.cover, none?.phone]).toEqual([null, null]);
+  });
+
   it('labels the external site with its host name without www', (): void => {
     const article: ProjectArticle | undefined = toSiteContent(
       snapshot([

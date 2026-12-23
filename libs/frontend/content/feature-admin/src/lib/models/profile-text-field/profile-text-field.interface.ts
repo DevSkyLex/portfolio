@@ -30,17 +30,6 @@ export interface ProfileTextField {
   readonly label: string;
 
   /**
-   * Property hint
-   * @readonly
-   *
-   * @description
-   * Where the site shows the text.
-   *
-   * @type {string}
-   */
-  readonly hint: string;
-
-  /**
    * Property max
    * @readonly
    *

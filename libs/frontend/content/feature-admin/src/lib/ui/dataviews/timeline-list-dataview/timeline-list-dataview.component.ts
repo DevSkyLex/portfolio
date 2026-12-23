@@ -21,6 +21,7 @@ import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideEllipsis, lucidePencil, lucideTrash2 } from '@ng-icons/lucide';
 import type { AdminTimelineEntry, TimelineKind } from '@vfortin/content-web-data-access/admin';
+import { techDefinition } from '@vfortin/content-web-ui';
 import {
   BadgeDirective,
   ButtonDirective,
@@ -45,7 +46,10 @@ import {
 import { TIMELINE_TABLE_COLUMNS } from '@internal/content-web-feature-admin/lib/constants/timeline-table-columns.constants';
 import { TIMELINE_TABLE_WIDTHS_KEYS } from '@internal/content-web-feature-admin/lib/constants/timeline-table-widths-keys.constants';
 import type { TimelineKindTexts } from '@internal/content-web-feature-admin/lib/models/timeline-kind-texts/timeline-kind-texts.interface';
-import { timelineSelected } from '@internal/content-web-feature-admin/lib/utils/timeline-bulk/timeline-bulk.utils';
+import {
+  timelineCount,
+  timelineSelected,
+} from '@internal/content-web-feature-admin/lib/utils/timeline-bulk/timeline-bulk.utils';
 import { timelineTableFacets } from '@internal/content-web-feature-admin/lib/utils/timeline-facets/timeline-facets.utils';
 import { timelinePeriod } from '@internal/content-web-feature-admin/lib/utils/timeline-period/timeline-period.utils';
 import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/utils/timeline-search/timeline-search.utils';
@@ -56,8 +60,9 @@ import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/u
  *
  * @description
  * Table of one timeline kind, most recent first (D36 timeline selection revision: the public
- * timeline places the entries by date, so the list has no manual order): period, title (the row's
- * link), place and technologies, and a row menu « Modifier », « Supprimer ». The toolbar searches and
+ * timeline places the entries by date, so the list has no manual order): title (the row's link),
+ * period (under the title on a narrow page), place, the first technologies, and a row menu
+ * « Modifier », « Supprimer ». The toolbar searches and
  * filters by « État », « Lieu » and « Technos » (facets built from the rows, kept in the table's own
  * state). Rows carry selection checkboxes; while one is checked, the selection bar offers
  * « Supprimer ». Without entries, a fill empty state offers the creation. It renders and reports
@@ -245,14 +250,21 @@ export class TimelineListDataviewComponent {
    * @readonly
    *
    * @description
-   * Table texts in the kind's words; the search placeholder and the loading text keep the catalogue's.
+   * Table texts in the kind's words; the loading text keeps the catalogue's.
    *
    * @type {Signal<Partial<DataTableLabels>>}
    */
   protected readonly labels: Signal<Partial<DataTableLabels>> = computed<Partial<DataTableLabels>>(
     (): Partial<DataTableLabels> => {
-      const { searchLabel, noResults, noResultsHint } = this.texts();
-      return { searchLabel, noResults, noResultsHint };
+      const texts: TimelineKindTexts = this.texts();
+      const { searchLabel, noResults, noResultsHint } = texts;
+      return {
+        searchLabel,
+        searchPlaceholder: searchLabel,
+        noResults,
+        noResultsHint,
+        count: (total: number): string => timelineCount(texts, total, this.locale),
+      };
     },
   );
 
@@ -411,6 +423,21 @@ export class TimelineListDataviewComponent {
    */
   protected actionsLabel(entry: AdminTimelineEntry): string {
     return $localize`:@@admin.timeline.row.actions:Actions pour « ${entry.title.fr}:title: »`;
+  }
+
+  /**
+   * Method techLabels
+   * @method techLabels
+   *
+   * @description
+   * Names of an entry's technologies, as the public site writes them.
+   *
+   * @param {AdminTimelineEntry} entry - Entry of the row.
+   *
+   * @returns {string[]} Names, in the order of the entry.
+   */
+  protected techLabels(entry: AdminTimelineEntry): string[] {
+    return entry.techs.map((tech: string): string => techDefinition(tech).label);
   }
 
   /**

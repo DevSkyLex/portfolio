@@ -96,7 +96,7 @@ interface ActiveMark {
  *
  * @description
  * Single-series area chart over an ordered x axis (days), drawn in SVG without a chart library: a
- * 2 px line in the aurora violet over a 10 % wash, recessive hairline gridlines on clean ticks from
+ * 2 px line in `chart-1` over a 10 % wash, recessive hairline gridlines on clean ticks from
  * zero, the first, middle and last x labels. A crosshair snaps to the nearest position under the
  * pointer with a tooltip giving the value first; the plot is one tab stop whose arrows, Home and End
  * move the same readout, announced politely. A visually hidden table carries every value, so the

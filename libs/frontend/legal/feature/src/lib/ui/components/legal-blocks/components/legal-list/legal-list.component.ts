@@ -24,7 +24,7 @@ import { LegalInlineComponent } from '@internal/legal-web-feature/lib/ui/compone
   template: `@let current = list();
     @if (current.ordered) {
       <ol
-        class="flex list-decimal flex-col gap-2 pl-6 text-[17px]/7 text-fg marker:text-fg-muted"
+        class="flex list-decimal flex-col gap-3 pl-6 text-[17px]/7 text-fg marker:text-fg-muted"
         [attr.start]="current.start === 1 ? null : current.start"
       >
         @for (item of current.items; track $index) {
@@ -35,7 +35,7 @@ import { LegalInlineComponent } from '@internal/legal-web-feature/lib/ui/compone
                   <p><legal-inline [nodes]="block.content" /></p>
                 }
                 @case ('list') {
-                  <legal-list class="mt-2" [list]="block" />
+                  <legal-list class="mt-3" [list]="block" />
                 }
               }
             }
@@ -44,10 +44,10 @@ import { LegalInlineComponent } from '@internal/legal-web-feature/lib/ui/compone
       </ol>
     } @else {
       <!-- role="list" keeps the list semantics that Safari drops when list-style is none. -->
-      <ul class="flex flex-col gap-2 text-[17px]/7 text-fg" role="list">
+      <ul class="flex flex-col gap-3 text-[17px]/7 text-fg" role="list">
         @for (item of current.items; track $index) {
           <li
-            class="relative pl-[22px] before:absolute before:top-[12px] before:left-0.5 before:size-1.5 before:bg-aurora-violet"
+            class="relative pl-[22px] before:absolute before:top-[11px] before:left-0.5 before:size-1.5 before:rounded-full before:bg-fg-faint"
           >
             @for (block of item; track $index) {
               @switch (block.kind) {
@@ -55,7 +55,7 @@ import { LegalInlineComponent } from '@internal/legal-web-feature/lib/ui/compone
                   <p><legal-inline [nodes]="block.content" /></p>
                 }
                 @case ('list') {
-                  <legal-list class="mt-2" [list]="block" />
+                  <legal-list class="mt-3" [list]="block" />
                 }
               }
             }

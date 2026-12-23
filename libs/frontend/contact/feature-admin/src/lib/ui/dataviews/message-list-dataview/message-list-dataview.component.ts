@@ -12,14 +12,8 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import { lucideChevronLeft, lucideChevronRight } from '@ng-icons/lucide';
 import type { AdminMessage } from '@vfortin/contact-web-data-access';
-import {
-  AvatarDirective,
-  AvatarFallbackDirective,
-  ButtonDirective,
-  KbdDirective,
-} from '@vfortin/ui';
+import { ButtonDirective } from '@vfortin/ui';
 import { MESSAGE_SUBJECTS } from '@internal/contact-web-feature-admin/lib/constants/message-subjects.constants';
-import { initials } from '@internal/contact-web-feature-admin/lib/utils/initials/initials.utils';
 import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/relative-date/relative-date.utils';
 
 /**
@@ -27,27 +21,18 @@ import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/rela
  * @class MessageListDataviewComponent
  *
  * @description
- * Left pane of the two-pane inbox (D36): one 72 px hairline row per message on a fixed grid (initials,
- * sender and time, subject, start of the message), unread rows marked by a heavier weight and the
- * 2 px start bar of the current row in neutral `border-strong` (3:1 or more on the row in both themes;
- * the current row's accent bar wins), with a spoken unread label so the state is not shape alone; then the
- * keyboard hints and the pagination. Selection and paging go out through outputs; the page owns the
- * store.
+ * Left pane of the two-pane inbox (D36): one hairline row per message on three lines (sender and time,
+ * subject, start of the message). An unread row has a dot before its sender, whose name is in
+ * semibold, and a spoken label, so the state is neither colour nor shape alone; the open row takes the
+ * selected surface. The pagination follows past one page. Selection and paging go out through outputs;
+ * the page owns the store.
  */
 @Component({
   selector: 'contact-message-list-dataview',
-  imports: [
-    AvatarDirective,
-    AvatarFallbackDirective,
-    ButtonDirective,
-    DatePipe,
-    KbdDirective,
-    NgIcon,
-  ],
+  imports: [ButtonDirective, DatePipe, NgIcon],
   templateUrl: './message-list-dataview.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The inbox page's pane card draws the frame; `min-w-0` lets the rows shrink to the pane so the
-  // time stays visible and the previews truncate.
+  // `min-w-0` lets the rows shrink to the pane, so the time stays visible and the previews truncate.
   host: {
     class: 'flex min-h-0 min-w-0 flex-col',
   },
@@ -155,17 +140,6 @@ export class MessageListDataviewComponent {
    * @type {typeof MESSAGE_SUBJECTS}
    */
   protected readonly subjects: typeof MESSAGE_SUBJECTS = MESSAGE_SUBJECTS;
-
-  /**
-   * Property initials
-   * @readonly
-   *
-   * @description
-   * Avatar fallback initials of a sender.
-   *
-   * @type {typeof initials}
-   */
-  protected readonly initials: typeof initials = initials;
 
   /**
    * Property locale

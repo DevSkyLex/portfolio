@@ -9,7 +9,8 @@ import {
 import { chooseFooterOption } from '@internal/web-e2e/support/site';
 
 interface FlowchartAppearance {
-  readonly raisedNodes: boolean;
+  readonly cardGround: boolean;
+  readonly pageNodes: boolean;
   readonly roundedNodes: boolean;
   readonly subtleBorders: boolean;
   readonly shadowless: boolean;
@@ -26,7 +27,7 @@ function flowchartAppearance(diagram: Locator): Promise<FlowchartAppearance> {
     const probe: HTMLDivElement = document.createElement('div');
     // SVG transforms need layout in Chromium and WebKit even when the probe is off-screen.
     probe.style.cssText =
-      'position:fixed;left:-10000px;visibility:hidden;color:var(--surface-raised);border-color:var(--border)';
+      'position:fixed;left:-10000px;visibility:hidden;background:var(--surface-raised);color:var(--surface);border-color:var(--border-control)';
     probe.append(svg);
     document.body.append(probe);
     try {
@@ -40,7 +41,9 @@ function flowchartAppearance(diagram: Locator): Promise<FlowchartAppearance> {
         .getPropertyValue('--radius-xl')
         .trim();
       return {
-        raisedNodes: nodeStyle.fill === getComputedStyle(probe).color,
+        cardGround:
+          getComputedStyle(figure).backgroundColor === getComputedStyle(probe).backgroundColor,
+        pageNodes: nodeStyle.fill === getComputedStyle(probe).color,
         roundedNodes: nodeStyle.getPropertyValue('rx') === radius,
         subtleBorders: nodeStyle.stroke === getComputedStyle(probe).borderTopColor,
         shadowless:
@@ -57,13 +60,38 @@ function flowchartAppearance(diagram: Locator): Promise<FlowchartAppearance> {
 }
 
 const ORBITE_FLOWCHART: FlowchartAppearance = {
-  raisedNodes: true,
+  cardGround: true,
+  pageNodes: true,
   roundedNodes: true,
   subtleBorders: true,
   shadowless: true,
   roundedConnectors: true,
   compactArrowheads: true,
 };
+
+/**
+ * Pans a diagram that exceeds its frame both ways: with its arrows, or on touch, where a finger scrolls
+ * the drawing and the arrows are absent.
+ */
+async function panDiagram(viewport: Locator, controls: Locator, touch: boolean): Promise<void> {
+  if (touch) {
+    await expect(controls.getByRole('button')).toHaveCount(3);
+    await viewport.evaluate((element: HTMLElement): void => element.scrollBy(100, 40));
+    return;
+  }
+  const left: Locator = controls.getByRole('button', { name: 'Vers la gauche' });
+  const right: Locator = controls.getByRole('button', { name: 'Vers la droite' });
+  const up: Locator = controls.getByRole('button', { name: 'Vers le haut' });
+  const down: Locator = controls.getByRole('button', { name: 'Vers le bas' });
+  await expect(left).toBeDisabled();
+  await expect(up).toBeDisabled();
+  await expect(right).toBeEnabled();
+  await expect(down).toBeEnabled();
+  await right.press('Enter');
+  await expect(left).toBeEnabled();
+  await down.click();
+  await expect(up).toBeEnabled();
+}
 
 test('serves fresh collections and hydrates project diagrams without rebuilding', async ({
   request,
@@ -106,7 +134,7 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
 
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/fr/');
-    await expect(page.locator('#projects content-project-card')).toHaveCount(4);
+    await expect(page.locator('#projects article')).toHaveCount(4);
     await expect(page.locator('#articles')).toHaveCount(0);
     await page.getByRole('link', { name: 'Tous les projets', exact: true }).click();
     await expect(page).toHaveURL(/\/fr\/articles\?category=projects$/);
@@ -116,7 +144,8 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     await expect(page).toHaveURL(/\/fr\/articles$/);
     await expect(page.locator('content-project-card')).toHaveCount(13);
     await expect(page.getByRole('link', { name: /Sample article 5/ })).toBeVisible();
-    const category: Locator = page.getByRole('button', { name: 'Catégorie', exact: true });
+    // Its name gains the number of chosen values once it filters.
+    const category: Locator = page.getByRole('button', { name: /^Catégorie\b/ });
     await category.click();
     const categories: Locator = page.getByRole('dialog', { name: 'Filtrer par Catégorie' });
     await categories.getByRole('checkbox', { name: /^Ingénierie\b/ }).check();
@@ -179,14 +208,11 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
 
     await page.goto('/fr/articles?category=projects&tag=architecture');
     await expect(page.locator('#article-results content-project-card')).toHaveCount(1);
-    const taggedProject: Locator = page.getByRole('link', { name: /Runtime publication/ });
-    await expect(taggedProject).toBeVisible();
-    await expect(
-      taggedProject.getByText('Architecture', { exact: true }).locator('content-tech-icon'),
-    ).toHaveCSS('display', 'none');
-    await expect(
-      taggedProject.getByText('Vue.js', { exact: true }).locator('content-tech-icon svg'),
-    ).toBeVisible();
+    const taggedProject: Locator = page
+      .getByRole('article')
+      .filter({ has: page.getByRole('link', { name: /Runtime publication/ }) });
+    // A card names its technologies in words, beside their logo.
+    await expect(taggedProject.getByText(/\bVue\.js\b/)).toBeVisible();
 
     await page.goto('/fr/articles?category=engineering&tag=vue');
     await expect(page.locator('#article-results content-project-card')).toHaveCount(3);
@@ -217,7 +243,7 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
         ),
       )
       .toBe(true);
-    await expect(diagram).toHaveAttribute('src', /%230e0e19/);
+    await expect(diagram).toHaveAttribute('src', /%23111111/);
     expect(await flowchartAppearance(diagram)).toEqual(ORBITE_FLOWCHART);
     const smallFigure: Locator = page.getByRole('figure').filter({ has: diagram });
     expect(
@@ -228,24 +254,24 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
       ),
     ).toBeLessThan(1);
     const smallControls: Locator = smallFigure.getByRole('group', { name: 'Commandes du schéma' });
-    await expect(smallControls.getByRole('button')).toHaveCount(7);
-    await expect(smallControls.getByRole('button', { name: 'Vers la droite' })).toBeDisabled();
+    // The whole drawing fits its frame: zoom and reset, no arrow.
+    await expect(smallControls.getByRole('button')).toHaveCount(3);
+    await expect(smallControls.getByRole('button', { name: 'Vers la droite' })).toHaveCount(0);
     await expect(page.getByText('Invalid diagram source', { exact: true })).toBeVisible();
     await chooseFooterOption(page, 'Thème', 'Clair');
-    await expect(diagram).toHaveAttribute('src', /%23f6f6fa/);
+    await expect(diagram).toHaveAttribute('src', /%23f5f5f5/);
     expect(await flowchartAppearance(diagram)).toEqual(ORBITE_FLOWCHART);
 
     const heading: string = 'Architecture and responsibilities of the published application';
     const toc: Locator = page.getByRole('navigation', { name: 'Sommaire' });
     const link: Locator = toc.getByRole('link', { name: heading });
-    const label: Locator = link.getByText(heading);
-    await expect(label).toHaveCSS('white-space', 'nowrap');
-    await expect(label).toHaveCSS('text-overflow', 'ellipsis');
+    // A long title wraps in full: more than one 20 px line between the two 8 px paddings.
     expect(
-      await label.evaluate(
-        (element: HTMLElement): boolean => element.scrollWidth > element.clientWidth,
-      ),
-    ).toBe(true);
+      await link.evaluate((element: HTMLElement): { cut: boolean; wraps: boolean } => ({
+        cut: element.scrollWidth > element.clientWidth,
+        wraps: element.offsetHeight > 36,
+      })),
+    ).toEqual({ cut: false, wraps: true });
     await link.click();
     await expect(page).toHaveURL(
       /#architecture-and-responsibilities-of-the-published-application$/,
@@ -259,19 +285,11 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     });
     const largeFigure: Locator = page.getByRole('figure').filter({ has: largeViewport });
     const controls: Locator = largeFigure.getByRole('group', { name: 'Commandes du schéma' });
-    const left: Locator = controls.getByRole('button', { name: 'Vers la gauche' });
-    const right: Locator = controls.getByRole('button', { name: 'Vers la droite' });
-    const up: Locator = controls.getByRole('button', { name: 'Vers le haut' });
-    const down: Locator = controls.getByRole('button', { name: 'Vers le bas' });
-    await expect(left).toBeDisabled();
-    await expect(up).toBeDisabled();
-    await expect(right).toBeEnabled();
-    await expect(down).toBeEnabled();
     await expect(largeViewport).toHaveAttribute('tabindex', '0');
-    await right.press('Enter');
-    await expect(left).toBeEnabled();
-    await down.click();
-    await expect(up).toBeEnabled();
+    const touch: boolean = await page.evaluate(
+      (): boolean => matchMedia('(pointer: coarse)').matches,
+    );
+    await panDiagram(largeViewport, controls, touch);
     expect(
       await largeViewport.evaluate(
         (viewport: HTMLElement): boolean => viewport.scrollLeft > 0 && viewport.scrollTop > 0,
@@ -284,13 +302,17 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
       }),
     ).toBe(true);
 
+    // The controls stand in the card, under the drawing and never over it.
     expect(
-      await controls.evaluate((panel: HTMLElement): boolean => {
-        const figure: HTMLElement | null = panel.closest('figure');
-        if (!figure) return false;
-        const frame: DOMRect = figure.getBoundingClientRect();
-        const overlay: DOMRect = panel.getBoundingClientRect();
-        return frame.bottom - overlay.bottom < 12 && frame.right - overlay.right < 12;
+      await controls.evaluate((group: HTMLElement): boolean => {
+        const figure: HTMLElement | null = group.closest('figure');
+        const viewport: Element | null | undefined = figure?.querySelector('[role="region"]');
+        if (!figure || !viewport) return false;
+        const row: DOMRect = group.getBoundingClientRect();
+        return (
+          row.top >= viewport.getBoundingClientRect().bottom &&
+          row.bottom <= figure.getBoundingClientRect().bottom
+        );
       }),
     ).toBe(true);
 
@@ -306,7 +328,12 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     await expect
       .poll(() => largeImage.evaluate((image: HTMLImageElement): number => image.clientWidth))
       .toBe(originalWidth);
+    await controls.getByRole('button', { name: 'Zoom avant' }).click();
     await controls.getByRole('button', { name: 'Réinitialiser la vue' }).click();
+    // Back to the size the diagram opened at.
+    await expect
+      .poll(() => largeImage.evaluate((image: HTMLImageElement): number => image.clientWidth))
+      .toBe(originalWidth);
     await expect
       .poll(() =>
         largeViewport.evaluate(
@@ -328,21 +355,23 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByRole('group', { name: 'Commandes du schéma' }).getByRole('button'),
-    ).toHaveCount(7);
+    ).toHaveCount(touch ? 3 : 7);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(expand).toBeFocused();
 
     await chooseFooterOption(page, 'Thème', 'Sombre');
-    await expect(diagram).toHaveAttribute('src', /%230e0e19/);
+    await expect(diagram).toHaveAttribute('src', /%23111111/);
 
-    // A direct link opens before Mermaid expands the content above the destination.
+    // A direct link opens before Mermaid expands the content above the destination. With default
+    // motion: the browser glides to the fragment while the page corrects its position.
     const destination: Locator = page.getByRole('region', {
       name: 'Résultat de démonstration',
       exact: true,
     });
     const anchor: string = 'resultat-de-demonstration';
     await expect(destination).toHaveAttribute('id', anchor);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('about:blank');
     await page.goto(`/fr/articles/runtime-publication#${anchor}`);
     await expect(largeImage).toBeVisible();

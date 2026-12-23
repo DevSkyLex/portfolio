@@ -75,7 +75,28 @@ export class SiteContentService {
     // The layout reads the links without the snapshot (error pages): hand them over once read.
     inject<SiteLinksService>(SiteLinksService).publish(this.content.profile.links);
     inject<SiteSectionsService>(SiteSectionsService).publish(
-      this.content.faq.length > 0 ? ['faq'] : [],
+      (
+        [
+          ['projects', this.content.projects],
+          // The technologies of the home page come from the projects while the owner lists none.
+          [
+            'skills',
+            [
+              ...this.content.skills,
+              ...this.content.projects.filter(
+                (project: ProjectArticle): boolean =>
+                  project.techs.length > 0 || (project.taxonomy?.tags ?? []).length > 0,
+              ),
+            ],
+          ],
+          // Both about texts are mandatory in the administration: only the facts tell an unfilled profile.
+          ['about', this.content.profile.facts],
+          ['journey', this.content.timeline],
+          ['faq', this.content.faq],
+        ] as const
+      )
+        .filter(([, entries]): boolean => entries.length > 0)
+        .map(([fragment]): string => fragment),
     );
   }
   // #endregion

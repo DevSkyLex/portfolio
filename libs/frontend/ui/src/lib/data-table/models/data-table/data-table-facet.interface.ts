@@ -34,17 +34,6 @@ export interface DataTableFacet<T> {
   readonly label: string;
 
   /**
-   * Property icon
-   * @readonly
-   *
-   * @description
-   * ng-icons glyph of the facet button, naming what it filters; the generic filter glyph when absent.
-   *
-   * @type {string | undefined}
-   */
-  readonly icon?: string;
-
-  /**
    * Property value
    * @readonly
    *

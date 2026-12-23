@@ -63,11 +63,46 @@ function sortValues<T>(columns: readonly DataTableColumn<T>[], row: T): Record<s
   );
 }
 
+/**
+ * Function ids
+ *
+ * @description
+ * Ids of the columns meeting a condition.
+ *
+ * @param {readonly DataTableColumn<T>[]} columns - Columns.
+ * @param {(column: DataTableColumn<T>) => boolean | undefined} condition - Condition.
+ * @returns {string[]} Ids, in table order.
+ */
+function ids<T>(
+  columns: readonly DataTableColumn<T>[],
+  condition: (column: DataTableColumn<T>) => boolean | undefined,
+): string[] {
+  return columns.filter(condition).map((column: DataTableColumn<T>): string => column.id);
+}
+
 describe('PROJECT_TABLE_COLUMNS', (): void => {
-  it('heads every visible column with an icon, the hidden actions column without', (): void => {
-    for (const column of PROJECT_TABLE_COLUMNS) {
-      expect(Boolean(column.icon), column.id).toBe(!column.headerHidden);
-    }
+  it('hides the secondary columns by default, still offered in the menu', (): void => {
+    expect(ids(PROJECT_TABLE_COLUMNS, (column) => column.hiddenByDefault)).toEqual([
+      'slug',
+      'accueil',
+      'completude',
+      'version',
+    ]);
+    expect(ids(PROJECT_TABLE_COLUMNS, (column) => column.hideable === false)).toEqual([
+      'titre',
+      'actions',
+    ]);
+  });
+
+  it('shows a column checked in the menu from the width of the other optional ones', (): void => {
+    const width = (id: string): string | undefined =>
+      PROJECT_TABLE_COLUMNS.find((column): boolean => column.id === id)?.class;
+    expect(width('slug')).toBe(width('accueil'));
+    expect(width('version')).toBe(width('accueil'));
+  });
+
+  it('gives a width to every column but the title, which fills the room left', (): void => {
+    expect(ids(PROJECT_TABLE_COLUMNS, (column) => column.width === undefined)).toEqual(['titre']);
   });
 
   it('sorts by the French title, the category, the slug, the status and the version', (): void => {
@@ -83,21 +118,28 @@ describe('PROJECT_TABLE_COLUMNS', (): void => {
 });
 
 describe('PROJECT_TABLE_FACETS', (): void => {
-  it('files an article under its status, feature flag, completeness, category and tags', (): void => {
+  it('files an article under its status, category, tags, feature flag and completeness', (): void => {
+    expect(PROJECT_TABLE_FACETS.map(({ label }): string => label)).toEqual([
+      'Statut',
+      'Catégorie',
+      'Tags',
+      'Mis en avant',
+      'Complétude',
+    ]);
     const value = (row: AdminProject): string[] =>
       PROJECT_TABLE_FACETS.map((facet: DataTableFacet<AdminProject>): string =>
         String(facet.value(row)),
       );
-    expect(value(project({}))).toEqual(['brouillon', 'non', 'complet', 'projects', '']);
+    expect(value(project({}))).toEqual(['brouillon', 'projects', '', 'non', 'complet']);
     expect(
       value(
         project({
           taxonomy: { category: { key: 'notes', label: { fr: 'Notes', en: 'Notes' } }, tags: [] },
         }),
       ),
-    ).toEqual(['brouillon', 'non', 'complet', 'notes', '']);
+    ).toEqual(['brouillon', 'notes', '', 'non', 'complet']);
     // An article without category is filed under none.
-    expect(value(project({ kind: 'article' }))[3]).toBe('');
+    expect(value(project({ kind: 'article' }))[1]).toBe('');
     expect(
       value(
         project({
@@ -111,15 +153,15 @@ describe('PROJECT_TABLE_FACETS', (): void => {
           },
         }),
       ),
-    ).toEqual(['publie', 'oui', 'a-completer', '', 'architecture,postgresql']);
+    ).toEqual(['publie', '', 'architecture,postgresql', 'oui', 'a-completer']);
   });
 });
 
 describe('TIMELINE_TABLE_COLUMNS', (): void => {
-  it('heads every visible column with an icon, the hidden actions column without', (): void => {
-    for (const column of TIMELINE_TABLE_COLUMNS) {
-      expect(Boolean(column.icon), column.id).toBe(!column.headerHidden);
-    }
+  it('gives a width to every column but the title, which fills the room left', (): void => {
+    expect(ids(TIMELINE_TABLE_COLUMNS, (column) => column.width === undefined)).toEqual([
+      'intitule',
+    ]);
   });
 
   it('sorts by title, place and period, an ongoing entry after every dated one', (): void => {

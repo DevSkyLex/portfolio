@@ -110,26 +110,13 @@ describe('site texts from the snapshot', (): void => {
     expect(harness.routeNativeElement?.textContent).toContain('Trois ans.');
   });
 
-  it('list the e-mail and the profiles of the snapshot in the menu, the footer and the contact section', async (): Promise<void> => {
+  it('list the e-mail and the profiles of the snapshot in the menu and the contact section', async (): Promise<void> => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/');
     const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
-    const footer: HTMLElement | null = doc.querySelector('footer');
-    expect(footer?.querySelector('a[href="mailto:hello@exemple.fr"]')?.textContent?.trim()).toBe(
-      'hello@exemple.fr',
-    );
-    expect(
-      [...(footer?.querySelectorAll('a[href^="https://"]') ?? [])].map((link: Element) => [
-        link.getAttribute('href'),
-        link.textContent?.trim(),
-      ]),
-    ).toEqual([
-      ['https://github.com/exemple', 'GitHub'],
-      ['https://www.malt.fr/profile/exemple', 'Mon profil Malt'],
-    ]);
     expect(
       [
         ...doc.querySelectorAll('#site-menu a[href^="mailto:"], #site-menu a[href^="https://"]'),
-      ].map((link: Element) => [link.getAttribute('href'), link.textContent?.trim()]),
+      ].map((link: Element) => [link.getAttribute('href'), link.getAttribute('aria-label')]),
     ).toEqual([
       ['mailto:hello@exemple.fr', 'hello@exemple.fr'],
       ['https://github.com/exemple', 'GitHub'],
@@ -141,8 +128,8 @@ describe('site texts from the snapshot', (): void => {
     await harness.fixture.whenStable();
     const section: HTMLElement | null = doc.querySelector('contact-section');
     expect(
-      [...(section?.querySelectorAll('ul[role="list"] a') ?? [])].map((link: Element) =>
-        link.getAttribute('href'),
+      [...(section?.querySelectorAll('a[href^="mailto:"], ul[role="list"] a') ?? [])].map(
+        (link: Element) => link.getAttribute('href'),
       ),
     ).toEqual([
       'mailto:hello@exemple.fr',

@@ -5,7 +5,7 @@ import type { ContactFormSubject } from '@internal/contact-web-feature/lib/ui/fo
  * @interface ContactSubjectOption
  *
  * @description
- * One choice of the contact form's subject select.
+ * One choice of the contact form's subject.
  */
 export interface ContactSubjectOption {
   // #region Properties

@@ -152,7 +152,7 @@ describe('EmptyDirective', () => {
     expect(empty.dataset['appearance']).toBe('dashed');
     for (const name of [
       'border-dashed',
-      'border-border-hover',
+      'border-border',
       'bg-surface-raised/50',
       'rounded-xl',
       'py-10',

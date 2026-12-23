@@ -2,14 +2,18 @@ import {
   type WritableSignal,
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  DestroyRef,
   ElementRef,
   Injector,
   LOCALE_ID,
   afterNextRender,
+  computed,
   inject,
   input,
   signal,
   type InputSignal,
+  type Signal,
 } from '@angular/core';
 import {
   ContactFormStore,
@@ -17,25 +21,15 @@ import {
   type ContactRequest,
   type ServerFieldError,
 } from '@vfortin/contact-web-data-access';
-import {
-  ButtonDirective,
-  DecoComponent,
-  RevealDirective,
-  SECTION_FX_CONTENT,
-  SectionFxDirective,
-  SectionHeadingComponent,
-} from '@vfortin/ui';
+import { ButtonDirective, ProfileIconComponent, SectionHeadingComponent } from '@vfortin/ui';
 import { NgIcon } from '@ng-icons/core';
-import { lucideCheck } from '@ng-icons/lucide';
-import { CONTACT_DECO } from '@internal/contact-web-feature/lib/ui/sections/contact-section/constants/contact-deco.constants';
-import {
-  CONTACT_LINK_CLASS,
-  CONTACT_REVEAL_CLASS,
-} from '@internal/contact-web-feature/lib/ui/sections/contact-section/constants/contact-section-classes.constants';
+import { lucideCheck, lucideCopy } from '@ng-icons/lucide';
 import { ContactFormComponent } from '@internal/contact-web-feature/lib/ui/forms/contact-form/contact-form.component';
 import type { ContactLink } from '@internal/contact-web-feature/lib/ui/sections/contact-section/models/contact-link.interface';
-import { ContactLinkIconComponent } from '@internal/contact-web-feature/lib/ui/sections/contact-section/components/contact-link-icon/contact-link-icon.component';
 import type { ContactFormValues } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
+
+/** Time the outcome of a copy stays on screen. */
+const COPY_FEEDBACK_MS: number = 2500;
 
 /**
  * Component ContactSectionComponent
@@ -43,19 +37,17 @@ import type { ContactFormValues } from '@internal/contact-web-feature/lib/ui/for
  *
  * @description
  * Home contact section: contact details beside the contact form. A sent message replaces the form
- * with a confirmation, which can bring back a blank form; failures stay in toasts. It owns a scoped store, so pending, success and failure state is isolated to this
- * section instance; the shell defers and hydrates it on viewport (D16, D22).
+ * with a confirmation, which can bring back a blank form; failures stay in toasts. It owns a scoped
+ * store, so pending, success and failure state is isolated to this section instance; the shell defers
+ * and hydrates it on viewport (D16, D22).
  */
 @Component({
   selector: 'contact-section',
   imports: [
     ButtonDirective,
-    ContactLinkIconComponent,
     ContactFormComponent,
-    DecoComponent,
     NgIcon,
-    RevealDirective,
-    SectionFxDirective,
+    ProfileIconComponent,
     SectionHeadingComponent,
   ],
   templateUrl: './contact-section.component.html',
@@ -75,6 +67,22 @@ export class ContactSectionComponent {
    * @type {InputSignal<readonly ContactLink[]>}
    */
   public readonly links: InputSignal<readonly ContactLink[]> = input<readonly ContactLink[]>([]);
+
+  /** E-mail link, with the address itself as its text. */
+  protected readonly email: Signal<ContactLink | null> = computed<ContactLink | null>(
+    (): ContactLink | null => {
+      const link: ContactLink | undefined = this.links().find(
+        (item: ContactLink): boolean => item.kind === 'email',
+      );
+      return link ? { ...link, label: link.href.replace(/^mailto:/, '') } : null;
+    },
+  );
+
+  /** Every other link, as a button with its icon. */
+  protected readonly profiles: Signal<readonly ContactLink[]> = computed<readonly ContactLink[]>(
+    (): readonly ContactLink[] =>
+      this.links().filter((item: ContactLink): boolean => item.kind !== 'email'),
+  );
 
   /**
    * Property store
@@ -97,6 +105,8 @@ export class ContactSectionComponent {
    * @type {ElementRef<HTMLElement>}
    */
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly document: Document = inject<Document>(DOCUMENT);
 
   /**
    * Property injector
@@ -121,17 +131,6 @@ export class ContactSectionComponent {
   private readonly locale: ContactRequest['locale'] = inject<string>(LOCALE_ID).startsWith('en')
     ? 'en'
     : 'fr';
-
-  /**
-   * Property deco
-   * @readonly
-   *
-   * @description
-   * Decorative glyphs displayed around the section content.
-   *
-   * @type {typeof CONTACT_DECO}
-   */
-  protected readonly deco: typeof CONTACT_DECO = CONTACT_DECO;
 
   /**
    * Property sent
@@ -160,16 +159,31 @@ export class ContactSectionComponent {
    */
   protected readonly formHeight: WritableSignal<number | null> = signal<number | null>(null);
 
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Icon of the confirmation panel.
-   *
-   * @type {{ readonly sent: typeof lucideCheck }}
-   */
-  protected readonly icons: { readonly sent: typeof lucideCheck } = { sent: lucideCheck } as const;
+  /** Icons of the copy button, before and after the copy. */
+  protected readonly icons: {
+    readonly copy: typeof lucideCopy;
+    readonly sent: typeof lucideCheck;
+  } = { copy: lucideCopy, sent: lucideCheck } as const;
+
+  /** Outcome of the last copy of the address, `null` once its message is gone. */
+  private readonly copyOutcome: WritableSignal<'copied' | 'failed' | null> = signal<
+    'copied' | 'failed' | null
+  >(null);
+
+  protected readonly copied: Signal<boolean> = computed<boolean>(
+    (): boolean => this.copyOutcome() === 'copied',
+  );
+
+  /** Message shown and announced after a copy. */
+  protected readonly copyStatus: Signal<string> = computed<string>((): string => {
+    const outcome: 'copied' | 'failed' | null = this.copyOutcome();
+    if (outcome === null) return '';
+    return outcome === 'copied'
+      ? $localize`:@@contact.copied:Adresse copiée`
+      : $localize`:@@contact.copyFailed:La copie a échoué`;
+  });
+
+  private copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Property generation
@@ -182,39 +196,6 @@ export class ContactSectionComponent {
    * @type {WritableSignal<number>}
    */
   protected readonly generation: WritableSignal<number> = signal<number>(0);
-
-  /**
-   * Property reveal
-   * @readonly
-   *
-   * @description
-   * Entrance transition classes of the two columns.
-   *
-   * @type {string}
-   */
-  protected readonly reveal: string = CONTACT_REVEAL_CLASS;
-
-  /**
-   * Property link
-   * @readonly
-   *
-   * @description
-   * Classes of the contact and profile links.
-   *
-   * @type {string}
-   */
-  protected readonly link: string = CONTACT_LINK_CLASS;
-
-  /**
-   * Property sectionFx
-   * @readonly
-   *
-   * @description
-   * Shared section effect configuration consumed by the template directive.
-   *
-   * @type {typeof SECTION_FX_CONTENT}
-   */
-  protected readonly sectionFx: typeof SECTION_FX_CONTENT = SECTION_FX_CONTENT;
 
   /**
    * Property serverErrors
@@ -231,7 +212,27 @@ export class ContactSectionComponent {
 
   // #endregion
 
+  // #region Constructor
+  public constructor() {
+    inject<DestroyRef>(DestroyRef).onDestroy((): void => clearTimeout(this.copyTimer));
+  }
+  // #endregion
+
   // #region Methods
+  /** Copies the address; the message says whether the browser allowed it, then leaves. */
+  protected async copy(address: string): Promise<void> {
+    let outcome: 'copied' | 'failed' = 'failed';
+    try {
+      await this.document.defaultView?.navigator.clipboard.writeText(address);
+      outcome = 'copied';
+    } catch {
+      // Refused by the browser (permission, insecure context): reported as a failure.
+    }
+    this.copyOutcome.set(outcome);
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout((): void => this.copyOutcome.set(null), COPY_FEEDBACK_MS);
+  }
+
   /**
    * Method send
    * @method send
@@ -267,7 +268,7 @@ export class ContactSectionComponent {
   protected again(): void {
     this.sent.set(null);
     this.generation.update((n: number): number => n + 1);
-    this.focus('#contact-name');
+    this.focus('#contact-subject');
   }
 
   /**

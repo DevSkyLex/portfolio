@@ -1,75 +1,67 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, type Signal } from '@angular/core';
 import { SiteContentService } from '@vfortin/content-web-data-access';
-import { SkillColumnsComponent } from '@vfortin/content-web-ui';
 import {
-  DecoComponent,
-  SECTION_FX_CONTENT,
-  SectionFxDirective,
-  SectionHeadingComponent,
-} from '@vfortin/ui';
-import { SKILLS_DECO } from '@internal/content-web-feature/lib/ui/sections/skills-section/constants/skills-deco.constants';
+  SkillCellsComponent,
+  projectTechs,
+  skillProofs,
+  type SkillProof,
+} from '@vfortin/content-web-ui';
+import { SectionHeadingComponent } from '@vfortin/ui';
+import { homeProjects } from '@internal/content-web-feature/lib/ui/sections/utils/home-projects/home-projects.utils';
+import { homeTechnologies } from '@internal/content-web-feature/lib/ui/sections/utils/home-technologies/home-technologies.utils';
 
 /**
  * Component SkillsSectionComponent
  * @class SkillsSectionComponent
  *
  * @description
- * Supplies locale-specific skill columns and shared visual decoration to the home section.
+ * « Ce que je fais »: the kinds of work, each with its technologies, which lead to the publications that
+ * use them, and one project that shows it.
  */
 @Component({
   selector: 'content-skills-section',
-  imports: [DecoComponent, SectionFxDirective, SectionHeadingComponent, SkillColumnsComponent],
+  imports: [SectionHeadingComponent, SkillCellsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
-      class="@container relative bg-surface pt-40 shadow-[0_-1px_0_var(--surface)] @max-[768px]:pt-24"
+      class="@container scroll-mt-(--section-anchor) pt-section"
       id="skills"
-      uiSectionFx
       aria-labelledby="skills-title"
     >
-      <ui-deco [glyphs]="deco" />
-      <div class="relative z-1 wrap" [class]="sectionFx">
-        <ui-section-heading headingId="skills-title" i18n="@@section.skills"
-          >Compétences</ui-section-heading
+      <div class="wrap">
+        <ui-section-heading
+          class="mb-10 block @max-[768px]:mb-7"
+          headingId="skills-title"
+          i18n="@@section.work"
+          >Ce que je fais</ui-section-heading
         >
-        <content-skill-columns [columns]="content.skills()" />
+        <content-skill-cells [rows]="rows()" [linked]="linked()" [proofs]="proofs()" />
       </div>
     </section>
   `,
 })
 export class SkillsSectionComponent {
   // #region Properties
-  /**
-   * Property content
-   * @readonly
-   *
-   * @description
-   * Content view model providing skill columns for the active locale.
-   *
-   * @type {SiteContentService}
-   */
-  protected readonly content: SiteContentService = inject<SiteContentService>(SiteContentService);
+  private readonly content: SiteContentService = inject<SiteContentService>(SiteContentService);
 
-  /**
-   * Property deco
-   * @readonly
-   *
-   * @description
-   * Decorative glyphs positioned around the skills layout.
-   *
-   * @type {readonly DecoGlyph[]}
-   */
-  protected readonly deco: typeof SKILLS_DECO = SKILLS_DECO;
+  protected readonly rows: Signal<ReturnType<SiteContentService['skills']>> = computed<
+    ReturnType<SiteContentService['skills']>
+  >((): ReturnType<SiteContentService['skills']> => homeTechnologies(this.content));
 
-  /**
-   * Property sectionFx
-   * @readonly
-   *
-   * @description
-   * Shared content-section animation classes for the skills wrapper.
-   *
-   * @type {string}
-   */
-  protected readonly sectionFx: string = SECTION_FX_CONTENT;
+  /** Technologies the articles page can filter on. */
+  protected readonly linked: Signal<ReadonlySet<string>> = computed<ReadonlySet<string>>(
+    (): ReadonlySet<string> => new Set<string>(this.content.publications().flatMap(projectTechs)),
+  );
+
+  /** Case study that shows each row, taken in the order of the projects above. */
+  protected readonly proofs: Signal<ReadonlyMap<string, SkillProof>> = computed<
+    ReadonlyMap<string, SkillProof>
+  >((): ReadonlyMap<string, SkillProof> => {
+    const proofs: Map<string, SkillProof> = new Map<string, SkillProof>();
+    for (const [row, project] of skillProofs(this.rows(), homeProjects(this.content))) {
+      proofs.set(row, { title: project.title, link: ['/articles', project.slug] });
+    }
+    return proofs;
+  });
   // #endregion
 }

@@ -1,32 +1,24 @@
+import type { ProjectCoverImage } from '@internal/content-web-data-access/lib/admin/models/project-cover/project-cover-image.interface';
+
 /**
  * Interface ProjectCover
  * @interface ProjectCover
  *
  * @description
- * Cover image of a loaded project: the uploaded media and its localized alternative text.
+ * Cover image of a loaded project, with the optional phone capture shown in front of a landscape cover
+ * on a tile of the whole column: home page and top of the article.
  */
-export interface ProjectCover {
+export interface ProjectCover extends ProjectCoverImage {
   // #region Properties
   /**
-   * Property media
+   * Property phone
    * @readonly
    *
    * @description
-   * Identifier (UUID) of the uploaded media.
+   * Phone capture, absent or `null` when there is none.
    *
-   * @type {string}
+   * @type {ProjectCoverImage | null | undefined}
    */
-  readonly media: string;
-
-  /**
-   * Property alt
-   * @readonly
-   *
-   * @description
-   * French alternative text, possibly empty in a draft, and its English translation when present.
-   *
-   * @type {{ readonly fr: string; readonly en?: string }}
-   */
-  readonly alt: { readonly fr: string; readonly en?: string };
+  readonly phone?: ProjectCoverImage | null;
   // #endregion
 }

@@ -1,50 +1,44 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { SiteContentService } from '@vfortin/content-web-data-access';
 import { TimelineComponent } from '@vfortin/content-web-ui';
-import { SectionFxDirective } from '@vfortin/ui';
+import { SectionHeadingComponent } from '@vfortin/ui';
 
 /**
  * Component JourneySectionComponent
  * @class JourneySectionComponent
  *
  * @description
- * Supplies locale-specific education and experience entries to the timeline presentation component.
+ * Education and experience of the home page; the section exists only once a step is published.
  */
 @Component({
   selector: 'content-journey-section',
-  imports: [SectionFxDirective, TimelineComponent],
+  imports: [SectionHeadingComponent, TimelineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="block" id="journey" uiSectionFx aria-labelledby="journey-title">
-      <content-timeline
-        [steps]="content.timeline()"
-        i18n-educationLabel="@@timeline.education"
-        educationLabel="Formation"
-        i18n-experienceLabel="@@timeline.experience"
-        experienceLabel="Expérience"
+    <section
+      class="@container scroll-mt-(--section-anchor) pt-section"
+      id="journey"
+      aria-labelledby="journey-title"
+    >
+      <div
+        class="wrap grid grid-cols-[5fr_7fr] gap-x-12 gap-y-10 @max-[960px]:grid-cols-1 @max-[768px]:gap-y-7"
       >
-        <h2
-          class="font-display text-[64px] leading-[68px] font-semibold tracking-[-0.035em] text-fg @max-3xl:text-[36px] @max-3xl:leading-[42px]"
-          id="journey-title"
-          i18n="@@section.timeline"
+        <ui-section-heading headingId="journey-title" i18n="@@section.timeline"
+          >Parcours</ui-section-heading
         >
-          Parcours
-        </h2>
-      </content-timeline>
+        <content-timeline
+          [steps]="content.timeline()"
+          i18n-educationLabel="@@timeline.education"
+          educationLabel="Formation"
+          i18n-experienceLabel="@@timeline.experience"
+          experienceLabel="Expérience"
+        />
+      </div>
     </section>
   `,
 })
 export class JourneySectionComponent {
   // #region Properties
-  /**
-   * Property content
-   * @readonly
-   *
-   * @description
-   * Content view model supplying timeline entries for the active locale.
-   *
-   * @type {SiteContentService}
-   */
   protected readonly content: SiteContentService = inject<SiteContentService>(SiteContentService);
   // #endregion
 }

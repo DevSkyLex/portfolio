@@ -9,9 +9,8 @@ import type { ContactFormFieldName } from '@internal/contact-web-feature/lib/ui/
  * @type {readonly ContactFormFieldName[]}
  */
 export const CONTACT_FORM_FIELDS: readonly ContactFormFieldName[] = [
-  'name',
-  'company',
-  'email',
   'subject',
+  'name',
+  'email',
   'message',
 ];

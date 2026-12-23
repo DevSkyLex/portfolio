@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import {
   type ComponentFixture,
   type DeferBlockFixture,
+  DeferBlockBehavior,
   DeferBlockState,
   TestBed,
 } from '@angular/core/testing';
@@ -41,5 +42,17 @@ describe('TechIconComponent', (): void => {
     expect(svg('no-logo')).toBeNull();
     expect(svg('unknown')).toBeNull();
     expect(root.querySelector('#key')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('keeps the place of a logo before it loads, and none for a technology without one', (): void => {
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
+    const fixture: ComponentFixture<TechIconHostComponent> =
+      TestBed.createComponent(TechIconHostComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('svg')).toBeNull();
+    const hidden = (id: string): boolean | undefined =>
+      root.querySelector(`#${id}`)?.classList.contains('hidden');
+    expect(['key', 'alias', 'no-logo', 'unknown'].map(hidden)).toEqual([false, false, true, true]);
   });
 });

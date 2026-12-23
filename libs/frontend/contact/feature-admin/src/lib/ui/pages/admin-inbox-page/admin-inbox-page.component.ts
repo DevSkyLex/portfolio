@@ -9,7 +9,9 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   LOCALE_ID,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -42,7 +44,6 @@ import {
   SheetCloseDirective,
   SheetService,
   SheetTitleDirective,
-  SidebarTriggerComponent,
   SkeletonDirective,
   TabsContentDirective,
   TabsDirective,
@@ -73,9 +74,10 @@ import {
  * @description
  * Administrator inbox (D36): owns the inbox store, the status filter (kept in the `status` query
  * parameter), the open message, marking it read once shown, the mail-client shortcuts, the deletion
- * confirmation and the outcome toasts; the list and the reading pane only render. Wide screens show two panes split by a separator
- * whose position is remembered per viewer; below 1024 px the list fills the page and a message opens
- * in a right sheet.
+ * confirmation and the outcome toasts; the list and the reading pane only render. Wide screens show
+ * the two panes side by side directly on the page, over its whole height, split by a separator whose
+ * position is remembered per viewer; below 1024 px the list fills the page and a message opens in a
+ * right sheet.
  */
 @Component({
   selector: 'contact-admin-inbox-page',
@@ -93,7 +95,6 @@ import {
     ResizablePanelGroupDirective,
     SheetCloseDirective,
     SheetTitleDirective,
-    SidebarTriggerComponent,
     SkeletonDirective,
     TabsContentDirective,
     TabsDirective,
@@ -105,7 +106,9 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [AdminInboxStore],
   host: {
-    class: 'flex min-h-dvh flex-col @min-[1024px]:h-dvh',
+    // One window high beside the sidebar, where each pane scrolls; below 1024 px the page fills the
+    // room under the layout's top bar and grows with the list.
+    class: 'flex min-w-0 flex-1 flex-col @min-[1024px]:h-dvh @min-[1024px]:flex-none',
     '(window:keydown)': 'shortcut($event)',
   },
 })
@@ -127,18 +130,29 @@ export class AdminInboxPageComponent {
    * @readonly
    *
    * @description
-   * Page element, used to move the focus to the row picked with the keyboard.
+   * Page element, used to move the focus to the row picked with the keyboard, or left by a removed one.
    *
    * @type {ElementRef<HTMLElement>}
    */
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the render hook that restores the focus after a write.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
+
+  /**
    * Property document
    * @readonly
    *
    * @description
-   * Document whose window answers the narrow layout query.
+   * Document whose window answers the narrow layout query and which knows the focused element.
    *
    * @type {Document}
    */
@@ -275,7 +289,8 @@ export class AdminInboxPageComponent {
    * @readonly
    *
    * @description
-   * Message list width bound to its pane, as a pixel size; the reading pane takes the rest.
+   * Message list width bound to its pane and to its loading rows, as a pixel size; the reading pane
+   * takes the rest.
    *
    * @type {Signal<PanelSize>}
    */
@@ -326,7 +341,7 @@ export class AdminInboxPageComponent {
    * @readonly
    *
    * @description
-   * Row marked current in the list (`aria-current`, accent bar): the message on screen.
+   * Row marked current in the list (`aria-current`, selected surface): the message on screen.
    */
   protected readonly currentId: Signal<string | null> = computed<string | null>(
     () => this.shown()?.id ?? null,
@@ -567,11 +582,13 @@ export class AdminInboxPageComponent {
    * @returns {Promise<void>} Resolves once the outcome is reported.
    */
   protected async archive(message: AdminMessage): Promise<void> {
+    const place: number = this.store.messages().indexOf(message);
     await this.store.archive(message);
     this.report(
       $localize`:@@admin.inbox.toast.archived:Message archivé.`,
       $localize`:@@admin.inbox.toast.archiveFailed:Le message n’a pas été archivé.`,
     );
+    this.keepFocus(place, message.id);
   }
 
   /**
@@ -593,11 +610,14 @@ export class AdminInboxPageComponent {
       tone: 'danger',
     });
     if (confirmed) {
+      // By its id: the automatic read may have replaced the row while the dialog was open.
+      const place: number = this.store.messages().findIndex((m) => m.id === message.id);
       await this.store.remove(message);
       this.report(
         $localize`:@@admin.inbox.toast.deleted:Message supprimé.`,
         $localize`:@@admin.inbox.toast.deleteFailed:Le message n’a pas été supprimé.`,
       );
+      this.keepFocus(place, message.id);
     }
   }
 
@@ -643,27 +663,32 @@ export class AdminInboxPageComponent {
    * @description
    * Mail-client keys on the reading pane: J / Down and K / Up move through the list, E archives the
    * open message (it is marked read by being shown, and the API has no way back to unread). Keys typed
-   * in a field, with a modifier or inside a dialog other than the reading sheet are left alone.
+   * in a field, with a modifier, already handled, or inside a menu, a list box or a dialog other than
+   * the reading sheet are left alone, as are the arrows on the status tabs.
    *
    * @param {KeyboardEvent} event - Key pressed anywhere in the window.
    */
   protected shortcut(event: KeyboardEvent): void {
     const message: AdminMessage | undefined = this.selected();
+    const key: string = event.key.toLowerCase();
     const target: Element | null = event.target instanceof Element ? event.target : null;
     const dialog: Element | null | undefined = target?.closest(
       '[role="dialog"], [role="alertdialog"]',
     );
     if (
       !message ||
+      event.defaultPrevented ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
-      target?.closest('input, textarea, select, [contenteditable]') ||
+      target?.closest(
+        'input, textarea, select, [contenteditable], [role="menu"], [role="listbox"]',
+      ) ||
+      (key.startsWith('arrow') && target?.closest('[role="tablist"]')) ||
       (dialog && !this.sheet()?.overlayRef.overlayElement.contains(dialog))
     ) {
       return;
     }
-    const key: string = event.key.toLowerCase();
     if (key === 'j' || key === 'arrowdown') {
       this.move(message, 1);
     } else if (key === 'k' || key === 'arrowup') {
@@ -765,6 +790,44 @@ export class AdminInboxPageComponent {
       this.toasts.error(failure, { description: error.message });
     }
     this.closeOrphanSheet();
+  }
+
+  /**
+   * Method keepFocus
+   * @method keepFocus
+   *
+   * @description
+   * Gives the keyboard a place after a write that lost it, since the row, the sheet or the button that
+   * held the focus is gone: the open sheet, else the row of the message now shown, on narrow screens the
+   * row that took the place of the written one, else the tab panel of an empty list. The buttons of the
+   * reading pane do not keep the focus once they act on another message: a second press would archive
+   * it unseen. A focus that the user moved elsewhere meanwhile stays there.
+   *
+   * @param {number} place - Position of the written message in the list before the write.
+   * @param {string} id - Written message.
+   */
+  private keepFocus(place: number, id: string): void {
+    afterNextRender(
+      {
+        read: (): void => {
+          const { activeElement, body }: Document = this.document;
+          const replaced: boolean =
+            this.selected()?.id !== id && !!activeElement?.closest('contact-message-detail');
+          if (activeElement && activeElement !== body && !replaced) return;
+          const messages: readonly AdminMessage[] = this.store.messages();
+          const next: AdminMessage | undefined = this.narrow()
+            ? messages[Math.min(Math.max(place, 0), messages.length - 1)]
+            : this.selected();
+          const target: HTMLElement | null | undefined = this.sheet()
+            ? this.sheet()?.overlayRef.overlayElement.querySelector<HTMLElement>('[role="dialog"]')
+            : this.host.nativeElement.querySelector<HTMLElement>(
+                next ? `#message-${next.id}` : '[role="tabpanel"]',
+              );
+          target?.focus();
+        },
+      },
+      { injector: this.injector },
+    );
   }
 
   /**

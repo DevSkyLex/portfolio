@@ -26,136 +26,116 @@
   aria-label="Menu"
   (close)="menuClosed()"
 >
-  <div class="relative wrap flex h-16 shrink-0 items-center justify-between border-b border-border">
-    <span
-      class="inline-flex min-h-11 items-center gap-2.5 font-display text-[16px]/5 font-semibold tracking-[-0.01em] text-fg"
+  <div class="wrap flex h-16 shrink-0 items-center justify-between">
+    <span class="inline-flex min-h-11 items-center gap-2.5 text-base/5 font-semibold text-fg"
       ><app-site-logo class="size-7" />Valentin Fortin</span
     >
-    <button uiBtn variant="secondary" size="sm" type="button" (click)="closeMenu()">
-      <ng-icon [svg]="icons.close" size="16" aria-hidden="true" />
+    <button
+      class="pointer-coarse:h-10"
+      uiBtn
+      variant="ghost"
+      size="sm"
+      type="button"
+      (click)="closeMenu()"
+    >
+      <ng-icon [svg]="icons.close" size="18" strokeWidth="1.75" aria-hidden="true" />
       <ng-container i18n="@@layout.menuClose">Fermer</ng-container>
     </button>
   </div>
-  <nav class="relative wrap pt-2" i18n-aria-label="@@layout.nav" aria-label="Navigation principale">
-    <!--
-      The sections of the home page, then the articles page set apart as in the header's rule, then the
-      contact as the menu's action.
-    -->
-    <ol class="group/menu" role="list">
-      @for (item of homeSections(); track item.fragment; let i = $index) {
-        <li
-          class="animate-menu-in motion-reduce:animate-none"
-          [style.animation-delay.ms]="90 + i * 45"
-        >
+  <nav class="wrap pt-4" i18n-aria-label="@@layout.nav" aria-label="Navigation principale">
+    <ul role="list">
+      @for (item of homeSections(); track item.fragment) {
+        <li>
           <a
-            class="relative flex items-center justify-between gap-4 border-b border-border py-4 text-fg transition-colors duration-200 ease-orbit group-has-[[aria-current=true]]/menu:text-fg-muted after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-fill after:opacity-0 aria-[current=true]:text-fg aria-[current=true]:after:opacity-100"
+            [class]="menuLink"
             routerLink="/"
             [fragment]="item.fragment"
             [attr.aria-current]="active() === item.fragment ? 'true' : null"
             (click)="closeMenu()"
+            >{{ item.label }}</a
           >
-            <span class="font-display text-d2-sm font-semibold">{{ item.label }}</span>
-          </a>
         </li>
       }
-      <li
-        class="mt-6 animate-menu-in motion-reduce:animate-none"
-        [style.animation-delay.ms]="90 + homeSections().length * 45"
-      >
+      <li>
         <a
-          class="relative flex items-center justify-between gap-4 border-b border-border py-4 text-fg transition-colors duration-200 ease-orbit group-has-[[aria-current=true]]/menu:text-fg-muted after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-fill after:opacity-0 aria-[current=true]:text-fg aria-[current=true]:after:opacity-100"
+          [class]="menuLink"
           routerLink="/articles"
-          routerLinkActive="text-fg"
+          routerLinkActive
           [ariaCurrentWhenActive]="true"
           (click)="closeMenu()"
+          >{{ articlesLabel }}</a
         >
-          <span class="font-display text-d2-sm font-semibold">{{ articlesLabel }}</span>
-          <ng-icon
-            class="shrink-0 text-fg-muted"
-            [svg]="icons.arrow"
-            size="20"
-            aria-hidden="true"
-          />
-        </a>
       </li>
-    </ol>
-    @if (contact(); as item) {
-      <a
-        class="mt-6 w-full animate-menu-in motion-reduce:animate-none"
-        uiBtn
-        variant="primary"
-        size="md"
-        routerLink="/"
-        [fragment]="item.fragment"
-        [style.animation-delay.ms]="90 + (homeSections().length + 1) * 45"
-        [attr.aria-current]="active() === item.fragment ? 'true' : null"
-        (click)="closeMenu()"
-      >
-        <ng-icon [svg]="icons.mail" size="16" aria-hidden="true" />{{ item.label }}
-      </a>
-    }
+      @if (contact(); as item) {
+        <li>
+          <a
+            [class]="menuLink"
+            routerLink="/"
+            [fragment]="item.fragment"
+            [attr.aria-current]="active() === item.fragment ? 'true' : null"
+            (click)="closeMenu()"
+            >{{ item.label }}</a
+          >
+        </li>
+      }
+    </ul>
   </nav>
   <!--
     A modal dialog sits in the top layer, above the overlays of the footer's menu selects: language and
     theme are inline toggles here.
   -->
-  <div class="relative wrap mt-auto flex flex-col gap-5 pt-10 pb-8">
+  <div class="wrap mt-auto flex flex-col gap-6 pt-10 pb-8">
     @if (links.email() || links.profiles().length) {
-      <ul class="flex flex-col" role="list">
+      <ul class="flex flex-wrap gap-3" role="list">
         @if (links.email(); as email) {
           <li>
-            <a [class]="link" [href]="email.href"
-              ><ng-icon
-                class="mr-2.5 shrink-0"
-                [svg]="icons.mail"
-                size="16"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              />{{ email.label }}</a
-            >
+            <a
+              class="size-12 px-0"
+              uiBtn
+              variant="secondary"
+              size="lg"
+              [href]="email.href"
+              [attr.aria-label]="email.label"
+              ><ui-profile-icon class="size-5" kind="email"
+            /></a>
           </li>
         }
         @for (profile of links.profiles(); track profile.href) {
           <li>
-            <a [class]="link" [href]="profile.href">
-              @defer (on immediate; hydrate never) {
-                <app-profile-icon class="mr-2.5 size-4 shrink-0" [kind]="profile.kind" />
-              } @placeholder {
-                <span class="mr-2.5 inline-block size-4 shrink-0" aria-hidden="true"></span>
-              }
-              {{ profile.label }}</a
-            >
+            <a
+              class="size-12 px-0"
+              uiBtn
+              variant="secondary"
+              size="lg"
+              [href]="profile.href"
+              [attr.aria-label]="profile.label"
+              ><ui-profile-icon class="size-5" [kind]="profile.kind"
+            /></a>
           </li>
         }
       </ul>
     }
     <div class="flex flex-wrap gap-3">
       <div
-        class="inline-flex rounded-lg border border-border p-[3px]"
+        class="inline-flex rounded-full border border-border-control p-[3px]"
         role="group"
         i18n-aria-label="@@layout.language"
         aria-label="Langue"
       >
         @for (option of languages; track option.value) {
           <button
-            class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 text-[14px] font-medium text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:text-fg focus-visible:outline-accent/55 aria-pressed:bg-surface-selected aria-pressed:text-fg"
             type="button"
+            [class]="menuToggle"
             [attr.lang]="option.lang"
             [attr.aria-pressed]="locale === option.value"
             (click)="switchLanguage(option.value)"
           >
-            <span
-              class="flex h-3 w-4 shrink-0 items-center overflow-hidden rounded-2xs"
-              aria-hidden="true"
-            >
-              <ng-icon [svg]="option.value === 'fr' ? icons.flagFr : icons.flagGb" size="16" />
-            </span>
             {{ option.label }}
           </button>
         }
       </div>
       <div
-        class="inline-flex rounded-lg border border-border p-[3px]"
+        class="inline-flex rounded-full border border-border-control p-[3px]"
         role="group"
         i18n-aria-label="@@layout.theme"
         aria-label="Thème"
@@ -163,18 +143,11 @@
         @for (option of themes; track option.value) {
           <button
             #themeOption
-            class="inline-flex h-9 cursor-pointer items-center gap-2 rounded-sm px-3 text-[14px] font-medium text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:text-fg focus-visible:outline-accent/55 aria-pressed:bg-surface-selected aria-pressed:text-fg"
             type="button"
+            [class]="menuToggle"
             [attr.aria-pressed]="theme.mode() === option.value"
             (click)="theme.set(option.value, themeOption)"
           >
-            <ng-icon
-              class="shrink-0"
-              [svg]="themeIcons[option.value]"
-              size="16"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            />
             {{ option.label }}
           </button>
         }
@@ -215,85 +188,74 @@
   </div>
 }
 
-<header
-  #header
-  class="group/header sticky top-0 z-20 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-[260%] before:bg-linear-to-b before:from-surface/80 before:to-transparent before:[mask-image:linear-gradient(to_bottom,black,rgb(0_0_0/0.8)_25%,rgb(0_0_0/0.45)_50%,rgb(0_0_0/0.15)_75%,transparent)] before:backdrop-blur-[14px] before:backdrop-saturate-160 [:root[data-at-top]_&]:before:from-transparent [:root[data-at-top]_&]:before:via-transparent [:root[data-at-top]_&]:before:backdrop-blur-[10px] [:root[data-at-top]_&]:before:backdrop-saturate-100"
-  style="--hp: 0; --hc: var(--fg-faint)"
-  [attr.data-scrolled]="scrolled() ? '' : null"
->
-  <div
-    class="wrap flex h-16 items-center justify-between gap-6 transition-[height] duration-240 ease-orbit group-data-scrolled/header:h-13 motion-reduce:transition-none @min-[768px]:h-18 @min-[768px]:group-data-scrolled/header:h-14"
-  >
+<header class="sticky top-0 z-20 bg-surface">
+  <div class="wrap flex h-19 items-center justify-between gap-6 @max-[768px]:h-16">
     <a
-      class="inline-flex min-h-11 items-center gap-2.5 font-display text-[16px]/5 font-semibold tracking-[-0.01em] whitespace-nowrap text-fg transition-[font-size] duration-240 ease-orbit group-data-scrolled/header:text-[15px] motion-reduce:transition-none"
+      class="inline-flex min-h-11 items-center gap-2.5 text-base/5 font-semibold whitespace-nowrap text-fg"
       routerLink="/"
-      ><app-site-logo
-        class="size-7 rotate-[calc(var(--hp)*-45deg)] transition-[width,height] duration-240 ease-orbit group-data-scrolled/header:size-6 motion-reduce:rotate-0 motion-reduce:transition-none"
-      />Valentin Fortin</a
+      ><app-site-logo class="size-7" />Valentin Fortin</a
     >
-    <nav
-      class="hidden @min-[1024px]:block"
-      i18n-aria-label="@@layout.nav"
-      aria-label="Navigation principale"
-    >
-      <!--
-        The sections of the home page (anchors followed by the scroll spy), a rule, the articles page
-        (current on /articles and its details), then the contact as the header's action.
-      -->
-      <ul class="flex items-center gap-6" role="list">
-        @for (item of homeSections(); track item.fragment) {
+    <div class="flex items-center gap-8 @max-[1024px]:gap-2">
+      <nav
+        class="@max-[1024px]:hidden"
+        i18n-aria-label="@@layout.nav"
+        aria-label="Navigation principale"
+      >
+        <!--
+          The sections of the home page (anchors followed by the scroll spy), then the articles page
+          (current on /articles and its details). The contact stays beside, from 375 px.
+        -->
+        <ul class="flex items-center gap-8" role="list">
+          @for (item of homeSections(); track item.fragment) {
+            <li>
+              <a
+                [class]="navLink"
+                routerLink="/"
+                [fragment]="item.fragment"
+                [attr.aria-current]="active() === item.fragment ? 'true' : null"
+                >{{ item.label }}</a
+              >
+            </li>
+          }
           <li>
             <a
-              class="relative inline-flex h-9 items-center gap-2 text-control text-fg-muted transition-colors duration-240 ease-orbit after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-right after:scale-x-0 after:rounded-full after:bg-fill after:transition-transform after:duration-(--dur-roll) after:ease-orbit hover:text-fg hover:after:origin-left hover:after:scale-x-100 focus-visible:text-fg focus-visible:after:origin-left focus-visible:after:scale-x-100 aria-[current=true]:text-fg aria-[current=true]:after:origin-left aria-[current=true]:after:scale-x-100 aria-[current=true]:after:bg-(--hc) motion-reduce:after:transition-none @max-[1280px]:text-[14px]"
-              routerLink="/"
-              [fragment]="item.fragment"
-              [attr.aria-current]="active() === item.fragment ? 'true' : null"
+              [class]="navLink"
+              routerLink="/articles"
+              routerLinkActive
+              [ariaCurrentWhenActive]="true"
+              >{{ articlesLabel }}</a
             >
-              {{ item.label }}
-            </a>
           </li>
-        }
-        <li class="h-4 w-px bg-border" role="presentation"></li>
-        <li>
-          <a
-            class="relative inline-flex h-9 items-center gap-2 text-control text-fg-muted transition-colors duration-240 ease-orbit after:absolute after:inset-x-0 after:bottom-1 after:h-0.5 after:origin-right after:scale-x-0 after:rounded-full after:bg-fill after:transition-transform after:duration-(--dur-roll) after:ease-orbit hover:text-fg hover:after:origin-left hover:after:scale-x-100 focus-visible:text-fg focus-visible:after:origin-left focus-visible:after:scale-x-100 aria-[current=true]:text-fg aria-[current=true]:after:origin-left aria-[current=true]:after:scale-x-100 aria-[current=true]:after:bg-(--hc) motion-reduce:after:transition-none @max-[1280px]:text-[14px]"
-            routerLink="/articles"
-            routerLinkActive="text-fg"
-            [ariaCurrentWhenActive]="true"
-          >
-            {{ articlesLabel }}
-          </a>
-        </li>
-        @if (contact(); as item) {
-          <li>
-            <a
-              uiBtn
-              variant="secondary"
-              size="sm"
-              routerLink="/"
-              [fragment]="item.fragment"
-              [attr.aria-current]="active() === item.fragment ? 'true' : null"
-            >
-              {{ item.label }}
-            </a>
-          </li>
-        }
-      </ul>
-    </nav>
-    <button
-      #menuButton
-      class="@min-[1024px]:hidden"
-      uiBtn
-      variant="secondary"
-      size="sm"
-      type="button"
-      aria-controls="site-menu"
-      [attr.aria-expanded]="menuOpen()"
-      (click)="openMenu()"
-    >
-      <ng-icon [svg]="icons.menu" size="16" aria-hidden="true" />
-      <ng-container i18n="@@layout.menuOpen">Menu</ng-container>
-    </button>
+        </ul>
+      </nav>
+      @if (contact(); as item) {
+        <!-- Below 375 px the row has no room for it (WCAG 1.4.10): the menu lists the contact too. -->
+        <a
+          class="@max-[375px]:hidden pointer-coarse:h-10"
+          uiBtn
+          size="sm"
+          routerLink="/"
+          [fragment]="item.fragment"
+          [attr.aria-current]="active() === item.fragment ? 'true' : null"
+          i18n="@@hero.contact"
+          >Me contacter</a
+        >
+      }
+      <button
+        #menuButton
+        class="-mr-3 size-11 px-0 @min-[1024px]:hidden"
+        uiBtn
+        variant="ghost"
+        type="button"
+        aria-controls="site-menu"
+        i18n-aria-label="@@layout.menuOpen"
+        aria-label="Menu"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="openMenu()"
+      >
+        <ng-icon [svg]="icons.menu" size="22" strokeWidth="1.75" aria-hidden="true" />
+      </button>
+    </div>
   </div>
 </header>
 
@@ -306,192 +268,96 @@
   <router-outlet />
 </main>
 
-<footer class="relative bg-surface pt-40 @max-[768px]:pt-24" uiSectionFx>
-  @if (!minimal()) {
-    <ui-deco [glyphs]="footerGlyphs" />
-    <div class="relative z-1 wrap" [class]="sectionFx">
-      <div
-        class="grid grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))] gap-x-8 gap-y-12 border-t border-border py-16 @max-[960px]:grid-cols-3 @max-[768px]:grid-cols-2 @max-[768px]:gap-x-6 @max-[768px]:gap-y-8"
-      >
-        <div class="flex flex-col items-start gap-2 @max-[960px]:col-span-full">
-          <p class="flex items-center gap-2.5 font-display text-[18px]/6 font-semibold text-fg">
-            <app-site-logo class="size-7" />Valentin Fortin
-          </p>
-          <p class="text-[15px]/[22px] text-fg-muted" i18n="@@layout.tagline">
-            Développeur web fullstack à Blois.
-          </p>
-          @if (links.email(); as email) {
-            <a [class]="link" [href]="email.href"
-              ><ng-icon
-                class="mr-2.5 shrink-0"
-                [svg]="icons.mail"
-                size="16"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              />{{ email.label }}</a
-            >
+<footer class="pt-44 @max-[768px]:pt-28" [class]="minimal() ? 'pt-0!' : ''">
+  <div class="wrap">
+    <div
+      class="flex items-center justify-between gap-x-8 gap-y-4 border-t border-border py-8 text-[14px]/[22px] text-fg-muted @max-[1024px]:flex-col @max-[1024px]:items-start"
+    >
+      <p class="shrink-0">© {{ year }} Valentin Fortin</p>
+      <nav class="mr-auto" i18n-aria-label="@@layout.footerNavLabel" aria-label="Pied de page">
+        <ul class="flex flex-wrap gap-x-7 gap-y-1" role="list" data-slot="footer-links">
+          <li>
+            <a [class]="link" routerLink="/articles">{{ articlesLabel }}</a>
+          </li>
+          @if (hasFaq()) {
+            <li>
+              <a
+                [class]="link"
+                routerLink="/faq"
+                routerLinkActive
+                ariaCurrentWhenActive="page"
+                i18n="@@nav.faq"
+                >FAQ</a
+              >
+            </li>
           }
-          <div class="mt-3 flex flex-wrap items-center gap-3">
-            <ui-menu-select
-              class="min-w-[140px]"
-              size="sm"
-              placement="top"
-              i18n-label="@@layout.language"
-              label="Langue"
-              [options]="languages"
-              [value]="locale"
-              (valueChange)="switchLanguage($event)"
-            >
-              <ng-template uiMenuSelectIcon let-option>
-                <span class="flex h-3.5 w-5 shrink-0 items-center overflow-hidden rounded-2xs">
-                  <ng-icon
-                    [svg]="option.value === 'fr' ? icons.flagFr : icons.flagGb"
-                    size="20"
-                    aria-hidden="true"
-                  />
-                </span>
-              </ng-template>
-            </ui-menu-select>
-            <ui-menu-select
-              #themeMenu
-              class="min-w-[140px]"
-              size="sm"
-              placement="top"
-              i18n-label="@@layout.theme"
-              label="Thème"
-              [options]="themes"
-              [value]="theme.mode()"
-              (valueChange)="theme.set($event, themeMenu.trigger)"
-            >
-              <ng-template uiMenuSelectIcon let-option>
-                <ng-icon
-                  class="shrink-0"
-                  [svg]="themeIcons[option.value]"
-                  size="16"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                />
-              </ng-template>
-            </ui-menu-select>
-          </div>
-        </div>
-        <nav aria-labelledby="footer-nav">
-          <p
-            class="mb-2 text-[14px]/5 font-semibold text-fg"
-            id="footer-nav"
-            i18n="@@layout.footerNavTitle"
-          >
-            Navigation
-          </p>
-          <ul class="flex flex-col" role="list">
-            @for (item of homeSections(); track item.fragment) {
-              <li>
-                <a [class]="link" routerLink="/" [fragment]="item.fragment">{{ item.label }}</a>
-              </li>
-            }
-            <li>
-              <a [class]="link" routerLink="/articles">{{ articlesLabel }}</a>
-            </li>
-            @if (contact(); as item) {
-              <li>
-                <a [class]="link" routerLink="/" [fragment]="item.fragment">{{ item.label }}</a>
-              </li>
-            }
-          </ul>
-        </nav>
-        <div>
-          <p class="mb-2 text-[14px]/5 font-semibold text-fg" i18n="@@layout.elsewhere">Ailleurs</p>
-          <ul class="flex flex-col" role="list">
-            @for (profile of links.profiles(); track profile.href) {
-              <li>
-                <a [class]="link" [href]="profile.href">
-                  @defer (on immediate; hydrate never) {
-                    <app-profile-icon class="mr-2.5 size-4 shrink-0" [kind]="profile.kind" />
-                  } @placeholder {
-                    <span class="mr-2.5 inline-block size-4 shrink-0" aria-hidden="true"></span>
-                  }
-                  {{ profile.label }}</a
-                >
-              </li>
-            }
-          </ul>
-        </div>
-        <nav aria-labelledby="footer-legal">
-          <p
-            class="mb-2 text-[14px]/5 font-semibold text-fg"
-            id="footer-legal"
-            i18n="@@layout.legalTitle"
-          >
-            Informations légales
-          </p>
-          <ul class="flex flex-col" role="list">
-            <li>
-              <a
-                [class]="link"
-                routerLink="/legal-notice"
-                routerLinkActive
-                ariaCurrentWhenActive="page"
-                i18n="@@layout.legal"
-                >Mentions légales</a
-              >
-            </li>
-            <li>
-              <a
-                [class]="link"
-                routerLink="/privacy"
-                routerLinkActive
-                ariaCurrentWhenActive="page"
-                i18n="@@layout.privacyPolicy"
-                >Politique de confidentialité</a
-              >
-            </li>
-            @if (consent.enabled) {
-              <li>
-                <button
-                  class="cursor-pointer"
-                  type="button"
-                  [class]="link"
-                  (click)="consent.openPreferences()"
-                  i18n="@@consent.manage"
-                >
-                  Gérer les cookies
-                </button>
-              </li>
-            }
-          </ul>
-        </nav>
-      </div>
-    </div>
-  }
-  <div class="relative z-1 bg-surface">
-    <div class="wrap">
-      <div
-        class="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border py-2"
-      >
-        <p class="text-[13px]/[18px] text-fg-faint">© {{ year }} Valentin Fortin</p>
-        @if (minimal()) {
-          <span class="flex flex-wrap gap-x-6">
-            <a [class]="bandLink" routerLink="/legal-notice" i18n="@@layout.legal"
+          <li>
+            <a
+              [class]="link"
+              routerLink="/legal-notice"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              i18n="@@layout.legal"
               >Mentions légales</a
             >
-            <a [class]="bandLink" routerLink="/privacy" i18n="@@layout.privacy">Confidentialité</a>
-            @if (consent.enabled) {
+          </li>
+          <li>
+            <a
+              [class]="link"
+              routerLink="/privacy"
+              routerLinkActive
+              ariaCurrentWhenActive="page"
+              i18n="@@layout.privacyPolicy"
+              >Politique de confidentialité</a
+            >
+          </li>
+          @if (consent.enabled) {
+            <li>
               <button
                 class="cursor-pointer"
                 type="button"
-                [class]="bandLink"
+                [class]="link"
                 (click)="consent.openPreferences()"
                 i18n="@@consent.manage"
               >
                 Gérer les cookies
               </button>
-            }
-          </span>
-        } @else {
-          <a [class]="bandLink" [routerLink]="[]" fragment="top" i18n="@@layout.top"
-            >Haut de page</a
-          >
-        }
+            </li>
+          }
+        </ul>
+      </nav>
+      <div class="flex shrink-0 items-center gap-1 @max-[1024px]:-ml-3 @min-[1024px]:-mr-3">
+        <ui-menu-select
+          variant="ghost"
+          size="sm"
+          placement="top"
+          i18n-label="@@layout.language"
+          label="Langue"
+          [options]="languages"
+          [value]="locale"
+          (valueChange)="switchLanguage($event)"
+        />
+        <ui-menu-select
+          #themeMenu
+          variant="ghost"
+          size="sm"
+          placement="top"
+          i18n-label="@@layout.theme"
+          label="Thème"
+          [options]="themes"
+          [value]="theme.mode()"
+          (valueChange)="theme.set($event, themeMenu.trigger)"
+        >
+          <ng-template uiMenuSelectIcon let-option>
+            <ng-icon
+              class="shrink-0"
+              [svg]="themeIcons[option.value]"
+              size="16"
+              strokeWidth="1.75"
+              aria-hidden="true"
+            />
+          </ng-template>
+        </ui-menu-select>
       </div>
     </div>
   </div>

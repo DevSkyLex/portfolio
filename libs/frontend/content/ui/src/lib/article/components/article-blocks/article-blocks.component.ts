@@ -9,6 +9,15 @@ import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constan
 import { imageSrcset } from '@internal/content-web-ui/lib/article/utils/image-srcset/image-srcset.utils';
 
 /**
+ * Constant VIDEO_PREVIEW_TIME
+ *
+ * @description
+ * Time of the frame a video shows before it plays, in seconds: a recording often opens on a title or a
+ * dark transition. A shorter video shows its last frame.
+ */
+const VIDEO_PREVIEW_TIME: number = 3;
+
+/**
  * Component ArticleBlocksComponent
  * @class ArticleBlocksComponent
  *
@@ -89,12 +98,14 @@ import { imageSrcset } from '@internal/content-web-ui/lib/article/utils/image-sr
         </figure>
       }
       @case ('video') {
-        <!-- Played on demand, muted and looped (D57); the #t fragment paints the first frame. The muted
-             property is bound: the attribute alone does not mute a video created by script. -->
+        <!-- Played on demand, muted and looped (D57); the #t fragment paints a frame of the recording,
+             and the first play starts from the beginning. The muted property is bound: the attribute
+             alone does not mute a video created by script. -->
         <figure [class]="typography.figure + ' ' + reveal()" uiReveal>
           <video
+            #video
             [class]="typography.image"
-            [src]="block.video.src + '#t=0.1'"
+            [src]="block.video.src + previewFragment"
             [width]="block.video.width"
             [height]="block.video.height"
             [attr.aria-label]="block.video.label || null"
@@ -103,6 +114,7 @@ import { imageSrcset } from '@internal/content-web-ui/lib/article/utils/image-sr
             loop
             playsinline
             preload="metadata"
+            (play)="startOver(video)"
           ></video>
           @if (block.caption) {
             <figcaption [class]="typography.caption">{{ block.caption }}</figcaption>
@@ -160,6 +172,28 @@ export class ArticleBlocksComponent {
    * @type {string}
    */
   protected readonly sizes: string = '(min-width: 1024px) 916px, 100vw';
+
+  /**
+   * Property previewFragment
+   * @readonly
+   *
+   * @description
+   * Media fragment of a video source: the browser opens it on the preview frame.
+   *
+   * @type {string}
+   */
+  protected readonly previewFragment: string = `#t=${VIDEO_PREVIEW_TIME}`;
+
+  /**
+   * Property started
+   * @readonly
+   *
+   * @description
+   * Videos already played once: they resume where the reader paused them.
+   *
+   * @type {WeakSet<HTMLVideoElement>}
+   */
+  private readonly started: WeakSet<HTMLVideoElement> = new WeakSet<HTMLVideoElement>();
   // #endregion
 
   // #region Methods
@@ -176,6 +210,25 @@ export class ArticleBlocksComponent {
    */
   protected srcset(image: ProjectImage): string | null {
     return imageSrcset(image);
+  }
+
+  /**
+   * Method startOver
+   * @method startOver
+   *
+   * @description
+   * Starts the first playback of a video from its beginning instead of the preview frame, unless the
+   * reader moved to another time before playing.
+   *
+   * @param {HTMLVideoElement} video - Video that starts to play.
+   *
+   * @returns {void}
+   */
+  protected startOver(video: HTMLVideoElement): void {
+    if (this.started.has(video)) return;
+    this.started.add(video);
+    // Playback may have advanced by a few frames before the event.
+    if (Math.abs(video.currentTime - VIDEO_PREVIEW_TIME) < 0.5) video.currentTime = 0;
   }
   // #endregion
 }

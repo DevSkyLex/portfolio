@@ -1,17 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  booleanAttribute,
   computed,
   input,
   model,
   type InputSignal,
-  type InputSignalWithTransform,
   type ModelSignal,
   type Signal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { flagFr, flagGb } from '@ng-icons/flag-icons';
 import { ToggleGroupDirective, ToggleGroupItemDirective, TooltipDirective } from '@vfortin/ui';
 import { CONTENT_LOCALE_LABELS } from '@internal/content-web-feature-admin/lib/constants/content-locale-labels.constants';
 import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
@@ -22,18 +18,17 @@ import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/m
  * @class LocaleSwitchComponent
  *
  * @description
- * Language toggle of a bilingual field (the owner's choice over page-level language tabs): one
- * segmented control in the field's frame, joined to the end of the control before it like a split
- * button (`attached`, the default) or standing alone, whose thumb slides under the flag of the shown
- * language (`--dur-roll`, still with reduced motion). It keeps the `uiToggleGroup` behaviour
- * (pressed buttons, arrow keys). The language name is each flag's tooltip and accessible name;
- * `compact` fits a strip under a textarea or an editor toolbar; a dot on a flag marks a language
- * still empty (amber) or holding a shown error (red), also spelled out for screen readers. The flags
- * are the ones of the public language menu (`flag-icons`).
+ * Language toggle of a bilingual field (the owner's choice over page-level language tabs), placed at
+ * the end of the field's label row (`uiFieldLabelAside`): « FR » and « EN » without a frame, 24 px
+ * high, whose thumb slides under the shown language (without motion on request). A touch screen gets
+ * wider buttons with a 40 px high target. It keeps the `uiToggleGroup` behaviour (pressed buttons,
+ * arrow keys). The full language name is each button's tooltip and accessible name; a dot marks a
+ * language whose translation is missing (amber) or which holds a shown error (red), also spelled out
+ * for screen readers. `localeFieldStates` computes the states.
  */
 @Component({
   selector: 'content-locale-switch',
-  imports: [NgIcon, ToggleGroupDirective, ToggleGroupItemDirective, TooltipDirective],
+  imports: [ToggleGroupDirective, ToggleGroupItemDirective, TooltipDirective],
   templateUrl: './locale-switch.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex shrink-0' },
@@ -76,36 +71,6 @@ export class LocaleSwitchComponent {
   >({ fr: 'filled', en: 'filled' });
 
   /**
-   * Property attached
-   * @readonly
-   *
-   * @description
-   * Whether the toggle joins the control before it (square start corners, borders overlapping by a
-   * pixel); `false` for a toggle standing alone, such as in a section header.
-   *
-   * @type {InputSignalWithTransform<boolean, unknown>}
-   */
-  public readonly attached: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    true,
-    { transform: booleanAttribute },
-  );
-
-  /**
-   * Property compact
-   * @readonly
-   *
-   * @description
-   * Smaller flag buttons (h-7) for a strip under a textarea or an editor toolbar, instead of the
-   * field height (h-9).
-   *
-   * @type {InputSignalWithTransform<boolean, unknown>}
-   */
-  public readonly compact: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    false,
-    { transform: booleanAttribute },
-  );
-
-  /**
    * Property locales
    * @readonly
    *
@@ -128,69 +93,45 @@ export class LocaleSwitchComponent {
   protected readonly names: Readonly<Record<ContentLocale, string>> = CONTENT_LOCALE_LABELS;
 
   /**
-   * Property flags
+   * Property groupClasses
    * @readonly
    *
    * @description
-   * Flag of each language.
+   * Row of both buttons without a frame, its own stacking context for the thumb.
    *
-   * @type {Readonly<Record<ContentLocale, string>>}
+   * @type {string}
    */
-  protected readonly flags: Readonly<Record<ContentLocale, string>> = { fr: flagFr, en: flagGb };
-
-  /**
-   * Property frameClasses
-   * @readonly
-   *
-   * @description
-   * One field-like frame around both flags, at the field height (or the compact one), joined to the
-   * control before it when attached.
-   *
-   * @type {Signal<string>}
-   */
-  protected readonly frameClasses: Signal<string> = computed<string>(() =>
-    [
-      'relative isolate gap-0 border border-border-field bg-surface-field p-0.5',
-      this.compact() ? 'h-7 rounded-sm' : 'h-9 rounded-md',
-      this.attached() ? '-ms-px rounded-s-none' : '',
-    ]
-      .filter(Boolean)
-      .join(' '),
-  );
+  protected readonly groupClasses: string = 'relative isolate h-6 gap-0';
 
   /**
    * Property thumbClasses
    * @readonly
    *
    * @description
-   * Selected-state thumb under the shown flag, one button wide, sliding between the two.
+   * Selected surface under the shown language, one button wide, sliding between the two.
    *
-   * @type {Signal<string>}
+   * @type {string}
    */
-  protected readonly thumbClasses: Signal<string> = computed<string>(() =>
-    [
-      'pointer-events-none absolute inset-y-0.5 start-0.5 -z-10 bg-surface-selected',
-      'transition-transform duration-(--dur-roll) ease-orbit motion-reduce:transition-none',
-      this.compact() ? 'w-7 rounded-xs' : 'w-9 rounded-sm',
-    ].join(' '),
-  );
+  protected readonly thumbClasses: string = [
+    'pointer-events-none absolute inset-y-0 start-0 -z-10 w-8 rounded-xs bg-surface-selected pointer-coarse:w-10',
+    'transition-transform duration-(--dur-roll) ease-orbit motion-reduce:transition-none',
+  ].join(' ');
 
   /**
    * Property itemClasses
    * @readonly
    *
    * @description
-   * Flag buttons without a fill of their own (the thumb shows the pressed one), dimmed until shown.
+   * Text buttons without a fill of their own (the thumb shows the pressed one); on a touch screen the
+   * target grows to 40 px over the room around the label row, short of the control below.
    *
-   * @type {Signal<string>}
+   * @type {string}
    */
-  protected readonly itemClasses: Signal<string> = computed<string>(() =>
-    [
-      'relative h-full min-w-0 px-0 opacity-60 hover:bg-transparent hover:opacity-100 aria-pressed:bg-transparent aria-pressed:opacity-100',
-      'transition-opacity duration-(--dur-pop) motion-reduce:transition-none',
-      this.compact() ? 'w-7 rounded-xs' : 'w-9 rounded-sm',
-    ].join(' '),
-  );
+  protected readonly itemClasses: string = [
+    'relative h-6 w-8 min-w-0 rounded-xs px-0 text-[11px]/4 font-semibold tracking-normal',
+    'hover:bg-transparent aria-pressed:bg-transparent',
+    "pointer-coarse:w-10 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-top-2.5 pointer-coarse:after:-bottom-1.5 pointer-coarse:after:content-['']",
+  ].join(' ');
 
   /**
    * Property offset
@@ -245,9 +186,9 @@ export class LocaleSwitchComponent {
    * @method tooltip
    *
    * @description
-   * Tooltip of a flag: the language name, followed by its state when it has one.
+   * Tooltip of a button: the language name, followed by its state when it has one.
    *
-   * @param {ContentLocale} locale - Language of the flag.
+   * @param {ContentLocale} locale - Language of the button.
    * @param {string} note - Wording of its state, empty when filled.
    *
    * @returns {string} Text.

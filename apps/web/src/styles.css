@@ -37,7 +37,6 @@
 @source '../../../libs/frontend/ui/src/lib/data-table/utils/data-table';
 @source '../../../libs/frontend/ui/src/lib/data-table/utils/data-table-facets';
 @source '../../../libs/frontend/ui/src/lib/data-table/utils/data-table-state';
-@source '../../../libs/frontend/ui/src/lib/deco';
 @source '../../../libs/frontend/ui/src/lib/dialog';
 @source '../../../libs/frontend/ui/src/lib/empty';
 @source '../../../libs/frontend/ui/src/lib/field';
@@ -46,11 +45,10 @@
 @source '../../../libs/frontend/ui/src/lib/menu-panel';
 @source '../../../libs/frontend/ui/src/lib/menu-select';
 @source '../../../libs/frontend/ui/src/lib/popover';
+@source '../../../libs/frontend/ui/src/lib/profile-icon';
 @source '../../../libs/frontend/ui/src/lib/render-id';
 @source '../../../libs/frontend/ui/src/lib/reveal';
 @source '../../../libs/frontend/ui/src/lib/scroll-frame';
-@source '../../../libs/frontend/ui/src/lib/scroll-progress';
-@source '../../../libs/frontend/ui/src/lib/section-fx';
 @source '../../../libs/frontend/ui/src/lib/section-heading';
 @source '../../../libs/frontend/ui/src/lib/select';
 @source '../../../libs/frontend/ui/src/lib/sonner';
@@ -65,8 +63,39 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scrollbar-gutter: stable;
-    /* The header compacts on scroll (72 → 56px): scroll anchoring would pull the page back by the difference. */
-    overflow-anchor: none;
+  }
+
+  /*
+   * A control that takes the focus stops below the sticky header (76px) with its focus ring, never under
+   * it (WCAG 2.4.11). 96px, because some browsers align a text field by its line of text; they also
+   * ignore a scroll margin of its own. Only while a control of the page has the focus: a permanent padding
+   * would move the page at each link of the header itself. Not for the target of an anchor link
+   * (tabindex="-1"), which WebKit focuses: its own scroll margin already clears the header.
+   */
+  html:not([data-admin]):has(:is(main, footer) :focus:not([tabindex='-1'])) {
+    scroll-padding-top: 6rem;
+  }
+
+  /*
+   * While the cookie banner waits for a choice, the page ends below it and a focused control stops above
+   * it (WCAG 2.4.11): the banner is up to 288px high, 12px from the window's edge, and 200px high at 24px
+   * from 640px. No more than it needs: in a short window the rest would push the last controls of the
+   * page under the header.
+   */
+  html:has(app-consent-banner > section) {
+    --consent-space: 20rem;
+
+    &:has(:is(main, footer) :focus) {
+      scroll-padding-bottom: var(--consent-space);
+    }
+
+    & body {
+      padding-bottom: var(--consent-space);
+    }
+
+    @media (width >= 40rem) {
+      --consent-space: 15rem;
+    }
   }
 
   /* Anchor links glide to their section. The router restores reload and back positions with an explicit
@@ -77,21 +106,62 @@
     }
   }
 
-  /* Body copy of the mockup; on body so that rem-based utilities keep a 16px root. */
+  /* On body, so that rem-based utilities keep a 16px root. */
   body {
     font-size: 17px;
     line-height: 28px;
+    letter-spacing: -0.011em;
     background: var(--surface);
   }
 
+  /* Inverted, so that a muted text or a run of code stays readable once selected. An opaque colour would be
+     blended by Chrome: 99% is painted as it is. */
   ::selection {
-    background: var(--aurora-violet);
-    color: var(--on-fill);
+    background: color-mix(in srgb, var(--accent) 99%, transparent);
+    color: var(--surface);
+  }
+
+  /* The passage that a link with a text fragment points to: mauve or yellow by default. */
+  ::target-text {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--fg);
+  }
+
+  /*
+   * What the browser paints itself follows the neutral palette (D59): the caret and the flash of a tap are
+   * blue on phones, and a field filled by the browser turns blue or yellow. Only a shadow covers that last
+   * background, which Chrome and Safari declare `!important`; clipped to the content, it does not show through
+   * the border either. The key and the contact that Safari adds to such a field are black, then blue.
+   */
+  html {
+    caret-color: var(--fg);
+    -webkit-tap-highlight-color: var(--surface-selected);
+  }
+
+  :is(input, textarea, select):autofill {
+    box-shadow: inset 0 0 0 100vmax var(--surface-field);
+    background-clip: content-box;
+    -webkit-text-fill-color: var(--fg);
+  }
+
+  ::-webkit-contacts-auto-fill-button,
+  ::-webkit-credentials-auto-fill-button {
+    background-color: var(--fg-muted);
   }
 
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
+  }
+
+  /*
+   * Many controls keep a transparent outline at rest, that takes its colour with the focus. Forced colours
+   * would paint it everywhere, and no control would show that it has the focus.
+   */
+  @media (forced-colors: active) {
+    .outline-transparent:not(:focus-visible, :focus-within) {
+      outline-style: none !important;
+    }
   }
 }
 

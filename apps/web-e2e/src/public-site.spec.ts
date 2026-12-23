@@ -1,6 +1,114 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page, type Request } from '@playwright/test';
 
+/**
+ * Interface ProjectTile
+ * @interface ProjectTile
+ *
+ * @description
+ * Rendered shape of the tile of one project on the home page (D59).
+ */
+interface ProjectTile {
+  readonly picture: boolean;
+  readonly width: number;
+  readonly ratio: number;
+  readonly cut: boolean;
+}
+
+/**
+ * Function projectTiles
+ *
+ * @description
+ * Measures the tiles of the home page. The words of a tile without a picture must stay inside it, since
+ * the tile clips what leaves it.
+ *
+ * @param {Page} page - Browser page showing the home page.
+ * @returns {Promise<ProjectTile[]>} Tiles in page order.
+ */
+function projectTiles(page: Page): Promise<ProjectTile[]> {
+  return page
+    .locator('#projects content-project-cover')
+    .evaluateAll((tiles: Element[]): ProjectTile[] =>
+      tiles.map((tile: Element): ProjectTile => {
+        const box: DOMRect = tile.getBoundingClientRect();
+        const picture: boolean = tile.querySelector('img') !== null;
+        const words: Element[] = picture ? [] : [...tile.querySelectorAll('*')];
+        return {
+          picture,
+          width: Math.round(box.width),
+          ratio: box.width / box.height,
+          cut: words
+            .map((element: Element): DOMRect => element.getBoundingClientRect())
+            .filter((rect: DOMRect): boolean => rect.height > 0)
+            .some(
+              (rect: DOMRect): boolean =>
+                rect.top < box.top - 1 ||
+                rect.bottom > box.bottom + 1 ||
+                rect.left < box.left - 1 ||
+                rect.right > box.right + 1,
+            ),
+        };
+      }),
+    );
+}
+
+/**
+ * Function drawingOverWords
+ *
+ * @description
+ * Scrolls through the about section, whose drawing stays in view beside a longer text, and looks at its layers.
+ *
+ * @param {Locator} about - About section.
+ * @returns {Promise<number[]>} Scroll positions where a layer covers the title, a text or the facts.
+ */
+function drawingOverWords(about: Locator): Promise<number[]> {
+  return about.evaluate(async (section: Element): Promise<number[]> => {
+    const layers: Element[] = [...section.querySelectorAll('[role="img"] svg > g')];
+    if (layers.length !== 3) throw new Error('Missing drawing');
+    const others: Element[] = [...section.querySelectorAll('h2, p, dl')];
+    const area: DOMRect = section.getBoundingClientRect();
+    const end: number = area.bottom + window.scrollY;
+    const covering: number[] = [];
+    for (let top: number = area.top + window.scrollY - window.innerHeight; top < end; top += 100) {
+      window.scrollTo({ top, behavior: 'instant' });
+      await new Promise<number>((done: (time: number) => void): number =>
+        requestAnimationFrame(done),
+      );
+      const words: DOMRect[] = others.map((element: Element): DOMRect =>
+        element.getBoundingClientRect(),
+      );
+      const covers: boolean = layers
+        .map((layer: Element): DOMRect => layer.getBoundingClientRect())
+        .some((box: DOMRect): boolean =>
+          words.some(
+            (rect: DOMRect): boolean =>
+              box.left < rect.right - 1 &&
+              box.right > rect.left + 1 &&
+              box.top < rect.bottom - 1 &&
+              box.bottom > rect.top + 1,
+          ),
+        );
+      if (covers) covering.push(Math.round(window.scrollY));
+    }
+    return covering;
+  });
+}
+
+/**
+ * Function pictureLoaded
+ *
+ * @description
+ * Whether the browser has loaded and decoded a picture.
+ *
+ * @param {Locator} picture - Image element.
+ * @returns {Promise<boolean>} Whether the picture shows.
+ */
+function pictureLoaded(picture: Locator): Promise<boolean> {
+  return picture.evaluate(
+    (image: HTMLImageElement): boolean => image.complete && image.naturalWidth > 0,
+  );
+}
+
 test.describe('public site', (): void => {
   test('the home page shows the name, the sections and the navigation', async ({
     page,
@@ -13,9 +121,197 @@ test.describe('public site', (): void => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(
       'Développeur web fullstack',
     );
-    for (const id of ['projects', 'journey', 'skills', 'contact']) {
+    for (const id of ['projects', 'skills', 'about', 'journey', 'faq', 'contact']) {
       await expect(page.locator(`#${id}`)).toBeAttached();
     }
+    expect(
+      await page
+        .locator('main section[id]')
+        .evaluateAll((sections: Element[]): string[] =>
+          sections.map((section: Element): string => section.id),
+        ),
+    ).toEqual(['projects', 'skills', 'about', 'journey', 'faq', 'contact']);
+  });
+
+  test('gives the projects of the home page 16:9 tiles, the first and the last on the whole column', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    test.skip(
+      Boolean(process.env['BASE_URL']),
+      'The covers of the fixture belong to the isolated SSR harness.',
+    );
+    await page.goto('/fr/');
+    const picture: Locator = page.locator('#projects content-project-cover img').first();
+    await picture.scrollIntoViewIfNeeded();
+    await expect.poll((): Promise<boolean> => pictureLoaded(picture)).toBe(true);
+    // The columns follow the width without the scrollbar: no measure at the step itself.
+    for (const width of [1440, 1024, 900, 800, 700, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      const tiles: ProjectTile[] = await projectTiles(page);
+      expect(tiles, `${width} px`).toHaveLength(4);
+      expect(new Set(tiles.map((tile: ProjectTile): boolean => tile.picture)).size).toBe(2);
+      const column: number = tiles[0]?.width ?? 0;
+      const half: number = width < 768 ? column : (column - 32) / 2;
+      for (const [index, tile] of tiles.entries()) {
+        const wide: boolean = index === 0 || index === 3;
+        expect(Math.abs(tile.width - (wide ? column : half)), `${width} px`).toBeLessThanOrEqual(1);
+        // Words alone on the whole column take a lower tile.
+        const ratio: number = wide && !tile.picture && column >= 700 ? 30 / 11 : 16 / 9;
+        expect(Math.abs(tile.ratio / ratio - 1), `${width} px`).toBeLessThan(0.01);
+        expect(tile.cut, `${width} px`).toBe(false);
+      }
+    }
+  });
+
+  test('lights the technologies on the pad in turn, until the reader stops it', async ({
+    page,
+    browserName,
+  }: {
+    page: Page;
+    browserName: string;
+  }): Promise<void> => {
+    test.skip(browserName !== 'chromium', 'Only Chromium draws WebGL without a graphics card.');
+    await page.goto('/fr/');
+    const stage: Locator = page.locator('content-tech-stage');
+    const light = (): Promise<string> =>
+      stage.evaluate((host: HTMLElement): string => host.style.getPropertyValue('--light'));
+    const stop: Locator = stage.getByRole('button', { name: 'Mettre l’animation en pause' });
+    await expect(stop).toBeVisible({ timeout: 15_000 });
+    const first: string = await light();
+    await expect.poll(light, { timeout: 10_000 }).not.toBe(first);
+    await stop.click();
+    await expect(stage.getByRole('button', { name: 'Lire l’animation' })).toBeVisible();
+    // A name still holds its key once the sequence is stopped.
+    const lit = (index: number): Promise<string> =>
+      stage
+        .locator('li content-tech-icon')
+        .nth(index)
+        .evaluate((logo: HTMLElement): string => logo.style.color);
+    for (const index of [1, 2]) {
+      await stage.locator('li').nth(index).hover();
+      await expect.poll((): Promise<string> => lit(index)).not.toBe('');
+    }
+    expect(await lit(1)).toBe('');
+  });
+
+  test('shows the about section and its entry only once a fact is published', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    test.skip(
+      Boolean(process.env['BASE_URL']),
+      'The profile without a fact belongs to the isolated SSR harness.',
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const banner: Locator = page.getByRole('banner');
+    await page.goto('/en/');
+    await expect(page.locator('#skills')).toBeAttached();
+    await expect(page.locator('#about')).toHaveCount(0);
+    await expect(banner.getByRole('link', { name: 'About', exact: true })).toHaveCount(0);
+
+    await page.goto('/fr/');
+    const about: Locator = page.getByRole('region', { name: 'À propos', exact: true });
+    await expect(about.getByText('Ville-Exemple', { exact: true })).toBeVisible();
+    await expect(
+      about.getByRole('img', { name: /^Une application en trois couches : interface / }),
+    ).toBeVisible();
+    const entry: Locator = banner.getByRole('link', { name: 'À propos', exact: true });
+    // The scroll spy follows once the page is hydrated.
+    await expect(async (): Promise<void> => {
+      await entry.click();
+      await expect(entry).toHaveAttribute('aria-current', 'true', { timeout: 1_000 });
+    }).toPass();
+    await expect(page).toHaveURL(/\/fr\/#about$/);
+  });
+
+  test('keeps the drawing of the about section in its column, clear of the text and the facts', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    test.skip(
+      Boolean(process.env['BASE_URL']),
+      'The texts beside it belong to the isolated SSR harness.',
+    );
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/fr/');
+    await expect(page.locator('html')).toHaveAttribute('data-app', '');
+    const about: Locator = page.getByRole('region', { name: 'À propos', exact: true });
+    for (const width of [1440, 1180, 1110, 1024, 912, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await drawingOverWords(about), `${width} px`).toEqual([]);
+      expect(
+        await page.evaluate(
+          (): number => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+        `${width} px`,
+      ).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('opens every question from the first three of the home page', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.goto('/fr/');
+    const extract: Locator = page.getByRole('region', {
+      name: 'Questions fréquentes',
+      exact: true,
+    });
+    await expect(extract.getByRole('heading', { level: 3 })).toHaveCount(3);
+    const more: Locator = extract.getByRole('link', { name: 'Toutes les questions', exact: true });
+    await expect(more).toHaveAttribute('href', '/fr/faq');
+    await more.click();
+    await expect(page).toHaveURL(/\/fr\/faq$/);
+    await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(4);
+  });
+
+  test('lands on the contact from another page once the sections above it have loaded', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/fr/articles');
+      // Followed by the router: a plain request would open the page with its sections complete.
+      await page.locator('html[data-app]').waitFor({ state: 'attached' });
+      await page
+        .getByRole('banner')
+        .getByRole('link', { name: 'Me contacter', exact: true })
+        .click();
+      await expect(page).toHaveURL(/\/fr\/#contact$/);
+      await expect(page.locator('#faq h3')).toHaveCount(3);
+      await expect(page.locator('#skills content-tech-icon svg').first()).toBeAttached();
+      const contact: Locator = page.getByRole('region', { name: 'Contact' });
+      const margin: number = await contact.evaluate((section: Element): number =>
+        Number.parseFloat(getComputedStyle(section).scrollMarginTop),
+      );
+      await expect
+        .poll(
+          async (): Promise<number> =>
+            Math.abs(((await contact.boundingBox())?.y ?? Infinity) - margin),
+          { message: `${width} px` },
+        )
+        .toBeLessThanOrEqual(2);
+    }
+  });
+
+  test('opens the published questions from the footer', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'FAQ', exact: true }).click();
+    await expect(page).toHaveURL(/\/fr\/faq$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Questions fréquentes');
   });
 
   test('opens a project case study from the home page', async ({
@@ -32,21 +328,25 @@ test.describe('public site', (): void => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Carnet d’accessibilité');
   });
 
-  test('opens the project category from the home action and main navigation', async ({
+  test('reaches the projects from the home action, their category and the whole catalogue', async ({
     page,
   }: {
     page: Page;
   }): Promise<void> => {
     await page.goto('/fr/');
-    await expect(page.getByRole('link', { name: 'Voir les projets', exact: true })).toHaveAttribute(
-      'href',
-      '/fr/articles?category=projects',
-    );
-    await page.getByRole('link', { name: 'Voir les projets', exact: true }).click();
-    await expect(page).toHaveURL(/\/fr\/articles\?category=projects$/);
+    const action: Locator = page.getByRole('link', { name: 'Voir les projets', exact: true });
+    await expect(action).toHaveAttribute('href', '/fr/#projects');
+    await action.click();
+    await expect(page).toHaveURL(/\/fr\/#projects$/);
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Projets', exact: true }),
+    ).toBeInViewport();
+
+    await page.goto('/fr/articles?category=projects');
     await expect(
       page.getByRole('button', { name: 'Retirer le filtre Catégorie : Projets', exact: true }),
     ).toBeVisible();
+
     await page.goto('/fr/');
     await page.setViewportSize({ width: 1280, height: 800 });
     // « Projets » is the home section; « Articles » opens the whole catalogue.
@@ -104,7 +404,8 @@ test.describe('public site', (): void => {
     const last: { id: string; title: string } = sections.at(-1) as { id: string; title: string };
     const lastSection: Locator = page.getByRole('region', { name: last.title, exact: true });
     const banner: Locator = page.getByRole('banner');
-    const article: Locator = page.getByRole('article');
+    // The cards of the other projects are articles too: the case study holds the sections.
+    const article: Locator = page.getByRole('article').filter({ has: lastSection });
     await expect(article).toHaveCSS('row-gap', '56px');
     // The link answers once the page is hydrated.
     await expect(async (): Promise<void> => {
@@ -156,7 +457,10 @@ test.describe('public site', (): void => {
 
   test('links the legal pages from the footer', async ({ page }: { page: Page }): Promise<void> => {
     await page.goto('/');
-    await page.getByRole('contentinfo').getByRole('link', { name: 'Confidentialité' }).click();
+    await page
+      .getByRole('contentinfo')
+      .getByRole('link', { name: 'Politique de confidentialité' })
+      .click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Politique de confidentialité',
     );
@@ -167,6 +471,106 @@ test.describe('public site', (): void => {
     await expect(page.getByRole('region', { name: 'Hébergement' })).toContainText(
       'Hébergement Démo',
     );
+  });
+
+  test('stops a focused control below the sticky header, which keeps its own links in place', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/articles');
+    const banner: Locator = page.getByRole('banner');
+    const search: Locator = page.getByRole('searchbox', { name: 'Rechercher des articles' });
+    for (const control of [search, page.getByRole('button', { name: 'Catégorie', exact: true })]) {
+      // Placed under the header, where Shift+Tab may meet it (WCAG 2.4.11).
+      await expect(async (): Promise<void> => {
+        await control.evaluate((element: HTMLElement): void => {
+          (document.activeElement as HTMLElement | null)?.blur();
+          window.scrollTo({ top: element.getBoundingClientRect().top + window.scrollY - 10 });
+        });
+        expect((await control.boundingBox())?.y).toBeCloseTo(10, 0);
+      }).toPass();
+      await control.focus();
+      await expect
+        .poll(async (): Promise<number> => (await control.boundingBox())?.y ?? 0)
+        .toBeGreaterThan((await banner.boundingBox())?.height ?? Infinity);
+    }
+
+    await page.evaluate((): void => window.scrollTo({ top: 400 }));
+    const brand: Locator = banner.getByRole('link', { name: 'Valentin Fortin', exact: true });
+    await brand.focus();
+    await expect(brand).toBeFocused();
+    expect(await page.evaluate((): number => window.scrollY)).toBe(400);
+  });
+
+  test('keeps the header on one line from the width that shows its entries', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    // A page of 1024 px, whatever the width of the browser's scrollbar.
+    await page.setViewportSize({ width: 1041, height: 800 });
+    for (const [path, first] of [
+      ['/fr/', 'Projets'],
+      ['/en/', 'Projects'],
+    ] as const) {
+      await page.goto(path);
+      const banner: Locator = page.getByRole('banner');
+      await expect(banner.getByRole('link', { name: first, exact: true })).toBeVisible();
+      const row: { rights: number[]; lefts: number[]; middles: number[] } = await banner.evaluate(
+        (header: HTMLElement): { rights: number[]; lefts: number[]; middles: number[] } => {
+          const links: DOMRect[] = [...header.querySelectorAll('a')].map(
+            (link: HTMLAnchorElement): DOMRect => link.getBoundingClientRect(),
+          );
+          return {
+            rights: links.slice(0, -1).map((link: DOMRect): number => link.right),
+            lefts: links.slice(1).map((link: DOMRect): number => link.left),
+            middles: links.map((link: DOMRect): number => (link.top + link.bottom) / 2),
+          };
+        },
+      );
+      for (const [index, right] of row.rights.entries())
+        expect(row.lefts[index], path).toBeGreaterThan(right);
+      expect(Math.max(...row.middles) - Math.min(...row.middles), path).toBeLessThan(2);
+      expect(
+        await page.evaluate(
+          (): number => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('fits a 320 px page, the contact link left to the menu', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    for (const [path, contact] of [
+      ['/fr/', 'Me contacter'],
+      ['/en/', 'Contact me'],
+    ] as const) {
+      await page.goto(path);
+      const banner: Locator = page.getByRole('banner');
+      await expect(banner.getByRole('button', { name: 'Menu', exact: true })).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(banner.getByRole('link', { name: contact, exact: true })).toBeHidden();
+      expect(
+        await page.evaluate(
+          (): number => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+    }
+    await expect(async (): Promise<void> => {
+      await page.getByRole('button', { name: 'Menu', exact: true }).click();
+      await expect(
+        page
+          .getByRole('dialog', { name: 'Menu', exact: true })
+          .getByRole('link', { name: 'Contact', exact: true }),
+      ).toBeVisible({ timeout: 1_000 });
+    }).toPass();
   });
 
   test('shows a 404 page for an unknown address', async ({
@@ -205,7 +609,8 @@ test.describe('public site', (): void => {
     await expect(page.getByText(/champs sont à corriger/)).toBeVisible();
     await expect(form.getByLabel('Nom')).toHaveAttribute('aria-invalid', 'true');
     await expect(form.getByLabel('Message')).toHaveAttribute('aria-invalid', 'true');
-    await expect(form.getByLabel('Nom')).toBeFocused();
+    // The subject comes first and none is chosen beforehand.
+    await expect(form.getByRole('combobox', { name: 'Objet' })).toBeFocused();
     expect(requests).toEqual([]);
   });
 });
@@ -223,7 +628,7 @@ test.describe('admin', (): void => {
 });
 
 test.describe('accessibility (axe)', (): void => {
-  for (const path of ['/', '/articles/library-trails', '/en/', '/privacy', '/error/404']) {
+  for (const path of ['/', '/articles/library-trails', '/faq', '/en/', '/privacy', '/error/404']) {
     test(`no serious violation on ${path}`, async ({ page }: { page: Page }): Promise<void> => {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

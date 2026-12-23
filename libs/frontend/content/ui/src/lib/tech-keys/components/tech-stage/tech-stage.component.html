@@ -1,0 +1,73 @@
+<div
+  #room
+  class="room relative isolate flex flex-col @max-[768px]/stage:min-h-(--room)"
+  [class.cursor-pointer]="over()"
+>
+  <!-- The room: a dark screen set in the page of the light theme. -->
+  <div
+    class="walls pointer-events-none absolute inset-0 -z-1 overflow-clip bg-surface light:inset-x-3 light:rounded-[28px] light:@max-[768px]/stage:inset-x-2 light:@max-[768px]/stage:rounded-[24px]"
+    aria-hidden="true"
+  >
+    <!-- Flat gradients: the audits of contrast ignore a mask, and would read a plain colour behind the words. -->
+    <div class="lights absolute bottom-0 print:hidden">
+      <i
+        class="absolute h-215 w-[max(1500px,116cqw)] -translate-1/2 bg-[image:linear-gradient(var(--tint),var(--tint))] mask-[radial-gradient(closest-side,var(--falloff))] opacity-80 [--tint:color-mix(in_srgb,var(--light)_80%,var(--surface))] @max-[768px]/stage:h-225 @max-[768px]/stage:w-[250cqw]"
+      ></i>
+      <i
+        class="absolute h-82.5 w-[max(760px,58cqw)] -translate-1/2 bg-[image:linear-gradient(var(--light),var(--light))] mask-[radial-gradient(closest-side,var(--falloff))] opacity-62 @max-[768px]/stage:h-105 @max-[768px]/stage:w-[150cqw]"
+      ></i>
+    </div>
+  </div>
+
+  <div
+    #words
+    class="z-1 wrap flex min-h-(--room) flex-col items-start justify-center pt-2 pb-6 @max-[1200px]/stage:pb-18 @max-[1000px]/stage:justify-start @max-[1000px]/stage:pt-14 @max-[1000px]/stage:pb-8 @max-[768px]/stage:relative @max-[768px]/stage:min-h-0 @max-[768px]/stage:pt-7 @max-[768px]/stage:pb-0"
+  >
+    <ng-content />
+    @if (drawn() && !still()) {
+      <!--
+        In the dark corner of the room, clear of the cookie banner. On a narrow page it stands at the end of the line
+        of the actions, that leaves it the room, without a frame.
+      -->
+      <button
+        class="absolute top-6 right-8 size-11 bg-surface/70 px-0 @max-[768px]/stage:top-auto @max-[768px]/stage:right-4 @max-[768px]/stage:bottom-0.5 @max-[768px]/stage:border-transparent @max-[768px]/stage:bg-transparent @max-[768px]/stage:text-fg-muted"
+        uiBtn
+        variant="secondary"
+        type="button"
+        [attr.aria-label]="control().label"
+        (click)="toggle()"
+      >
+        <ng-icon class="size-4.5" [svg]="control().icon" />
+      </button>
+    }
+  </div>
+
+  <!-- The list beside it names the technologies: the pad is a drawing. -->
+  <div
+    #view
+    class="view pointer-events-none absolute inset-0 overflow-clip @max-[768px]/stage:relative @max-[768px]/stage:mt-1 @max-[768px]/stage:shrink-0 @max-[768px]/stage:grow @max-[768px]/stage:basis-78 print:hidden light:inset-x-3 light:rounded-[28px] light:@max-[768px]/stage:inset-x-0 light:@max-[768px]/stage:mx-2 light:@max-[768px]/stage:rounded-b-[24px]"
+    aria-hidden="true"
+  >
+    <div class="pad absolute inset-0 opacity-0" [class.opacity-100]="drawn()">
+      <i
+        class="pool absolute bottom-0 h-208 w-400 -translate-x-1/2 translate-y-1/2 opacity-(--power)"
+        [style.left.px]="place().foot"
+        [style.scale]="place().unit / 210"
+      ></i>
+      <canvas #canvas class="absolute block"></canvas>
+    </div>
+    <!-- The logos the pad engraves, already in the page: their catalogue is too heavy for a first screen. -->
+    <div #logos hidden>
+      @for (key of keys(); track $index) {
+        @if (key.tech; as tech) {
+          <content-tech-icon [attr.data-tech]="tech" [tech]="tech" />
+        }
+      }
+    </div>
+  </div>
+
+  <div
+    class="edge pointer-events-none absolute inset-x-0 bottom-0 h-px print:hidden light:hidden"
+    aria-hidden="true"
+  ></div>
+</div>

@@ -84,9 +84,6 @@ describe('timelineTableFacets', (): void => {
       { value: 'en-cours', label: 'En cours' },
       { value: 'terminee', label: 'Terminée' },
     ]);
-    expect(facets.every((facet: DataTableFacet<AdminTimelineEntry>): boolean => !!facet.icon)).toBe(
-      true,
-    );
   });
 
   it('builds the places from the rows, once per folded spelling, in collation order', (): void => {
@@ -98,18 +95,18 @@ describe('timelineTableFacets', (): void => {
     expect(timelinePlaceOptions([], 'fr')).toEqual([]);
   });
 
-  it('builds the distinct technology keys of the rows, numbers in numeric order', (): void => {
+  it('builds the distinct technologies of the rows by their name, numbers in numeric order', (): void => {
     expect(
       timelineTechOptions(ENTRIES, 'fr').map(
         (option: { readonly value: string; readonly label: string }): string =>
           `${option.value}=${option.label}`,
       ),
     ).toEqual([
-      'angular=angular',
-      'php=php',
+      'angular=Angular',
+      'php=PHP',
       'symfony2=symfony2',
       'symfony10=symfony10',
-      'vue=vue',
+      'vue=Vue.js',
     ]);
   });
 

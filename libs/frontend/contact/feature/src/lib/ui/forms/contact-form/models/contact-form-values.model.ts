@@ -5,7 +5,7 @@ import type { ContactFormSubject } from '@internal/contact-web-feature/lib/ui/fo
  * @interface ContactFormValues
  *
  * @description
- * Values of the public contact form; the section adds the page locale before sending them.
+ * Valid values of the public contact form; the section adds the page locale before sending them.
  */
 export interface ContactFormValues {
   // #region Properties
@@ -19,17 +19,6 @@ export interface ContactFormValues {
    * @type {string}
    */
   readonly name: string;
-
-  /**
-   * Property company
-   * @readonly
-   *
-   * @description
-   * Optional organization; blank input is sent as `null` by the data-access adapter.
-   *
-   * @type {string}
-   */
-  readonly company: string;
 
   /**
    * Property email
@@ -76,3 +65,16 @@ export interface ContactFormValues {
   readonly website: string;
   // #endregion
 }
+
+/**
+ * Type ContactFormDraft
+ * @type ContactFormDraft
+ *
+ * @description
+ * Values while the visitor writes: no subject is chosen for them.
+ *
+ * @type {Omit<ContactFormValues, 'subject'> & { readonly subject: ContactFormSubject | null }}
+ */
+export type ContactFormDraft = Omit<ContactFormValues, 'subject'> & {
+  readonly subject: ContactFormSubject | null;
+};

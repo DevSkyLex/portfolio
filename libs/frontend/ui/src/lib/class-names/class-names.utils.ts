@@ -29,7 +29,7 @@ const twMerge: (...classLists: ClassNameValue[]) => string = extendTailwindMerge
         'data',
         'code',
       ],
-      ease: ['orbit', 'orbit-in-out', 'orbit-roll'],
+      ease: ['orbit', 'orbit-roll'],
       animate: ['fade-up', 'menu-in'],
     },
   },

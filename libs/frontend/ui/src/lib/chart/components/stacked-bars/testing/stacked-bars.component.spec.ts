@@ -74,7 +74,7 @@ async function setup(rows: readonly StackedBarRow[] = ROWS): Promise<{
  * @returns {HTMLElement[]} Parts.
  */
 const parts = (host: HTMLElement): HTMLElement[] => [
-  ...host.querySelectorAll<HTMLElement>('.text-on-fill'),
+  ...host.querySelectorAll<HTMLElement>('[data-slot="stacked-bars-track"] > span'),
 ];
 
 describe('StackedBarsComponent', (): void => {
@@ -109,27 +109,6 @@ describe('StackedBarsComponent', (): void => {
     fixture.componentRef.setInput('scale', 'absolute');
     await fixture.whenStable();
     expect(parts(host).map((part: HTMLElement) => part.style.width)).toEqual(['25%', '75%', '50%']);
-  });
-
-  it('prints the shares inside a tall whole where they fit, without a name row', async (): Promise<void> => {
-    const { fixture, host } = await setup([
-      {
-        key: 'clicks',
-        label: 'Clics',
-        display: '100',
-        segments: [
-          { key: 'error', value: 90, display: '90' },
-          { key: 'warning', value: 10, display: '10' },
-        ],
-      },
-    ]);
-    fixture.componentRef.setInput('size', 'tall');
-    await fixture.whenStable();
-    expect(host.querySelector('.h-8')).not.toBeNull();
-    expect(
-      parts(host).map((part: HTMLElement) => part.textContent?.replace(/\s+/g, ' ').trim()),
-    ).toEqual(['90 %', '']);
-    expect(host.textContent).not.toContain('Clics100');
   });
 
   it('names the hovered part with its amount and share, and walks the parts with the keyboard', async (): Promise<void> => {

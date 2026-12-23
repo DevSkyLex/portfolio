@@ -20,7 +20,7 @@
         preload="metadata"
         playsinline
         [muted]="true"
-        [src]="src + '#t=0.1'"
+        [src]="src + '#t=3'"
       ></video>
     } @else {
       <img
@@ -43,7 +43,7 @@
       size="sm"
       multiline
       rows="3"
-      class="text-[14px]"
+      class="text-[14px]/5.5"
       id="figure-alt"
       [attr.aria-describedby]="altError ? 'figure-alt-error' : null"
       [attr.aria-invalid]="altError ? 'true' : null"
@@ -71,15 +71,22 @@
     />
   </ui-field>
   <div uiDialogFooter variant="bar">
-    <ui-kbd-hint [keys]="[escapeKey]" i18n-label="@@admin.article.dialog.cancel" label="Annuler" />
     <div class="ml-auto flex flex-wrap items-center gap-2">
-      <button uiBtn uiDialogClose variant="ghost" size="sm" class="h-8 rounded-sm px-3 text-[13px]">
+      <button
+        uiBtn
+        uiDialogClose
+        variant="ghost"
+        size="sm"
+        class="h-8 gap-2 ps-3.5 pe-2 text-[13px] pointer-coarse:h-10 pointer-coarse:pe-3.5"
+        aria-keyshortcuts="Escape"
+      >
         <ng-container i18n="@@admin.article.dialog.cancel">Annuler</ng-container>
+        <kbd uiKbd class="pointer-coarse:hidden" aria-hidden="true">{{ escapeKey }}</kbd>
       </button>
       <button
         uiBtn
         size="sm"
-        class="h-8 rounded-sm px-3 text-[13px]"
+        class="h-8 px-3 text-[13px] pointer-coarse:h-10"
         type="submit"
         i18n="@@admin.article.dialog.apply"
       >

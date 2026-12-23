@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   computed,
   effect,
@@ -11,20 +12,12 @@ import {
   viewChild,
   type InputSignal,
   type Signal,
-  type TemplateRef,
   type WritableSignal,
 } from '@angular/core';
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideArrowLeft,
-  lucideChevronRight,
-  lucideCircleAlert,
-  lucideTrash2,
-  lucideTriangleAlert,
-} from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   type AdminTimelineEntry,
   type AdminTimelineList,
@@ -41,15 +34,16 @@ import {
   ButtonDirective,
   ConfirmDialogService,
   PAGE_HEADER_IMPORTS,
-  SidebarTriggerComponent,
   SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
-import { PROJECT_EDITOR_NARROW_QUERY } from '@internal/content-web-feature-admin/lib/constants/project-editor-layout.constants';
+import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { TIMELINE_KIND_TEXTS } from '@internal/content-web-feature-admin/lib/constants/timeline-kind-texts.constants';
 import type { TimelineKindTexts } from '@internal/content-web-feature-admin/lib/models/timeline-kind-texts/timeline-kind-texts.interface';
 import type { TimelineEntryFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/models/timeline-entry-form-values.model';
 import { TimelineEntryFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/timeline-entry-form.component';
+import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
+import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 import { timelineDocumentTitle } from '@internal/content-web-feature-admin/lib/utils/timeline-document-title/timeline-document-title.utils';
 import { timelinePeriod } from '@internal/content-web-feature-admin/lib/utils/timeline-period/timeline-period.utils';
 import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
@@ -61,14 +55,13 @@ import { type Subscription, forkJoin } from 'rxjs';
  * @class AdminTimelineEditPageComponent
  *
  * @description
- * Editor of an education or experience entry, or of a new one on the `new` route, built like the
- * project editor (D36, D43): a 48 px bar back to the list, a page header with the title, period and
- * version, « Supprimer » and the FR/EN tabs, the form's language panels, and the shared period and
- * technologies in a properties panel beside them (below them under 1180 px). Saves with `If-Match`
- * (Ctrl/Cmd+S, the save bar), creates then moves to the new entry's address, deletes after a danger
- * confirmation, asks before leaving a dirty form and toasts each outcome; a version conflict stays an
- * inline alert offering to reload, a missing entry (404) links back to the list. Copy is French source
- * with English targets.
+ * Editor of an education or experience entry, or of a new one on the `new` route: the page header with
+ * the link back to the list, the title, the period and version, and « Supprimer », then the form in
+ * settings sections. Saves with `If-Match` (Ctrl/Cmd+S, the save bar), creates then moves to the new
+ * entry's address, deletes after a danger confirmation and asks before leaving a dirty form. The save
+ * bar says that a save succeeded, toasts report a creation, a deletion and every failure; a version
+ * conflict stays an inline alert offering to reload, a missing entry (404) links back to the list. Copy
+ * is French source with English targets.
  */
 @Component({
   selector: 'content-admin-timeline-edit-page',
@@ -77,11 +70,10 @@ import { type Subscription, forkJoin } from 'rxjs';
     AlertDirective,
     AlertTitleDirective,
     ButtonDirective,
+    ConflictAlertDirective,
     NgIcon,
-    NgTemplateOutlet,
     PAGE_HEADER_IMPORTS,
     RouterLink,
-    SidebarTriggerComponent,
     SkeletonDirective,
     TimelineEntryFormComponent,
   ],
@@ -168,6 +160,25 @@ export class AdminTimelineEditPageComponent {
   );
 
   /**
+   * Property heading
+   * @readonly
+   *
+   * @description
+   * French title of the loaded entry, the kind's « Nouvelle… », « Entrée » once a load failed, `null`
+   * while it runs.
+   *
+   * @type {Signal<string | null>}
+   */
+  protected readonly heading: Signal<string | null> = computed<string | null>((): string | null => {
+    const entry: AdminTimelineEntry | null = this.entry();
+    if (entry) return entry.title.fr;
+    if (this.creating()) return this.texts().create;
+    return this.store.loadCallState().error
+      ? $localize`:@@admin.timeline.editor.entry:Entrée`
+      : null;
+  });
+
+  /**
    * Property values
    * @readonly
    *
@@ -198,36 +209,27 @@ export class AdminTimelineEditPageComponent {
   });
 
   /**
-   * Property narrow
-   * @readonly
-   *
-   * @description
-   * Whether the properties go below the form (under 1180 px).
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  protected readonly narrow: WritableSignal<boolean> = signal<boolean>(false);
-
-  /**
    * Property icons
    * @readonly
    *
    * @description
-   * Lucide icons of the bar, the header and the alerts.
+   * Lucide icons of the alerts.
    */
   protected readonly icons: {
-    readonly back: typeof lucideArrowLeft;
-    readonly chevron: typeof lucideChevronRight;
     readonly conflict: typeof lucideTriangleAlert;
     readonly error: typeof lucideCircleAlert;
-    readonly remove: typeof lucideTrash2;
-  } = {
-    back: lucideArrowLeft,
-    chevron: lucideChevronRight,
-    conflict: lucideTriangleAlert,
-    error: lucideCircleAlert,
-    remove: lucideTrash2,
-  } as const;
+  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
+
+  /**
+   * Property settings
+   * @readonly
+   *
+   * @description
+   * Section layout classes, for the skeleton.
+   *
+   * @type {typeof SETTINGS_SECTION}
+   */
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property form
@@ -254,20 +256,6 @@ export class AdminTimelineEditPageComponent {
   protected readonly dirty: Signal<boolean> = computed<boolean>(
     (): boolean => this.form()?.dirty() ?? false,
   );
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Period and technologies of the form, rendered in the properties panel.
-   *
-   * @type {Signal<TemplateRef<unknown> | null>}
-   */
-  protected readonly settings: Signal<TemplateRef<unknown> | null> =
-    computed<TemplateRef<unknown> | null>(
-      (): TemplateRef<unknown> | null => this.form()?.settings() ?? null,
-    );
 
   /**
    * Property leaving
@@ -328,6 +316,17 @@ export class AdminTimelineEditPageComponent {
   private readonly route: ActivatedRoute = inject<ActivatedRoute>(ActivatedRoute);
 
   /**
+   * Property document
+   * @readonly
+   *
+   * @description
+   * Document searched for an open dialog before the save shortcut.
+   *
+   * @type {Document}
+   */
+  private readonly document: Document = inject<Document>(DOCUMENT);
+
+  /**
    * Property confirmations
    * @readonly
    *
@@ -349,17 +348,6 @@ export class AdminTimelineEditPageComponent {
    * @type {ToastService}
    */
   private readonly toasts: ToastService = inject<ToastService>(ToastService);
-
-  /**
-   * Property document
-   * @readonly
-   *
-   * @description
-   * Document whose window answers the narrow layout query.
-   *
-   * @type {Document}
-   */
-  private readonly document: Document = inject<Document>(DOCUMENT);
   // #endregion
 
   // #region Constructor
@@ -369,7 +357,7 @@ export class AdminTimelineEditPageComponent {
    *
    * @description
    * Replaces the projection for every routed kind and identity, ignoring obsolete answers, and
-   * follows the narrow layout and the document title.
+   * follows the document title.
    */
   public constructor() {
     const destroy: DestroyRef = inject<DestroyRef>(DestroyRef);
@@ -400,7 +388,6 @@ export class AdminTimelineEditPageComponent {
     });
     destroy.onDestroy((): void => places.unsubscribe());
     destroy.onDestroy((): void => this.store.cancelRead());
-    this.watchWidth(destroy);
     this.followTitle();
   }
   // #endregion
@@ -449,12 +436,13 @@ export class AdminTimelineEditPageComponent {
    *
    * @description
    * Submits the form on Ctrl+S / Cmd+S instead of the browser's "save page", when there is something
-   * to save.
+   * to save and no dialog is open.
    *
    * @param {Event} event - Keyboard event.
    */
   protected shortcut(event: Event): void {
     event.preventDefault();
+    if (modalOpen(this.document)) return;
     const form: TimelineEntryFormComponent | undefined = this.form();
     if (form && (form.dirty() || this.creating())) form.submit();
   }
@@ -483,8 +471,8 @@ export class AdminTimelineEditPageComponent {
    * @method save
    *
    * @description
-   * Creates the entry, then moves to its address, or saves it with `If-Match`; the answer resets the
-   * form and a toast confirms or reports the failure.
+   * Creates the entry, then moves to its address, or saves it with `If-Match`: the answer resets the
+   * form and the save bar confirms it. A toast reports a creation or a failure.
    *
    * @param {TimelineEntryFormValues} values - Valid values from the form.
    *
@@ -513,9 +501,6 @@ export class AdminTimelineEditPageComponent {
     const saved: AdminTimelineEntry | null = await this.store.save(current, values);
     if (saved) {
       this.entry.set(saved);
-      this.toasts.success($localize`:@@admin.timeline.toast.saved:Enregistré.`, {
-        description: withSiteRebuildNotice(),
-      });
     } else {
       this.reportFailure();
     }
@@ -535,7 +520,7 @@ export class AdminTimelineEditPageComponent {
     if (!entry || this.store.writing()) return;
     const confirmed: boolean = await this.confirmations.confirm({
       title: $localize`:@@admin.timeline.confirm.delete.title:Supprimer « ${entry.title.fr}:title: » ?`,
-      description: $localize`:@@admin.timeline.confirm.delete.description:Elle disparaîtra du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.`,
+      description: $localize`:@@admin.timeline.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.timeline.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.timeline.action.cancel:Annuler`,
       tone: 'danger',
@@ -597,27 +582,6 @@ export class AdminTimelineEditPageComponent {
             : null;
       if (name) title.setTitle(timelineDocumentTitle(texts.section, name));
     });
-  }
-
-  /**
-   * Method watchWidth
-   *
-   * @description
-   * Follows the narrow layout until the page is destroyed (the admin renders in the browser only,
-   * D18; the optional calls cover environments without `matchMedia`).
-   *
-   * @param {DestroyRef} destroyRef - Lifetime of the page.
-   */
-  private watchWidth(destroyRef: DestroyRef): void {
-    const query: MediaQueryList | undefined = this.document.defaultView?.matchMedia?.(
-      PROJECT_EDITOR_NARROW_QUERY,
-    );
-    if (!query) return;
-    this.narrow.set(query.matches);
-    const listener: (event: MediaQueryListEvent) => void = (event: MediaQueryListEvent): void =>
-      this.narrow.set(event.matches);
-    query.addEventListener('change', listener);
-    destroyRef.onDestroy((): void => query.removeEventListener('change', listener));
   }
   // #endregion
 }

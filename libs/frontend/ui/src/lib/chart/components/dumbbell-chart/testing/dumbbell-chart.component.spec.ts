@@ -69,6 +69,28 @@ describe('DumbbellChartComponent', (): void => {
     expect(rows[1]?.querySelectorAll('.ring-surface')).toHaveLength(1);
   });
 
+  it('gives the name its own line in a narrow chart, the axis keeping the columns of the rows', async (): Promise<void> => {
+    const { host } = await setup();
+    expect(host.classList).toContain('@container');
+    const row: HTMLElement | null = host.querySelector<HTMLElement>('ul[aria-label] > li');
+    const axis: HTMLElement | null = host.querySelector<HTMLElement>(
+      ':scope > div[aria-hidden="true"]',
+    );
+    for (const grid of [row, axis]) {
+      expect([...(grid?.classList ?? [])]).toEqual(
+        expect.arrayContaining([
+          'grid-cols-[minmax(0,1fr)_5.5rem]',
+          '@md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_5.5rem]',
+        ]),
+      );
+    }
+    expect([...(row?.querySelector('[title]')?.classList ?? [])]).toEqual(
+      expect.arrayContaining(['col-span-full', '@md:col-span-1']),
+    );
+    // The axis has no name to print: its first cell only exists beside the names.
+    expect([...(axis?.firstElementChild?.classList ?? [])]).toEqual(['hidden', '@md:block']);
+  });
+
   it('takes a fixed top, a tick format and tones, and dims a stale render', async (): Promise<void> => {
     const { fixture, host } = await setup();
     fixture.componentRef.setInput('max', 200);

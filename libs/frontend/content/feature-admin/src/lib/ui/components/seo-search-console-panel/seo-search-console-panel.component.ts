@@ -15,34 +15,25 @@ import {
   EMPTY_IMPORTS,
   DataTableEmptyDirective,
   AreaChartComponent,
+  BarListComponent,
   ColumnChartComponent,
   DataTableComponent,
   LineChartComponent,
   ScatterChartComponent,
-  StackedBarsComponent,
-  type ChartLegendEntry,
+  type BarListItem,
   type ChartPoint,
   type ChartSeries,
   type DataTableColumn,
   type ScatterPoint,
-  type StackedBarRow,
-  type StackedBarSegment,
 } from '@vfortin/ui';
-import {
-  lucideEye,
-  lucideFileText,
-  lucideListOrdered,
-  lucideMousePointerClick,
-  lucidePercent,
-  lucideSearch,
-} from '@ng-icons/lucide';
+import { lucideFileText, lucideSearch } from '@ng-icons/lucide';
 import { NgIcon } from '@ng-icons/core';
 import {
   SEO_DEVICE_LABELS,
   SEO_DEVICE_ORDER,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
-import { SeoKpiTileComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-kpi-tile/seo-kpi-tile.component';
+import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
 import type { SeoFigure } from '@internal/content-web-feature-admin/lib/models/seo-figure/seo-figure.interface';
 import {
@@ -84,17 +75,18 @@ function pagePath(url: string): string {
  * @class SeoSearchConsolePanelComponent
  *
  * @description
- * Search Console tab of the « Tableau de bord » (D47, D51), full width: a strip of four figure cells
- * (clicks, impressions, CTR, average position, lower being better) with their change against the
- * period before; a grid of chart cells, one measure each, never two scales on one chart: clicks per
- * day as columns, impressions as an area, CTR as a line, the position as an inverted line, queries
- * placed by position and CTR, clicks split by device in one segmented bar; then the top queries and
- * pages as full-width sortable tables. `stale` dims it while another window loads.
+ * Search Console tab of the « Tableau de bord » (D47, D51): the period compared, written once; one card
+ * of four figures (clicks, impressions, CTR, average position, lower being better); a grid of charts,
+ * one measure each, never two scales on one chart: clicks per day as columns, impressions as an area,
+ * CTR as a line, the position as an inverted line; queries placed by position and CTR beside the
+ * clicks and impressions of each device; then the top queries and pages as sortable tables. `stale`
+ * dims it while another window loads.
  */
 @Component({
   selector: 'content-seo-search-console-panel',
   imports: [
     AreaChartComponent,
+    BarListComponent,
     ColumnChartComponent,
     DataTableComponent,
     DataTableEmptyDirective,
@@ -102,12 +94,11 @@ function pagePath(url: string): string {
     LineChartComponent,
     NgIcon,
     ScatterChartComponent,
-    SeoKpiTileComponent,
+    SeoFigureListComponent,
     SeoSectionHeaderComponent,
-    StackedBarsComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4' },
+  host: { class: 'flex flex-col gap-10' },
   templateUrl: './seo-search-console-panel.component.html',
 })
 export class SeoSearchConsolePanelComponent {
@@ -161,29 +152,16 @@ export class SeoSearchConsolePanelComponent {
   protected readonly format: SeoFormatter = seoFormatter(inject<string>(LOCALE_ID));
 
   /**
-   * Property strip
-   * @readonly
-   *
-   * @description
-   * Whether the strip of key figure cards shows above the charts (on by default, D36 cards
-   * revision).
-   */
-  public readonly strip: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    true,
-    { transform: booleanAttribute },
-  );
-
-  /**
    * Property comparison
    * @readonly
    *
    * @description
-   * Name of the period compared.
+   * Period the figures are compared with.
    *
    * @type {Signal<string>}
    */
   protected readonly comparison: Signal<string> = computed<string>((): string =>
-    seoComparison(this.data().window.previous, this.format),
+    seoComparison(this.data().window, this.kpis(), this.format),
   );
 
   /**
@@ -311,71 +289,30 @@ export class SeoSearchConsolePanelComponent {
   );
 
   /**
-   * Property deviceLegend
+   * Property deviceClicks
    * @readonly
    *
    * @description
-   * Devices of the window in their fixed order and tones, then any unknown device in grey.
+   * Clicks per device with their share.
    *
-   * @type {Signal<readonly ChartLegendEntry[]>}
+   * @type {Signal<readonly BarListItem[]>}
    */
-  protected readonly deviceLegend: Signal<readonly ChartLegendEntry[]> = computed<
-    readonly ChartLegendEntry[]
-  >((): readonly ChartLegendEntry[] => {
-    const keys: string[] = this.data().devices.map((row: SearchRow): string =>
-      row.key.toLowerCase(),
-    );
-    const known: ChartLegendEntry[] = SEO_DEVICE_ORDER.filter(
-      (device: { readonly key: string }): boolean => keys.includes(device.key),
-    ).map(
-      (device: {
-        readonly key: string;
-        readonly tone: ChartLegendEntry['tone'];
-      }): ChartLegendEntry => ({
-        key: device.key,
-        label: SEO_DEVICE_LABELS[device.key] ?? device.key,
-        tone: device.tone,
-      }),
-    );
-    const other: ChartLegendEntry[] = keys
-      .filter(
-        (key: string): boolean =>
-          !SEO_DEVICE_ORDER.some((device: { readonly key: string }): boolean => device.key === key),
-      )
-      .map((key: string): ChartLegendEntry => ({ key, label: key, tone: 'muted' }));
-    return [...known, ...other];
-  });
+  protected readonly deviceClicks: Signal<readonly BarListItem[]> = computed<
+    readonly BarListItem[]
+  >((): readonly BarListItem[] => this.devices((row: SearchRow): number => row.clicks));
 
   /**
-   * Property devices
+   * Property deviceImpressions
    * @readonly
    *
    * @description
-   * The window's clicks split by device, one whole read at a glance.
+   * Impressions per device with their share, in the same order as the clicks.
    *
-   * @type {Signal<readonly StackedBarRow[]>}
+   * @type {Signal<readonly BarListItem[]>}
    */
-  protected readonly devices: Signal<readonly StackedBarRow[]> = computed<readonly StackedBarRow[]>(
-    (): readonly StackedBarRow[] => {
-      const rows: readonly SearchRow[] = this.data().devices;
-      const total: number = rows.reduce(
-        (sum: number, row: SearchRow): number => sum + row.clicks,
-        0,
-      );
-      return [
-        {
-          key: 'clicks',
-          label: $localize`:@@admin.dashboard.searchConsole.clicks:Clics`,
-          display: this.format.count(total),
-          segments: rows.map((row: SearchRow): StackedBarSegment => ({
-            key: row.key.toLowerCase(),
-            value: row.clicks,
-            display: this.format.count(row.clicks),
-          })),
-        },
-      ];
-    },
-  );
+  protected readonly deviceImpressions: Signal<readonly BarListItem[]> = computed<
+    readonly BarListItem[]
+  >((): readonly BarListItem[] => this.devices((row: SearchRow): number => row.impressions));
 
   /**
    * Property queryColumns
@@ -389,7 +326,6 @@ export class SeoSearchConsolePanelComponent {
   protected readonly queryColumns: readonly DataTableColumn<SearchRow>[] = this.columns(
     $localize`:@@admin.dashboard.searchConsole.query:Requête`,
     (row: SearchRow): string => row.key,
-    lucideSearch,
   );
 
   /**
@@ -404,7 +340,6 @@ export class SeoSearchConsolePanelComponent {
   protected readonly pageColumns: readonly DataTableColumn<SearchRow>[] = this.columns(
     $localize`:@@admin.dashboard.searchConsole.page:Page`,
     (row: SearchRow): string => pagePath(row.key),
-    lucideFileText,
   );
 
   /**
@@ -421,6 +356,41 @@ export class SeoSearchConsolePanelComponent {
 
   // #region Methods
   /**
+   * Method devices
+   * @method devices
+   *
+   * @description
+   * One amount per device, in the fixed device order then any device Google may add, with its share
+   * of the devices' total.
+   *
+   * @param {(row: SearchRow) => number} pick - Amount of a device.
+   *
+   * @returns {readonly BarListItem[]} Rows.
+   */
+  private devices(pick: (row: SearchRow) => number): readonly BarListItem[] {
+    const rows: readonly SearchRow[] = this.data().devices;
+    const total: number = rows.reduce((sum: number, row: SearchRow): number => sum + pick(row), 0);
+    const rank = (row: SearchRow): number => {
+      const index: number = SEO_DEVICE_ORDER.indexOf(row.key.toLowerCase());
+      return index < 0 ? SEO_DEVICE_ORDER.length : index;
+    };
+    return [...rows]
+      .sort((a: SearchRow, b: SearchRow): number => rank(a) - rank(b))
+      .map((row: SearchRow): BarListItem => {
+        const value: number = pick(row);
+        return {
+          key: row.key,
+          label: SEO_DEVICE_LABELS[row.key.toLowerCase()] ?? row.key,
+          value,
+          display:
+            total > 0
+              ? `${this.format.count(value)} · ${this.format.percent(value / total)}`
+              : this.format.count(value),
+        };
+      });
+  }
+
+  /**
    * Method columns
    * @method columns
    *
@@ -430,21 +400,18 @@ export class SeoSearchConsolePanelComponent {
    *
    * @param {string} header - Heading of the name column.
    * @param {(row: SearchRow) => string} name - Name of a row.
-   * @param {string} icon - Icon of the name column's heading.
    *
    * @returns {readonly DataTableColumn<SearchRow>[]} Columns.
    */
   private columns(
     header: string,
     name: (row: SearchRow) => string,
-    icon: string,
   ): readonly DataTableColumn<SearchRow>[] {
     const format: SeoFormatter = this.format;
     return [
       {
         id: 'key',
         header,
-        icon,
         cell: name,
         sortable: true,
         width: 280,
@@ -456,7 +423,6 @@ export class SeoSearchConsolePanelComponent {
         id: 'clicks',
         width: 96,
         header: $localize`:@@admin.dashboard.searchConsole.clicks:Clics`,
-        icon: lucideMousePointerClick,
         cell: (row: SearchRow): string => format.count(row.clicks),
         sortValue: (row: SearchRow): number => row.clicks,
         sortable: true,
@@ -467,7 +433,6 @@ export class SeoSearchConsolePanelComponent {
         id: 'impressions',
         width: 120,
         header: $localize`:@@admin.dashboard.searchConsole.impressions:Impressions`,
-        icon: lucideEye,
         cell: (row: SearchRow): string => format.count(row.impressions),
         sortValue: (row: SearchRow): number => row.impressions,
         sortable: true,
@@ -478,7 +443,6 @@ export class SeoSearchConsolePanelComponent {
         id: 'ctr',
         width: 96,
         header: $localize`:@@admin.dashboard.searchConsole.ctr:CTR`,
-        icon: lucidePercent,
         cell: (row: SearchRow): string => format.percent(row.ctr),
         sortValue: (row: SearchRow): number => row.ctr,
         sortable: true,
@@ -489,7 +453,6 @@ export class SeoSearchConsolePanelComponent {
         id: 'position',
         width: 104,
         header: $localize`:@@admin.dashboard.searchConsole.positionShort:Position`,
-        icon: lucideListOrdered,
         cell: (row: SearchRow): string => (row.position > 0 ? format.decimal(row.position) : '—'),
         sortValue: (row: SearchRow): number | null => (row.position > 0 ? row.position : null),
         sortable: true,

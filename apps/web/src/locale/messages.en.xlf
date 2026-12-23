@@ -146,44 +146,44 @@
           <context context-type="linenumber">10</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.inbox.locale.fr" datatype="html">
-        <source>Français</source>
-        <target>French</target>
+      <trans-unit id="admin.inbox.detail.locale.fr" datatype="html">
+        <source>Écrit en français.</source>
+        <target>Written in French.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-locales.constants.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.inbox.detail.locale.en" datatype="html">
+        <source>Écrit en anglais.</source>
+        <target>Written in English.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-locales.constants.ts</context>
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.inbox.locale.en" datatype="html">
-        <source>Anglais</source>
-        <target>English</target>
+      <trans-unit id="admin.inbox.detail.status.received" datatype="html">
+        <source>Message non lu.</source>
+        <target>Unread message.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-locales.constants.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-statuses.constants.ts</context>
+          <context context-type="linenumber">12</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.inbox.status.received" datatype="html">
-        <source>Non lu</source>
-        <target>Unread</target>
+      <trans-unit id="admin.inbox.detail.status.read" datatype="html">
+        <source>Message lu.</source>
+        <target>Read message.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-status-tags.constants.ts</context>
-          <context context-type="linenumber">15</context>
+          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-statuses.constants.ts</context>
+          <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.inbox.status.read" datatype="html">
-        <source>Lu</source>
-        <target>Read</target>
+      <trans-unit id="admin.inbox.detail.status.archived" datatype="html">
+        <source>Message archivé.</source>
+        <target>Archived message.</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-status-tags.constants.ts</context>
-          <context context-type="linenumber">16</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.inbox.status.archived" datatype="html">
-        <source>Archivé</source>
-        <target>Archived</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-status-tags.constants.ts</context>
-          <context context-type="linenumber">17</context>
+          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/constants/message-statuses.constants.ts</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.inbox.subject.project" datatype="html">
@@ -242,14 +242,6 @@
           <context context-type="linenumber">39,42</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.inbox.detail.status" datatype="html">
-        <source>Statut</source>
-        <target>Status</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/ui/components/message-detail/message-detail.component.html</context>
-          <context context-type="linenumber">71,74</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.inbox.detail.receivedAt" datatype="html">
         <source>Reçu le</source>
         <target>Received</target>
@@ -258,20 +250,20 @@
           <context context-type="linenumber">82,83</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.inbox.detail.locale" datatype="html">
-        <source>Langue</source>
-        <target>Language</target>
+      <trans-unit id="admin.inbox.detail.receivedDate" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="{{ current.receivedAt | date: &apos;mediumDate&apos; }}"/> à <x id="INTERPOLATION_1" equiv-text="{{ current.receivedAt | date: &apos;shortTime&apos; }}"/></source>
+        <target><x id="INTERPOLATION" equiv-text="{{ current.receivedAt | date: &apos;mediumDate&apos; }}"/> at <x id="INTERPOLATION_1" equiv-text="{{ current.receivedAt | date: &apos;shortTime&apos; }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/ui/components/message-detail/message-detail.component.html</context>
-          <context context-type="linenumber">84,85</context>
+          <context context-type="linenumber">78,80</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.inbox.detail.purgeAt" datatype="html">
-        <source> Suppression auto le </source>
-        <target>Auto-delete on</target>
+      <trans-unit id="admin.inbox.detail.purgeDate" datatype="html">
+        <source>Suppression automatique le <x id="INTERPOLATION" equiv-text="{{ current.purgeAt | date: &apos;mediumDate&apos; }}"/>.</source>
+        <target>Deleted automatically on <x id="INTERPOLATION" equiv-text="{{ current.purgeAt | date: &apos;mediumDate&apos; }}"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/ui/components/message-detail/message-detail.component.html</context>
-          <context context-type="linenumber">87,89</context>
+          <context context-type="linenumber">95,96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.inbox.detail.label" datatype="html">
@@ -288,30 +280,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/ui/dataviews/message-list-dataview/message-list-dataview.component.html</context>
           <context context-type="linenumber">22,25</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.inbox.hint.navigate" datatype="html">
-        <source> naviguer</source>
-        <target> navigate</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/ui/dataviews/message-list-dataview/message-list-dataview.component.html</context>
-          <context context-type="linenumber">52,54</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.inbox.hint.archive" datatype="html">
-        <source> archiver</source>
-        <target> archive</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/ui/dataviews/message-list-dataview/message-list-dataview.component.html</context>
-          <context context-type="linenumber">56,58</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.inbox.hint.shortcuts" datatype="html">
-        <source> raccourcis</source>
-        <target> shortcuts</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature-admin/src/lib/ui/dataviews/message-list-dataview/message-list-dataview.component.html</context>
-          <context context-type="linenumber">60,63</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.inbox.pagination.label" datatype="html">
@@ -526,14 +494,6 @@
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="contact.error.company" datatype="html">
-        <source>Le nom de l&apos;entreprise est trop long.</source>
-        <target>The company name is too long.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/constants/contact-form-messages.constants.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="contact.error.email" datatype="html">
         <source>Indiquez une adresse e-mail valide, par exemple nom@domaine.fr.</source>
         <target>Enter a valid email address, for example name@domain.com.</target>
@@ -566,44 +526,12 @@
           <context context-type="linenumber">5,8</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="contact.failed" datatype="html">
-        <source> Le message n&apos;est pas parti. </source>
-        <target>The message wasn't sent.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
-          <context context-type="linenumber">16,18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="contact.failed.one" datatype="html">
-        <source>Un champ est à corriger ci-dessous.</source>
-        <target>One field needs fixing below.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
-          <context context-type="linenumber">21,23</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="contact.failed.many" datatype="html">
-        <source><x id="INTERPOLATION" equiv-text="{{ invalidCount() }}"/> champs sont à corriger ci-dessous.</source>
-        <target><x id="INTERPOLATION" equiv-text="{{ invalidCount() }}"/> fields need fixing below.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
-          <context context-type="linenumber">25,26</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="contact.field.name" datatype="html">
         <source>Nom</source>
         <target>Name</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
           <context context-type="linenumber">38,39</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="contact.field.company" datatype="html">
-        <source>Entreprise</source>
-        <target>Company</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
-          <context context-type="linenumber">55,57</context>
         </context-group>
       </trans-unit>
       <trans-unit id="contact.field.email" datatype="html">
@@ -614,14 +542,6 @@
           <context context-type="linenumber">73,75</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="contact.field.email.placeholder" datatype="html">
-        <source>nom@domaine.fr</source>
-        <target>name@domain.com</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
-          <context context-type="linenumber">86,88</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="contact.field.subject" datatype="html">
         <source>Objet</source>
         <target>Subject</target>
@@ -630,20 +550,20 @@
           <context context-type="linenumber">93,94</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="contact.field.subject.placeholder" datatype="html">
+        <source>Choisir un objet</source>
+        <target>Choose a subject</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
+          <context context-type="linenumber">19,21</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="contact.field.message" datatype="html">
         <source>Message</source>
         <target>Message</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
           <context context-type="linenumber">104,105</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="contact.field.message.hint" datatype="html">
-        <source>Le contexte, le délai, le budget si vous l&apos;avez.</source>
-        <target>The context, the timeline, the budget if you have one.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
-          <context context-type="linenumber">108,112</context>
         </context-group>
       </trans-unit>
       <trans-unit id="contact.sending" datatype="html">
@@ -676,6 +596,30 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.html</context>
           <context context-type="linenumber">170,173</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.notSent" datatype="html">
+        <source>Le message n’est pas parti.</source>
+        <target>The message wasn’t sent.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.invalid.one" datatype="html">
+        <source>Un champ est à corriger dans le formulaire.</source>
+        <target>One field needs fixing in the form.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.ts</context>
+          <context context-type="linenumber">490</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.invalid.many" datatype="html">
+        <source><x id="INTERPOLATION" equiv-text="count"/> champs sont à corriger dans le formulaire.</source>
+        <target><x id="INTERPOLATION" equiv-text="count"/> fields need fixing in the form.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/forms/contact-form/contact-form.component.ts</context>
+          <context context-type="linenumber">491</context>
         </context-group>
       </trans-unit>
       <trans-unit id="contact.subject.project" datatype="html">
@@ -718,6 +662,14 @@
           <context context-type="linenumber">18,20</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="contact.copy" datatype="html">
+        <source>Copier l’adresse e-mail</source>
+        <target>Copy the email address</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/sections/contact-section/contact-section.component.html</context>
+          <context context-type="linenumber">33,34</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="contact.sent.body" datatype="html">
         <source> Merci <x id="INTERPOLATION" equiv-text="{{ confirmation.name }}"/>. Je vous réponds à <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-fg&quot;&gt;"/><x id="INTERPOLATION_1" equiv-text="{{ confirmation.email }}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> au plus vite. </source>
         <target> Thank you <x id="INTERPOLATION" equiv-text="{{ confirmation.name }}"/>. I will reply to <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-fg&quot;&gt;"/><x id="INTERPOLATION_1" equiv-text="{{ confirmation.email }}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> as soon as I can. </target>
@@ -725,6 +677,22 @@
       <trans-unit id="contact.sent.again" datatype="html">
         <source> Envoyer un autre message </source>
         <target> Send another message </target>
+      </trans-unit>
+      <trans-unit id="contact.copied" datatype="html">
+        <source>Adresse copiée</source>
+        <target>Address copied</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/sections/contact-section/contact-section.component.ts</context>
+          <context context-type="linenumber">182</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="contact.copyFailed" datatype="html">
+        <source>La copie a échoué</source>
+        <target>Copy failed</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/contact/feature/src/lib/ui/sections/contact-section/contact-section.component.ts</context>
+          <context context-type="linenumber">183</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="contact.sent.title" datatype="html">
         <source> Message envoyé </source>
@@ -854,14 +822,6 @@
           <context context-type="linenumber">13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.text.heroIntro.hint" datatype="html">
-        <source>Sous le nom, en haut de l’accueil.</source>
-        <target>Under the name, at the top of the home page.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/profile-text-fields.constants.ts</context>
-          <context context-type="linenumber">14</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.profile.text.aboutStatement" datatype="html">
         <source>Phrase du À propos</source>
         <target>About statement</target>
@@ -870,28 +830,12 @@
           <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.text.aboutStatement.hint" datatype="html">
-        <source>Révélée mot à mot au défilement.</source>
-        <target>Revealed word by word on scroll.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/profile-text-fields.constants.ts</context>
-          <context context-type="linenumber">21</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.profile.text.aboutLead" datatype="html">
         <source>Texte du À propos</source>
         <target>About text</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/profile-text-fields.constants.ts</context>
           <context context-type="linenumber">27</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.text.aboutLead.hint" datatype="html">
-        <source>Sous la phrase, avant les repères.</source>
-        <target>Under the statement, before the key facts.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/profile-text-fields.constants.ts</context>
-          <context context-type="linenumber">28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.projects.action.publish" datatype="html">
@@ -974,9 +918,9 @@
           <context context-type="linenumber">17</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.projects.bulk.publish.confirmDescription" datatype="html">
-        <source>Visible sur le site public à la prochaine reconstruction (quelques minutes).</source>
-        <target>Visible on the public site at the next rebuild (a few minutes).</target>
+      <trans-unit id="admin.projects.bulk.publish.consequence" datatype="html">
+        <source>Visible sur le site public.</source>
+        <target>Visible on the public site.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/project-bulk-texts.constants.ts</context>
           <context context-type="linenumber">18</context>
@@ -1022,9 +966,9 @@
           <context context-type="linenumber">32</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.projects.bulk.unpublish.confirmDescription" datatype="html">
-        <source>Retour en brouillon : retiré du site public à la prochaine reconstruction (quelques minutes).</source>
-        <target>Back to draft: removed from the public site at the next rebuild (a few minutes).</target>
+      <trans-unit id="admin.projects.bulk.unpublish.consequence" datatype="html">
+        <source>Retour en brouillon : retiré du site public.</source>
+        <target>Back to draft: removed from the public site.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/project-bulk-texts.constants.ts</context>
           <context context-type="linenumber">33</context>
@@ -1070,9 +1014,9 @@
           <context context-type="linenumber">47</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.projects.bulk.homeChange" datatype="html">
-        <source>La page d&apos;accueil du site public change à la prochaine reconstruction (quelques minutes).</source>
-        <target>The public site's home page changes at the next rebuild (a few minutes).</target>
+      <trans-unit id="admin.projects.bulk.homeConsequence" datatype="html">
+        <source>La page d&apos;accueil du site public change.</source>
+        <target>The public site’s home page changes.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/project-bulk-texts.constants.ts</context>
           <context context-type="linenumber">48</context>
@@ -1398,12 +1342,12 @@
           <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.project.section.presentationHint" datatype="html">
-        <source>Le titre et le résumé forment la carte de l’accueil ; le chapô ouvre l’article. Le sélecteur accolé à chaque champ change sa langue.</source>
-        <target>The title and summary make up the home page card; the lead opens the article. The selector next to each field switches its language.</target>
+      <trans-unit id="admin.project.section.presentationNote" datatype="html">
+        <source>Le titre et le résumé forment la carte de l’accueil ; le chapô ouvre l’article.</source>
+        <target>The title and summary make up the home page card; the lead opens the article.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/project-text-sections.constants.ts</context>
-          <context context-type="linenumber">35</context>
+          <context context-type="linenumber">34</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.project.section.details" datatype="html">
@@ -1412,6 +1356,46 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/project-text-sections.constants.ts</context>
           <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.page.home" datatype="html">
+        <source>Accueil</source>
+        <target>Home</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.page.articles" datatype="html">
+        <source>Articles</source>
+        <target>Articles</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.page.faq" datatype="html">
+        <source>FAQ</source>
+        <target>FAQ</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.page.legalNotice" datatype="html">
+        <source>Mentions légales</source>
+        <target>Legal notice</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.page.privacy" datatype="html">
+        <source>Politique de confidentialité</source>
+        <target>Privacy policy</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">36</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.content.rebuildNotice" datatype="html">
@@ -1478,9 +1462,9 @@
           <context context-type="linenumber">23</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.experience.searchLabel" datatype="html">
-        <source>Rechercher dans les expériences</source>
-        <target>Search experiences</target>
+      <trans-unit id="admin.timeline.experience.search" datatype="html">
+        <source>Rechercher une expérience</source>
+        <target>Search for an experience</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/timeline-kind-texts.constants.ts</context>
           <context context-type="linenumber">24</context>
@@ -1598,9 +1582,9 @@
           <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.education.searchLabel" datatype="html">
-        <source>Rechercher dans les formations</source>
-        <target>Search education entries</target>
+      <trans-unit id="admin.timeline.education.search" datatype="html">
+        <source>Rechercher une formation</source>
+        <target>Search for an education entry</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/timeline-kind-texts.constants.ts</context>
           <context context-type="linenumber">44</context>
@@ -2266,30 +2250,6 @@
           <context context-type="linenumber">258</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.projects.title" datatype="html">
-        <source>Articles</source>
-        <target>Articles</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/project-list-toolbar/project-list-toolbar.component.ts</context>
-          <context context-type="linenumber">25,29</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/dataviews/project-list-dataview/project-list-dataview.component.html</context>
-          <context context-type="linenumber">3</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-projects-page/admin-projects-page.component.html</context>
-          <context context-type="linenumber">5,6</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.project.properties.status" datatype="html">
-        <source>Statut</source>
-        <target>Status</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/project-properties-panel/project-properties-panel.component.html</context>
-          <context context-type="linenumber">4,6</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.project.properties.version" datatype="html">
         <source>Version</source>
         <target>Version</target>
@@ -2326,6 +2286,62 @@
           <context context-type="linenumber">80,81</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.content.saveBar.discardLabel" datatype="html">
+        <source>Abandonner les modifications</source>
+        <target>Discard changes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/save-bar/save-bar.component.html</context>
+          <context context-type="linenumber">25,26</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.content.saveBar.discard" datatype="html">
+        <source> Abandonner </source>
+        <target>Discard</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/save-bar/save-bar.component.html</context>
+          <context context-type="linenumber">31,34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.content.saveBar.save" datatype="html">
+        <source>Enregistrer</source>
+        <target>Save</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/save-bar/save-bar.component.html</context>
+          <context context-type="linenumber">42,44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.content.saveBar.new" datatype="html">
+        <source>Pas encore enregistré</source>
+        <target>Not saved yet</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/save-bar/save-bar.component.ts</context>
+          <context context-type="linenumber">126</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.content.saveBar.unsaved" datatype="html">
+        <source>Modifications non enregistrées</source>
+        <target>Unsaved changes</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/save-bar/save-bar.component.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.content.saveBar.saving" datatype="html">
+        <source>Enregistrement…</source>
+        <target>Saving…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/save-bar/save-bar.component.ts</context>
+          <context context-type="linenumber">306</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.content.saveBar.saved" datatype="html">
+        <source>Enregistré</source>
+        <target>Saved</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/save-bar/save-bar.component.ts</context>
+          <context context-type="linenumber">307</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.project.seo.generatedTags" datatype="html">
         <source>Balises générées <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;font-mono text-[12px] font-normal text-fg-faint&quot;&gt;"/><x id="INTERPOLATION" equiv-text="{{
             tags().length
@@ -2344,14 +2360,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/social-preview/social-preview.component.ts</context>
           <context context-type="linenumber">32,35</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.projects.featured.srSuffix" datatype="html">
-        <source>, mis en avant</source>
-        <target>, featured</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/dataviews/project-list-dataview/project-list-dataview.component.html</context>
-          <context context-type="linenumber">61,64</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.projects.row.menu" datatype="html">
@@ -2534,38 +2542,6 @@
           <context context-type="linenumber">394</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.legal.form.languages" datatype="html">
-        <source> En français et en anglais, publiés sur <x id="INTERPOLATION" equiv-text="{{ texts().path }}"/> et /en<x id="INTERPOLATION" equiv-text="{{ texts().path }}"/> : le sélecteur au bout de la barre d’outils change la langue du document. </source>
-        <target> In French and English, published at <x id="INTERPOLATION" equiv-text="{{ texts().path }}"/> and /en<x id="INTERPOLATION" equiv-text="{{ texts().path }}"/>: the selector at the end of the toolbar switches the document's language. </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.html</context>
-          <context context-type="linenumber">17,19</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.legal.form.unsaved" datatype="html">
-        <source>Modifications non enregistrées</source>
-        <target>Unsaved changes</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.html</context>
-          <context context-type="linenumber">77,80</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.legal.form.saved" datatype="html">
-        <source>Tout est enregistré</source>
-        <target>All changes saved</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.html</context>
-          <context context-type="linenumber">87,91</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.legal.form.discardLabel" datatype="html">
-        <source>Abandonner les modifications</source>
-        <target>Discard changes</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.html</context>
-          <context context-type="linenumber">100,101</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.legal.form.discard" datatype="html">
         <source>Abandonner</source>
         <target>Discard</target>
@@ -2576,22 +2552,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.ts</context>
           <context context-type="linenumber">392</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.legal.form.saving" datatype="html">
-        <source>Enregistrement…</source>
-        <target>Saving…</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.html</context>
-          <context context-type="linenumber">114,116</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.legal.form.save" datatype="html">
-        <source>Enregistrer</source>
-        <target>Save</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.html</context>
-          <context context-type="linenumber">116,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.legal.form.required.fr" datatype="html">
@@ -2646,22 +2606,6 @@
           <context context-type="linenumber">290</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.legal.form.editorLabel.fr" datatype="html">
-        <source><x id="document" equiv-text="name"/> en français</source>
-        <target><x id="document" equiv-text="name"/> in French</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.ts</context>
-          <context context-type="linenumber">418</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.legal.form.editorLabel.en" datatype="html">
-        <source><x id="document" equiv-text="name"/> en anglais</source>
-        <target><x id="document" equiv-text="name"/> in English</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.ts</context>
-          <context context-type="linenumber">419</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.profile.intro.title" datatype="html">
         <source> Présentation </source>
         <target> Presentation </target>
@@ -2670,12 +2614,12 @@
           <context context-type="linenumber">19,21</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.intro.description" datatype="html">
-        <source> Textes de l’accueil et de la section À propos, en français et en anglais : le sélecteur accolé à chaque champ change sa langue. </source>
-        <target> Home and About section texts, in French and English: the selector attached to each field switches its language. </target>
+      <trans-unit id="admin.profile.intro.shown" datatype="html">
+        <source> Textes en français et en anglais. La phrase et le texte du À propos s’affichent sur l’accueil dès qu’un repère est rempli. L’introduction n’est affichée nulle part. </source>
+        <target>Texts in French and English. The About statement and text show on the home page once a fact is filled in. The introduction is not shown anywhere.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">22,26</context>
+          <context context-type="linenumber">23,26</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.profile.characters" datatype="html">
@@ -2694,12 +2638,12 @@
           <context context-type="linenumber">96,98</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.facts.description" datatype="html">
-        <source> Libellés et valeurs sous le texte À propos, dans cet ordre (<x id="INTERPOLATION" equiv-text="{{ limits.facts }}"/> au plus). </source>
-        <target> Labels and values under the About text, in this order (up to <x id="INTERPOLATION" equiv-text="{{ limits.facts }}"/>). </target>
+      <trans-unit id="admin.profile.facts.shown" datatype="html">
+        <source> Libellés et valeurs, dans cet ordre (<x id="INTERPOLATION" equiv-text="{{ limits.facts }}"/> au plus). La section « À propos » de l’accueil les affiche ; sans repère, elle n’apparaît pas. </source>
+        <target>Labels and values, in this order (up to <x id="INTERPOLATION" equiv-text="{{ limits.facts }}"/>). The “About” section of the home page shows them; without a fact, it does not appear.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">99,101</context>
+          <context context-type="linenumber">85,87</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.profile.reorder" datatype="html">
@@ -2742,12 +2686,12 @@
           <context context-type="linenumber">211,212</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.facts.empty.description" datatype="html">
-        <source> La section À propos n’en affiche pas. </source>
-        <target> The About section shows none. </target>
+      <trans-unit id="admin.profile.facts.empty.hint" datatype="html">
+        <source> Ajoutez un libellé et sa valeur. </source>
+        <target>Add a label and its value.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">213,215</context>
+          <context context-type="linenumber">217,219</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.profile.facts.add" datatype="html">
@@ -2766,20 +2710,12 @@
           <context context-type="linenumber">245,247</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.links.description" datatype="html">
-        <source> E-mail et profils publics, dans la section Contact et le pied de page, dans cet ordre. </source>
-        <target> Email and public profiles, in the Contact section and the footer, in this order. </target>
+      <trans-unit id="admin.profile.links.note" datatype="html">
+        <source> E-mail et profils publics, dans la section Contact et le pied de page. Sans libellé, un lien affiche le nom du service, l’adresse e-mail ou le domaine. </source>
+        <target>E-mail and public profiles, in the Contact section and the footer. Without a label, a link shows the service name, the e-mail address or the domain.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">248,251</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.links.hint" datatype="html">
-        <source> Communs aux deux langues. Sans libellé, un lien affiche le nom du service, l’adresse e-mail ou le domaine du site. </source>
-        <target> Shared by both languages. Without a label, a link shows the service name, the email address or the site's domain. </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">254,258</context>
+          <context context-type="linenumber">246,249</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.profile.link.kind" datatype="html">
@@ -2814,30 +2750,6 @@
           <context context-type="linenumber">396,398</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.form.unsaved" datatype="html">
-        <source>Modifications non enregistrées</source>
-        <target>Unsaved changes</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">415,418</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.form.saved" datatype="html">
-        <source>Tout est enregistré</source>
-        <target>All changes saved</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">425,429</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.form.discardLabel" datatype="html">
-        <source>Abandonner les modifications</source>
-        <target>Discard changes</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">438,440</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.profile.form.discard" datatype="html">
         <source>Abandonner</source>
         <target>Discard</target>
@@ -2848,22 +2760,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.ts</context>
           <context context-type="linenumber">688</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.form.saving" datatype="html">
-        <source>Enregistrement…</source>
-        <target>Saving…</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">452,454</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.form.save" datatype="html">
-        <source>Enregistrer</source>
-        <target>Save</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
-          <context context-type="linenumber">454,456</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.profile.link.kindTaken" datatype="html">
@@ -2952,22 +2848,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.ts</context>
           <context context-type="linenumber">689</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.inFrench" datatype="html">
-        <source><x id="field" equiv-text="name"/> en français</source>
-        <target><x id="field" equiv-text="name"/> in French</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.ts</context>
-          <context context-type="linenumber">786</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.profile.inEnglish" datatype="html">
-        <source><x id="field" equiv-text="name"/> en anglais</source>
-        <target><x id="field" equiv-text="name"/> in English</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.ts</context>
-          <context context-type="linenumber">787</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.profile.fact.name" datatype="html">
@@ -3066,12 +2946,16 @@
           <context context-type="linenumber">861</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.profile.link.optional" datatype="html">
-        <source>Facultatif</source>
-        <target>Optional</target>
+      <trans-unit id="admin.profile.link.labelOptional" datatype="html">
+        <source>Libellé (facultatif)</source>
+        <target>Label (optional)</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.ts</context>
-          <context context-type="linenumber">878</context>
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
+          <context context-type="linenumber">268,271</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/profile-form/profile-form.component.html</context>
+          <context context-type="linenumber">355,356</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.profile.maxLength" datatype="html">
@@ -3154,6 +3038,18 @@
           <context context-type="linenumber">313,315</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.project.form.characters" datatype="html">
+        <source>Caractères : </source>
+        <target>Characters: </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
+          <context context-type="linenumber">501,502</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
+          <context context-type="linenumber">553,554</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.project.form.keywordsHint" datatype="html">
         <source>Vides, les tags de l’article sont repris.</source>
         <target>When empty, the article's tags are used.</target>
@@ -3168,6 +3064,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
           <context context-type="linenumber">366,368</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.project.form.keywordCount" datatype="html">
+        <source>Nombre de mots clés : </source>
+        <target>Number of keywords: </target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
+          <context context-type="linenumber">600,601</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.project.form.previews" datatype="html">
@@ -3198,30 +3102,6 @@
           <context context-type="linenumber">435,438</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.project.form.unsaved" datatype="html">
-        <source>Modifications non enregistrées</source>
-        <target>Unsaved changes</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
-          <context context-type="linenumber">466,469</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.project.form.saved" datatype="html">
-        <source>Tout est enregistré</source>
-        <target>All changes saved</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
-          <context context-type="linenumber">476,480</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.project.form.discardLabel" datatype="html">
-        <source>Abandonner les modifications</source>
-        <target>Discard changes</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
-          <context context-type="linenumber">488,489</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.project.form.discard" datatype="html">
         <source>Abandonner</source>
         <target>Discard</target>
@@ -3232,22 +3112,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.ts</context>
           <context context-type="linenumber">1024</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.project.form.saving" datatype="html">
-        <source>Enregistrement…</source>
-        <target>Saving…</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
-          <context context-type="linenumber">503,505</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.project.form.save" datatype="html">
-        <source>Enregistrer</source>
-        <target>Save</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
-          <context context-type="linenumber">505,507</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.project.form.cover" datatype="html">
@@ -3282,20 +3146,28 @@
           <context context-type="linenumber">566,568</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.project.form.noCover" datatype="html">
-        <source> Aucune couverture </source>
-        <target>No cover</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
-          <context context-type="linenumber">583,585</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.project.form.noCoverHint" datatype="html">
         <source> JPEG, PNG, WebP, AVIF ou GIF, 10 Mo au plus. </source>
         <target>JPEG, PNG, WebP, AVIF or GIF, 10 MB at most.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
           <context context-type="linenumber">586,588</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.project.form.phone" datatype="html">
+        <source> Capture mobile </source>
+        <target>Mobile screenshot</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.project.form.phonePlace" datatype="html">
+        <source> Facultative, au format portrait. Affichée devant une couverture au format paysage, sur l’accueil et en tête de l’article. </source>
+        <target>Optional, in portrait format. Shown in front of a cover in landscape format, on the home page and at the top of the article.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/project-form/project-form.component.html</context>
+          <context context-type="linenumber">743,745</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.project.form.uploading" datatype="html">
@@ -3598,12 +3470,12 @@
           <context context-type="linenumber">21,23</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.form.contentHint" datatype="html">
-        <source> Publié tel quel sur la frise du site, en français et en anglais : le sélecteur accolé à chaque champ change sa langue. </source>
-        <target> Published as is on the site's timeline, in French and in English: the selector next to each field switches its language. </target>
+      <trans-unit id="admin.timeline.form.contentNote" datatype="html">
+        <source> Publié tel quel sur la frise du site, en français et en anglais. </source>
+        <target>Published as is on the site's timeline, in French and English.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">24,28</context>
+          <context context-type="linenumber">27,30</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.timeline.form.characters" datatype="html">
@@ -3614,12 +3486,20 @@
           <context context-type="linenumber">125,126</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.form.status.unsaved" datatype="html">
-        <source>Modifications non enregistrées</source>
-        <target>Unsaved changes</target>
+      <trans-unit id="admin.timeline.form.shared" datatype="html">
+        <source> Période et technos </source>
+        <target>Period and tech</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">146,149</context>
+          <context context-type="linenumber">113,115</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.timeline.form.sharedNote" datatype="html">
+        <source> Communes au français et à l’anglais. « En cours » laisse la fin vide : l’entrée court jusqu’à aujourd’hui. </source>
+        <target>Shared by French and English. “Ongoing” leaves the end empty: the entry runs until today.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
+          <context context-type="linenumber">116,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.timeline.form.status.new" datatype="html">
@@ -3628,46 +3508,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
           <context context-type="linenumber">151,154</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.timeline.form.status.saved" datatype="html">
-        <source>Tout est enregistré</source>
-        <target>All changes saved</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">161,165</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.timeline.form.discardLabel" datatype="html">
-        <source>Abandonner les modifications</source>
-        <target>Discard changes</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">173,174</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.timeline.form.discard" datatype="html">
-        <source> Abandonner </source>
-        <target> Discard </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">179,182</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.timeline.form.saving" datatype="html">
-        <source>Enregistrement…</source>
-        <target>Saving…</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">189,191</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.timeline.form.save" datatype="html">
-        <source>Enregistrer</source>
-        <target>Save</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">191,194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.timeline.form.period" datatype="html">
@@ -3694,14 +3534,6 @@
           <context context-type="linenumber">231</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.form.periodHint" datatype="html">
-        <source> « En cours » laisse la fin vide : l’entrée court jusqu’à aujourd’hui. </source>
-        <target> "Ongoing" leaves the end empty: the entry runs until today. </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">248,251</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.timeline.form.techs" datatype="html">
         <source> Technos </source>
         <target> Tech </target>
@@ -3726,14 +3558,6 @@
           <context context-type="linenumber">275</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.form.techsHint" datatype="html">
-        <source> <x id="INTERPOLATION" equiv-text="{{ techLimit }}"/> clés au plus ; Entrée ou une virgule ajoute la clé. </source>
-        <target> <x id="INTERPOLATION" equiv-text="{{ techLimit }}"/> keys at most; Enter or a comma adds the key. </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.html</context>
-          <context context-type="linenumber">290,292</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.timeline.form.title" datatype="html">
         <source>Intitulé</source>
         <target>Title</target>
@@ -3756,6 +3580,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.ts</context>
           <context context-type="linenumber">259</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.timeline.form.techsNote" datatype="html">
+        <source><x id="max" equiv-text="TIMELINE_ENTRY_LIMITS.techs"/> clés au plus. Entrée ou une virgule ajoute la clé.</source>
+        <target><x id="max" equiv-text="TIMELINE_ENTRY_LIMITS.techs"/> keys at most. Enter or a comma adds the key.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.ts</context>
+          <context context-type="linenumber">294</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.timeline.form.error.frRequired" datatype="html">
@@ -3806,12 +3638,12 @@
           <context context-type="linenumber">499</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.form.summary.settings" datatype="html">
-        <source>Corrigez la période ou les technos dans le panneau Propriétés.</source>
-        <target>Fix the period or the tech in the Properties panel.</target>
+      <trans-unit id="admin.timeline.form.summary.shared" datatype="html">
+        <source>Corrigez la période ou les technos avant d’enregistrer.</source>
+        <target>Fix the period or the tech before saving.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.ts</context>
-          <context context-type="linenumber">500</context>
+          <context context-type="linenumber">469</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.timeline.confirm.discard.title" datatype="html">
@@ -3854,22 +3686,6 @@
           <context context-type="linenumber">425</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.form.inFrench" datatype="html">
-        <source><x id="label" equiv-text="label"/> en français</source>
-        <target><x id="label" equiv-text="label"/> in French</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.ts</context>
-          <context context-type="linenumber">618</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.timeline.form.inEnglish" datatype="html">
-        <source><x id="label" equiv-text="label"/> en anglais</source>
-        <target><x id="label" equiv-text="label"/> in English</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/timeline-entry-form/timeline-entry-form.component.ts</context>
-          <context context-type="linenumber">619</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.information.title" datatype="html">
         <source>Informations</source>
         <target>Information</target>
@@ -3880,18 +3696,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-information-page/admin-information-page.component.html</context>
           <context context-type="linenumber">13,14</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.information.meta" datatype="html">
-        <source>Textes de l’accueil et du À propos, liens publics</source>
-        <target>Home and About texts, public links</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-information-page/admin-information-page.component.html</context>
-          <context context-type="linenumber">17,19</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-information-page/admin-information-page.component.html</context>
-          <context context-type="linenumber">25,28</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.information.version" datatype="html">
@@ -3982,14 +3786,6 @@
           <context context-type="linenumber">191</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.information.toast.saved" datatype="html">
-        <source>Informations enregistrées.</source>
-        <target>Information saved.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-information-page/admin-information-page.component.ts</context>
-          <context context-type="linenumber">256</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.information.toast.incomplete" datatype="html">
         <source>Complétez les deux langues.</source>
         <target>Fill in both languages.</target>
@@ -4032,14 +3828,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-legal-page/admin-legal-page.component.html</context>
           <context context-type="linenumber">17,18</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.legal.meta" datatype="html">
-        <source> Mentions légales et politique de confidentialité du site </source>
-        <target> The site's legal notice and privacy policy </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-legal-page/admin-legal-page.component.html</context>
-          <context context-type="linenumber">21,24</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.legal.tabs" datatype="html">
@@ -4122,14 +3910,6 @@
           <context context-type="linenumber">289</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.legal.toast.saved" datatype="html">
-        <source>« <x id="document" equiv-text="name"/> » : modifications enregistrées.</source>
-        <target>Changes to "<x id="document" equiv-text="name"/>" saved.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-legal-page/admin-legal-page.component.ts</context>
-          <context context-type="linenumber">389</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.legal.toast.incomplete" datatype="html">
         <source>Complétez les deux langues.</source>
         <target>Fill in both languages.</target>
@@ -4172,6 +3952,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-project-edit-page/admin-project-edit-page.component.html</context>
           <context context-type="linenumber">64,66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.project.sections" datatype="html">
+        <source>Sections de l’article</source>
+        <target>Article sections</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-project-edit-page/admin-project-edit-page.component.html</context>
+          <context context-type="linenumber">97,98</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.project.conflict.title" datatype="html">
@@ -4270,22 +4058,6 @@
           <context context-type="linenumber">599</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.project.toast.saved" datatype="html">
-        <source>Enregistré.</source>
-        <target>Saved.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-project-edit-page/admin-project-edit-page.component.ts</context>
-          <context context-type="linenumber">679</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.project.toast.savedDraft" datatype="html">
-        <source>Enregistré (brouillon).</source>
-        <target>Saved (draft).</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-project-edit-page/admin-project-edit-page.component.ts</context>
-          <context context-type="linenumber">683</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.projects.unpublish.confirmTitle" datatype="html">
         <source>Dépublier « <x id="title" equiv-text="project.title.fr"/> » ?</source>
         <target>Unpublish "<x id="title" equiv-text="project.title.fr"/>"?</target>
@@ -4298,16 +4070,16 @@
           <context context-type="linenumber">298</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.projects.unpublish.confirmDescription" datatype="html">
-        <source>L’article repasse en brouillon et disparaît du site public à la prochaine reconstruction (quelques minutes).</source>
-        <target>The article goes back to draft and disappears from the public site at the next rebuild (a few minutes).</target>
+      <trans-unit id="admin.projects.unpublish.consequence" datatype="html">
+        <source>L’article repasse en brouillon et disparaît du site public.</source>
+        <target>The article goes back to draft and disappears from the public site.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-project-edit-page/admin-project-edit-page.component.ts</context>
-          <context context-type="linenumber">709</context>
+          <context context-type="linenumber">871</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-projects-page/admin-projects-page.component.ts</context>
-          <context context-type="linenumber">299</context>
+          <context context-type="linenumber">355</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.project.toast.published" datatype="html">
@@ -4440,7 +4212,7 @@
       </trans-unit>
       <trans-unit id="admin.projects.bulk.conflict" datatype="html">
         <source>Un article a été modifié entre-temps : la liste a été rechargée, recommencez.</source>
-        <target>A article was changed in the meantime: the list was reloaded, try again.</target>
+        <target>An article was changed in the meantime: the list was reloaded, try again.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-projects-page/admin-projects-page.component.ts</context>
           <context context-type="linenumber">454</context>
@@ -4526,30 +4298,6 @@
           <context context-type="linenumber">74,76</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.editor.propertiesLabel" datatype="html">
-        <source>Propriétés</source>
-        <target>Properties</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-edit-page/admin-timeline-edit-page.component.html</context>
-          <context context-type="linenumber">95,96</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-edit-page/admin-timeline-edit-page.component.html</context>
-          <context context-type="linenumber">112,113</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.timeline.editor.properties" datatype="html">
-        <source> Propriétés </source>
-        <target> Properties </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-edit-page/admin-timeline-edit-page.component.html</context>
-          <context context-type="linenumber">102,104</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-edit-page/admin-timeline-edit-page.component.html</context>
-          <context context-type="linenumber">120,122</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.timeline.editor.missing" datatype="html">
         <source> Entrée introuvable </source>
         <target> Entry not found </target>
@@ -4594,6 +4342,14 @@
           <context context-type="linenumber">164,166</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.timeline.editor.entry" datatype="html">
+        <source>Entrée</source>
+        <target>Entry</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-edit-page/admin-timeline-edit-page.component.ts</context>
+          <context context-type="linenumber">172</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.timeline.confirm.leave.title" datatype="html">
         <source>Quitter sans enregistrer ?</source>
         <target>Leave without saving?</target>
@@ -4618,14 +4374,6 @@
           <context context-type="linenumber">503</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.toast.saved" datatype="html">
-        <source>Enregistré.</source>
-        <target>Saved.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-edit-page/admin-timeline-edit-page.component.ts</context>
-          <context context-type="linenumber">516</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.timeline.confirm.delete.title" datatype="html">
         <source>Supprimer « <x id="title" equiv-text="entry.title.fr"/> » ?</source>
         <target>Delete "<x id="title" equiv-text="entry.title.fr"/>"?</target>
@@ -4642,20 +4390,20 @@
           <context context-type="linenumber">355</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.confirm.delete.description" datatype="html">
-        <source>Elle disparaîtra du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.</source>
-        <target>It will disappear from the public site at the next rebuild (a few minutes). This can't be undone.</target>
+      <trans-unit id="admin.timeline.confirm.delete.consequence" datatype="html">
+        <source>Elle disparaîtra du site public. Cette action est définitive.</source>
+        <target>It will disappear from the public site. This cannot be undone.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-edit-page/admin-timeline-edit-page.component.ts</context>
-          <context context-type="linenumber">538</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-page/admin-timeline-page.component.ts</context>
-          <context context-type="linenumber">316</context>
+          <context context-type="linenumber">523</context>
         </context-group>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-page/admin-timeline-page.component.ts</context>
           <context context-type="linenumber">358</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-page/admin-timeline-page.component.ts</context>
+          <context context-type="linenumber">407</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.timeline.action.cancel" datatype="html">
@@ -4718,12 +4466,12 @@
           <context context-type="linenumber">356</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.timeline.confirm.deleteMany.description" datatype="html">
-        <source>Elles disparaîtront du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.</source>
-        <target>They will disappear from the public site at the next rebuild (a few minutes). This can't be undone.</target>
+      <trans-unit id="admin.timeline.confirm.deleteMany.consequence" datatype="html">
+        <source>Elles disparaîtront du site public. Cette action est définitive.</source>
+        <target>They will disappear from the public site. This cannot be undone.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-timeline-page/admin-timeline-page.component.ts</context>
-          <context context-type="linenumber">359</context>
+          <context context-type="linenumber">408</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.timeline.toast.requestFailed" datatype="html">
@@ -4812,6 +4560,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/missing-label/missing-label.utils.ts</context>
           <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.content.missing.phoneAlt" datatype="html">
+        <source>Texte alternatif de la capture mobile (<x id="language" equiv-text="language"/>)</source>
+        <target>Mobile screenshot alt text (<x id="language" equiv-text="language"/>)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/missing-label/missing-label.utils.ts</context>
+          <context context-type="linenumber">1</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.content.missing.coverAlt" datatype="html">
@@ -4990,6 +4746,14 @@
           <context context-type="linenumber">33</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="project.visit" datatype="html">
+        <source>Voir le site</source>
+        <target>Visit the site</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/components/article-header/article-header.component.html</context>
+          <context context-type="linenumber">24,25</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="project.back" datatype="html">
         <source>Tous les projets</source>
         <target>All projects</target>
@@ -5014,29 +4778,69 @@
           <context context-type="linenumber">157,159</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="project.previous" datatype="html">
-        <source>Projet précédent</source>
-        <target>Previous project</target>
+      <trans-unit id="article.others" datatype="html">
+        <source>Autres articles</source>
+        <target>Other articles</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.html</context>
-          <context context-type="linenumber">171,173</context>
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.ts</context>
+          <context context-type="linenumber">121</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="project.next" datatype="html">
-        <source>Projet suivant</source>
-        <target>Next project</target>
+      <trans-unit id="project.role" datatype="html">
+        <source>Rôle</source>
+        <target>Role</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.html</context>
-          <context context-type="linenumber">183,184</context>
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.ts</context>
+          <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="hero.title" datatype="html">
-        <source>Développeur web fullstack</source>
-        <target>Fullstack web developer</target>
+      <trans-unit id="project.client" datatype="html">
+        <source>Client</source>
+        <target>Client</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.ts</context>
+          <context context-type="linenumber">139</context>
+        </context-group>
       </trans-unit>
-      <trans-unit id="hero.greeting" datatype="html">
-        <source> Hello, moi c’est <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-accent&quot;&gt;"/>Valentin<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/>. </source>
-        <target>Hey, I’m <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-accent&quot;&gt;"/>Valentin<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/>.</target>
+      <trans-unit id="project.period" datatype="html">
+        <source>Période</source>
+        <target>Period</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.ts</context>
+          <context context-type="linenumber">140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.place" datatype="html">
+        <source>Support</source>
+        <target>Platforms</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.ts</context>
+          <context context-type="linenumber">141</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="section.about" datatype="html">
+        <source>À propos</source>
+        <target>About</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/sections/about-section/about-section.component.ts</context>
+          <context context-type="linenumber">30,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="faq.more" datatype="html">
+        <source>Toutes les questions</source>
+        <target>All questions</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/sections/faq-section/faq-section.component.ts</context>
+          <context context-type="linenumber">48,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="hero.hello" datatype="html">
+        <source> Hello, moi c’est Valentin. </source>
+        <target>Hey, I’m Valentin.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/sections/hero-section/hero-section.component.html</context>
+          <context context-type="linenumber">6,9</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="hero.subtitle" datatype="html">
         <source> Je crée des applications web et mobiles, de l’interface jusqu’à l’API et la base de données. </source>
@@ -5086,14 +4890,6 @@
           <context context-type="linenumber">34,36</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="section.skills" datatype="html">
-        <source>Compétences</source>
-        <target>Skills</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/sections/skills-section/skills-section.component.ts</context>
-          <context context-type="linenumber">33,34</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="project.diagram.description" datatype="html">
         <source>Diagramme Mermaid</source>
         <target>Mermaid diagram</target>
@@ -5138,6 +4934,102 @@
         <source>Vers le bas</source>
         <target>Pan down</target>
       </trans-unit>
+      <trans-unit id="skills.proof" datatype="html">
+        <source>Voir <x id="INTERPOLATION" equiv-text="{{ proof.title }}"/></source>
+        <target>See <x id="INTERPOLATION" equiv-text="{{ proof.title }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/skill-cells/skill-cells.component.ts</context>
+          <context context-type="linenumber">53,54</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="about.layers" datatype="html">
+        <source>Une application en trois couches : interface <x id="interface" equiv-text="techDefinition(face).label"/>, API <x id="api" equiv-text="techDefinition(api).label"/>, base de données <x id="database" equiv-text="techDefinition(database).label"/></source>
+        <target>An application in three layers: <x id="interface" equiv-text="techDefinition(face).label"/> interface, <x id="api" equiv-text="techDefinition(api).label"/> API, <x id="database" equiv-text="techDefinition(database).label"/> database</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/stack-layers/stack-layers.component.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="hero.play" datatype="html">
+        <source>Lire l’animation</source>
+        <target>Play the animation</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech-keys/components/tech-stage/tech-stage.component.ts</context>
+          <context context-type="linenumber">186</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="hero.pause" datatype="html">
+        <source>Mettre l’animation en pause</source>
+        <target>Pause the animation</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech-keys/components/tech-stage/tech-stage.component.ts</context>
+          <context context-type="linenumber">187</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.interface.title" datatype="html">
+        <source>Interfaces web</source>
+        <target>Web interfaces</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.interface.usage" datatype="html">
+        <source>Je conçois et je développe les écrans : tableaux de bord, formulaires, pages publiques.</source>
+        <target>I design and build the screens: dashboards, forms, public pages.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">16</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.mobile.title" datatype="html">
+        <source>Applications mobiles</source>
+        <target>Mobile apps</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">21</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.mobile.usage" datatype="html">
+        <source>Je développe pour Android et iOS à partir d’une seule base de code.</source>
+        <target>I build for Android and iOS from a single codebase.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">22</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.services.title" datatype="html">
+        <source>API et bases de données</source>
+        <target>APIs and databases</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.services.usage" datatype="html">
+        <source>J’écris les services derrière l’interface et je modélise leurs données.</source>
+        <target>I write the services behind the interface and model their data.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.tools.title" datatype="html">
+        <source>Tests et outillage</source>
+        <target>Testing and tooling</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="skills.tools.usage" datatype="html">
+        <source>J’automatise les tests et la vérification de l’accessibilité dans le navigateur.</source>
+        <target>I automate tests and accessibility checks in the browser.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/tech/utils/technology-rows/technology-rows.utils.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="project.code.copyLabel" datatype="html">
         <source>Copier le code</source>
         <target>Copy the code</target>
@@ -5152,6 +5044,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/ui/src/lib/article/components/article-code/article-code.component.ts</context>
           <context context-type="linenumber">57,59</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="project.code.label" datatype="html">
+        <source>Code</source>
+        <target>Code</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/ui/src/lib/article/components/article-code/article-code.component.ts</context>
+          <context context-type="linenumber">66</context>
         </context-group>
       </trans-unit>
       <trans-unit id="project.code.copied" datatype="html">
@@ -5594,22 +5494,6 @@
           <context context-type="linenumber">8,9</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.security.cancelHint" datatype="html">
-        <source>Annuler</source>
-        <target>Cancel</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/forms/two-factor-code-form/two-factor-code-form.component.html</context>
-          <context context-type="linenumber">35</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/forms/two-factor-disable-form/two-factor-disable-form.component.html</context>
-          <context context-type="linenumber">53</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/forms/two-factor-password-form/two-factor-password-form.component.html</context>
-          <context context-type="linenumber">28</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.security.cancel" datatype="html">
         <source> Annuler </source>
         <target>Cancel</target>
@@ -5986,12 +5870,20 @@
           <context context-type="linenumber">12,13</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.security.meta" datatype="html">
-        <source> Protection de la connexion au compte administrateur. </source>
-        <target>Sign-in protection for the administrator account.</target>
+      <trans-unit id="admin.security.signIn.title" datatype="html">
+        <source> Connexion </source>
+        <target>Sign-in</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">14,18</context>
+          <context context-type="linenumber">12,14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.security.signIn.description" datatype="html">
+        <source> Un code à six chiffres, généré par une application d’authentification, peut être demandé après le mot de passe. </source>
+        <target>A six-digit code, generated by an authenticator app, can be asked for after the password.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
+          <context context-type="linenumber">15,18</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.security.twoFactor.title" datatype="html">
@@ -6000,14 +5892,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
           <context context-type="linenumber">35,38</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.security.twoFactor.description" datatype="html">
-        <source> Après le mot de passe, la connexion demande un code à six chiffres généré par une application d’authentification (TOTP). </source>
-        <target>After the password, sign-in asks for a six-digit code generated by an authenticator app (TOTP).</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">41,45</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.security.twoFactor.compatibility" datatype="html">
@@ -6026,36 +5910,12 @@
           <context context-type="linenumber">68,69</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.security.twoFactor.offTitle" datatype="html">
-        <source> Double authentification désactivée </source>
-        <target>Two-factor authentication disabled</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">82,84</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.security.twoFactor.offDescription" datatype="html">
-        <source> La connexion ne demande que le mot de passe. Activez un code à six chiffres, généré par votre application d’authentification. </source>
-        <target>Sign-in only asks for the password. Enable a six-digit code, generated by your authenticator app.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">85,88</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.security.twoFactor.enable" datatype="html">
         <source> Activer </source>
         <target>Enable</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
           <context context-type="linenumber">99,101</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.security.twoFactor.app" datatype="html">
-        <source> Application d’authentification </source>
-        <target>Authenticator app</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">116,118</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.security.twoFactor.onBadge" datatype="html">
@@ -6066,20 +5926,20 @@
           <context context-type="linenumber">124,127</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.security.twoFactor.off" datatype="html">
+        <source>Désactivée</source>
+        <target>Off</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
+          <context context-type="linenumber">76,78</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.security.loading" datatype="html">
         <source>Chargement…</source>
         <target>Loading…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
           <context context-type="linenumber">130,131</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.security.twoFactor.onDescription" datatype="html">
-        <source> Chaque connexion depuis un appareil non approuvé demande le code de votre application. </source>
-        <target>Every sign-in from an untrusted device asks for the code from your app.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">138,140</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.security.twoFactor.disable" datatype="html">
@@ -6098,44 +5958,20 @@
           <context context-type="linenumber">176,179</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.security.devices.description" datatype="html">
-        <source> Après le code, un appareil peut être approuvé pour 30 jours : la connexion n’y demande plus que le mot de passe. </source>
-        <target>After the code, a device can be trusted for 30 days: sign-in on it then only asks for the password.</target>
+      <trans-unit id="admin.security.devices.on" datatype="html">
+        <source> Un appareil approuvé se connecte sans code pendant 30 jours. Désactiver la double authentification oublie tous les appareils approuvés. </source>
+        <target>A trusted device signs in without a code for 30 days. Turning off two-factor authentication forgets every trusted device.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">182,187</context>
+          <context context-type="linenumber">121,123</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.security.devices.emptyTitle" datatype="html">
-        <source>Aucun appareil approuvé</source>
-        <target>No trusted devices</target>
+      <trans-unit id="admin.security.devices.off" datatype="html">
+        <source> Avec la double authentification, un appareil peut être approuvé pour se connecter sans code pendant 30 jours. </source>
+        <target>With two-factor authentication, a device can be trusted to sign in without a code for 30 days.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">194,195</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.security.devices.emptyDescription" datatype="html">
-        <source> Une fois la double authentification activée, l’écran du code propose de faire confiance à l’appareil pendant 30 jours. </source>
-        <target>Once two-factor authentication is enabled, the code screen offers to trust the device for 30 days.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">196,200</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.security.devices.rowTitle" datatype="html">
-        <source> Approbation à la connexion </source>
-        <target>Trust at sign-in</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">223,225</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.security.devices.rowDescription" datatype="html">
-        <source> Un navigateur approuvé avec « Faire confiance à cet appareil » se connecte sans code pendant 30 jours. Désactiver la double authentification oublie tous les appareils approuvés. </source>
-        <target>A browser trusted with "Trust this device" signs in without a code for 30 days. Disabling two-factor authentication forgets every trusted device.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/identity/feature/src/lib/ui/pages/security-page/security-page.component.html</context>
-          <context context-type="linenumber">229,232</context>
+          <context context-type="linenumber">130,132</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.security.enable.title" datatype="html">
@@ -6402,6 +6238,14 @@
           <context context-type="linenumber">54,56</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="legal.code.label" datatype="html">
+        <source>Code</source>
+        <target>Code</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/legal/feature/src/lib/ui/components/legal-blocks/legal-blocks.component.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="legal.notice.title" datatype="html">
         <source>Mentions légales</source>
         <target>Legal notice</target>
@@ -6518,14 +6362,6 @@
           <context context-type="linenumber">179</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.shell.searchEllipsis" datatype="html">
-        <source>Rechercher…</source>
-        <target>Search…</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/admin-layout.component.ts</context>
-          <context context-type="linenumber">189,190</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.shell.inboxRetry" datatype="html">
         <source>Réessayer</source>
         <target>Retry</target>
@@ -6622,6 +6458,14 @@
           <context context-type="linenumber">991</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.shell.languageName" datatype="html">
+        <source><x id="code" equiv-text="this.languageCode"/> Langue : <x id="language" equiv-text="this.languageOption()"/></source>
+        <target><x id="code" equiv-text="code"/> Language: <x id="language" equiv-text="language"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/admin-layout.component.ts</context>
+          <context context-type="linenumber">1045</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.shell.logoutFailed" datatype="html">
         <source>La déconnexion n’a pas été confirmée. Réessayez.</source>
         <target>Sign-out was not confirmed. Try again.</target>
@@ -6632,7 +6476,7 @@
       </trans-unit>
       <trans-unit id="admin.shell.palette.placeholder" datatype="html">
         <source>Rechercher une page, un article ou une action…</source>
-        <target>Search for a page, a article or an action…</target>
+        <target>Search for a page, an article or an action…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/components/command-palette/command-palette.component.html</context>
           <context context-type="linenumber">5,6</context>
@@ -6648,7 +6492,7 @@
       </trans-unit>
       <trans-unit id="admin.shell.palette.emptyHint" datatype="html">
         <source> Cherchez une section, le titre d’un article ou une action, comme « Voir le site ». </source>
-        <target>Search for a section, a article title or an action, such as "View site".</target>
+        <target>Search for a section, an article title or an action, such as "View site".</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/components/command-palette/command-palette.component.html</context>
           <context context-type="linenumber">18,20</context>
@@ -6664,10 +6508,18 @@
       </trans-unit>
       <trans-unit id="admin.shell.palette.openProject" datatype="html">
         <source>Ouvrir un article</source>
-        <target>Open a article</target>
+        <target>Open an article</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/components/command-palette/command-palette.component.html</context>
           <context context-type="linenumber">34,35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.shell.palette.draft" datatype="html">
+        <source>Brouillon</source>
+        <target>Draft</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/components/command-palette/command-palette.component.html</context>
+          <context context-type="linenumber">57,59</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.shell.palette.actions" datatype="html">
@@ -6812,7 +6664,7 @@
       </trans-unit>
       <trans-unit id="admin.shell.shortcuts.save" datatype="html">
         <source>Enregistrer un article</source>
-        <target>Save a article</target>
+        <target>Save an article</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/components/shortcuts-dialog/constants/admin-shortcuts.constants.ts</context>
           <context context-type="linenumber">46</context>
@@ -7074,6 +6926,14 @@
           <context context-type="linenumber">45</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.shell.nav.group.content" datatype="html">
+        <source>Contenu</source>
+        <target>Content</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/constants/admin-links.constants.ts</context>
+          <context context-type="linenumber">44</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.shell.nav.security" datatype="html">
         <source>Sécurité</source>
         <target>Security</target>
@@ -7147,36 +7007,12 @@
           <context context-type="linenumber">101,103</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="layout.tagline" datatype="html">
-        <source> Développeur web fullstack à Blois. </source>
-        <target>Fullstack web developer in Blois, France.</target>
+      <trans-unit id="layout.footerNavLabel" datatype="html">
+        <source>Pied de page</source>
+        <target>Footer</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.html</context>
-          <context context-type="linenumber">120,122</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="layout.footerNavTitle" datatype="html">
-        <source> Navigation </source>
-        <target>Navigation</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.html</context>
-          <context context-type="linenumber">183,185</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="layout.elsewhere" datatype="html">
-        <source>Ailleurs</source>
-        <target>Elsewhere</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.html</context>
-          <context context-type="linenumber">194,195</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="layout.legalTitle" datatype="html">
-        <source> Informations légales </source>
-        <target>Legal information</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.html</context>
-          <context context-type="linenumber">228,230</context>
+          <context context-type="linenumber">270,271</context>
         </context-group>
       </trans-unit>
       <trans-unit id="layout.legal" datatype="html">
@@ -7199,22 +7035,6 @@
           <context context-type="linenumber">248,250</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="layout.privacy" datatype="html">
-        <source>Confidentialité</source>
-        <target>Privacy</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.html</context>
-          <context context-type="linenumber">267,269</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="layout.top" datatype="html">
-        <source>Haut de page</source>
-        <target>Back to top</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.html</context>
-          <context context-type="linenumber">271,273</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="nav.articles" datatype="html">
         <source>Articles</source>
         <target>Articles</target>
@@ -7227,20 +7047,28 @@
           <context context-type="linenumber">96</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="nav.work" datatype="html">
+        <source>Ce que je fais</source>
+        <target>What I do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.ts</context>
+          <context context-type="linenumber">125</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="nav.about" datatype="html">
+        <source>À propos</source>
+        <target>About</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.ts</context>
+          <context context-type="linenumber">130</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="nav.timeline" datatype="html">
         <source>Parcours</source>
         <target>Journey</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.ts</context>
           <context context-type="linenumber">99</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="nav.skills" datatype="html">
-        <source>Compétences</source>
-        <target>Skills</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/layout/site-layout/site-layout.component.ts</context>
-          <context context-type="linenumber">102</context>
         </context-group>
       </trans-unit>
       <trans-unit id="nav.contact" datatype="html">
@@ -7259,9 +7087,9 @@
           <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="error.404.text" datatype="html">
-        <source>Cette page n&apos;existe pas, ou elle a changé d&apos;adresse. Le reste du site est toujours là.</source>
-        <target>This page doesn't exist, or its address has changed. The rest of the site is still here.</target>
+      <trans-unit id="error.404.body" datatype="html">
+        <source>Cette page n’existe pas, ou elle a changé d’adresse. Le reste du site est toujours là.</source>
+        <target>This page doesn’t exist, or its address has changed. The rest of the site is still here.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/pages/error-page/constants/error-copy.constants.ts</context>
           <context context-type="linenumber">15</context>
@@ -7275,8 +7103,8 @@
           <context context-type="linenumber">19</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="error.403.text" datatype="html">
-        <source>Vous n&apos;avez pas l&apos;autorisation d&apos;ouvrir cette page.</source>
+      <trans-unit id="error.403.body" datatype="html">
+        <source>Vous n’avez pas l’autorisation d’ouvrir cette page.</source>
         <target>You are not allowed to open this page.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/pages/error-page/constants/error-copy.constants.ts</context>
@@ -7291,8 +7119,8 @@
           <context context-type="linenumber">24</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="error.500.text" datatype="html">
-        <source>Quelque chose s&apos;est mal passé de mon côté. Réessayez dans quelques instants ; si ça continue, écrivez-moi.</source>
+      <trans-unit id="error.500.body" datatype="html">
+        <source>Quelque chose s’est mal passé de mon côté. Réessayez dans quelques instants ; si ça continue, écrivez-moi.</source>
         <target>Something went wrong on my side. Try again in a few moments; if it keeps happening, write to me.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/pages/error-page/constants/error-copy.constants.ts</context>
@@ -7331,12 +7159,12 @@
           <context context-type="linenumber">75,76</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="error.home" datatype="html">
-        <source>Retour à l&apos;accueil</source>
+      <trans-unit id="error.backHome" datatype="html">
+        <source>Retour à l’accueil</source>
         <target>Back to home</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/pages/error-page/error-page.component.ts</context>
-          <context context-type="linenumber">85,86</context>
+          <context context-type="linenumber">58,60</context>
         </context-group>
       </trans-unit>
       <trans-unit id="error.contact" datatype="html">
@@ -7409,6 +7237,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/ui/src/lib/data-table/constants/data-table-labels.constants.ts</context>
           <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="ui.data-table.clear-search" datatype="html">
+        <source>Effacer la recherche</source>
+        <target>Clear search</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/ui/src/lib/data-table/constants/data-table-labels.constants.ts</context>
+          <context context-type="linenumber">14</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ui.data-table.reset" datatype="html">
@@ -7499,6 +7335,22 @@
           <context context-type="linenumber">26</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="ui.data-table.count-one" datatype="html">
+        <source>1 ligne</source>
+        <target>1 row</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/ui/src/lib/data-table/constants/data-table-labels.constants.ts</context>
+          <context context-type="linenumber">29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="ui.data-table.count" datatype="html">
+        <source><x id="COUNT" equiv-text="total"/> lignes</source>
+        <target><x id="COUNT" equiv-text="total"/> rows</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/ui/src/lib/data-table/constants/data-table-labels.constants.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="ui.data-table.page-status" datatype="html">
         <source>Page <x id="PAGE" equiv-text="page"/> sur <x id="TOTAL" equiv-text="total"/></source>
         <target>Page <x id="PAGE" equiv-text="page"/> of <x id="TOTAL" equiv-text="total"/></target>
@@ -7569,6 +7421,22 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/ui/src/lib/data-table/constants/data-table-labels.constants.ts</context>
           <context context-type="linenumber">38</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="ui.data-table.facet-selected-one" datatype="html">
+        <source>1 valeur choisie</source>
+        <target>1 value selected</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/ui/src/lib/data-table/constants/data-table-labels.constants.ts</context>
+          <context context-type="linenumber">45</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="ui.data-table.facet-selected" datatype="html">
+        <source><x id="COUNT" equiv-text="count"/> valeurs choisies</source>
+        <target><x id="COUNT" equiv-text="count"/> values selected</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/ui/src/lib/data-table/constants/data-table-labels.constants.ts</context>
+          <context context-type="linenumber">46</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ui.data-table.facet-panel" datatype="html">
@@ -7895,21 +7763,33 @@
         <source>Tableau de bord</source>
         <target>Dashboard</target>
       </trans-unit>
+      <trans-unit id="admin.dashboard.meta.collected" datatype="html">
+        <source>Collecte du <x id="INTERPOLATION" equiv-text="{{ collection.day }}"/> à <x id="INTERPOLATION_1" equiv-text="{{ collection.time }}"/></source>
+        <target>Collected <x id="INTERPOLATION" equiv-text="{{ collection.day }}"/> at <x id="INTERPOLATION_1" equiv-text="{{ collection.time }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
+          <context context-type="linenumber">10,12</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.meta.collectedShort" datatype="html">
+        <source>Collecte du <x id="INTERPOLATION" equiv-text="{{ collection.day }}"/></source>
+        <target>Collected <x id="INTERPOLATION" equiv-text="{{ collection.day }}"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
+          <context context-type="linenumber">16,17</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.meta.none" datatype="html">
+        <source>Aucune collecte</source>
+        <target>No collection yet</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
+          <context context-type="linenumber">20,23</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.dashboard.routeTitle" datatype="html">
         <source>Tableau de bord — Administration</source>
-        <target>Dashboard — Administration</target>
-      </trans-unit>
-      <trans-unit id="admin.dashboard.meta" datatype="html">
-        <source>Search Console, audience, Core Web Vitals et audit SEO</source>
-        <target>Search Console, audience, Core Web Vitals and SEO audit</target>
-      </trans-unit>
-      <trans-unit id="admin.dashboard.meta.fetched" datatype="html">
-        <source>Dernière collecte Google le <x id="INTERPOLATION" equiv-text="{{ fetched }}"/></source>
-        <target>Last Google collection on <x id="INTERPOLATION" equiv-text="{{ fetched }}"/></target>
-      </trans-unit>
-      <trans-unit id="admin.dashboard.meta.never" datatype="html">
-        <source>Aucune collecte Google pour l’instant</source>
-        <target>No Google collection yet</target>
+        <target>Dashboard — Admin</target>
       </trans-unit>
       <trans-unit id="admin.dashboard.range.label" datatype="html">
         <source>Période</source>
@@ -7930,6 +7810,38 @@
       <trans-unit id="admin.dashboard.range.365d" datatype="html">
         <source>1 an</source>
         <target>1 year</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.range.short.7d" datatype="html">
+        <source>7 j</source>
+        <target>7d</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">87</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.range.short.28d" datatype="html">
+        <source>28 j</source>
+        <target>28d</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">88</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.range.short.90d" datatype="html">
+        <source>90 j</source>
+        <target>90d</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.range.short.365d" datatype="html">
+        <source>1 an</source>
+        <target>1y</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/constants/seo-dashboard-labels.constants.ts</context>
+          <context context-type="linenumber">90</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.refresh" datatype="html">
         <source>Actualiser</source>
@@ -7991,6 +7903,14 @@
         <source>Chargement du tableau de bord…</source>
         <target>Loading the dashboard…</target>
       </trans-unit>
+      <trans-unit id="admin.dashboard.overview.title" datatype="html">
+        <source>Vue d’ensemble</source>
+        <target>Overview</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.ts</context>
+          <context context-type="linenumber">319</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.dashboard.analytics.title" datatype="html">
         <source> Audience </source>
         <target>Audience</target>
@@ -7998,10 +7918,6 @@
       <trans-unit id="admin.dashboard.audit.title" datatype="html">
         <source> Audit SEO </source>
         <target>SEO audit</target>
-      </trans-unit>
-      <trans-unit id="admin.dashboard.kpi.comparison" datatype="html">
-        <source>vs <x id="span" equiv-text="span"/></source>
-        <target>vs <x id="span" equiv-text="span"/></target>
       </trans-unit>
       <trans-unit id="admin.dashboard.kpi.favourable" datatype="html">
         <source>(favorable)</source>
@@ -8011,9 +7927,13 @@
         <source>(défavorable)</source>
         <target>(unfavourable)</target>
       </trans-unit>
-      <trans-unit id="admin.dashboard.kpi.noComparison" datatype="html">
-        <source> Pas de période précédente à comparer </source>
-        <target>No previous period to compare</target>
+      <trans-unit id="admin.dashboard.overview.measure" datatype="html">
+        <source>Chiffre du graphique</source>
+        <target>Chart figure</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.html</context>
+          <context context-type="linenumber">12,14</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.searchConsole.clicks" datatype="html">
         <source>Clics</source>
@@ -8063,17 +7983,41 @@
         <source>Clics par appareil</source>
         <target>Clicks by device</target>
       </trans-unit>
-      <trans-unit id="admin.dashboard.analytics.activeUsers" datatype="html">
-        <source>Utilisateurs actifs</source>
-        <target>Active users</target>
+      <trans-unit id="admin.dashboard.searchConsole.deviceImpressions" datatype="html">
+        <source>Impressions par appareil</source>
+        <target>Impressions by device</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-search-console-panel/seo-search-console-panel.component.html</context>
+          <context context-type="linenumber">151,155</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-search-console-panel/seo-search-console-panel.component.html</context>
+          <context context-type="linenumber">155,156</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.analytics.sessions" datatype="html">
         <source>Sessions</source>
         <target>Sessions</target>
       </trans-unit>
-      <trans-unit id="admin.dashboard.analytics.views" datatype="html">
-        <source>Vues</source>
-        <target>Views</target>
+      <trans-unit id="admin.dashboard.analytics.pageViews" datatype="html">
+        <source>Pages vues</source>
+        <target>Page views</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.ts</context>
+          <context context-type="linenumber">212</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.ts</context>
+          <context context-type="linenumber">303</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-figures/seo-figures.utils.ts</context>
+          <context context-type="linenumber">129</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">187</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.analytics.engagementRate" datatype="html">
         <source>Taux d’engagement</source>
@@ -8082,6 +8026,14 @@
       <trans-unit id="admin.dashboard.analytics.averageEngagement" datatype="html">
         <source>Durée d’engagement moyenne</source>
         <target>Average engagement time</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.vitals.figures.noScore" datatype="html">
+        <source>Aucun score</source>
+        <target>No score</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-figures/seo-figures.utils.ts</context>
+          <context context-type="linenumber">179</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.analytics.topPages" datatype="html">
         <source> Pages les plus vues </source>
@@ -8179,6 +8131,30 @@
       <trans-unit id="admin.dashboard.state.error.stale" datatype="html">
         <source> Données affichées du <x id="INTERPOLATION" equiv-text="{{ shown }}"/>. </source>
         <target>Data shown from <x id="INTERPOLATION" equiv-text="{{ shown }}"/>.</target>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.tasks.all" datatype="html">
+        <source> Voir tout l’audit </source>
+        <target>View the full audit</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-task-list/seo-task-list.component.html</context>
+          <context context-type="linenumber">41,44</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.tasks.none" datatype="html">
+        <source> Rien à traiter : l’audit ne relève ni erreur ni avertissement. </source>
+        <target>Nothing to do: the audit found no errors or warnings.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-task-list/seo-task-list.component.html</context>
+          <context context-type="linenumber">46,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.tasks.noArticle" datatype="html">
+        <source> Rien à traiter : aucun article n’est publié, l’audit n’a rien à vérifier. </source>
+        <target>Nothing to do: no article is published, so the audit has nothing to check.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-task-list/seo-task-list.component.html</context>
+          <context context-type="linenumber">50,54</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.sourceError.credentialsMissing" datatype="html">
         <source>La clé du compte de service est introuvable.</source>
@@ -8356,6 +8332,70 @@
         <source>Traduction anglaise manquante.</source>
         <target>English translation missing.</target>
       </trans-unit>
+      <trans-unit id="admin.dashboard.kpi.placesUnchanged" datatype="html">
+        <source>inchangée</source>
+        <target>unchanged</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-delta/seo-delta.utils.ts</context>
+          <context context-type="linenumber">60</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.kpi.placesGained.one" datatype="html">
+        <source><x id="places" equiv-text="places"/> place gagnée</source>
+        <target><x id="places" equiv-text="places"/> place gained</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-delta/seo-delta.utils.ts</context>
+          <context context-type="linenumber">67</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.kpi.placesGained.other" datatype="html">
+        <source><x id="places" equiv-text="places"/> places gagnées</source>
+        <target><x id="places" equiv-text="places"/> places gained</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-delta/seo-delta.utils.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.kpi.placesLost.one" datatype="html">
+        <source><x id="places" equiv-text="places"/> place perdue</source>
+        <target><x id="places" equiv-text="places"/> place lost</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-delta/seo-delta.utils.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.kpi.placesLost.other" datatype="html">
+        <source><x id="places" equiv-text="places"/> places perdues</source>
+        <target><x id="places" equiv-text="places"/> places lost</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-delta/seo-delta.utils.ts</context>
+          <context context-type="linenumber">74</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.comparison.none" datatype="html">
+        <source>Aucune période précédente à comparer</source>
+        <target>No previous period to compare with</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-figures/seo-figures.utils.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.comparison" datatype="html">
+        <source>Comparé au <x id="span" equiv-text="span"/></source>
+        <target>Compared with <x id="span" equiv-text="span"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-figures/seo-figures.utils.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.kpi.noImpression" datatype="html">
+        <source>Aucune impression</source>
+        <target>No impressions</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-figures/seo-figures.utils.ts</context>
+          <context context-type="linenumber">92</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.dashboard.audit.issue.translationMissingFields" datatype="html">
         <source>Traduction anglaise manquante : <x id="fields" equiv-text="fields"/>.</source>
         <target>English translation missing: <x id="fields" equiv-text="fields"/>.</target>
@@ -8472,18 +8512,6 @@
           <context context-type="linenumber">138</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.dashboard.analytics.daily" datatype="html">
-        <source>Utilisateurs, sessions et vues par jour</source>
-        <target>Users, sessions and views per day</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.html</context>
-          <context context-type="linenumber">30,33</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.html</context>
-          <context context-type="linenumber">33,34</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.dashboard.analytics.weekdays" datatype="html">
         <source>Sessions par jour de la semaine</source>
         <target>Sessions per weekday</target>
@@ -8566,6 +8594,50 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-search-console-panel/seo-search-console-panel.component.html</context>
           <context context-type="linenumber">91,95</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.openSource" datatype="html">
+        <source> Voir la source </source>
+        <target>View the source</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.html</context>
+          <context context-type="linenumber">66,68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.tasks.title" datatype="html">
+        <source>À traiter</source>
+        <target>To do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.html</context>
+          <context context-type="linenumber">99,100</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.noPage" datatype="html">
+        <source> Aucune page vue sur la période. </source>
+        <target>No page viewed over the period.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.html</context>
+          <context context-type="linenumber">126,130</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.queries" datatype="html">
+        <source>Recherches Google</source>
+        <target>Google searches</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.html</context>
+          <context context-type="linenumber">133,135</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.html</context>
+          <context context-type="linenumber">139,140</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.noQuery" datatype="html">
+        <source> Aucune recherche n’a mené au site sur la période. </source>
+        <target>No search led to the site over the period.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.html</context>
+          <context context-type="linenumber">146,150</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.searchConsole.ctrByPosition" datatype="html">
@@ -8776,12 +8848,16 @@
           <context context-type="linenumber">5,6</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.dashboard.analytics.trafficHint" datatype="html">
-        <source>Visiteurs, sessions et pages vues de la période, comparés à la période précédente.</source>
-        <target>Visitors, sessions and page views of the period, compared with the period before.</target>
+      <trans-unit id="admin.dashboard.analytics.dailyTraffic" datatype="html">
+        <source>Visiteurs, sessions et pages vues par jour</source>
+        <target>Visitors, sessions and page views per day</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.html</context>
-          <context context-type="linenumber">7,8</context>
+          <context context-type="linenumber">17,20</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.html</context>
+          <context context-type="linenumber">21,22</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.analytics.origin" datatype="html">
@@ -8826,7 +8902,7 @@
       </trans-unit>
       <trans-unit id="admin.dashboard.audit.issuesHint" datatype="html">
         <source>Un problème par ligne, le plus grave d’abord ; filtrez par gravité ou cherchez un article.</source>
-        <target>One issue per row, the most serious first; filter by severity or search a article.</target>
+        <target>One issue per row, the most serious first; filter by severity or search an article.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-audit-panel/seo-audit-panel.component.html</context>
           <context context-type="linenumber">71,72</context>
@@ -8840,14 +8916,6 @@
           <context context-type="linenumber">5,6</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.dashboard.searchConsole.performanceHint" datatype="html">
-        <source>Clics, impressions, taux de clic et position moyenne de la période, comparés à la période précédente.</source>
-        <target>Clicks, impressions, click-through rate and average position of the period, compared with the period before.</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-search-console-panel/seo-search-console-panel.component.html</context>
-          <context context-type="linenumber">7,8</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.dashboard.searchConsole.reach" datatype="html">
         <source>Requêtes et appareils</source>
         <target>Queries and devices</target>
@@ -8856,12 +8924,12 @@
           <context context-type="linenumber">121,122</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.dashboard.searchConsole.reachHint" datatype="html">
-        <source>Position et taux de clic de chaque requête, et appareils des clics.</source>
-        <target>Position and click-through rate of each query, and the devices of the clicks.</target>
+      <trans-unit id="admin.dashboard.searchConsole.reachDevicesHint" datatype="html">
+        <source>Position et taux de clic de chaque requête, clics et impressions par appareil.</source>
+        <target>Position and click-through rate of each query, clicks and impressions by device.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-search-console-panel/seo-search-console-panel.component.html</context>
-          <context context-type="linenumber">123,124</context>
+          <context context-type="linenumber">95,96</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.searchConsole.topQueriesHint" datatype="html">
@@ -8910,6 +8978,26 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.html</context>
           <context context-type="linenumber">155,159</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.analytics.visitors" datatype="html">
+        <source>Visiteurs</source>
+        <target>Visitors</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.ts</context>
+          <context context-type="linenumber">200</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component.ts</context>
+          <context context-type="linenumber">313</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-figures/seo-figures.utils.ts</context>
+          <context context-type="linenumber">115</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">173</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.searchConsole.queries.empty.title" datatype="html">
@@ -8996,52 +9084,28 @@
           <context context-type="linenumber">218</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.dashboard.details" datatype="html">
-        <source>Détails</source>
-        <target>Details</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
-          <context context-type="linenumber">40,42</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
-          <context context-type="linenumber">207</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
-          <context context-type="linenumber">346,349</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.dashboard.resizeDetails" datatype="html">
-        <source>Redimensionner le panneau Détails</source>
-        <target>Resize the Details panel</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
-          <context context-type="linenumber">196,197</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.dashboard.figures" datatype="html">
-        <source> Chiffres clés </source>
-        <target> Key figures </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
-          <context context-type="linenumber">302,304</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.dashboard.figures.none" datatype="html">
-        <source> Les chiffres de cette source apparaîtront après sa première collecte. </source>
-        <target> This source’s figures will appear after its first collection. </target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
-          <context context-type="linenumber">312,315</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.dashboard.sources" datatype="html">
         <source> Sources </source>
         <target> Sources </target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-dashboard-page/admin-dashboard-page.component.html</context>
           <context context-type="linenumber">328,330</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.clickCount.one" datatype="html">
+        <source><x id="count" equiv-text="this.format.count(count)"/> clic</source>
+        <target><x id="count" equiv-text="this.format.count(count)"/> click</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.ts</context>
+          <context context-type="linenumber">352</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.clickCount.other" datatype="html">
+        <source><x id="count" equiv-text="this.format.count(count)"/> clics</source>
+        <target><x id="count" equiv-text="this.format.count(count)"/> clicks</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/components/seo-overview-panel/seo-overview-panel.component.ts</context>
+          <context context-type="linenumber">353</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.dashboard.sources.fetched" datatype="html">
@@ -9084,12 +9148,104 @@
           <context context-type="linenumber">70</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="admin.dashboard.overview.notConfigured" datatype="html">
+        <source><x id="source" equiv-text="source.name"/> n’est pas configuré.</source>
+        <target><x id="source" equiv-text="source.name"/> is not configured.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">68</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.sources.failedShort" datatype="html">
+        <source>Collecte en échec</source>
+        <target>Collection failed</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">72</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-tasks/seo-tasks.utils.ts</context>
+          <context context-type="linenumber">33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.failed" datatype="html">
+        <source>La collecte de <x id="source" equiv-text="source.name"/> a échoué et aucun rapport antérieur n’est disponible.</source>
+        <target>The collection from <x id="source" equiv-text="source.name"/> failed and no earlier report is available.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">73</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.sources.pendingShort" datatype="html">
+        <source>En attente</source>
+        <target>Pending</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">79</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.pending" datatype="html">
+        <source>La première collecte de <x id="source" equiv-text="source.name"/> n’a pas encore eu lieu.</source>
+        <target>The first collection from <x id="source" equiv-text="source.name"/> has not taken place yet.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">80</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.visitorsPerDay" datatype="html">
+        <source>Visiteurs par jour</source>
+        <target>Visitors per day</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">174</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.viewsPerDay" datatype="html">
+        <source>Pages vues par jour</source>
+        <target>Page views per day</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">188</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.clicks" datatype="html">
+        <source>Clics depuis Google</source>
+        <target>Clicks from Google</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">201</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.overview.clicksPerDay" datatype="html">
+        <source>Clics depuis Google par jour</source>
+        <target>Clicks from Google per day</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-measures/seo-measures.utils.ts</context>
+          <context context-type="linenumber">202</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.dashboard.sources.audited" datatype="html">
         <source>Calculé le <x id="time" equiv-text="audited"/></source>
         <target>Computed on <x id="time" equiv-text="audited"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-source-statuses/seo-source-statuses.utils.ts</context>
           <context context-type="linenumber">114</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.sources.toConfigure" datatype="html">
+        <source>Source à configurer</source>
+        <target>Source to configure</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-tasks/seo-tasks.utils.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.dashboard.page.english" datatype="html">
+        <source><x id="name" equiv-text="name"/> (anglais)</source>
+        <target><x id="name" equiv-text="name"/> (English)</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/utils/seo-top-pages/seo-top-pages.utils.ts</context>
+          <context context-type="linenumber">80</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.faq.create" datatype="html">
@@ -9140,41 +9296,21 @@
         <source> Contenu </source>
         <target>Content</target>
       </trans-unit>
-      <trans-unit id="admin.faq.form.contentHint" datatype="html">
-        <source> Publié tel quel dans la FAQ du site, en français et en anglais : le sélecteur accolé à chaque champ change sa langue. La réponse est du texte simple ; ses retours à la ligne sont gardés. </source>
-        <target>Published as is in the site FAQ, in French and English: the selector joined to each field switches its language. The answer is plain text; its line breaks are kept.</target>
+      <trans-unit id="admin.faq.form.contentNote" datatype="html">
+        <source> Publié tel quel dans la FAQ, en français et en anglais. La réponse est du texte simple ; ses retours à la ligne sont gardés. </source>
+        <target>Published as is in the FAQ, in French and English. The answer is plain text; its line breaks are kept.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/faq-entry-form/faq-entry-form.component.html</context>
+          <context context-type="linenumber">23,26</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.faq.form.characters" datatype="html">
         <source>Caractères : </source>
         <target>Characters: </target>
       </trans-unit>
-      <trans-unit id="admin.faq.form.status.unsaved" datatype="html">
-        <source>Modifications non enregistrées</source>
-        <target>Unsaved changes</target>
-      </trans-unit>
       <trans-unit id="admin.faq.form.status.new" datatype="html">
         <source>Pas encore enregistrée</source>
         <target>Not saved yet</target>
-      </trans-unit>
-      <trans-unit id="admin.faq.form.status.saved" datatype="html">
-        <source>Tout est enregistré</source>
-        <target>All saved</target>
-      </trans-unit>
-      <trans-unit id="admin.faq.form.discardLabel" datatype="html">
-        <source>Abandonner les modifications</source>
-        <target>Discard changes</target>
-      </trans-unit>
-      <trans-unit id="admin.faq.form.discard" datatype="html">
-        <source> Abandonner </source>
-        <target>Discard</target>
-      </trans-unit>
-      <trans-unit id="admin.faq.form.saving" datatype="html">
-        <source>Enregistrement…</source>
-        <target>Saving…</target>
-      </trans-unit>
-      <trans-unit id="admin.faq.form.save" datatype="html">
-        <source>Enregistrer</source>
-        <target>Save</target>
       </trans-unit>
       <trans-unit id="admin.faq.form.question" datatype="html">
         <source>Question</source>
@@ -9216,13 +9352,21 @@
         <source>Continuer la modification</source>
         <target>Keep editing</target>
       </trans-unit>
-      <trans-unit id="admin.faq.form.inFrench" datatype="html">
-        <source><x id="label" equiv-text="label"/> en français</source>
-        <target><x id="label" equiv-text="label"/> in French</target>
+      <trans-unit id="admin.legal.form.addresses" datatype="html">
+        <source> Publié en français sur /fr<x id="INTERPOLATION" equiv-text="{{ texts().path }}"/> et en anglais sur /en<x id="INTERPOLATION" equiv-text="{{ texts().path }}"/>. </source>
+        <target>Published in French at /fr<x id="INTERPOLATION" equiv-text="{{ texts().path }}"/> and in English at /en<x id="INTERPOLATION" equiv-text="{{ texts().path }}"/>.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.html</context>
+          <context context-type="linenumber">13,15</context>
+        </context-group>
       </trans-unit>
-      <trans-unit id="admin.faq.form.inEnglish" datatype="html">
-        <source><x id="label" equiv-text="label"/> en anglais</source>
-        <target><x id="label" equiv-text="label"/> in English</target>
+      <trans-unit id="admin.legal.form.text" datatype="html">
+        <source>Texte</source>
+        <target>Text</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/legal-document-form/legal-document-form.component.ts</context>
+          <context context-type="linenumber">178</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.faq.back" datatype="html">
         <source>Toutes les questions</source>
@@ -9280,17 +9424,21 @@
         <source>« <x id="question" equiv-text="created.question.fr"/> » ajoutée.</source>
         <target>"<x id="question" equiv-text="created.question.fr"/>" added.</target>
       </trans-unit>
-      <trans-unit id="admin.faq.toast.saved" datatype="html">
-        <source>Enregistré.</source>
-        <target>Saved.</target>
-      </trans-unit>
       <trans-unit id="admin.faq.confirm.delete.title" datatype="html">
         <source>Supprimer « <x id="question" equiv-text="entry.question.fr"/> » ?</source>
         <target>Delete "<x id="question" equiv-text="entry.question.fr"/>"?</target>
       </trans-unit>
-      <trans-unit id="admin.faq.confirm.delete.description" datatype="html">
-        <source>Elle disparaîtra du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.</source>
-        <target>It will disappear from the public site at the next rebuild (a few minutes). This cannot be undone.</target>
+      <trans-unit id="admin.faq.confirm.delete.consequence" datatype="html">
+        <source>Elle disparaîtra du site public. Cette action est définitive.</source>
+        <target>It will disappear from the public site. This cannot be undone.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-faq-edit-page/admin-faq-edit-page.component.ts</context>
+          <context context-type="linenumber">435</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-faq-page/admin-faq-page.component.ts</context>
+          <context context-type="linenumber">259</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.faq.action.cancel" datatype="html">
         <source>Annuler</source>
@@ -9312,13 +9460,17 @@
         <source>Question introuvable</source>
         <target>Question not found</target>
       </trans-unit>
+      <trans-unit id="admin.faq.publicOrder" datatype="html">
+        <source>Ordre affiché sur le site</source>
+        <target>Order shown on the site</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-faq-page/admin-faq-page.component.html</context>
+          <context context-type="linenumber">11,13</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.faq.section" datatype="html">
         <source>FAQ</source>
         <target>FAQ</target>
-      </trans-unit>
-      <trans-unit id="admin.faq.orderHint" datatype="html">
-        <source> Le site public affiche les questions dans cet ordre. </source>
-        <target>The public site shows the questions in this order.</target>
       </trans-unit>
       <trans-unit id="admin.faq.loadFailed" datatype="html">
         <source> Impossible de charger les questions </source>
@@ -9352,17 +9504,49 @@
         <source>Questions fréquentes</source>
         <target>Frequently asked questions</target>
       </trans-unit>
+      <trans-unit id="route.faq" datatype="html">
+        <source>Questions fréquentes — Valentin Fortin</source>
+        <target>Frequently asked questions — Valentin Fortin</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/faq-page/faq-page.component.ts</context>
+          <context context-type="linenumber">89</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="section.techs" datatype="html">
+        <source>Technologies</source>
+        <target>Technologies</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/pages/project-page/project-page.component.html</context>
+          <context context-type="linenumber">53,54</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/sections/skills-section/skills-section.component.ts</context>
+          <context context-type="linenumber">28,29</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="hero.title" datatype="html">
+        <source><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;block&quot;&gt;"/>Développeur web <x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;block&quot;&gt;"/>fullstack à Blois.<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;block&quot;&gt;"/>Fullstack web <x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;block&quot;&gt;"/>developer in Blois.<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/sections/hero-section/hero-section.component.html</context>
+          <context context-type="linenumber">8,11</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="admin.shell.nav.faq" datatype="html">
         <source>FAQ</source>
         <target>FAQ</target>
       </trans-unit>
+      <trans-unit id="admin.shell.nav.group.settings" datatype="html">
+        <source>Réglages</source>
+        <target>Settings</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/constants/admin-links.constants.ts</context>
+          <context context-type="linenumber">70</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="nav.faq" datatype="html">
         <source>FAQ</source>
         <target>FAQ</target>
-      </trans-unit>
-      <trans-unit id="tech.more" datatype="html">
-        <source>et <x id="COUNT" equiv-text="hidden.length"/> autres : <x id="NAMES" equiv-text="names"/></source>
-        <target>and <x id="COUNT" equiv-text="hidden.length"/> more: <x id="NAMES" equiv-text="names"/></target>
       </trans-unit>
       <trans-unit id="admin.maintenance.routeTitle" datatype="html">
         <source>Maintenance — Administration</source>
@@ -9380,45 +9564,49 @@
         <source>Mode maintenance</source>
         <target>Maintenance mode</target>
       </trans-unit>
-      <trans-unit id="admin.maintenance.form.enabledDescription" datatype="html">
-        <source> Toutes les pages publiques affichent l’écran de maintenance (HTTP 503, non indexé). L’administration reste accessible. </source>
-        <target>Every public page shows the maintenance screen (HTTP 503, not indexed). The admin stays reachable.</target>
+      <trans-unit id="admin.maintenance.form.siteDown" datatype="html">
+        <source>Site en maintenance</source>
+        <target>Site under maintenance</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/maintenance-form/maintenance-form.component.html</context>
+          <context context-type="linenumber">50,52</context>
+        </context-group>
       </trans-unit>
-      <trans-unit id="admin.maintenance.form.messageSection" datatype="html">
-        <source> Message </source>
-        <target>Message</target>
+      <trans-unit id="admin.maintenance.form.siteUp" datatype="html">
+        <source>Site en ligne</source>
+        <target>Site online</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/maintenance-form/maintenance-form.component.html</context>
+          <context context-type="linenumber">59,62</context>
+        </context-group>
       </trans-unit>
-      <trans-unit id="admin.maintenance.form.messageHint" datatype="html">
-        <source> Facultatif, affiché sous le titre de l’écran. Vide, l’écran affiche « Le site revient très vite. » ; sans texte anglais, le français est repris. </source>
-        <target>Optional, shown under the screen title. When empty, the screen shows “The site will be back shortly.”; without an English text, the French one is used.</target>
+      <trans-unit id="admin.maintenance.form.enabledEffect" datatype="html">
+        <source> Activé, il affiche l’écran de maintenance sur toutes les pages publiques (HTTP 503, non indexé). L’administration reste accessible. </source>
+        <target>When on, every public page shows the maintenance screen (HTTP 503, not indexed). The admin stays reachable.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/maintenance-form/maintenance-form.component.html</context>
+          <context context-type="linenumber">68,71</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.maintenance.form.screen" datatype="html">
+        <source> Écran de maintenance </source>
+        <target>Maintenance screen</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/maintenance-form/maintenance-form.component.html</context>
+          <context context-type="linenumber">79,81</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="admin.maintenance.form.screenNote" datatype="html">
+        <source> Le message est facultatif et s’affiche sous le titre de l’écran. Sans message, l’écran affiche « Le site revient très vite. » Sans texte anglais, le français est repris. </source>
+        <target>The message is optional and shows under the screen title. Without a message, the screen shows “The site will be back shortly.” Without an English text, the French one is used.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/forms/maintenance-form/maintenance-form.component.html</context>
+          <context context-type="linenumber">82,85</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.maintenance.form.characters" datatype="html">
         <source>Caractères : </source>
         <target>Characters: </target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.form.status.unsaved" datatype="html">
-        <source>Modifications non enregistrées</source>
-        <target>Unsaved changes</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.form.status.saved" datatype="html">
-        <source>Tout est enregistré</source>
-        <target>Everything is saved</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.form.discardLabel" datatype="html">
-        <source>Abandonner les modifications</source>
-        <target>Discard changes</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.form.discard" datatype="html">
-        <source> Abandonner </source>
-        <target>Discard</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.form.saving" datatype="html">
-        <source>Enregistrement…</source>
-        <target>Saving…</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.form.save" datatype="html">
-        <source>Enregistrer</source>
-        <target>Save</target>
       </trans-unit>
       <trans-unit id="admin.maintenance.form.message" datatype="html">
         <source>Message</source>
@@ -9444,33 +9632,13 @@
         <source>Continuer la modification</source>
         <target>Keep editing</target>
       </trans-unit>
-      <trans-unit id="admin.maintenance.form.inFrench" datatype="html">
-        <source>Message en français</source>
-        <target>Message in French</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.form.inEnglish" datatype="html">
-        <source>Message en anglais</source>
-        <target>Message in English</target>
-      </trans-unit>
       <trans-unit id="admin.maintenance.title" datatype="html">
         <source>Maintenance</source>
         <target>Maintenance</target>
       </trans-unit>
-      <trans-unit id="admin.maintenance.status.on" datatype="html">
-        <source>Activé</source>
-        <target>On</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.status.off" datatype="html">
-        <source>Désactivé</source>
-        <target>Off</target>
-      </trans-unit>
       <trans-unit id="admin.maintenance.version" datatype="html">
         <source>Version <x id="INTERPOLATION" equiv-text="{{ setting.version }}"/></source>
         <target>Version <x id="INTERPOLATION" equiv-text="{{ setting.version }}"/></target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.meta" datatype="html">
-        <source>Écran de maintenance du site public</source>
-        <target>Maintenance screen of the public site</target>
       </trans-unit>
       <trans-unit id="admin.maintenance.conflict.title" datatype="html">
         <source> La maintenance a été modifiée ailleurs depuis son ouverture. </source>
@@ -9512,17 +9680,13 @@
         <source>Continuer la modification</source>
         <target>Keep editing</target>
       </trans-unit>
-      <trans-unit id="admin.maintenance.toast.saved" datatype="html">
-        <source>Maintenance enregistrée.</source>
-        <target>Maintenance saved.</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.toast.on" datatype="html">
-        <source>Le site public affiche l’écran de maintenance.</source>
-        <target>The public site shows the maintenance screen.</target>
-      </trans-unit>
-      <trans-unit id="admin.maintenance.toast.off" datatype="html">
-        <source>Le site public est en ligne.</source>
-        <target>The public site is online.</target>
+      <trans-unit id="admin.article.create.draftNote" datatype="html">
+        <source> Brouillon, adresse tirée du titre français. </source>
+        <target>Draft, address taken from the French title.</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature-admin/src/lib/ui/pages/admin-project-edit-page/admin-project-edit-page.component.html</context>
+          <context context-type="linenumber">37,40</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="admin.shell.nav.maintenance" datatype="html">
         <source>Maintenance</source>
@@ -9544,9 +9708,13 @@
         <source>Tous les projets</source>
         <target>All projects</target>
       </trans-unit>
-      <trans-unit id="projects.moreHint" datatype="html">
-        <source>Toutes les études de cas, filtrables par technologie.</source>
-        <target>Every case study, filterable by technology.</target>
+      <trans-unit id="section.work" datatype="html">
+        <source>Ce que je fais</source>
+        <target>What I do</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/content/feature/src/lib/ui/sections/skills-section/skills-section.component.ts</context>
+          <context context-type="linenumber">36,37</context>
+        </context-group>
       </trans-unit>
       <trans-unit id="collection.home" datatype="html">
         <source>Accueil</source>
@@ -9584,17 +9752,9 @@
         <source>Tous les articles</source>
         <target>All articles</target>
       </trans-unit>
-      <trans-unit id="article.previous" datatype="html">
-        <source>Article précédent</source>
-        <target>Previous article</target>
-      </trans-unit>
-      <trans-unit id="article.next" datatype="html">
-        <source>Article suivant</source>
-        <target>Next article</target>
-      </trans-unit>
       <trans-unit id="admin.articles.routeTitle" datatype="html">
         <source>Articles — Administration</source>
-        <target>Articles — Administration</target>
+        <target>Articles — Admin</target>
       </trans-unit>
       <trans-unit id="admin.articles.title" datatype="html">
         <source>Articles</source>
@@ -9715,10 +9875,6 @@
       <trans-unit id="admin.articles.empty.description" datatype="html">
         <source>Créez un article, classez-le dans une catégorie et publiez-le quand il est prêt.</source>
         <target>Create an article, assign a category and publish it when it is ready.</target>
-      </trans-unit>
-      <trans-unit id="admin.article.create.hint" datatype="html">
-        <source>L’article est créé en brouillon. Son adresse découle du titre français.</source>
-        <target>The article starts as a draft. Its URL comes from the French title.</target>
       </trans-unit>
       <trans-unit id="admin.shell.nav.articles" datatype="html">
         <source>Articles</source>

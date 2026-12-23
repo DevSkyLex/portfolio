@@ -1,18 +1,17 @@
-import type { ContactFormValues } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
+import type { ContactFormDraft } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
 
 /**
  * Constant EMPTY_CONTACT_FORM
  *
  * @description
- * Blank contact form values with the default subject.
+ * Blank contact form, without a chosen subject.
  *
- * @type {ContactFormValues}
+ * @type {ContactFormDraft}
  */
-export const EMPTY_CONTACT_FORM: ContactFormValues = {
+export const EMPTY_CONTACT_FORM: ContactFormDraft = {
   name: '',
-  company: '',
   email: '',
-  subject: 'project',
+  subject: null,
   message: '',
   website: '',
 };

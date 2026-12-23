@@ -171,6 +171,34 @@ describe('PageSeoService', (): void => {
     expect(head.querySelector('script[type="application/ld+json"]')).toBeNull();
   });
 
+  it('writes the site description on a page without its own metadata', (): void => {
+    const { seo, head } = setup();
+    seo.setSiteDescription('Description du site.');
+
+    expect(content(head, 'name="description"')).toBe('Description du site.');
+  });
+
+  it('keeps the description of a server-rendered page until that page is hydrated', (): void => {
+    const { seo, head } = setup();
+    const description: HTMLMetaElement = document.createElement('meta');
+    description.setAttribute('name', 'description');
+    description.setAttribute('content', 'Description de la page.');
+    const canonical: HTMLLinkElement = document.createElement('link');
+    canonical.setAttribute('data-page-seo', '');
+    canonical.setAttribute('rel', 'canonical');
+    head.append(description, canonical);
+
+    seo.setSiteDescription('Description du site.');
+    expect(content(head, 'name="description"')).toBe('Description de la page.');
+
+    seo.project(article());
+    expect(content(head, 'name="description"')).toBe(
+      'Une application mobile pour suivre ses séries.',
+    );
+    seo.clear();
+    expect(content(head, 'name="description"')).toBe('Description du site.');
+  });
+
   it('clears the page tags and restores the site description', (): void => {
     const { seo, head } = setup();
     seo.setSiteDescription('Description du site.');

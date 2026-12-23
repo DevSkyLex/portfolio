@@ -38,6 +38,7 @@
             <div
               uiCommandItem
               class="gap-2.5"
+              [value]="project.label"
               [keywords]="project.keywords"
               (selected)="choosePage(project.path)"
             >
@@ -47,7 +48,15 @@
                 size="16"
                 aria-hidden="true"
               />
-              {{ project.label }}
+              <!-- The trailing space keeps the title apart from the status in the option's name. -->
+              <span class="min-w-0 truncate">{{ project.label }} </span>
+              @if (project.status === 'draft') {
+                <span
+                  class="ml-auto shrink-0 text-[12px]/4 text-fg-faint"
+                  i18n="@@admin.shell.palette.draft"
+                  >Brouillon</span
+                >
+              }
             </div>
           }
         </ui-command-group>

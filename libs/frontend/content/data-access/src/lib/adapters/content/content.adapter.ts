@@ -7,6 +7,7 @@ import type {
 import type {
   FaqEntry,
   ProjectArticle,
+  ProjectImage,
   SiteContent,
   SiteMaintenance,
   TimelineStep,
@@ -47,7 +48,7 @@ function dateLabel(entry: TimelineEntryDto, locale: SiteContent['locale']): stri
   }
   return entry.start.year === entry.end.year
     ? String(entry.start.year)
-    : `${entry.start.year} — ${entry.end.year}`;
+    : `${entry.start.year} – ${entry.end.year}`;
 }
 
 /**
@@ -77,6 +78,25 @@ function toTimelineStep(entry: TimelineEntryDto, locale: SiteContent['locale']):
 }
 
 /**
+ * Function coverImages
+ *
+ * @description
+ * Splits the cover of a snapshot into the cover image and its phone capture, `null` when absent.
+ *
+ * @param {ProjectDto['cover']} dto - Validated cover, or `null`.
+ *
+ * @returns {{ cover: ProjectImage | null; phone: ProjectImage | null }} Images of the project.
+ */
+function coverImages(dto: ProjectDto['cover']): {
+  cover: ProjectImage | null;
+  phone: ProjectImage | null;
+} {
+  if (dto === null) return { cover: null, phone: null };
+  const { phone, ...cover } = dto;
+  return { cover, phone: phone ?? null };
+}
+
+/**
  * Function toProjectArticle
  *
  * @description
@@ -102,7 +122,7 @@ function toProjectArticle(dto: ProjectDto): ProjectArticle {
       dto.siteUrl === null
         ? null
         : { url: dto.siteUrl, label: new URL(dto.siteUrl).hostname.replace(/^www\./, '') },
-    cover: dto.cover,
+    ...coverImages(dto.cover),
     ...(dto.taxonomy === undefined ? {} : { taxonomy: dto.taxonomy }),
     seo: {
       title: dto.seo.title,

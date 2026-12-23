@@ -7,4 +7,4 @@
  * @type {string}
  */
 export const PROJECT_REVEAL_CLASSES: string =
-  'transition-[opacity,translate] duration-(--dur-reveal) ease-orbit delay-(--rd) in-data-js:not-data-in:translate-y-6 in-data-js:not-data-in:opacity-0 motion-reduce:transition-none';
+  'transition-[opacity,translate] duration-(--dur-reveal) ease-orbit in-data-js:not-data-in:translate-y-6 in-data-js:not-data-in:opacity-0 motion-reduce:transition-none';

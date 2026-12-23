@@ -191,6 +191,16 @@ describe('Tabs', (): void => {
     expect(panels[2]?.hidden).toBe(true);
   });
 
+  it('keeps a horizontal tab at least 24 px wide, whatever its label', async (): Promise<void> => {
+    const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+    await fixture.whenStable();
+    const trigger = (): Element | null => fixture.nativeElement.querySelector('[role="tab"]');
+    expect(trigger()?.classList).toContain('min-w-6');
+    fixture.componentInstance.orientation.set('vertical');
+    await fixture.whenStable();
+    expect(trigger()?.classList).not.toContain('min-w-6');
+  });
+
   it('selects on focus with automatic activation, skipping disabled tabs', async (): Promise<void> => {
     const { fixture, tabs, panels, host } = await setup();
     const [one, , three] = tabs;

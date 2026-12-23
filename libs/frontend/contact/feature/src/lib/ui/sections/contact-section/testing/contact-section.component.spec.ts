@@ -1,4 +1,4 @@
-import type { MockInstance } from 'vitest';
+import type { Mock, MockInstance } from 'vitest';
 import {
   type TestRequest,
   HttpTestingController,
@@ -24,6 +24,7 @@ async function setup(): Promise<{
   fixture: ComponentFixture<ContactSectionComponent>;
   root: HTMLElement;
   type: (id: string, value: string) => Promise<void>;
+  choose: () => Promise<void>;
   submit: () => Promise<void>;
   backend: HttpTestingController;
 }> {
@@ -78,13 +79,19 @@ async function setup(): Promise<{
     fixture,
     root,
     type,
+    choose: async (): Promise<void> => {
+      root.querySelector<HTMLButtonElement>('#contact-subject')?.click();
+      await fixture.whenStable();
+      document.querySelectorAll<HTMLElement>('[role="option"]')[1]?.click();
+      await fixture.whenStable();
+    },
     submit,
     backend: TestBed.inject<HttpTestingController>(HttpTestingController),
   };
 }
 
 describe('ContactSectionComponent', () => {
-  it('lists the links passed by the shell, each with the icon of its kind', async () => {
+  it('sets the e-mail address apart, then lists the profiles with the icon of their kind', async () => {
     const { fixture, root }: Awaited<ReturnType<typeof setup>> = await setup();
     expect(root.querySelector('ul[role="list"]')).toBeNull();
     fixture.componentRef.setInput('links', [
@@ -101,11 +108,43 @@ describe('ContactSectionComponent', () => {
     const links: HTMLAnchorElement[] = [
       ...root.querySelectorAll<HTMLAnchorElement>('ul[role="list"] a'),
     ];
-    expect(links.map((link) => [link.getAttribute('href'), link.textContent?.trim()])).toEqual([
-      ['mailto:morgan@example.com', 'morgan@example.com'],
-      ['https://www.malt.fr/profile/x', 'Malt'],
+    expect(root.querySelector('a[href="mailto:morgan@example.com"]')?.textContent?.trim()).toBe(
+      'morgan@example.com',
+    );
+    expect(
+      links.map((link) => [link.getAttribute('href'), link.getAttribute('aria-label')]),
+    ).toEqual([['https://www.malt.fr/profile/x', 'Malt']]);
+    expect(links.every((link) => link.querySelector('ui-profile-icon svg') !== null)).toBe(true);
+  });
+
+  it('copies the address and says so, or says that the browser refused', async () => {
+    const { fixture, root }: Awaited<ReturnType<typeof setup>> = await setup();
+    fixture.componentRef.setInput('links', [
+      { kind: 'email', href: 'mailto:morgan@example.com', label: 'morgan@example.com' },
     ]);
-    expect(links.every((link) => link.querySelector('ng-icon svg') !== null)).toBe(true);
+    await fixture.whenStable();
+    const writeText: Mock<(text: string) => Promise<void>> = vi
+      .fn<(text: string) => Promise<void>>()
+      .mockResolvedValueOnce()
+      .mockRejectedValueOnce(new Error('Refused.'));
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    try {
+      const button: HTMLButtonElement | null = root.querySelector<HTMLButtonElement>(
+        'button[aria-label="Copier l’adresse e-mail"]',
+      );
+      const status: Element | null = root.querySelector('button + [role="status"]');
+      button?.click();
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+      expect(writeText).toHaveBeenCalledWith('morgan@example.com');
+      expect(status?.textContent).toBe('Adresse copiée');
+      button?.click();
+      await new Promise((resolve) => setTimeout(resolve));
+      await fixture.whenStable();
+      expect(status?.textContent).toBe('La copie a échoué');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('refuses to send an incomplete form and flags each field', async () => {
@@ -116,14 +155,19 @@ describe('ContactSectionComponent', () => {
     );
     await type('contact-email', 'camille@');
     await submit();
-    expect(error).toHaveBeenCalledWith("Le message n'est pas parti.", {
+    expect(error).toHaveBeenCalledWith('Le message n’est pas parti.', {
       id: 'contact-form',
-      description: '3 champs sont à corriger ci-dessous.',
+      description: '4 champs sont à corriger dans le formulaire.',
     });
     const invalid: string[] = [...root.querySelectorAll('[aria-invalid="true"]')].map(
       (el) => el.id,
     );
-    expect(invalid).toEqual(['contact-name', 'contact-email', 'contact-message']);
+    expect(invalid).toEqual([
+      'contact-subject',
+      'contact-name',
+      'contact-email',
+      'contact-message',
+    ]);
     expect(root.querySelector('#contact-email')?.getAttribute('aria-describedby')).toBe(
       'contact-email-error',
     );
@@ -131,12 +175,13 @@ describe('ContactSectionComponent', () => {
   });
 
   it('sends the message, replaces the form with a confirmation and brings back a blank form', async () => {
-    const { fixture, root, type, submit, backend }: Awaited<ReturnType<typeof setup>> =
+    const { fixture, root, type, choose, submit, backend }: Awaited<ReturnType<typeof setup>> =
       await setup();
     const success: MockInstance<ToastService['success']> = vi.spyOn(
       TestBed.inject(ToastService),
       'success',
     );
+    await choose();
     await type('contact-name', 'Camille Martin');
     await type('contact-email', 'camille@exemple.fr');
     await type('contact-message', 'Bonjour, je voudrais discuter d’un projet web.');
@@ -166,12 +211,13 @@ describe('ContactSectionComponent', () => {
     expect(root.querySelector('[role="status"]')).toBeNull();
     expect(root.querySelector<HTMLInputElement>('#contact-name')?.value).toBe('');
     expect(root.querySelector<HTMLTextAreaElement>('#contact-message')?.value).toBe('');
-    expect(document.activeElement?.id).toBe('contact-name');
+    expect(document.activeElement?.id).toBe('contact-subject');
   });
 
   it('attaches a server-returned error to the field', async () => {
-    const { fixture, root, type, submit, backend }: Awaited<ReturnType<typeof setup>> =
+    const { fixture, root, type, choose, submit, backend }: Awaited<ReturnType<typeof setup>> =
       await setup();
+    await choose();
     await type('contact-name', 'Camille Martin');
     await type('contact-email', 'camille@exemple.fr');
     await type('contact-message', 'Bonjour, je voudrais discuter d’un projet web.');
@@ -190,12 +236,13 @@ describe('ContactSectionComponent', () => {
   });
 
   it('reports the rate limit in a toast without a field error', async () => {
-    const { fixture, root, type, submit, backend }: Awaited<ReturnType<typeof setup>> =
+    const { fixture, root, type, choose, submit, backend }: Awaited<ReturnType<typeof setup>> =
       await setup();
     const error: MockInstance<ToastService['error']> = vi.spyOn(
       TestBed.inject(ToastService),
       'error',
     );
+    await choose();
     await type('contact-name', 'Camille Martin');
     await type('contact-email', 'camille@exemple.fr');
     await type('contact-message', 'Bonjour, je voudrais discuter d’un projet web.');
@@ -205,7 +252,7 @@ describe('ContactSectionComponent', () => {
       .flush({ code: 'contact.rate-limited' }, { status: 429, statusText: 'Too Many Requests' });
     await new Promise((resolve) => setTimeout(resolve));
     await fixture.whenStable();
-    expect(error).toHaveBeenCalledWith("Le message n'est pas parti.", {
+    expect(error).toHaveBeenCalledWith('Le message n’est pas parti.', {
       description: expect.stringContaining('Trop de tentatives'),
     });
     expect(root.querySelector('[aria-invalid="true"]')).toBeNull();

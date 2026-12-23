@@ -1,23 +1,19 @@
-<header
-  class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] text-[13px] @max-[640px]:px-4"
->
-  <ui-sidebar-trigger class="-ml-2" />
-  <span class="font-medium text-fg" aria-current="page" i18n="@@admin.faq.section">FAQ</span>
-</header>
-
 <ui-page-header>
   <h1 uiPageHeaderTitle>
     <ng-container i18n="@@admin.faq.section">FAQ</ng-container>
     @let total = store.entries().length;
-    <span class="text-[14px] font-normal text-fg-faint tabular-nums" data-slot="faq-count">
-      {{ total }}<span class="sr-only"> {{ countNoun() }}</span></span
-    >
+    @if (total > 0 || store.loadCallState().status === 'success') {
+      <span class="text-[14px] font-normal text-fg-faint tabular-nums" data-slot="faq-count">
+        {{ total }}<span class="sr-only"> {{ countNoun() }}</span></span
+      >
+    }
   </h1>
-  <p uiPageHeaderMeta i18n="@@admin.faq.orderHint">
-    Le site public affiche les questions dans cet ordre.
-  </p>
+  <p uiPageHeaderMeta i18n="@@admin.faq.publicOrder">Ordre affiché sur le site</p>
   <div uiPageHeaderActions>
-    <a uiBtn size="xs" routerLink="new" i18n="@@admin.faq.create">Nouvelle question</a>
+    <a #createLink uiBtn size="xs" class="pointer-coarse:h-10" routerLink="new">
+      <ng-icon [svg]="icons.create" size="14" aria-hidden="true" />
+      <ng-container i18n="@@admin.faq.create">Nouvelle question</ng-container>
+    </a>
   </div>
 </ui-page-header>
 
@@ -36,6 +32,7 @@
           uiBtn
           variant="secondary"
           size="xs"
+          class="pointer-coarse:h-10"
           type="button"
           i18n="@@admin.faq.action.retry"
           (click)="reload()"

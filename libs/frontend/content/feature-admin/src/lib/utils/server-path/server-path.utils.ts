@@ -14,7 +14,7 @@
 export function serverPath(path: string): string {
   const article: RegExpExecArray | null = /^article\.(fr|en)(?:\.|$)/.exec(path);
   if (article) return `article.${article[1]}`;
-  if (path === 'cover') return 'cover.media';
+  if (path === 'cover' || path === 'cover.phone') return `${path}.media`;
   if (/^period(?:\.|$)/.test(path)) return 'period';
   if (path.startsWith('taxonomy.tags.')) return path;
   return path.replace(/\.\d+(?=\.|$)/g, '');

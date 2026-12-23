@@ -144,6 +144,34 @@ export function themeColourTokens(themeCss: string): ReadonlySet<string> {
 }
 
 /**
+ * Function tintedGreys
+ *
+ * @description
+ * Lists the surfaces, texts, borders and fills whose value is not a pure grey (D59): a grey with a hue
+ * reads as a coloured text on the neutral page. The focus and selection ink (`accent`), the informations
+ * (`info`) and a single chart series (`chart-1`) have nothing to say with a hue either.
+ *
+ * @param {string} themeCss - Content of `libs/frontend/design-tokens/src/theme.css`.
+ *
+ * @returns {string[]} Declarations at fault, in both themes.
+ */
+export function tintedGreys(themeCss: string): string[] {
+  return [
+    ...themeCss.matchAll(
+      /--(?:surface|fg|ink|border|fill|on-fill|accent|info|chart-1)(?:-[a-z]+)*: ([^;]+);/g,
+    ),
+  ]
+    .filter(([, value = '']: RegExpExecArray): boolean => {
+      const greys: string = value.replaceAll(/#([0-9a-f]{2})\1\1\b/gi, '');
+      return (
+        /#|\b(?:rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(/i.test(greys) ||
+        /var\(--(?:aurora|chart-[23]|success|warning|danger)/.test(greys)
+      );
+    })
+    .map(([declaration]: RegExpExecArray): string => declaration);
+}
+
+/**
  * Function colourViolations
  *
  * @description

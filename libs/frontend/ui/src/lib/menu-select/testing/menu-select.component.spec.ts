@@ -329,7 +329,7 @@ describe('MenuSelectComponent', () => {
     it('shows the first option for an unknown value, medium-sized and unrolling below', async () => {
       const { root, button, list } = await defaults();
       expect(button.textContent).toContain('Français');
-      expect(button.className).toContain('h-11');
+      expect(button.className).toContain('h-10');
       expect(list.className).toContain('top-[calc(100%+4px)]');
       expect(get(root, '[role="option"]').className).toContain('min-h-10');
     });
@@ -346,5 +346,16 @@ describe('MenuSelectComponent', () => {
       await fixture.whenStable();
       expect(fixture.componentInstance.value()).toBe('de');
     });
+  });
+
+  it('drops its border in the ghost look, for a quiet line such as a footer', async (): Promise<void> => {
+    const fixture: ComponentFixture<MenuSelectComponent> =
+      TestBed.createComponent(MenuSelectComponent);
+    fixture.componentRef.setInput('label', 'Langue');
+    fixture.componentRef.setInput('options', [{ value: 'fr', label: 'Français' }]);
+    fixture.componentRef.setInput('value', 'fr');
+    fixture.componentRef.setInput('variant', 'ghost');
+    await fixture.whenStable();
+    expect(get(fixture.nativeElement, 'button').className).toContain('border-transparent');
   });
 });

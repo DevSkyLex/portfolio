@@ -30,17 +30,6 @@ export interface NavItem {
   readonly label: string;
 
   /**
-   * Property hue
-   * @readonly
-   *
-   * @description
-   * CSS color value applied to the header progress indicator while this section is active.
-   *
-   * @type {string}
-   */
-  readonly hue: string;
-
-  /**
    * Property optional
    * @readonly
    *

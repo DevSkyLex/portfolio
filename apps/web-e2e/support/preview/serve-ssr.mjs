@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import sharp from 'sharp';
 
 const wideAndTallDiagram = [
   'flowchart LR',
@@ -11,6 +12,54 @@ const wideAndTallDiagram = [
   '  Start --> Queue --> Check --> Review --> Package --> Release --> Finish',
   ...Array.from({ length: 12 }, (_, index) => `  Check --> Branch${index + 1}`),
 ].join('\n');
+
+/**
+ * Covers of two fixture projects, one landscape and one portrait: the committed snapshots carry none, so
+ * without them the home page would only ever show tiles of words. The first project keeps none, since the
+ * metadata specs read its cover from the committed snapshot.
+ */
+const COVERS = {
+  'workshop-calendar': {
+    id: '0b5c3f9e-1a2b-4c3d-8e9f-000000000001',
+    width: 1759,
+    height: 914,
+    alt: { fr: 'Capture d’exemple au format paysage.', en: 'Sample landscape capture.' },
+  },
+  'neighborhood-atlas': {
+    id: '0b5c3f9e-1a2b-4c3d-8e9f-000000000002',
+    width: 1170,
+    height: 2532,
+    alt: { fr: 'Capture d’exemple au format portrait.', en: 'Sample portrait capture.' },
+  },
+};
+
+/**
+ * Technologies added to a fixture project: no committed one names a database, and the drawing of the about
+ * section needs a project with a landscape cover, an interface, an API and a database.
+ */
+const ADDED_TECHS = { 'workshop-calendar': ['postgresql'] };
+
+/** Draws a plain screen (a rail, a bar and rows) as the WebP file the media directory would hold. */
+function sampleScreen({ width, height }, renditionWidth) {
+  const rows = Array.from(
+    { length: 6 },
+    (_, index) => `<rect x="24" y="${18 + index * 13}" width="70" height="7" rx="1"/>`,
+  ).join('');
+  const screen = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 100 100" preserveAspectRatio="none"><rect width="100" height="100" fill="#181a1d"/><g fill="#2d3137"><rect width="18" height="100"/><rect x="24" y="6" width="30" height="5" rx="1"/>${rows}</g></svg>`;
+  return sharp(Buffer.from(screen)).resize({ width: renditionWidth }).webp().toBuffer();
+}
+
+/** Files served at `/media/`, keyed by path: each cover with its 960 px rendition (D40). */
+async function coverFiles() {
+  return new Map(
+    await Promise.all(
+      Object.values(COVERS).flatMap((cover) => [
+        sampleScreen(cover, cover.width).then((file) => [`/media/${cover.id}.webp`, file]),
+        sampleScreen(cover, 960).then((file) => [`/media/${cover.id}-960.webp`, file]),
+      ]),
+    ),
+  );
+}
 
 /** Starts a real built Angular handler against mutable, process-owned published fixtures. */
 export async function startSsrPreview(directory, port) {
@@ -27,6 +76,34 @@ export async function startSsrPreview(directory, port) {
       ]),
     ),
   );
+  // The committed snapshots carry no question: these publish the FAQ page and its footer link, one more
+  // than the home page shows. On a phone each takes two lines, as the real ones do.
+  snapshots.fr.faq = Array.from({ length: 4 }, (_, index) => ({
+    id: `question-${index + 1}`,
+    question: `Question d’exemple ${index + 1}, écrite sur deux lignes ?`,
+    answer: `Réponse d’exemple ${index + 1}.`,
+  }));
+  snapshots.en.faq = Array.from({ length: 4 }, (_, index) => ({
+    id: `question-${index + 1}`,
+    question: `Sample question ${index + 1}, written on two lines?`,
+    answer: `Sample answer ${index + 1}.`,
+  }));
+  // No fact in English only: one server shows the home page with and without its about section.
+  snapshots.en.profile.facts = [];
+  for (const locale of ['fr', 'en'])
+    for (const project of snapshots[locale].projects) {
+      const cover = COVERS[project.slug];
+      if (cover)
+        project.cover = {
+          src: `/media/${cover.id}.webp`,
+          small: `/media/${cover.id}-960.webp`,
+          width: cover.width,
+          height: cover.height,
+          alt: cover.alt[locale],
+        };
+      project.techs.push(...(ADDED_TECHS[project.slug] ?? []));
+    }
+  const media = await coverFiles();
   const original = structuredClone(snapshots);
   const fixture = createServer((req, res) => {
     const locale =
@@ -122,6 +199,12 @@ export async function startSsrPreview(directory, port) {
     if (url.pathname === '/api/content/snapshot') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(snapshots[url.searchParams.get('locale') === 'en' ? 'en' : 'fr']));
+      return;
+    }
+    const picture = media.get(url.pathname);
+    if (picture) {
+      res.writeHead(200, { 'Content-Type': 'image/webp', 'Cache-Control': 'no-store' });
+      res.end(picture);
       return;
     }
     if (url.pathname.startsWith('/api/')) {

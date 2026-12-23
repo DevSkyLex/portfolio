@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
   afterNextRender,
   booleanAttribute,
@@ -11,8 +12,6 @@ import {
   output,
   signal,
   untracked,
-  viewChild,
-  type ElementRef,
   type InputSignal,
   type InputSignalWithTransform,
   type OutputEmitterRef,
@@ -31,10 +30,10 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideCircleAlert,
-  lucideCircleCheck,
   lucideGripVertical,
   lucideInfo,
   lucideLink,
+  lucidePlus,
   lucideTrash2,
 } from '@ng-icons/lucide';
 import type { ProfileLinkKind } from '@vfortin/content-web-data-access/admin';
@@ -45,11 +44,8 @@ import {
   ConfirmDialogService,
   EMPTY_IMPORTS,
   FieldComponent,
-  FieldErrorDirective,
   FieldSetDirective,
   InputDirective,
-  KbdDirective,
-  ModifierKeyService,
   SORTABLE_IMPORTS,
   SelectComponent,
   SelectOptionComponent,
@@ -59,12 +55,18 @@ import {
 import { PROFILE_LIMITS } from '@internal/content-web-feature-admin/lib/constants/profile-limits.constants';
 import { PROFILE_LINK_KINDS } from '@internal/content-web-feature-admin/lib/constants/profile-link-kinds.constants';
 import { PROFILE_TEXT_FIELDS } from '@internal/content-web-feature-admin/lib/constants/profile-text-fields.constants';
+import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
+import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
 import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import type { ProfileLinkKindOption } from '@internal/content-web-feature-admin/lib/models/profile-link-kind-option/profile-link-kind-option.interface';
 import type { ProfileTextField } from '@internal/content-web-feature-admin/lib/models/profile-text-field/profile-text-field.interface';
 import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
+import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { ProfileFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/profile-form/models/profile-form-values.model';
+import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
+import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
+import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 
 /**
  * Type FormError
@@ -94,16 +96,17 @@ const EMPTY_VALUES: ProfileFormValues = {
  * @class ProfileFormComponent
  *
  * @description
- * Profile form of the « Informations » page, laid out as settings sections (D36 settings page
- * revision): « Présentation » (the home introduction and the « À propos » texts), « Repères » (up to
- * 8 label/value facts) and « Liens » (up to 8 public links, for both languages), both reordered by
- * dragging a row's grip or with its arrow keys (`uiSortableList`), then the floating save bar. Each bilingual field shows one language, switched by the toggle joined to it
- * (`content-locale-switch`, as in the timeline editor: at the end of a one-line control, in a strip
- * under a textarea); an invalid submit or a refused save shows
- * each field in its language in error. Every text is required in French and
- * English, the profile being public at once; links need an `https://` address (an e-mail address
- * for an e-mail) and at most one link of each kind but « Site web ». Server field errors stay on
- * their field until its value changes; « Abandonner » asks before restoring the loaded values.
+ * Profile form of the « Informations » page, in `SETTINGS_SECTION` sections: « Présentation » (the
+ * introduction and the « À propos » texts), « Repères » (up to 8 label/value facts) and « Liens » (up
+ * to 8 public links, for both languages), then the `content-save-bar`. Facts and links are table-like
+ * lists: the column headings appear once above the rows where a row fits on one line, and each row
+ * stacks its labelled fields under its grip and remove button below; rows reorder by dragging the grip
+ * or with its arrow keys (`uiSortableList`). Each text has its own language toggle, one for the pair of
+ * a fact; an invalid submit or a refused save shows each field in its language in error. Every text is
+ * required in French and English, the profile being public at once; links need an `https://` address
+ * (an e-mail address for an e-mail) and at most one link of each kind but « Site web ». Server field
+ * errors stay on their field until its value changes; « Abandonner » asks before restoring the loaded
+ * values.
  */
 @Component({
   selector: 'content-profile-form',
@@ -113,20 +116,18 @@ const EMPTY_VALUES: ProfileFormValues = {
     ButtonDirective,
     EMPTY_IMPORTS,
     FieldComponent,
-    FieldErrorDirective,
     FieldSetDirective,
     FormField,
     InputDirective,
-    KbdDirective,
     LocaleSwitchComponent,
     NgIcon,
     SORTABLE_IMPORTS,
+    SaveBarComponent,
     SelectComponent,
     SelectOptionComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col' },
   templateUrl: './profile-form.component.html',
 })
 export class ProfileFormComponent {
@@ -232,18 +233,18 @@ export class ProfileFormComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the summary, the rows and the save bar.
+   * Lucide icons of the summary, the rows and the add buttons.
    */
   protected readonly icons: {
     readonly alert: typeof lucideCircleAlert;
-    readonly saved: typeof lucideCircleCheck;
+    readonly add: typeof lucidePlus;
     readonly grip: typeof lucideGripVertical;
     readonly facts: typeof lucideInfo;
     readonly links: typeof lucideLink;
     readonly remove: typeof lucideTrash2;
   } = {
     alert: lucideCircleAlert,
-    saved: lucideCircleCheck,
+    add: lucidePlus,
     grip: lucideGripVertical,
     facts: lucideInfo,
     links: lucideLink,
@@ -251,15 +252,78 @@ export class ProfileFormComponent {
   } as const;
 
   /**
-   * Property modifier
+   * Property settings
    * @readonly
    *
    * @description
-   * Platform modifier shown in the save shortcut.
+   * Section layout classes.
    *
-   * @type {ModifierKeyService}
+   * @type {typeof SETTINGS_SECTION}
    */
-  protected readonly modifier: ModifierKeyService = inject<ModifierKeyService>(ModifierKeyService);
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
+
+  /**
+   * Property columns
+   * @readonly
+   *
+   * @description
+   * Grid of the fact and link rows, shared with their headings, and place of each control in it. Below
+   * 36 rem of row width the grip, the first control and the remove button share the first line and the
+   * fields follow, labelled, under that control; from there a row is one line and its labels, given by
+   * the headings, stay for assistive technology only.
+   */
+  protected readonly columns: {
+    readonly facts: string;
+    readonly links: string;
+    readonly factLabel: string;
+    readonly factValue: string;
+    readonly factLanguage: string;
+    readonly linkKind: string;
+    readonly linkUrl: string;
+    readonly linkLabel: string;
+    readonly remove: string;
+    readonly add: string;
+  } = {
+    facts:
+      'grid-cols-[1.5rem_minmax(0,1fr)_2rem] gap-x-2 pointer-coarse:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] @xl/rows:grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,3fr)_4rem_2rem] @xl/rows:pointer-coarse:grid-cols-[2.5rem_minmax(0,2fr)_minmax(0,3fr)_5rem_2.5rem]',
+    links:
+      'grid-cols-[1.5rem_minmax(0,1fr)_2rem] gap-x-2 pointer-coarse:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] @xl/rows:grid-cols-[1.5rem_9rem_minmax(0,5fr)_minmax(0,3fr)_2rem] @xl/rows:pointer-coarse:grid-cols-[2.5rem_9rem_minmax(0,5fr)_minmax(0,3fr)_2.5rem]',
+    factLabel:
+      'relative col-span-2 col-start-2 row-start-2 @xl/rows:col-span-1 @xl/rows:col-start-2 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+    factValue:
+      'relative col-span-2 col-start-2 row-start-3 @xl/rows:col-span-1 @xl/rows:col-start-3 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+    factLanguage:
+      'col-start-2 row-start-1 h-9 items-center pointer-coarse:h-10 @xl/rows:col-start-4',
+    linkKind: 'relative col-start-2 row-start-1 [&>[data-slot=field-label-row]]:sr-only',
+    linkUrl:
+      'relative col-span-2 col-start-2 row-start-2 @xl/rows:col-span-1 @xl/rows:col-start-3 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+    linkLabel:
+      'relative col-span-2 col-start-2 row-start-3 @xl/rows:col-span-1 @xl/rows:col-start-4 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+    remove: 'col-start-3 row-start-1 h-9 pointer-coarse:size-10 @xl/rows:col-start-5',
+    add: 'ps-8 pointer-coarse:ps-12',
+  } as const;
+
+  /**
+   * Property fieldName
+   * @readonly
+   *
+   * @description
+   * Accessible name of a localized control (« Introduction en français »).
+   *
+   * @type {typeof localizedFieldName}
+   */
+  protected readonly fieldName: typeof localizedFieldName = localizedFieldName;
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Host element, searched for the first field in error.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /**
    * Property confirmations
@@ -278,23 +342,11 @@ export class ProfileFormComponent {
    * @readonly
    *
    * @description
-   * Schedules the focus after a discard.
+   * Schedules the focus of an added or moved row.
    *
    * @type {Injector}
    */
   private readonly injector: Injector = inject<Injector>(Injector);
-
-  /**
-   * Property status
-   * @readonly
-   *
-   * @description
-   * Save status of the bar, focused after a discard.
-   *
-   * @type {Signal<ElementRef<HTMLElement> | undefined>}
-   */
-  private readonly status: Signal<ElementRef<HTMLElement> | undefined> =
-    viewChild<ElementRef<HTMLElement>>('status');
 
   /**
    * Property document
@@ -430,19 +482,6 @@ export class ProfileFormComponent {
   );
 
   /**
-   * Property canSave
-   * @readonly
-   *
-   * @description
-   * Whether the save button is enabled.
-   *
-   * @type {Signal<boolean>}
-   */
-  protected readonly canSave: Signal<boolean> = computed<boolean>(
-    (): boolean => !this.pending() && this.dirty(),
-  );
-
-  /**
    * Property summary
    * @readonly
    *
@@ -499,7 +538,6 @@ export class ProfileFormComponent {
     if (this.pending()) return;
     const state: FieldState<ProfileFormValues, string | number> = this.profileForm();
     if (state.invalid()) {
-      state.markAsTouched();
       this.revealErrors();
       return;
     }
@@ -560,7 +598,9 @@ export class ProfileFormComponent {
    * @method remove
    *
    * @description
-   * Removes a fact or a link; the save bar keeps the change until saved or discarded.
+   * Removes a fact or a link; the save bar keeps the change until saved or discarded. The focus goes to
+   * the same button of the row that takes its place, the last one at the end, or to « Ajouter » once
+   * the list is empty.
    *
    * @param {'facts' | 'links'} list - List holding the item.
    * @param {number} index - Item position.
@@ -575,6 +615,9 @@ export class ProfileFormComponent {
     );
     if (list === 'facts') this.forgetFactLanguages();
     this.profileForm().markAsDirty();
+    const row: string = `edit-profile-${list === 'facts' ? 'fact' : 'link'}`;
+    const left: number = this.model()[list].length;
+    this.focusLater(left > 0 ? `${row}-${Math.min(index, left - 1)}-remove` : `${row}-add`);
   }
 
   /**
@@ -648,27 +691,24 @@ export class ProfileFormComponent {
    * @method localeStates
    *
    * @description
-   * State of each language of a field (both texts of a fact) for its switch: a shown error, else an
-   * empty text, else filled.
+   * State of each language of a field (both texts of a fact) for its switch.
    *
    * @param {string} key - Contract path of the field.
    *
    * @returns {Readonly<Record<ContentLocale, LocaleFieldState>>} States.
    */
   protected localeStates(key: string): Readonly<Record<ContentLocale, LocaleFieldState>> {
-    const state: (locale: ContentLocale) => LocaleFieldState = (
-      locale: ContentLocale,
-    ): LocaleFieldState => {
+    return localeFieldStates((locale: ContentLocale): LocaleFieldReading => {
       const fields: FieldState<string, string | number>[] = this.textStates(key, locale);
-      if (fields.some((field: FieldState<string, string | number>): boolean => !!this.error(field)))
-        return 'error';
-      return fields.some(
-        (field: FieldState<string, string | number>): boolean => field.value().trim() === '',
-      )
-        ? 'empty'
-        : 'filled';
-    };
-    return { fr: state('fr'), en: state('en') };
+      return {
+        error: fields.some(
+          (field: FieldState<string, string | number>): boolean => this.error(field) !== null,
+        ),
+        empty: fields.some(
+          (field: FieldState<string, string | number>): boolean => field.value().trim() === '',
+        ),
+      };
+    });
   }
 
   /**
@@ -676,7 +716,7 @@ export class ProfileFormComponent {
    * @method discard
    *
    * @description
-   * Restores the loaded values once confirmed, then focuses the save status.
+   * Restores the loaded values once confirmed; the save bar then leaves and hands its focus to the form.
    *
    * @returns {Promise<void>} Completion after the dialog.
    */
@@ -691,10 +731,6 @@ export class ProfileFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.profileForm().reset(structuredClone(this.values()));
-    afterNextRender(
-      { read: (): void => this.status()?.nativeElement.focus() },
-      { injector: this.injector },
-    );
   }
 
   /**
@@ -734,7 +770,7 @@ export class ProfileFormComponent {
    * @method describedBy
    *
    * @description
-   * Ids of the error, hint and counter describing a control.
+   * Ids of the error and counter describing a control.
    *
    * @param {string} id - Control id.
    * @param {string | null} error - Visible error.
@@ -767,24 +803,6 @@ export class ProfileFormComponent {
       this.kinds.find((option: ProfileLinkKindOption): boolean => option.value === kind) ??
       (this.kinds[this.kinds.length - 1] as ProfileLinkKindOption)
     );
-  }
-
-  /**
-   * Method inLanguage
-   * @method inLanguage
-   *
-   * @description
-   * Accessible name of a bilingual control: its field and the language it shows.
-   *
-   * @param {string} name - Field label.
-   * @param {ContentLocale} locale - Shown language.
-   *
-   * @returns {string} Accessible name.
-   */
-  protected inLanguage(name: string, locale: ContentLocale): string {
-    return locale === 'fr'
-      ? $localize`:@@admin.profile.inFrench:${name}:field: en français`
-      : $localize`:@@admin.profile.inEnglish:${name}:field: en anglais`;
   }
 
   /**
@@ -862,21 +880,23 @@ export class ProfileFormComponent {
   }
 
   /**
-   * Method labelPlaceholder
-   * @method labelPlaceholder
+   * Method shownLabel
+   * @method shownLabel
    *
    * @description
-   * Placeholder of a link's label: the service name it falls back to, or an optional hint for an
-   * e-mail or a website, which fall back to their address or domain.
+   * What the site shows for a link without a label (`toSiteLinks`), as the placeholder of its label
+   * field: the service name, the e-mail address or the host of the website.
    *
    * @param {ProfileLinkKindOption} option - Option of the link kind.
+   * @param {string} url - Typed address.
    *
-   * @returns {string} Placeholder.
+   * @returns {string} Default label, empty until the address gives one.
    */
-  protected labelPlaceholder(option: ProfileLinkKindOption): string {
-    return option.value === 'email' || option.value === 'website'
-      ? $localize`:@@admin.profile.link.optional:Facultatif`
-      : option.label;
+  protected shownLabel(option: ProfileLinkKindOption, url: string): string {
+    const address: string = url.trim();
+    if (option.value === 'email') return address;
+    if (option.value !== 'website') return option.label;
+    return URL.canParse(address) ? new URL(address).hostname.replace(/^www\./, '') : '';
   }
 
   /**
@@ -963,10 +983,11 @@ export class ProfileFormComponent {
    * @method revealErrors
    *
    * @description
-   * Switches each field whose shown language is valid to its other language when that one holds an
-   * error.
+   * Shows every error, switches each field whose shown language is valid to its other language when
+   * that one holds an error, then focuses the first field in error.
    */
   private revealErrors(): void {
+    this.profileForm().markAsTouched();
     const shown: Record<string, ContentLocale> = { ...this.shown() };
     for (const key of this.textKeys()) {
       const current: ContentLocale = shown[key] ?? 'fr';
@@ -974,6 +995,7 @@ export class ProfileFormComponent {
       if (!this.invalidIn(key, current) && this.invalidIn(key, other)) shown[key] = other;
     }
     this.shown.set(shown);
+    focusFirstError(this.host, this.injector);
   }
 
   /**

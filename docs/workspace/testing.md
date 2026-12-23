@@ -47,10 +47,7 @@ Lines and branches are enforced; statements and functions are reported.
 | `domain`, `application`                                             | 95 %  | 95 %     | backend `vitest.config.mts` (statements and functions too)  |
 | Other backend libraries, contracts, `content-service` config        | 90 %  | 90 %     | backend `vitest.config.mts` (statements and functions too)  |
 | Frontend libraries (`model`, `data-access`, `ui`, `feature`, shell) | 90 %  | 80 %     | `libs/frontend/**/vite.config.mts`                          |
-| `content-web-ui` scenes (`*-renderer.ts`, `*-scene.ts`)             | 60 %  | 50 %     | project floor; all other files of the project keep 90 / 80  |
 | Web application (`apps/web`)                                        | 90 %  | 80 %     | `apps/web/project.json` (`test.options.coverageThresholds`) |
-
-The scene renderers drive WebGL/canvas frames that jsdom cannot execute; their maths live in tested modules (`planet-math.utils.ts`, `scene-maths.utils.ts`) and the frames are covered by e2e. A new renderer follows the same split.
 
 Backend snippet (same block as the frontend configs):
 

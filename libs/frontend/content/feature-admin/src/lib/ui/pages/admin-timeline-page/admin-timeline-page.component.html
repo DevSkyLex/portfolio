@@ -1,20 +1,18 @@
-<header
-  class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-3 border-b border-border bg-surface px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] text-[13px] @max-[640px]:px-4"
->
-  <ui-sidebar-trigger class="-ml-2" />
-  <span class="font-medium text-fg" aria-current="page">{{ texts().section }}</span>
-</header>
-
 <ui-page-header>
   <h1 uiPageHeaderTitle>
     {{ texts().section }}
     @let total = store.entries().length;
-    <span class="text-[14px] font-normal text-fg-faint tabular-nums" data-slot="timeline-count">
-      {{ total }}<span class="sr-only"> {{ countNoun() }}</span></span
-    >
+    @if (total > 0 || store.loadCallState().status === 'success') {
+      <span class="text-[14px] font-normal text-fg-faint tabular-nums" data-slot="timeline-count">
+        {{ total }}<span class="sr-only"> {{ countNoun() }}</span></span
+      >
+    }
   </h1>
   <div uiPageHeaderActions>
-    <a #createLink uiBtn size="xs" routerLink="new">{{ texts().create }}</a>
+    <a #createLink uiBtn size="xs" class="pointer-coarse:h-10" routerLink="new">
+      <ng-icon [svg]="icons.create" size="14" aria-hidden="true" />
+      {{ texts().create }}
+    </a>
   </div>
 </ui-page-header>
 
@@ -31,6 +29,7 @@
           uiBtn
           variant="secondary"
           size="xs"
+          class="pointer-coarse:h-10"
           type="button"
           i18n="@@admin.timeline.action.retry"
           (click)="reload()"

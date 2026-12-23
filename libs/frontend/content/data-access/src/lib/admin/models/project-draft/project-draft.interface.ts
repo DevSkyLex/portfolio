@@ -122,7 +122,7 @@ export interface ProjectDraft {
    * Property cover
    *
    * @description
-   * Cover image and its alternative texts; an empty `media` means no cover.
+   * Cover image, its phone capture and their alternative texts; an empty `media` means no picture.
    *
    * @type {ProjectCoverDraft}
    */

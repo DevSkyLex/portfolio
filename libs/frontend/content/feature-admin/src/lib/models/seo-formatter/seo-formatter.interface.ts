@@ -50,18 +50,28 @@ export interface SeoFormatter {
    * @readonly
    *
    * @description
-   * Number with one decimal (`8,3`), for average positions.
+   * Number with one decimal (`8,3`), for average positions and the places they gain or lose.
    */
   readonly decimal: (value: number) => string;
 
   /**
-   * Property signedDecimal
+   * Property amount
    * @readonly
    *
    * @description
-   * Signed number with one decimal (`−1,2`).
+   * Number with at most one decimal, none when it is whole (`1,3`, `2`).
    */
-  readonly signedDecimal: (value: number) => string;
+  readonly amount: (value: number) => string;
+
+  /**
+   * Property singular
+   * @readonly
+   *
+   * @description
+   * Whether the build locale writes the noun of a number in the singular (`1,3 place` in French,
+   * `1.3 places` in English).
+   */
+  readonly singular: (value: number) => boolean;
 
   /**
    * Property duration
@@ -118,6 +128,15 @@ export interface SeoFormatter {
   readonly span: (start: string, end: string) => string;
 
   /**
+   * Property shortSpan
+   * @readonly
+   *
+   * @description
+   * Range of calendar days without its year (`27 oct. – 23 nov.`), for a range of the current year.
+   */
+  readonly shortSpan: (start: string, end: string) => string;
+
+  /**
    * Property dateTime
    * @readonly
    *
@@ -125,6 +144,15 @@ export interface SeoFormatter {
    * Instant with its date and time (`4 nov. 2026, 10:32`).
    */
   readonly dateTime: (iso: string) => string;
+
+  /**
+   * Property instantDay
+   * @readonly
+   *
+   * @description
+   * Day of an instant, short (`22 déc.`).
+   */
+  readonly instantDay: (iso: string) => string;
 
   /**
    * Property time

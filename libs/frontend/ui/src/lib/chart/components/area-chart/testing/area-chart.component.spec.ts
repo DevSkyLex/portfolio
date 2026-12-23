@@ -54,7 +54,7 @@ describe('AreaChartComponent', (): void => {
     // Ceiling 15 (steps of 5): 4 → 73.33, 12 → 20, 7 → 53.33.
     expect(paths[1]?.getAttribute('d')).toBe('M0.00 73.33 L500.00 20.00 L1000.00 53.33');
     expect(paths[0]?.getAttribute('d')).toContain('L1000.00 100 L0.00 100 Z');
-    expect(paths[1]?.getAttribute('class')).toContain('stroke-aurora-violet');
+    expect(paths[1]?.getAttribute('class')).toContain('stroke-chart-1');
     expect(
       [...host.querySelectorAll('[aria-hidden="true"] > span.tabular-nums')].map(
         (tick: Element): string | null => tick.textContent,

@@ -8,6 +8,9 @@ import {
   test,
 } from '@playwright/test';
 
+/** Frame of an element in the window, `null` while it is not rendered. */
+type Box = Awaited<ReturnType<Locator['boundingBox']>>;
+
 /**
  * Constant GOOGLE
  *
@@ -144,6 +147,38 @@ test.describe('cookie consent', (): void => {
     ).toHaveAttribute('href', '/fr/privacy');
     expect(await seriousViolations(page)).toEqual([]);
     expect(google).toEqual([]);
+  });
+
+  test('the waiting banner leaves room for the focused control on a short window', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const region: Locator = banner(page);
+    await expect(region).toBeVisible();
+    const controls: Locator = page.getByRole('contentinfo').locator('a[href], button');
+    expect(await controls.count()).toBeGreaterThan(0);
+    for (const control of await controls.all()) {
+      await control.focus();
+      // Between the sticky header and the banner (WCAG 2.4.11).
+      await expect
+        .poll(async (): Promise<boolean> => {
+          const box: Box = await control.boundingBox();
+          const header: Box = await page.getByRole('banner').boundingBox();
+          const cover: Box = await region.boundingBox();
+          return (
+            !!box &&
+            !!header &&
+            !!cover &&
+            box.y >= header.y + header.height &&
+            box.y + box.height <= cover.y
+          );
+        })
+        .toBe(true);
+    }
   });
 
   test('refusing contacts no Google host, now or later, and is remembered', async ({

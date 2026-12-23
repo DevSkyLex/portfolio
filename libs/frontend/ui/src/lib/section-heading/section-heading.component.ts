@@ -1,28 +1,22 @@
 import { type InputSignal, ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RevealDirective } from '@internal/ui/lib/reveal/reveal.directive';
 
 /**
  * Component SectionHeadingComponent
  * @class SectionHeadingComponent
  *
  * @description
- * Renders a projected section title as an `h2` and applies the reveal animation to its line while preserving the
- * document heading hierarchy.
+ * Renders a projected section title as an `h2`, the one size every section of the site shares. A second
+ * line is projected as a block in `text-fg-muted`.
  */
 @Component({
   selector: 'ui-section-heading',
-  imports: [RevealDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2
-      class="group mb-12 overflow-hidden pb-[0.08em] font-display text-[64px] leading-[68px] font-semibold tracking-[-0.035em] text-fg @max-[768px]:text-4xl @max-[768px]:leading-[42px]"
-      uiReveal
+      class="font-display text-d1 text-balance text-fg @max-[768px]:text-d1-sm"
       [id]="headingId()"
     >
-      <span
-        class="inline-block transition-transform duration-(--dur-reveal) ease-orbit in-data-js:group-not-data-in:translate-y-[105%] motion-reduce:transition-none"
-        ><ng-content
-      /></span>
+      <ng-content />
     </h2>
   `,
 })

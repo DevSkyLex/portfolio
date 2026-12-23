@@ -195,8 +195,10 @@ test('updates metadata between project details and the project list', async ({
   await page.goto('/articles/library-trails');
   await expect(page.locator('html')).toHaveAttribute('data-app', '');
   await page
-    .getByRole('navigation', { name: 'Autres projets' })
-    .getByRole('link', { name: /Projet suivant/ })
+    .getByRole('region', { name: 'Autres projets' })
+    .getByRole('article')
+    .first()
+    .getByRole('link')
     .click();
   await expect(page).not.toHaveURL(/\/articles\/library-trails$/);
   const next: string = new URL(page.url()).pathname;
@@ -229,6 +231,8 @@ test('serves a sitemap listing every page in both languages', async ({
     '/en/',
     '/fr/legal-notice',
     '/en/privacy',
+    '/fr/faq',
+    '/en/faq',
     '/fr/articles',
     '/en/articles',
     '/fr/articles/library-trails',

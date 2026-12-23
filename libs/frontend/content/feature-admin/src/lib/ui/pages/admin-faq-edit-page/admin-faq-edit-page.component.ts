@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   computed,
   effect,
@@ -16,13 +17,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideArrowLeft,
-  lucideChevronRight,
-  lucideCircleAlert,
-  lucideTrash2,
-  lucideTriangleAlert,
-} from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   type AdminFaqEntry,
   AdminFaqStore,
@@ -36,13 +31,15 @@ import {
   ButtonDirective,
   ConfirmDialogService,
   PAGE_HEADER_IMPORTS,
-  SidebarTriggerComponent,
   SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
+import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { FaqEntryFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/faq-entry-form/faq-entry-form.component';
 import type { FaqEntryFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/faq-entry-form/models/faq-entry-form-values.model';
 import { faqDocumentTitle } from '@internal/content-web-feature-admin/lib/utils/faq-document-title/faq-document-title.utils';
+import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
+import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
 
 /**
@@ -50,13 +47,12 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
  * @class AdminFaqEditPageComponent
  *
  * @description
- * Editor of a FAQ question, or of a new one on the `new` route, built like the timeline editor (D36,
- * D43) without its properties panel: a 48 px bar back to the list, a page header with the question
- * and its version and « Supprimer », then the form. Saves with `If-Match` (Ctrl/Cmd+S, the save bar),
- * creates then moves to the new question's address, deletes after a danger confirmation, asks before
- * leaving a dirty form and toasts each outcome; a version conflict stays an inline alert offering to
- * reload, a missing question (404) links back to the list. Copy is French source with English
- * targets.
+ * Editor of a FAQ question, or of a new one on the `new` route: one page bar (link back to the list,
+ * the question, its version, « Supprimer »), then the form over the full width. Saves with `If-Match`
+ * (Ctrl/Cmd+S, the save bar), creates then moves to the new question's address, deletes after a danger
+ * confirmation and asks before leaving a dirty form. The save bar says that a save succeeded, toasts
+ * report a creation, a deletion and every failure; a version conflict stays an inline alert offering to
+ * reload, a missing question (404) links back to the list. Copy is French source with English targets.
  */
 @Component({
   selector: 'content-admin-faq-edit-page',
@@ -65,11 +61,11 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
     AlertDirective,
     AlertTitleDirective,
     ButtonDirective,
+    ConflictAlertDirective,
     FaqEntryFormComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     RouterLink,
-    SidebarTriggerComponent,
     SkeletonDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -136,13 +132,17 @@ export class AdminFaqEditPageComponent {
    * @readonly
    *
    * @description
-   * French question of the loaded entry, or « Nouvelle question ».
+   * French question of the loaded entry, « Nouvelle question », « Question » once a load failed, `null`
+   * while it runs.
    *
-   * @type {Signal<string>}
+   * @type {Signal<string | null>}
    */
-  protected readonly heading: Signal<string> = computed<string>(
-    (): string => this.entry()?.question.fr ?? $localize`:@@admin.faq.create:Nouvelle question`,
-  );
+  protected readonly heading: Signal<string | null> = computed<string | null>((): string | null => {
+    const entry: AdminFaqEntry | null = this.entry();
+    if (entry) return entry.question.fr;
+    if (this.creating()) return $localize`:@@admin.faq.create:Nouvelle question`;
+    return this.store.loadCallState().error ? $localize`:@@admin.faq.form.question:Question` : null;
+  });
 
   /**
    * Property values
@@ -165,21 +165,23 @@ export class AdminFaqEditPageComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the bar, the header and the alerts.
+   * Lucide icons of the alerts.
    */
   protected readonly icons: {
-    readonly back: typeof lucideArrowLeft;
-    readonly chevron: typeof lucideChevronRight;
     readonly conflict: typeof lucideTriangleAlert;
     readonly error: typeof lucideCircleAlert;
-    readonly remove: typeof lucideTrash2;
-  } = {
-    back: lucideArrowLeft,
-    chevron: lucideChevronRight,
-    conflict: lucideTriangleAlert,
-    error: lucideCircleAlert,
-    remove: lucideTrash2,
-  } as const;
+  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
+
+  /**
+   * Property settings
+   * @readonly
+   *
+   * @description
+   * Section layout classes of the loading placeholder, the form's own.
+   *
+   * @type {typeof SETTINGS_SECTION}
+   */
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property form
@@ -238,6 +240,17 @@ export class AdminFaqEditPageComponent {
    * @type {ActivatedRoute}
    */
   private readonly route: ActivatedRoute = inject<ActivatedRoute>(ActivatedRoute);
+
+  /**
+   * Property document
+   * @readonly
+   *
+   * @description
+   * Document searched for an open dialog before the save shortcut.
+   *
+   * @type {Document}
+   */
+  private readonly document: Document = inject<Document>(DOCUMENT);
 
   /**
    * Property confirmations
@@ -337,12 +350,13 @@ export class AdminFaqEditPageComponent {
    *
    * @description
    * Submits the form on Ctrl+S / Cmd+S instead of the browser's "save page", when there is something
-   * to save.
+   * to save and no dialog is open.
    *
    * @param {Event} event - Keyboard event.
    */
   protected shortcut(event: Event): void {
     event.preventDefault();
+    if (modalOpen(this.document)) return;
     const form: FaqEntryFormComponent | undefined = this.form();
     if (form && (form.dirty() || this.creating())) form.submit();
   }
@@ -371,8 +385,8 @@ export class AdminFaqEditPageComponent {
    * @method save
    *
    * @description
-   * Creates the question, then moves to its address, or saves it with `If-Match`; the answer resets
-   * the form and a toast confirms or reports the failure.
+   * Creates the question, then moves to its address, or saves it with `If-Match`: the answer resets
+   * the form and the save bar confirms it. A toast reports a creation or a failure.
    *
    * @param {FaqEntryFormValues} values - Valid values from the form.
    *
@@ -399,9 +413,6 @@ export class AdminFaqEditPageComponent {
     const saved: AdminFaqEntry | null = await this.store.save(current, values);
     if (saved) {
       this.entry.set(saved);
-      this.toasts.success($localize`:@@admin.faq.toast.saved:Enregistré.`, {
-        description: withSiteRebuildNotice(),
-      });
     } else {
       this.reportFailure();
     }
@@ -421,7 +432,7 @@ export class AdminFaqEditPageComponent {
     if (!entry || this.store.writing()) return;
     const confirmed: boolean = await this.confirmations.confirm({
       title: $localize`:@@admin.faq.confirm.delete.title:Supprimer « ${entry.question.fr}:question: » ?`,
-      description: $localize`:@@admin.faq.confirm.delete.description:Elle disparaîtra du site public à la prochaine reconstruction (quelques minutes). Cette action est définitive.`,
+      description: $localize`:@@admin.faq.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.faq.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.faq.action.cancel:Annuler`,
       tone: 'danger',

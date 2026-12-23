@@ -5,8 +5,8 @@ import type { ContactRequest } from '@internal/contact-web-data-access/lib/model
  * Function toContactMessageRequest
  *
  * @description
- * Adapts the browser form model to the shared request contract, representing a blank company value
- * as `null` while preserving the honeypot field for server-side spam handling.
+ * Adapts the browser form model to the shared request contract, representing a missing or
+ * blank company as `null` while preserving the honeypot field for server-side spam handling.
  *
  * @param {ContactRequest} request - Values collected by the contact form.
  *
@@ -15,7 +15,7 @@ import type { ContactRequest } from '@internal/contact-web-data-access/lib/model
 export function toContactMessageRequest(request: ContactRequest): ContactMessageRequest {
   return {
     name: request.name,
-    company: request.company.trim() || null,
+    company: request.company?.trim() || null,
     email: request.email,
     subject: request.subject,
     message: request.message,

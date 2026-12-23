@@ -3,7 +3,38 @@ import type {
   SeoRange,
   SeoSourceError,
 } from '@vfortin/content-web-data-access/admin';
-import type { ChartTone } from '@vfortin/ui';
+
+/**
+ * Constant SEO_SOURCE_NAMES
+ *
+ * @description
+ * Product names of the Google sources, left untranslated.
+ */
+export const SEO_SOURCE_NAMES: {
+  readonly searchConsole: string;
+  readonly analytics: string;
+  readonly webVitals: string;
+} = {
+  searchConsole: 'Search Console',
+  analytics: 'Google Analytics',
+  webVitals: 'PageSpeed Insights',
+} as const;
+
+/**
+ * Constant SEO_PAGE_LABELS
+ *
+ * @description
+ * Names of the public pages that are not articles, by their path without language or trailing slash.
+ *
+ * @type {Readonly<Record<string, string>>}
+ */
+export const SEO_PAGE_LABELS: Readonly<Record<string, string>> = {
+  '/': $localize`:@@admin.dashboard.page.home:Accueil`,
+  '/articles': $localize`:@@admin.dashboard.page.articles:Articles`,
+  '/faq': $localize`:@@admin.dashboard.page.faq:FAQ`,
+  '/legal-notice': $localize`:@@admin.dashboard.page.legalNotice:Mentions légales`,
+  '/privacy': $localize`:@@admin.dashboard.page.privacy:Politique de confidentialité`,
+};
 
 /**
  * Constant SEO_SOURCE_ERROR_LABELS
@@ -45,6 +76,21 @@ export const SEO_RANGE_LABELS: Readonly<Record<SeoRange, string>> = {
 };
 
 /**
+ * Constant SEO_RANGE_SHORT_LABELS
+ *
+ * @description
+ * Window names shown on a narrow screen, where the full ones stay as hidden text.
+ *
+ * @type {Readonly<Record<SeoRange, string>>}
+ */
+export const SEO_RANGE_SHORT_LABELS: Readonly<Record<SeoRange, string>> = {
+  '7d': $localize`:@@admin.dashboard.range.short.7d:7 j`,
+  '28d': $localize`:@@admin.dashboard.range.short.28d:28 j`,
+  '90d': $localize`:@@admin.dashboard.range.short.90d:90 j`,
+  '365d': $localize`:@@admin.dashboard.range.short.365d:1 an`,
+};
+
+/**
  * Constant SEO_DEVICE_LABELS
  *
  * @description
@@ -63,16 +109,11 @@ export const SEO_DEVICE_LABELS: Readonly<Record<string, string>> = {
  * Constant SEO_DEVICE_ORDER
  *
  * @description
- * Search Console devices in their fixed legend order and series tone: a device keeps its colour
- * whichever devices the window has (D51).
+ * Search Console devices in their fixed display order, whichever ones the window has (D51).
  *
- * @type {readonly { key: string; tone: ChartTone }[]}
+ * @type {readonly string[]}
  */
-export const SEO_DEVICE_ORDER: readonly { readonly key: string; readonly tone: ChartTone }[] = [
-  { key: 'desktop', tone: 'chart-1' },
-  { key: 'mobile', tone: 'chart-2' },
-  { key: 'tablet', tone: 'chart-3' },
-];
+export const SEO_DEVICE_ORDER: readonly string[] = ['desktop', 'mobile', 'tablet'];
 
 /**
  * Constant SEO_STRATEGY_LABELS

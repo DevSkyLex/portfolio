@@ -17,14 +17,12 @@ import {
   type TemplateRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideArrowLeft,
-  lucideChevronRight,
   lucideCircleAlert,
   lucideExternalLink,
   lucidePanelRight,
@@ -58,7 +56,6 @@ import {
   SheetHeaderDirective,
   SheetService,
   SheetTitleDirective,
-  SidebarTriggerComponent,
   SkeletonDirective,
   ToastService,
   type DialogRef,
@@ -72,7 +69,12 @@ import {
 import { ProjectPropertiesPanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/project-properties-panel/project-properties-panel.component';
 import { ProjectFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/project-form.component';
 import type { ProjectFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-form-values.model';
+import type { SectionLink } from '@internal/content-web-feature-admin/lib/models/section-link/section-link.interface';
+import { ProjectStatusComponent } from '@internal/content-web-feature-admin/lib/ui/components/project-status/project-status.component';
+import { SectionNavComponent } from '@internal/content-web-feature-admin/lib/ui/components/section-nav/section-nav.component';
 import type { ArticleImageUpload } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-image-upload.type';
+import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
+import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils/project-public-path/project-public-path.utils';
 import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
 import { editableArticleTags } from '@internal/content-web-feature-admin/lib/utils/article-tags/article-tags.utils';
@@ -83,13 +85,15 @@ import { editableArticleTags } from '@internal/content-web-feature-admin/lib/uti
  *
  * @description
  * Project editor route: loads the project, saves the form's values with `If-Match`, toggles the
- * publication of a clean form and saves on Ctrl/Cmd+S (D36). Each request's outcome is a toast, which
- * carries the rebuild notice when the public site changes (a published save, a publication or an
- * unpublication, not a draft save); a version conflict stays an inline alert offering to reload. It uploads the article and cover images
- * (D40) and keeps the uploaded media beside the project's, so that a new image shows before saving.
- * The properties panel, which also holds the form's shared settings, sits beside the form behind a
- * separator whose position is remembered per viewer, or in a right sheet opened from the title bar
- * below 1180 px. While it loads, skeletons hold the header and first fields in place; a missing
+ * publication of a clean form and saves on Ctrl/Cmd+S (D36). The save bar says that a save succeeded;
+ * a creation, a publication, an unpublication and every failure are toasts, with the update notice when
+ * the public site changes; a version conflict stays an inline alert offering to reload. It uploads the
+ * article and cover images (D40) and keeps the uploaded media beside the project's, so that a new image
+ * shows before saving.
+ * The page header holds the status, the actions and one in-page link per section of the form
+ * (`content-section-nav`). The properties panel, which also holds the form's shared settings, sits
+ * beside the form behind a separator whose position is remembered per viewer, or in a right sheet
+ * opened from the header below 1180 px. While it loads, skeletons hold the header and first fields in place; a missing
  * project (404) links back to the list, any other failure offers to try again.
  */
 @Component({
@@ -99,18 +103,19 @@ import { editableArticleTags } from '@internal/content-web-feature-admin/lib/uti
     AlertDirective,
     AlertTitleDirective,
     ButtonDirective,
+    ConflictAlertDirective,
     NgIcon,
-    NgTemplateOutlet,
     PAGE_HEADER_IMPORTS,
     ProjectFormComponent,
     ProjectPropertiesPanelComponent,
+    ProjectStatusComponent,
     ResizableHandleComponent,
     ResizablePanelDirective,
     ResizablePanelGroupDirective,
     RouterLink,
+    SectionNavComponent,
     SheetHeaderDirective,
     SheetTitleDirective,
-    SidebarTriggerComponent,
     SkeletonDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,7 +129,7 @@ import { editableArticleTags } from '@internal/content-web-feature-admin/lib/uti
   templateUrl: './admin-project-edit-page.component.html',
 })
 export class AdminProjectEditPageComponent {
-  protected readonly collectionLabel: string = $localize`:@@admin.article.back:Tous les articles`;
+  protected readonly collectionLabel: string = $localize`:@@admin.articles.title:Articles`;
   // #region Properties
   /**
    * Property id
@@ -478,18 +483,14 @@ export class AdminProjectEditPageComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the title bar and the inline alerts.
+   * Lucide icons of the header actions and the inline alerts.
    */
   protected readonly icons: {
-    readonly back: typeof lucideArrowLeft;
-    readonly chevron: typeof lucideChevronRight;
     readonly conflict: typeof lucideTriangleAlert;
     readonly error: typeof lucideCircleAlert;
     readonly open: typeof lucideExternalLink;
     readonly properties: typeof lucidePanelRight;
   } = {
-    back: lucideArrowLeft,
-    chevron: lucideChevronRight,
     conflict: lucideTriangleAlert,
     error: lucideCircleAlert,
     open: lucideExternalLink,
@@ -514,7 +515,7 @@ export class AdminProjectEditPageComponent {
    * @readonly
    *
    * @description
-   * Shared settings of the form (cover, site, technologies, home-page feature), which the properties
+   * Shared settings of the form (cover, period, site, home-page feature), which the properties
    * panel renders while they stay bound to the form; `null` until the form exists.
    *
    * @type {Signal<TemplateRef<unknown> | null>}
@@ -523,6 +524,19 @@ export class AdminProjectEditPageComponent {
     computed<TemplateRef<unknown> | null>(
       (): TemplateRef<unknown> | null => this.form()?.settings() ?? null,
     );
+
+  /**
+   * Property sections
+   * @readonly
+   *
+   * @description
+   * Sections of the form for the links of the page header, none until the form exists.
+   *
+   * @type {Signal<readonly SectionLink[]>}
+   */
+  protected readonly sections: Signal<readonly SectionLink[]> = computed<readonly SectionLink[]>(
+    (): readonly SectionLink[] => this.form()?.sections() ?? [],
+  );
   // #endregion
 
   // #region Constructor
@@ -645,6 +659,17 @@ export class AdminProjectEditPageComponent {
   }
 
   /**
+   * Method closeProperties
+   * @method closeProperties
+   *
+   * @description
+   * Closes the « Propriétés » sheet when an error to correct is in the form behind it.
+   */
+  protected closeProperties(): void {
+    this.propertiesSheet?.close();
+  }
+
+  /**
    * Method saveSplit
    * @method saveSplit
    *
@@ -737,15 +762,6 @@ export class AdminProjectEditPageComponent {
   }
 
   /**
-   * Method shortcut
-   * @method shortcut
-   *
-   * @description
-   * Submits the form on Ctrl+S / Cmd+S instead of the browser's "save page"; does nothing while the form is clean.
-   *
-   * @param {Event} event - Keyboard event of the shortcut.
-   */
-  /**
    * Method cancel
    * @method cancel
    *
@@ -762,12 +778,21 @@ export class AdminProjectEditPageComponent {
     await this.reload();
   }
 
+  /**
+   * Method shortcut
+   * @method shortcut
+   *
+   * @description
+   * Submits the form on Ctrl+S / Cmd+S instead of the browser's "save page", when there is something
+   * to save and no dialog is open; the « Propriétés » sheet holds fields of the form and does not count.
+   *
+   * @param {Event} event - Keyboard event of the shortcut.
+   */
   protected shortcut(event: Event): void {
     event.preventDefault();
+    if (modalOpen(this.document, this.propertiesSheet?.overlayRef.overlayElement)) return;
     const form: ProjectFormComponent | undefined = this.form();
-    if (form?.dirty()) {
-      form.submit();
-    }
+    if (form && (form.dirty() || this.creating())) form.submit();
   }
 
   /**
@@ -775,8 +800,8 @@ export class AdminProjectEditPageComponent {
    * @method save
    *
    * @description
-   * Saves validated form values; the answer replaces the project, which resets the form to it, and a
-   * toast confirms the save or reports its failure.
+   * Saves validated form values; the answer replaces the project, which resets the form to it, and the
+   * save bar confirms it. A toast reports a failure.
    *
    * @param {ProjectFormValues} values - Values emitted by the form.
    *
@@ -795,28 +820,11 @@ export class AdminProjectEditPageComponent {
     const saved: AdminProject | null = await this.store.save(project, values);
     if (saved) {
       this.project.set(saved);
-      if (saved.status === 'published') {
-        this.toasts.success($localize`:@@admin.project.toast.saved:Enregistré.`, {
-          description: withSiteRebuildNotice(),
-        });
-      } else {
-        this.toasts.success($localize`:@@admin.project.toast.savedDraft:Enregistré (brouillon).`);
-      }
     } else {
       this.reportFailure();
     }
   }
 
-  /**
-   * Method togglePublication
-   * @method togglePublication
-   *
-   * @description
-   * Publishes the project, or unpublishes it once confirmed, while the form is clean, then toasts the
-   * outcome.
-   *
-   * @returns {Promise<void>} Completion after the publication request.
-   */
   /**
    * Method create
    * @method create
@@ -841,6 +849,16 @@ export class AdminProjectEditPageComponent {
     await this.router.navigate(['..', created.id], { relativeTo: this.route, replaceUrl: true });
   }
 
+  /**
+   * Method togglePublication
+   * @method togglePublication
+   *
+   * @description
+   * Publishes the project, or unpublishes it once confirmed, while the form is clean, then toasts the
+   * outcome.
+   *
+   * @returns {Promise<void>} Completion after the publication request.
+   */
   protected async togglePublication(): Promise<void> {
     const project: AdminProject | null = this.project();
     if (!project || this.dirty()) {
@@ -850,7 +868,7 @@ export class AdminProjectEditPageComponent {
       project.status === 'published' &&
       !(await this.confirmations.confirm({
         title: $localize`:@@admin.projects.unpublish.confirmTitle:Dépublier « ${project.title.fr}:title: » ?`,
-        description: $localize`:@@admin.projects.unpublish.confirmDescription:L’article repasse en brouillon et disparaît du site public à la prochaine reconstruction (quelques minutes).`,
+        description: $localize`:@@admin.projects.unpublish.consequence:L’article repasse en brouillon et disparaît du site public.`,
         confirmLabel: $localize`:@@admin.projects.action.unpublish:Dépublier`,
         tone: 'danger',
       }))
@@ -907,12 +925,13 @@ export class AdminProjectEditPageComponent {
    *
    * @description
    * Toasts the readable message of a failed write; a version conflict is left to the inline alert,
-   * which offers to reload. An incomplete published project, which the form normally catches first,
+   * which offers to reload, clear of the « Propriétés » sheet. An incomplete published project, which the form normally catches first,
    * gets its own explanation instead of the generic rejection.
    */
   private reportFailure(): void {
     const error: { readonly message: string; readonly code: string | null } | null | undefined =
       this.store.writeError();
+    if (this.store.conflict()) this.closeProperties();
     if (!error || this.store.conflict()) return;
     // CONTENT_ADMIN_ERROR_CODES.incomplete: the browser imports no value from the contracts (D10).
     if (error.code === 'content.project-incomplete') {

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   LOCALE_ID,
   computed,
@@ -11,12 +12,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideCircleAlert,
-  lucideScale,
-  lucideShield,
-  lucideTriangleAlert,
-} from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   type AdminLegalDocument,
   AdminLegalStore,
@@ -30,7 +26,6 @@ import {
   ButtonDirective,
   ConfirmDialogService,
   PAGE_HEADER_IMPORTS,
-  SidebarTriggerComponent,
   SkeletonDirective,
   TabsContentDirective,
   TabsDirective,
@@ -42,20 +37,21 @@ import { LEGAL_DOCUMENT_TEXTS } from '@internal/content-web-feature-admin/lib/co
 import type { LegalDocumentTexts } from '@internal/content-web-feature-admin/lib/models/legal-document-texts/legal-document-texts.interface';
 import { LegalDocumentFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/legal-document-form/legal-document-form.component';
 import type { LegalDocumentFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/legal-document-form/models/legal-document-form-values.model';
-import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
+import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
+import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 
 /**
  * Component AdminLegalPageComponent
  * @class AdminLegalPageComponent
  *
  * @description
- * « Légal » page: the legal notice and the privacy policy, each in French and English, in the page
- * layout of « Sécurité » (D36 settings page revision). The page header carries the document tabs and a
- * meta line with the shown document's « Dernière mise à jour » (set by the service on each save, and
- * shown on the public page) and version; each tab panel holds that document's form, both staying
- * mounted so that switching keeps the edits. Saves with `If-Match` (Ctrl/Cmd+S saves the shown
- * document), toasts with the rebuild notice, keeps a conflict as an inline alert reloading that
- * document, and asks before leaving with unsaved changes.
+ * « Légal » page: the legal notice and the privacy policy, each in French and English. The page header
+ * carries the document tabs and a meta line with the shown document's « Dernière mise à jour » (set by
+ * the service on each save, and shown on the public page) and version; each tab panel holds that
+ * document's form, both staying mounted so that switching keeps the edits. Saves with `If-Match`
+ * (Ctrl/Cmd+S saves the shown document): the save bar says that a save succeeded, a toast that it
+ * failed. It keeps a conflict as an inline alert reloading that document, and asks before leaving with
+ * unsaved changes.
  */
 @Component({
   selector: 'content-admin-legal-page',
@@ -64,10 +60,10 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
     AlertDirective,
     AlertTitleDirective,
     ButtonDirective,
+    ConflictAlertDirective,
     LegalDocumentFormComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
-    SidebarTriggerComponent,
     SkeletonDirective,
     TabsContentDirective,
     TabsDirective,
@@ -147,48 +143,16 @@ export class AdminLegalPageComponent {
     );
 
   /**
-   * Property values
-   * @readonly
-   *
-   * @description
-   * Form values of each document last read or saved, `null` before the read.
-   *
-   * @type {Signal<Readonly<Record<LegalDocumentKind, LegalDocumentFormValues>> | null>}
-   */
-  protected readonly values: Signal<Readonly<
-    Record<LegalDocumentKind, LegalDocumentFormValues>
-  > | null> = computed<Readonly<Record<LegalDocumentKind, LegalDocumentFormValues>> | null>(
-    (): Readonly<Record<LegalDocumentKind, LegalDocumentFormValues>> | null => {
-      const documents: Readonly<Record<LegalDocumentKind, AdminLegalDocument>> | null =
-        this.store.documents();
-      return documents
-        ? {
-            notice: { fr: documents.notice.body.fr, en: documents.notice.body.en },
-            privacy: { fr: documents.privacy.body.fr, en: documents.privacy.body.en },
-          }
-        : null;
-    },
-  );
-
-  /**
    * Property icons
    * @readonly
    *
    * @description
-   * Lucide icons of the alerts and of the document tabs (the scale of the sidebar's « Légal » entry for
-   * the legal notice, a shield for the privacy policy).
+   * Lucide icons of the alerts.
    */
   protected readonly icons: {
     readonly conflict: typeof lucideTriangleAlert;
     readonly error: typeof lucideCircleAlert;
-    readonly notice: typeof lucideScale;
-    readonly privacy: typeof lucideShield;
-  } = {
-    conflict: lucideTriangleAlert,
-    error: lucideCircleAlert,
-    notice: lucideScale,
-    privacy: lucideShield,
-  } as const;
+  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
 
   /**
    * Property forms
@@ -214,6 +178,17 @@ export class AdminLegalPageComponent {
   protected readonly dirty: Signal<boolean> = computed<boolean>((): boolean =>
     this.forms().some((form: LegalDocumentFormComponent): boolean => form.dirty()),
   );
+
+  /**
+   * Property document
+   * @readonly
+   *
+   * @description
+   * Document searched for an open dialog before the save shortcut.
+   *
+   * @type {Document}
+   */
+  private readonly document: Document = inject<Document>(DOCUMENT);
 
   /**
    * Property confirmations
@@ -314,12 +289,13 @@ export class AdminLegalPageComponent {
    *
    * @description
    * Saves the shown document on Ctrl+S / Cmd+S instead of the browser's "save page", when it holds
-   * changes.
+   * changes and no dialog is open.
    *
    * @param {Event} event - Keyboard event.
    */
   protected shortcut(event: Event): void {
     event.preventDefault();
+    if (modalOpen(this.document)) return;
     const form: LegalDocumentFormComponent | undefined =
       this.forms()[this.tab() === 'privacy' ? 1 : 0];
     if (form?.dirty()) form.submit();
@@ -373,8 +349,8 @@ export class AdminLegalPageComponent {
    * @method save
    *
    * @description
-   * Saves a document with `If-Match`; the answer resets its form and a toast confirms or reports the
-   * failure (a conflict is left to the inline alert, field errors stay under the documents).
+   * Saves a document with `If-Match`; the answer resets its form and its save bar confirms it. A toast
+   * reports a failure (a conflict is left to the inline alert, field errors stay under the documents).
    *
    * @param {LegalDocumentKind} kind - Document.
    * @param {LegalDocumentFormValues} values - Valid documents from the form.
@@ -383,14 +359,7 @@ export class AdminLegalPageComponent {
    */
   protected async save(kind: LegalDocumentKind, values: LegalDocumentFormValues): Promise<void> {
     if (this.store.writing()) return;
-    if (await this.store.save(kind, values)) {
-      const name: string = this.texts[kind].tab;
-      this.toasts.success(
-        $localize`:@@admin.legal.toast.saved:« ${name}:document: » : modifications enregistrées.`,
-        { description: withSiteRebuildNotice() },
-      );
-      return;
-    }
+    if (await this.store.save(kind, values)) return;
     const error: { readonly message: string; readonly code: string | null } | null =
       this.store.writeError();
     if (!error || this.store.conflict()) return;

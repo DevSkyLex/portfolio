@@ -5,8 +5,9 @@ import type { SeoDelta } from '@internal/content-web-feature-admin/lib/models/se
  * @interface SeoFigure
  *
  * @description
- * Key figure of a dashboard tab: its name, its formatted value and, for a windowed report, its change
- * against the period before (`null` when there is none to compare or the figure is not compared).
+ * Key figure of a dashboard tab: its name, its formatted value (or the words that replace it when
+ * nothing was measured) and, for a windowed report, its change against the period before (`null` when
+ * there is none to compare or the figure is not compared).
  */
 export interface SeoFigure {
   // #region Properties
@@ -33,9 +34,18 @@ export interface SeoFigure {
    * @readonly
    *
    * @description
-   * Formatted value.
+   * Formatted value, `null` when nothing was measured.
    */
-  readonly value: string;
+  readonly value: string | null;
+
+  /**
+   * Property note
+   * @readonly
+   *
+   * @description
+   * Why there is no value (« Non configuré », « Aucune impression »), `null` beside a value.
+   */
+  readonly note: string | null;
 
   /**
    * Property delta

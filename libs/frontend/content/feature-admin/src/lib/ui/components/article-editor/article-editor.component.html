@@ -4,11 +4,15 @@
   [attr.data-invalid]="invalid() && touched() ? '' : null"
   [attr.data-disabled]="locked() ? '' : null"
 >
-  <!-- One pixel above the toolbar: once it slides under the 48 px page bar, the toolbar is stuck. -->
+  <!-- One pixel above the toolbar: once it slides under the page header, the toolbar is stuck. -->
   <div #stuckSentinel class="-mb-px h-px" aria-hidden="true"></div>
+  <!--
+    One row at every width: a narrow editor scrolls it sideways instead of stacking rows over the text.
+    `top-24` is the height of a page header with its row of tabs (`TOOLBAR_OFFSET`).
+  -->
   <div
     #bar
-    class="sticky top-12 z-10 flex flex-wrap items-center gap-1 rounded-t-lg border-b border-border bg-surface-raised p-[3px] data-stuck:rounded-t-none"
+    class="sticky top-24 z-10 flex [scrollbar-width:none]! items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-t-lg border-b border-border bg-surface-raised p-[3px] *:shrink-0 data-stuck:rounded-t-none pointer-coarse:[&_button]:h-10 pointer-coarse:[&_button]:min-w-10 [&::-webkit-scrollbar]:hidden"
     [attr.data-stuck]="stuck() ? '' : null"
     role="toolbar"
     i18n-aria-label="@@admin.article.toolbar.label"
@@ -30,7 +34,7 @@
       <button
         uiToggleGroupItem
         value="paragraph"
-        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
         i18n-aria-label="@@admin.article.toolbar.paragraph"
         aria-label="Paragraphe"
         i18n-uiTooltip="@@admin.article.toolbar.paragraph"
@@ -43,7 +47,7 @@
       <button
         uiToggleGroupItem
         value="h2"
-        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
         i18n-aria-label="@@admin.article.toolbar.h2.label"
         aria-label="Titre de section"
         i18n-uiTooltip="@@admin.article.toolbar.h2.tooltip"
@@ -57,7 +61,7 @@
       <button
         uiToggleGroupItem
         value="h3"
-        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
         i18n-aria-label="@@admin.article.toolbar.h3.label"
         aria-label="Sous-titre"
         i18n-uiTooltip="@@admin.article.toolbar.h3.tooltip"
@@ -75,7 +79,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.bold"
       aria-label="Gras"
       i18n-uiTooltip="@@admin.article.toolbar.bold"
@@ -91,7 +95,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.italic"
       aria-label="Italique"
       i18n-uiTooltip="@@admin.article.toolbar.italic"
@@ -107,7 +111,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.code"
       aria-label="Code"
       i18n-uiTooltip="@@admin.article.toolbar.code"
@@ -123,7 +127,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.link"
       aria-label="Lien"
       i18n-uiTooltip="@@admin.article.toolbar.link"
@@ -141,7 +145,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.bulletList"
       aria-label="Liste à puces"
       i18n-uiTooltip="@@admin.article.toolbar.bulletList"
@@ -157,7 +161,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.orderedList"
       aria-label="Liste numérotée"
       i18n-uiTooltip="@@admin.article.toolbar.orderedList"
@@ -173,7 +177,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.blockquote"
       aria-label="Citation"
       i18n-uiTooltip="@@admin.article.toolbar.blockquote"
@@ -189,7 +193,7 @@
     <button
       uiToggle
       size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:text-accent"
+      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
       i18n-aria-label="@@admin.article.toolbar.codeBlock"
       aria-label="Bloc de code"
       i18n-uiTooltip="@@admin.article.toolbar.codeBlock"
@@ -340,7 +344,11 @@
       </ng-template>
     }
 
-    <span class="ml-auto flex items-center gap-1.5 pr-1 text-[12px] text-fg-muted" role="status">
+    <!-- Kept in sight at the end of a scrolled toolbar while a file is being sent. -->
+    <span
+      class="sticky end-0 ms-auto flex items-center gap-1.5 bg-surface-raised text-[12px]/4 text-fg-muted not-empty:px-1.5"
+      role="status"
+    >
       @if (uploads() > 0) {
         <ng-icon
           class="animate-spin motion-reduce:animate-none"
@@ -351,8 +359,6 @@
         <ng-container i18n="@@admin.article.uploading">Envoi du fichier…</ng-container>
       }
     </span>
-    <!-- Far end, after the upload status: its buttons join the toolbar's single tab stop. -->
-    <ng-content select="[articleToolbarEnd]" />
   </div>
   <!--
     Highlighted code: each run carries the classes of its innermost coloured scope (`ARTICLE_LOWLIGHT`),
@@ -362,6 +368,6 @@
   -->
   <div
     #surface
-    class="text-fg [&_:is(.hljs-comment,.hljs-quote)]:text-fg-faint [&_:is(.hljs-comment,.hljs-quote)]:italic [&_:is(.hljs-keyword,.hljs-doctag,.hljs-section,.hljs-template-tag,.hljs-variable.language\_)]:text-aurora-violet [&_:is(.hljs-name,.hljs-selector-tag)]:text-danger-ink [&_:is(.hljs-number,.hljs-literal,.hljs-symbol,.hljs-variable.constant\_,.hljs-attr,.hljs-attribute,.hljs-selector-id,.hljs-selector-class,.hljs-selector-attr,.hljs-selector-pseudo)]:text-warning-ink [&_:is(.hljs-operator,.hljs-punctuation,.hljs-bullet,.hljs-tag,.hljs-meta)]:text-fg-muted [&_:is(.hljs-string,.hljs-regexp,.hljs-char,.hljs-code,.hljs-link)]:text-success-ink [&_:is(.hljs-title,.hljs-function)]:text-info-ink [&_:is(.hljs-title.class\_,.hljs-class,.hljs-type,.hljs-built\_in)]:text-aurora-blue [&_:is(.hljs-variable,.hljs-template-variable,.hljs-property)]:text-aurora-pink"
+    class="text-fg [&_:is(.hljs-comment,.hljs-quote)]:text-fg-faint [&_:is(.hljs-comment,.hljs-quote)]:italic [&_:is(.hljs-keyword,.hljs-doctag,.hljs-section,.hljs-template-tag,.hljs-variable.language\_)]:text-aurora-violet [&_:is(.hljs-name,.hljs-selector-tag)]:text-danger-ink [&_:is(.hljs-number,.hljs-literal,.hljs-symbol,.hljs-variable.constant\_,.hljs-attr,.hljs-attribute,.hljs-selector-id,.hljs-selector-class,.hljs-selector-attr,.hljs-selector-pseudo)]:text-warning-ink [&_:is(.hljs-operator,.hljs-punctuation,.hljs-bullet,.hljs-tag,.hljs-meta)]:text-fg-muted [&_:is(.hljs-string,.hljs-regexp,.hljs-char,.hljs-code,.hljs-link)]:text-success-ink [&_:is(.hljs-title,.hljs-function,.hljs-class,.hljs-type,.hljs-built\_in)]:text-aurora-blue [&_:is(.hljs-variable,.hljs-template-variable,.hljs-property)]:text-aurora-pink"
   ></div>
 </div>

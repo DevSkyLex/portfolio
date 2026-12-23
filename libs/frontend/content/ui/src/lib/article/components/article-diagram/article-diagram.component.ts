@@ -14,7 +14,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideMoveHorizontal } from '@ng-icons/lucide';
+import { lucideMaximize2 } from '@ng-icons/lucide';
 import { ButtonDirective, DialogContentDirective, DialogTriggerDirective } from '@vfortin/ui';
 import {
   CODE_COPY_FEEDBACK_MS,
@@ -52,9 +52,9 @@ type RenderedSource = { readonly source: string; readonly image: RenderedDiagram
         <button
           uiBtn
           type="button"
-          variant="secondary"
+          variant="ghost"
           size="icon-sm"
-          class="border-border bg-surface-raised"
+          class="pointer-coarse:size-10"
           aria-label="Agrandir le schéma"
           i18n-aria-label="@@project.diagram.expand"
           [uiDialogTrigger]="expandedDiagram"
@@ -64,9 +64,9 @@ type RenderedSource = { readonly source: string; readonly image: RenderedDiagram
         <button
           uiBtn
           type="button"
-          variant="secondary"
+          variant="ghost"
           size="icon-sm"
-          class="border-border bg-surface-raised"
+          class="pointer-coarse:size-10"
           aria-label="Copier le code Mermaid"
           i18n-aria-label="@@project.diagram.copy"
           (click)="copy()"
@@ -89,7 +89,12 @@ type RenderedSource = { readonly source: string; readonly image: RenderedDiagram
         />
       </ng-template>
     } @else {
-      <pre [class]="fallbackClass"><code>{{ source() }}</code></pre>
+      <pre
+        tabindex="0"
+        role="group"
+        [attr.aria-label]="defaultDescription"
+        [class]="fallbackClass"
+      ><code>{{ source() }}</code></pre>
     }
   `,
 })
@@ -98,7 +103,7 @@ export class ArticleDiagramComponent {
 
   protected readonly fallbackClass: string = ARTICLE_TYPOGRAPHY.codeBlock;
   protected readonly defaultDescription: string = $localize`:@@project.diagram.description:Diagramme Mermaid`;
-  protected readonly expandIcon: string = lucideMoveHorizontal;
+  protected readonly expandIcon: string = lucideMaximize2;
   protected readonly copyIcon: Signal<string> = computed(() => CODE_COPY_ICONS[this.copyState()]);
   protected readonly copyIconClass: Signal<string> = computed(
     () => CODE_COPY_ICON_CLASSES[this.copyState()],

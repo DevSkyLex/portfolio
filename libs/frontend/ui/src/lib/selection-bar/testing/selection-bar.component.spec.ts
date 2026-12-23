@@ -107,6 +107,18 @@ describe('SelectionBarComponent', (): void => {
     expect(panel()?.getAttribute('role')).toBe('region');
     expect(panel()?.getAttribute('aria-label')).toBe('Actions sur la sélection');
     expect(panel()?.className).toContain('rounded-lg');
+    // On a phone the actions wrap within the column's 16 px gutters, 40 px high under a finger.
+    expect(bar.classList).toContain('px-4');
+    expect([...(panel()?.classList ?? [])]).toEqual(
+      expect.arrayContaining([
+        'max-w-full',
+        'flex-wrap',
+        'pointer-coarse:**:data-[slot=button]:h-10',
+      ]),
+    );
+    expect(root.querySelector('[data-slot="selection-bar-clear"]')?.classList).toContain(
+      'pointer-coarse:size-10',
+    );
     expect(root.querySelector('[data-slot="selection-bar-count"]')?.textContent?.trim()).toBe(
       '1 sélectionné',
     );

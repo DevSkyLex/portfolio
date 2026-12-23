@@ -1,4 +1,3 @@
-<!-- Figure strip and chart grid: each figure and chart is a card (D36 cards revision). -->
 <section class="flex flex-col gap-4" aria-labelledby="cwv-summary">
   <content-seo-section-header
     headingId="cwv-summary"
@@ -7,67 +6,57 @@
     description="Catégories des mesures terrain et scores de laboratoire des pages clés, sur mobile et sur ordinateur."
     i18n-description="@@admin.dashboard.vitals.summaryHint"
   />
-  @if (strip()) {
-    <div class="contents">
-      <div class="grid grid-cols-2 gap-4 @min-[48rem]/dashboard:grid-cols-4">
-        @for (figure of figures(); track figure.id) {
-          <content-seo-kpi-tile [label]="figure.label" [value]="figure.value" [compared]="false" />
-        }
-      </div>
-    </div>
-  }
+  <content-seo-figure-list [figures]="figures()" />
 
-  <div class="contents">
-    <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="cwv-distribution"
-      >
-        <div class="flex flex-col gap-1">
-          <h3 id="cwv-distribution" class="text-[13px]/5 font-medium text-fg">
-            <ng-container i18n="@@admin.dashboard.vitals.distribution"
-              >Répartition des mesures</ng-container
-            >
-          </h3>
-          <p class="text-[12px]/4 text-fg-faint" i18n="@@admin.dashboard.vitals.distributionHint">
-            Part des pages et appareils mesurés dans chaque catégorie.
-          </p>
-        </div>
-        <ui-stacked-bars
-          label="Répartition des mesures"
-          i18n-label="@@admin.dashboard.vitals.distribution"
-          nameHeader="Mesure"
-          i18n-nameHeader="@@admin.dashboard.vitals.metric"
-          [rows]="distribution()"
-          [legend]="categoryLegend"
-        />
-      </section>
-      <section
-        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5"
-        aria-labelledby="cwv-scores"
-      >
-        <div class="flex flex-col gap-1">
-          <h3 id="cwv-scores" class="text-[13px]/5 font-medium text-fg">
-            <ng-container i18n="@@admin.dashboard.vitals.scores"
-              >Score labo, mobile et ordinateur</ng-container
-            >
-          </h3>
-          <p class="text-[12px]/4 text-fg-faint" i18n="@@admin.dashboard.vitals.scoresHint">
-            Performance Lighthouse sur 100, d’une mesure simulée par page.
-          </p>
-        </div>
-        <ui-dumbbell-chart
-          label="Score labo, mobile et ordinateur"
-          i18n-label="@@admin.dashboard.vitals.scores"
-          startLabel="Mobile"
-          i18n-startLabel="@@admin.dashboard.strategy.mobile"
-          endLabel="Ordinateur"
-          i18n-endLabel="@@admin.dashboard.strategy.desktop"
-          [max]="100"
-          [rows]="scores()"
-        />
-      </section>
-    </div>
+  <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="cwv-distribution"
+    >
+      <div class="flex flex-col gap-1">
+        <h3 id="cwv-distribution" class="text-[13px]/5 font-medium text-fg">
+          <ng-container i18n="@@admin.dashboard.vitals.distribution"
+            >Répartition des mesures</ng-container
+          >
+        </h3>
+        <p class="text-[12px]/4 text-fg-muted" i18n="@@admin.dashboard.vitals.distributionHint">
+          Part des pages et appareils mesurés dans chaque catégorie.
+        </p>
+      </div>
+      <ui-stacked-bars
+        label="Répartition des mesures"
+        i18n-label="@@admin.dashboard.vitals.distribution"
+        nameHeader="Mesure"
+        i18n-nameHeader="@@admin.dashboard.vitals.metric"
+        [rows]="distribution()"
+        [legend]="categoryLegend"
+      />
+    </section>
+    <section
+      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      aria-labelledby="cwv-scores"
+    >
+      <div class="flex flex-col gap-1">
+        <h3 id="cwv-scores" class="text-[13px]/5 font-medium text-fg">
+          <ng-container i18n="@@admin.dashboard.vitals.scores"
+            >Score labo, mobile et ordinateur</ng-container
+          >
+        </h3>
+        <p class="text-[12px]/4 text-fg-muted" i18n="@@admin.dashboard.vitals.scoresHint">
+          Performance Lighthouse sur 100, d’une mesure simulée par page.
+        </p>
+      </div>
+      <ui-dumbbell-chart
+        label="Score labo, mobile et ordinateur"
+        i18n-label="@@admin.dashboard.vitals.scores"
+        startLabel="Mobile"
+        i18n-startLabel="@@admin.dashboard.strategy.mobile"
+        endLabel="Ordinateur"
+        i18n-endLabel="@@admin.dashboard.strategy.desktop"
+        [max]="100"
+        [rows]="scores()"
+      />
+    </section>
   </div>
 </section>
 
@@ -123,7 +112,7 @@
     <ng-template uiDataTableCell="page" [uiDataTableCellRows]="rows()" let-row>
       <div class="flex w-0 min-w-full flex-col">
         <a
-          class="truncate text-fg outline-2 outline-offset-2 outline-transparent hover:underline focus-visible:rounded-xs focus-visible:outline-accent/55"
+          class="-my-0.5 truncate py-0.5 text-fg outline-2 outline-offset-2 outline-transparent hover:underline focus-visible:rounded-xs focus-visible:outline-accent/55"
           target="_blank"
           rel="noopener"
           [href]="row.url"

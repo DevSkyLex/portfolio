@@ -21,7 +21,7 @@ import {
  * @description
  * Collapsed or expanded state of the administration sidebar (D36), provided by the admin layout,
  * which also provides it as the catalogue's `SIDEBAR_CONTROL`: each feature page places a
- * `ui-sidebar-trigger` in its 48 px bar without importing the shell. The state is remembered per
+ * `ui-page-header`, whose trigger toggles it, without importing the shell. The state is remembered per
  * viewer in `localStorage` like the sidebar width (`ResizableLayoutService`); a missing, invalid or
  * unreadable value expands the sidebar. Below 1024 px the sidebar is a top bar: the toggle is
  * unavailable there and the stored state waits for a wider window.

@@ -129,7 +129,9 @@ export class PageSeoService {
    * @method setSiteDescription
    *
    * @description
-   * Writes the site-wide meta description and keeps it as the value `clear` restores.
+   * Writes the site-wide meta description and keeps it as the value `clear` restores. A page rendered on
+   * the server with its own metadata keeps its description: the site layout starts before that page does,
+   * and would otherwise show the site description in its place until the page is hydrated.
    *
    * @param {string} description - Localized site description.
    *
@@ -137,6 +139,7 @@ export class PageSeoService {
    */
   public setSiteDescription(description: string): void {
     this.siteDescription = description;
+    if (this.document.head.querySelector(`[${OWNED}]`)) return;
     this.meta.updateTag({ name: 'description', content: description });
   }
 

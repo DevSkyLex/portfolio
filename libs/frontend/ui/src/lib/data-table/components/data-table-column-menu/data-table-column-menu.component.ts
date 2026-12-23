@@ -6,8 +6,6 @@ import {
   type InputSignal,
   type OutputEmitterRef,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucideColumns3 } from '@ng-icons/lucide';
 import { ButtonDirective } from '@internal/ui/lib/button/button.directive';
 import { DropdownMenuContentDirective } from '@internal/ui/lib/dropdown-menu/directives/dropdown-menu-content/dropdown-menu-content.directive';
 import { DropdownMenuItemIndicatorComponent } from '@internal/ui/lib/dropdown-menu/components/dropdown-menu-indicator/dropdown-menu-indicator.component';
@@ -23,6 +21,7 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
  *
  * @description
  * "Colonnes" button of the toolbar: a menu of checkbox items showing or hiding the hideable columns.
+ * A column the table has no room for is listed unchecked and disabled.
  */
 @Component({
   selector: 'ui-data-table-column-menu',
@@ -33,7 +32,6 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
     DropdownMenuItemIndicatorComponent,
     DropdownMenuLabelDirective,
     DropdownMenuTriggerDirective,
-    NgIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents', 'data-slot': 'data-table-column-menu' },
@@ -43,11 +41,10 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
       variant="ghost"
       size="sm"
       type="button"
-      class="h-8 gap-1.5 rounded-sm px-2.5 text-[13px] font-medium @max-[640px]:hidden"
+      class="h-8 px-3 text-[13px] font-medium @max-[640px]:hidden pointer-coarse:h-10"
       align="end"
       [uiDropdownMenuTrigger]="menu"
     >
-      <ng-icon [svg]="icons.columns" size="14" aria-hidden="true" />
       {{ labels().columns }}
     </button>
     <ng-template #menu>
@@ -58,6 +55,7 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
             uiDropdownMenuCheckboxItem
             type="button"
             [checked]="column.visible"
+            [disabled]="column.unavailable"
             (triggered)="toggled.emit(column.id)"
           >
             <ui-dropdown-menu-item-indicator />
@@ -103,18 +101,5 @@ export class DataTableColumnMenuComponent {
    * @type {OutputEmitterRef<string>}
    */
   public readonly toggled: OutputEmitterRef<string> = output<string>();
-
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Lucide glyph of the menu button.
-   *
-   * @type {{ readonly columns: typeof lucideColumns3 }}
-   */
-  protected readonly icons: { readonly columns: typeof lucideColumns3 } = {
-    columns: lucideColumns3,
-  } as const;
   // #endregion
 }

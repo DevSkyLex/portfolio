@@ -6,7 +6,7 @@
   stickyHeader
   emptyLayout="fill"
   [columnWidthsKey]="widthsKey()"
-  class="[--data-table-sticky-top:3rem]"
+  class="[--data-table-sticky-top:3.5rem]"
   [caption]="texts().section"
   [columnMenu]="false"
   [data]="entries()"
@@ -23,19 +23,21 @@
   (rowActivated)="entryOpened.emit($event)"
 >
   <ng-template uiDataTableCell="periode" [uiDataTableCellRows]="entries()" let-entry>
-    <span class="text-[13px] text-fg-muted tabular-nums">{{ period(entry.start, entry.end) }}</span>
+    <span class="truncate text-fg-muted tabular-nums">{{ period(entry.start, entry.end) }}</span>
   </ng-template>
 
   <ng-template uiDataTableCell="intitule" [uiDataTableCellRows]="entries()" let-entry>
-    <div class="flex w-0 min-w-full items-baseline gap-2.5">
+    <div class="flex w-0 min-w-full flex-col items-start">
       <a
-        class="truncate font-medium text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
+        class="max-w-full truncate text-[14px]/5 font-medium text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
         [routerLink]="[entry.id]"
         >{{ entry.title.fr }}</a
       >
-      <span class="truncate text-[12px] text-fg-faint @min-[641px]:hidden">{{
-        period(entry.start, entry.end)
-      }}</span>
+      <!-- The period column leaves a narrow page: the period goes under the title. -->
+      <span
+        class="max-w-full truncate text-[12px]/4 text-fg-muted tabular-nums @min-[641px]:hidden"
+        >{{ period(entry.start, entry.end) }}</span
+      >
     </div>
   </ng-template>
 
@@ -52,14 +54,16 @@
       @if (!entry.techs.length) {
         <ui-data-table-empty-cell />
       }
-      @for (tech of entry.techs.slice(0, 3); track tech) {
-        <span uiBadge variant="outline" class="h-5 px-1.5 font-mono text-[11px] font-normal">{{
-          tech
-        }}</span>
+      @for (tech of techLabels(entry).slice(0, 2); track $index) {
+        <span uiBadge variant="outline" class="min-w-0 shrink font-normal" [title]="tech"
+          ><span class="truncate">{{ tech }}</span></span
+        >
       }
-      @if (entry.techs.length > 3) {
-        <span class="text-[12px] text-fg-faint" [title]="entry.techs.slice(3).join(', ')"
-          >+{{ entry.techs.length - 3 }}</span
+      @if (entry.techs.length > 2) {
+        <span
+          class="ms-0.5 shrink-0 text-[12px]/4 text-fg-faint tabular-nums"
+          [title]="techLabels(entry).slice(2).join(', ')"
+          >+{{ entry.techs.length - 2 }}</span
         >
       }
     </div>
@@ -71,6 +75,7 @@
       variant="ghost"
       size="icon-xs"
       type="button"
+      class="pointer-coarse:size-10"
       uiTooltip="Actions"
       i18n-uiTooltip="@@admin.timeline.row.actionsTooltip"
       align="end"
@@ -110,7 +115,9 @@
         <p uiEmptyDescription>{{ texts().emptyHint }}</p>
       </div>
       <div uiEmptyContent>
-        <a uiBtn size="xs" routerLink="new">{{ texts().create }}</a>
+        <a uiBtn variant="secondary" size="xs" class="pointer-coarse:h-10" routerLink="new">{{
+          texts().create
+        }}</a>
       </div>
     </div>
   </ng-template>
@@ -132,7 +139,7 @@
     variant="ghost"
     size="sm"
     type="button"
-    class="h-8 rounded-sm px-2.5 text-[13px]"
+    class="h-8 px-2.5 text-[13px]"
     data-bulk-action="delete"
     [disabled]="writing()"
     (click)="deleteManyRequested.emit(selection())"

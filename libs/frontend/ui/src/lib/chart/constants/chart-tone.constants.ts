@@ -14,7 +14,8 @@ export const CHART_TONE_FILLS: Readonly<Record<ChartTone, string>> = {
   success: 'bg-success',
   warning: 'bg-warning',
   danger: 'bg-danger',
-  info: 'bg-info',
+  // Lighter in the light theme, where a protanope sees the danger red as dark as this grey.
+  info: 'bg-info light:bg-info/70',
   muted: 'bg-fg-faint',
 };
 
@@ -48,15 +49,16 @@ export const CHART_EMPTY_FILL: string = 'bg-surface-raised';
  * Constant CHART_HEAT_STEPS
  *
  * @description
- * Sequential ramp of `chart-1` over the surface, from the faintest to the full hue (more is stronger):
- * four steps, the faintest still 2:1 against the surface in both themes (D51). A zero or a slot
- * without any value takes CHART_EMPTY_FILL instead, so that it never reads as a small value.
+ * Sequential ramp of `chart-1` over the surface, from the faintest to the strongest (more is stronger):
+ * four steps, the faintest at 2:1 against the surface in both themes (D51) and the strongest short of
+ * the full grey, so that a year of days stays calm. A zero or a slot without any value takes
+ * CHART_EMPTY_FILL instead, so that it never reads as a small value.
  */
 export const CHART_HEAT_STEPS: readonly string[] = [
-  'bg-chart-1/50',
-  'bg-chart-1/65',
-  'bg-chart-1/80',
-  'bg-chart-1',
+  'bg-chart-1/46',
+  'bg-chart-1/60',
+  'bg-chart-1/75',
+  'bg-chart-1/90',
 ];
 
 /**

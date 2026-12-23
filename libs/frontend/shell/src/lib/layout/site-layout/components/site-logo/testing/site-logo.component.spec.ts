@@ -16,12 +16,21 @@ describe('SiteLogoComponent', () => {
     expect(host.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('draws the five band shapes in the aurora hues, top to bottom', () => {
-    const fills: string[] = Array.from(host.querySelectorAll('path')).map(
+  /** Fill classes of the shapes drawn, top to bottom. */
+  function fills(): string[] {
+    return Array.from(host.querySelectorAll('path')).map(
       (path: SVGPathElement): string => path.getAttribute('class') ?? '',
     );
+  }
 
-    expect(fills).toEqual([
+  it('draws three bands by default, the mark of the favicon', () => {
+    expect(fills()).toEqual(['fill-aurora-pink', 'fill-aurora-violet', 'fill-aurora-cyan']);
+  });
+
+  it('draws the five shapes of its four bands when it is large', () => {
+    fixture.componentRef.setInput('full', true);
+    fixture.detectChanges();
+    expect(fills()).toEqual([
       'fill-aurora-pink',
       'fill-aurora-violet',
       'fill-aurora-violet',

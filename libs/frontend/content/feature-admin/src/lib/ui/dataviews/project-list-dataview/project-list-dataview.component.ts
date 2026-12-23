@@ -24,12 +24,12 @@ import {
   lucideEyeOff,
   lucideFolderKanban,
   lucideGlobe,
+  lucideImage,
   lucidePencil,
   lucideStar,
   lucideTriangleAlert,
 } from '@ng-icons/lucide';
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
-import { TechIconComponent } from '@vfortin/content-web-ui';
 import {
   BadgeDirective,
   ButtonDirective,
@@ -57,11 +57,16 @@ import { PROJECT_TABLE_FACETS } from '@internal/content-web-feature-admin/lib/co
 import { PROJECT_BULK_ACTIONS } from '@internal/content-web-feature-admin/lib/constants/project-bulk-actions.constants';
 import type { ProjectBulkAction } from '@internal/content-web-feature-admin/lib/models/project-bulk-action/project-bulk-action.type';
 import type { ProjectBulkRequest } from '@internal/content-web-feature-admin/lib/models/project-bulk-action/project-bulk-request.interface';
-import { bulkTargets } from '@internal/content-web-feature-admin/lib/utils/project-bulk/project-bulk.utils';
+import { ProjectStatusComponent } from '@internal/content-web-feature-admin/lib/ui/components/project-status/project-status.component';
+import {
+  bulkTargets,
+  projectCount,
+} from '@internal/content-web-feature-admin/lib/utils/project-bulk/project-bulk.utils';
 import { missingLabel } from '@internal/content-web-feature-admin/lib/utils/missing-label/missing-label.utils';
 import { orderProjects } from '@internal/content-web-feature-admin/lib/utils/order-projects/order-projects.utils';
 import { matchesProjectSearch } from '@internal/content-web-feature-admin/lib/utils/project-search/project-search.utils';
 import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils/project-public-path/project-public-path.utils';
+import { projectThumbnail } from '@internal/content-web-feature-admin/lib/utils/project-thumbnail/project-thumbnail.utils';
 import {
   localizedArticleCategory,
   localizedArticleTags,
@@ -72,10 +77,11 @@ import {
  * @class ProjectListDataviewComponent
  *
  * @description
- * Project table of the admin (D36, dense hairline rows): title and slug, status (D37 success or
- * neutral), home-page feature (a star under the "Mis en avant" header, named for screen readers),
- * completeness with the readable missing fields in a tooltip, the first technologies, the revision and
- * the "…" menu (edit, public page, publish or unpublish). Search, facets, sort and page live in the
+ * Article table of the admin (D36, hairline rows of 60 px): cover thumbnail, title (a star when it is
+ * featured) over its summary, category, status with « À compléter » while fields are missing, the first
+ * tags, on a wide page the slug and the revision, and the "…" menu (edit, public page, publish or
+ * unpublish). « Mis en avant » and « Complétude » are columns too, hidden until checked in « Colonnes ».
+ * On a narrow page the status takes the place of the summary. Search, facets, sort and page live in the
  * bound `state`, which the page mirrors in the URL; the default order is the public one (position, then
  * title). A row click opens the editor through `projectOpened`, the title link is the keyboard way in;
  * the publication requests leave through outputs: the page confirms and writes. Rows carry selection
@@ -97,9 +103,9 @@ import {
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
     NgIcon,
+    ProjectStatusComponent,
     RouterLink,
     SelectionBarComponent,
-    TechIconComponent,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -323,16 +329,17 @@ export class ProjectListDataviewComponent {
    * @readonly
    *
    * @description
-   * Texts of this table that name projects, over the catalogue's localized defaults (the search
-   * placeholder among them).
+   * Texts of this table that name articles, over the catalogue's localized defaults.
    *
    * @type {Partial<DataTableLabels>}
    */
   protected readonly labels: Partial<DataTableLabels> = {
     searchLabel: $localize`:@@admin.projects.table.searchLabel:Rechercher un article`,
+    searchPlaceholder: $localize`:@@admin.projects.table.searchLabel:Rechercher un article`,
     noResults: $localize`:@@admin.projects.table.noResults:Aucun article trouvé`,
     noResultsHint: $localize`:@@admin.projects.table.noResultsHint:Aucun article ne correspond à la recherche ou aux filtres.`,
     loading: $localize`:@@admin.projects.table.loading:Chargement des articles…`,
+    count: projectCount,
   };
 
   /**
@@ -379,10 +386,12 @@ export class ProjectListDataviewComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the feature and completeness badges, the empty state and the row menu.
+   * Lucide icons of the thumbnail placeholder, the featured star, the completeness badges, the empty
+   * state and the row menu.
    */
   protected readonly icons: {
     readonly complete: typeof lucideCircleCheck;
+    readonly cover: typeof lucideImage;
     readonly edit: typeof lucidePencil;
     readonly empty: typeof lucideFolderKanban;
     readonly featured: typeof lucideStar;
@@ -393,6 +402,7 @@ export class ProjectListDataviewComponent {
     readonly unpublish: typeof lucideEyeOff;
   } = {
     complete: lucideCircleCheck,
+    cover: lucideImage,
     edit: lucidePencil,
     empty: lucideFolderKanban,
     featured: lucideStar,
@@ -441,11 +451,11 @@ export class ProjectListDataviewComponent {
    */
   public actionsTrigger(project: AdminProject): HTMLButtonElement | null {
     const buttons: HTMLButtonElement[] = Array.from(
-      this.host.querySelectorAll<HTMLButtonElement>('button[data-project-actions]'),
+      this.host.querySelectorAll<HTMLButtonElement>('button[data-entry-actions]'),
     );
     return (
       buttons.find(
-        (button: HTMLButtonElement): boolean => button.dataset['projectActions'] === project.id,
+        (button: HTMLButtonElement): boolean => button.dataset['entryActions'] === project.id,
       ) ?? null
     );
   }
@@ -496,15 +506,45 @@ export class ProjectListDataviewComponent {
   }
 
   /**
+   * Method thumbnail
+   * @method thumbnail
+   *
+   * @description
+   * Cover file shown in the row's thumbnail.
+   *
+   * @param {AdminProject} project - Project of the row.
+   *
+   * @returns {string | null} URL, or `null` for the placeholder.
+   */
+  protected thumbnail(project: AdminProject): string | null {
+    return projectThumbnail(project);
+  }
+
+  /**
+   * Method detail
+   * @method detail
+   *
+   * @description
+   * Second line under the title: the French summary, else the category.
+   *
+   * @param {AdminProject} project - Project of the row.
+   *
+   * @returns {string} The text, empty with neither.
+   */
+  protected detail(project: AdminProject): string {
+    return project.summary.fr.trim() || (this.categoryFor(project)?.label ?? '');
+  }
+
+  /**
    * Method missingText
    * @method missingText
    *
    * @description
-   * Readable list of the fields to complete before publication, for the completeness tooltip.
+   * Readable list of the fields to complete before publication, for the tooltips.
    *
-   * @param {AdminProject} project - Incomplete project.
+   * @param {AdminProject} project - Project of the row.
    *
-   * @returns {string} Comma-separated readable labels.
+   * @returns {string} Comma-separated readable labels, empty for a complete project.
    */
   protected missingText(project: AdminProject): string {
     return project.missing.map(missingLabel).join(', ');

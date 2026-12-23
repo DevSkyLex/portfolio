@@ -8,6 +8,7 @@ import {
   colourViolations,
   frontendSources,
   themeColourTokens,
+  tintedGreys,
 } from '@internal/architecture/support/design-rules';
 
 /*
@@ -23,14 +24,23 @@ import {
 const WORKSPACE: string = join(import.meta.dirname, '..', '..', '..');
 
 /**
+ * Constant THEME
+ *
+ * @description
+ * Stylesheet of the design tokens.
+ */
+const THEME: string = readFileSync(
+  join(WORKSPACE, 'libs/frontend/design-tokens/src/theme.css'),
+  'utf8',
+);
+
+/**
  * Constant TOKENS
  *
  * @description
  * Colour tokens declared by the design tokens.
  */
-const TOKENS: ReadonlySet<string> = themeColourTokens(
-  readFileSync(join(WORKSPACE, 'libs/frontend/design-tokens/src/theme.css'), 'utf8'),
-);
+const TOKENS: ReadonlySet<string> = themeColourTokens(THEME);
 
 /**
  * Constant CENTRED_TEXT_ALLOWED
@@ -65,6 +75,34 @@ describe('design rules', (): void => {
     ]) {
       expect(TOKENS.has(token)).toBe(true);
     }
+  });
+
+  it('keeps every grey of both themes without a hue (D59)', (): void => {
+    const tinted: string[] = [
+      '--fg-muted: #9a9fa8;',
+      '--accent: var(--aurora-cyan);',
+      '--info: oklch(0.7 0.1 250);',
+    ];
+    const neutral: string[] = [
+      '--surface: #090909;',
+      '--info-ink: var(--fg);',
+      '--surface-hover: color-mix(in srgb, var(--ink) 6%, transparent);',
+      '--chart-2: #1aa3be;',
+    ];
+    expect(tintedGreys([...tinted, ...neutral].join(' '))).toEqual(tinted);
+    expect(tintedGreys(THEME)).toEqual([]);
+  });
+
+  it('replaces the colours that browsers add by themselves (D59)', (): void => {
+    const styles: string = readFileSync(join(WORKSPACE, 'apps/web/src/styles.css'), 'utf8');
+    for (const rule of [
+      '::selection',
+      '::target-text',
+      ':autofill',
+      'caret-color',
+      'tap-highlight-color',
+    ])
+      expect(styles).toContain(rule);
   });
 
   it('strips variants, important marks and opacity from class tokens', (): void => {

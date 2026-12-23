@@ -2,31 +2,21 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  Injector,
   LOCALE_ID,
   computed,
   effect,
   inject,
   signal,
   untracked,
-  viewChild,
+  viewChildren,
   type Signal,
-  type TemplateRef,
   type WritableSignal,
 } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet, ViewportScroller } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, type ParamMap } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideCircleAlert,
-  lucideGauge,
-  lucideListChecks,
-  lucidePanelRight,
-  lucideRefreshCw,
-  lucideSearch,
-  lucideUsers,
-} from '@ng-icons/lucide';
+import { lucideCircleAlert, lucideRefreshCw } from '@ng-icons/lucide';
 import {
   AdminSeoDashboardStore,
   SEO_RANGES,
@@ -42,10 +32,6 @@ import {
   ALERT_IMPORTS,
   ButtonDirective,
   PAGE_HEADER_IMPORTS,
-  SheetHeaderDirective,
-  SheetService,
-  SheetTitleDirective,
-  SidebarTriggerComponent,
   SkeletonDirective,
   SpinnerComponent,
   TabsContentDirective,
@@ -56,54 +42,32 @@ import {
   ToggleGroupDirective,
   ToggleGroupItemDirective,
   TooltipDirective,
-  type DialogRef,
   type ToggleGroupValue,
 } from '@vfortin/ui';
-import { SEO_RANGE_LABELS } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
-import type { SeoFigure } from '@internal/content-web-feature-admin/lib/models/seo-figure/seo-figure.interface';
+import {
+  SEO_RANGE_LABELS,
+  SEO_RANGE_SHORT_LABELS,
+} from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import type { SeoTab } from '@internal/content-web-feature-admin/lib/models/seo-tab/seo-tab.type';
 import type { SeoSectionView } from '@internal/content-web-feature-admin/lib/models/seo-section-view/seo-section-view.interface';
-import type { SeoSourceStatus } from '@internal/content-web-feature-admin/lib/models/seo-source-status/seo-source-status.interface';
 import { SeoAnalyticsPanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-analytics-panel/seo-analytics-panel.component';
 import { SeoAuditPanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-audit-panel/seo-audit-panel.component';
-import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
+import { SeoOverviewPanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-overview-panel/seo-overview-panel.component';
 import { SeoSearchConsolePanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-search-console-panel/seo-search-console-panel.component';
-import { SeoSourceListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-source-list/seo-source-list.component';
 import { SeoSourceStateComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-source-state/seo-source-state.component';
 import { SeoWebVitalsPanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-web-vitals-panel/seo-web-vitals-panel.component';
-import {
-  analyticsFigures,
-  auditFigures,
-  searchConsoleFigures,
-  seoComparison,
-  webVitalsFigures,
-} from '@internal/content-web-feature-admin/lib/utils/seo-figures/seo-figures.utils';
 import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-format/seo-format.utils';
 import {
   seoRangeFromParam,
   seoRangeParam,
 } from '@internal/content-web-feature-admin/lib/utils/seo-range-query/seo-range-query.utils';
 import { seoSectionView } from '@internal/content-web-feature-admin/lib/utils/seo-section/seo-section.utils';
-import { seoSourceStatuses } from '@internal/content-web-feature-admin/lib/utils/seo-source-statuses/seo-source-statuses.utils';
 import {
   SEO_TABS,
   seoTabFromParam,
   seoTabParam,
 } from '@internal/content-web-feature-admin/lib/utils/seo-tab-query/seo-tab-query.utils';
-
-/**
- * Interface TabFigures
- *
- * @description
- * Key figures of the tab shown, with the period they are compared with (none for the Web Vitals and
- * the audit, which count the current state).
- */
-interface TabFigures {
-  readonly items: readonly SeoFigure[];
-  readonly comparison: string;
-  readonly compared: boolean;
-}
 
 /**
  * Constant CLOCK_MS
@@ -120,16 +84,15 @@ const CLOCK_MS: number = 30_000;
  * @class AdminDashboardPageComponent
  *
  * @description
- * « Tableau de bord » page (D47), the administration's landing page: the 48 px bar naming the
- * section, the page header with the time of the latest collection and one tab per source (Search
- * Console, Audience (GA4), Core Web Vitals, the internal SEO audit; D51), then the reports, at most
- * on the page container with no side panel (D36 cards revision): the header holds the window toggle
- * (7, 28, 90 days or 1 year, kept in `?periode=`), « Actualiser » and a « Détails » sheet with the key
- * figures of the tab and the state of every source, and each tab shows its strip of figure cards. Each Google tab shows its own state (variables to
- * set, no collection yet, a failed collection above the last good report); another window keeps the
- * previous figures dimmed until it arrives. « Actualiser » starts a background refresh, disabled with
- * a spinner while it runs (the store polls until it ends); within 10 minutes of the previous one its
- * tooltip gives the next allowed time and a refused request is a warning toast.
+ * « Tableau de bord » page (D47), the administration's landing page: the page header with the time of
+ * the latest collection, the window toggle (7, 28, 90 days or 1 year, kept in `?periode=`) and
+ * « Actualiser »; then one tab set (kept in `?onglet=`), « Vue d’ensemble » first and one tab per source
+ * after it: Search Console, Audience (GA4), Core Web Vitals and the internal SEO audit (D51). Each
+ * Google tab shows its own state (variables to set, no collection yet, a failed collection above the
+ * last good report); another window keeps the previous figures dimmed until it arrives. « Actualiser »
+ * starts a background refresh, disabled with a spinner while it runs (the store polls until it ends);
+ * within 10 minutes of the previous one its tooltip gives the next allowed time and a refused request
+ * is a warning toast.
  */
 @Component({
   selector: 'content-admin-dashboard-page',
@@ -141,14 +104,10 @@ const CLOCK_MS: number = 30_000;
     PAGE_HEADER_IMPORTS,
     SeoAnalyticsPanelComponent,
     SeoAuditPanelComponent,
-    SeoFigureListComponent,
+    SeoOverviewPanelComponent,
     SeoSearchConsolePanelComponent,
-    SeoSourceListComponent,
     SeoSourceStateComponent,
     SeoWebVitalsPanelComponent,
-    SheetHeaderDirective,
-    SheetTitleDirective,
-    SidebarTriggerComponent,
     SkeletonDirective,
     SpinnerComponent,
     TabsContentDirective,
@@ -190,6 +149,30 @@ export class AdminDashboardPageComponent {
   protected readonly rangeLabels: Readonly<Record<SeoRange, string>> = SEO_RANGE_LABELS;
 
   /**
+   * Property rangeShortLabels
+   * @readonly
+   *
+   * @description
+   * Names of the windows on a narrow page.
+   *
+   * @type {Readonly<Record<SeoRange, string>>}
+   */
+  protected readonly rangeShortLabels: Readonly<Record<SeoRange, string>> = SEO_RANGE_SHORT_LABELS;
+
+  /**
+   * Property rangeClasses
+   * @readonly
+   *
+   * @description
+   * Item of the window toggle, 32 px high with its frame and 40 px on a touch screen. Without a border, it
+   * takes the focus ring of links.
+   *
+   * @type {string}
+   */
+  protected readonly rangeClasses: string =
+    'relative h-6.5 min-w-0 rounded-sm border-0 px-2.5 text-[13px]/5 outline-2 focus-visible:outline-accent/55 @max-[640px]:px-1.5 pointer-coarse:h-9 pointer-coarse:min-w-8';
+
+  /**
    * Property icons
    * @readonly
    *
@@ -199,11 +182,9 @@ export class AdminDashboardPageComponent {
   protected readonly icons: {
     readonly refresh: string;
     readonly error: string;
-    readonly details: string;
   } = {
     refresh: lucideRefreshCw,
     error: lucideCircleAlert,
-    details: lucidePanelRight,
   } as const;
 
   /**
@@ -211,16 +192,17 @@ export class AdminDashboardPageComponent {
    * @readonly
    *
    * @description
-   * Tab shown, read from `?onglet=` so that a report can be linked and survives a reload.
+   * Tab shown, read from `?onglet=` so that a report can be linked and survives a reload; the overview
+   * without it.
    */
-  protected readonly tab: WritableSignal<SeoTab> = signal<SeoTab>('search-console');
+  protected readonly tab: WritableSignal<SeoTab> = signal<SeoTab>('overview');
 
   /**
    * Property skeletonCells
    * @readonly
    *
    * @description
-   * Figure cells of the loading placeholder, as many as the widest strip row.
+   * Figure cells of the loading placeholder, as many as the card of the overview.
    */
   protected readonly skeletonCells: readonly number[] = [0, 1, 2, 3];
 
@@ -324,63 +306,56 @@ export class AdminDashboardPageComponent {
    * @readonly
    *
    * @description
-   * Triggers of the tab set: name, icon and whether the source's last collection failed, which a
+   * Triggers of the tab set: name and whether the source's last collection failed, which a
    * warning dot and a visually hidden phrase say on the trigger.
    */
   protected readonly tabs: Signal<
     readonly {
       readonly id: SeoTab;
       readonly label: string;
-      readonly icon: string;
       readonly failed: boolean;
     }[]
-  > = computed((): { id: SeoTab; label: string; icon: string; failed: boolean }[] => {
+  > = computed((): { id: SeoTab; label: string; failed: boolean }[] => {
     const labels: Readonly<Record<SeoTab, string>> = {
+      overview: $localize`:@@admin.dashboard.overview.title:Vue d’ensemble`,
       'search-console': 'Search Console',
       audience: $localize`:@@admin.dashboard.analytics.title:Audience`,
       vitals: 'Core Web Vitals',
       audit: $localize`:@@admin.dashboard.audit.title:Audit SEO`,
     };
-    const icons: Readonly<Record<SeoTab, string>> = {
-      'search-console': lucideSearch,
-      audience: lucideUsers,
-      vitals: lucideGauge,
-      audit: lucideListChecks,
-    };
     const failed: Readonly<Record<SeoTab, boolean>> = {
+      overview: false,
       'search-console': this.searchConsole()?.status === 'error',
       audience: this.analytics()?.status === 'error',
       vitals: this.webVitals()?.status === 'error',
       audit: false,
     };
-    return SEO_TABS.map(
-      (id: SeoTab): { id: SeoTab; label: string; icon: string; failed: boolean } => ({
-        id,
-        label: labels[id],
-        icon: icons[id],
-        failed: failed[id],
-      }),
-    );
+    return SEO_TABS.map((id: SeoTab): { id: SeoTab; label: string; failed: boolean } => ({
+      id,
+      label: labels[id],
+      failed: failed[id],
+    }));
   });
 
   /**
-   * Property lastFetched
+   * Property collected
    * @readonly
    *
    * @description
-   * Time of the most recent report shown, `null` before any collection.
+   * Day and time of the most recent report shown, `null` before any collection.
    *
-   * @type {Signal<string | null>}
+   * @type {Signal<{ readonly day: string; readonly time: string } | null>}
    */
-  protected readonly lastFetched: Signal<string | null> = computed<string | null>(
-    (): string | null => {
+  protected readonly collected: Signal<{ readonly day: string; readonly time: string } | null> =
+    computed((): { day: string; time: string } | null => {
       const times: number[] = [this.searchConsole(), this.analytics(), this.webVitals()]
         .map((view: SeoSectionView<unknown> | null): string | null => view?.fetchedAt ?? null)
         .filter((time: string | null): time is string => time !== null)
         .map((time: string): number => Date.parse(time));
-      return times.length ? this.format.dateTime(new Date(Math.max(...times)).toISOString()) : null;
-    },
-  );
+      if (!times.length) return null;
+      const latest: string = new Date(Math.max(...times)).toISOString();
+      return { day: this.format.instantDay(latest), time: this.format.time(latest) };
+    });
 
   /**
    * Property tooSoonUntil
@@ -397,128 +372,6 @@ export class AdminDashboardPageComponent {
       return next && Date.parse(next) > this.now() ? this.format.time(next) : null;
     },
   );
-
-  /**
-   * Property figures
-   * @readonly
-   *
-   * @description
-   * Key figures of the tab shown, for the « Détails » sheet; `null` while its source has no report.
-   *
-   * @type {Signal<TabFigures | null>}
-   */
-  protected readonly figures: Signal<TabFigures | null> = computed<TabFigures | null>(
-    (): TabFigures | null => {
-      const dashboard: SeoDashboard | null = this.dashboard();
-      if (!dashboard) return null;
-      switch (this.tab()) {
-        case 'search-console': {
-          const data: SearchConsoleData | null = this.searchConsole()?.data ?? null;
-          return data
-            ? {
-                items: searchConsoleFigures(data, this.format),
-                comparison: seoComparison(data.window.previous, this.format),
-                compared: true,
-              }
-            : null;
-        }
-        case 'audience': {
-          const data: AnalyticsData | null = this.analytics()?.data ?? null;
-          return data
-            ? {
-                items: analyticsFigures(data, this.format),
-                comparison: seoComparison(data.window.previous, this.format),
-                compared: true,
-              }
-            : null;
-        }
-        case 'vitals': {
-          const data: WebVitalsData | null = this.webVitals()?.data ?? null;
-          return data
-            ? { items: webVitalsFigures(data, this.format), comparison: '', compared: false }
-            : null;
-        }
-        case 'audit':
-          return {
-            items: auditFigures(dashboard.audit, this.format),
-            comparison: '',
-            compared: false,
-          };
-      }
-    },
-  );
-
-  /**
-   * Property sources
-   * @readonly
-   *
-   * @description
-   * Collection state of every source, for the « Détails » sheet; `null` before the first read.
-   *
-   * @type {Signal<readonly SeoSourceStatus[] | null>}
-   */
-  protected readonly sources: Signal<readonly SeoSourceStatus[] | null> = computed<
-    readonly SeoSourceStatus[] | null
-  >((): readonly SeoSourceStatus[] | null => {
-    const dashboard: SeoDashboard | null = this.dashboard();
-    return dashboard ? seoSourceStatuses(dashboard, this.format) : null;
-  });
-
-  /**
-   * Property detailsOpen
-   * @readonly
-   *
-   * @description
-   * Whether the « Détails » sheet is open, for the trigger's `aria-expanded`.
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  protected readonly detailsOpen: WritableSignal<boolean> = signal<boolean>(false);
-
-  /**
-   * Property detailsTemplate
-   * @readonly
-   *
-   * @description
-   * Content of the « Détails » sheet.
-   *
-   * @type {Signal<TemplateRef<unknown> | undefined>}
-   */
-  private readonly detailsTemplate: Signal<TemplateRef<unknown> | undefined> = viewChild<
-    TemplateRef<unknown> | undefined
-  >('detailsSheet');
-
-  /**
-   * Property detailsSheet
-   *
-   * @description
-   * Open « Détails » sheet, `null` while closed.
-   *
-   * @type {DialogRef<unknown> | null}
-   */
-  private detailsSheet: DialogRef<unknown> | null = null;
-
-  /**
-   * Property sheets
-   * @readonly
-   *
-   * @description
-   * Opens the « Détails » sheet.
-   *
-   * @type {SheetService}
-   */
-  private readonly sheets: SheetService = inject<SheetService>(SheetService);
-
-  /**
-   * Property injector
-   * @readonly
-   *
-   * @description
-   * Page injector handed to the sheet, whose content reads the page's store.
-   *
-   * @type {Injector}
-   */
-  private readonly injector: Injector = inject<Injector>(Injector);
 
   /**
    * Property refreshTooltip
@@ -570,6 +423,29 @@ export class AdminDashboardPageComponent {
    * @type {ToastService}
    */
   private readonly toasts: ToastService = inject<ToastService>(ToastService);
+
+  /**
+   * Property scroller
+   * @readonly
+   *
+   * @description
+   * Scrolls the document, which holds the page.
+   *
+   * @type {ViewportScroller}
+   */
+  private readonly scroller: ViewportScroller = inject<ViewportScroller>(ViewportScroller);
+
+  /**
+   * Property triggers
+   * @readonly
+   *
+   * @description
+   * Tabs of the page header, one of which takes the focus when the overview opens it.
+   *
+   * @type {Signal<readonly TabsTriggerDirective[]>}
+   */
+  private readonly triggers: Signal<readonly TabsTriggerDirective[]> =
+    viewChildren<TabsTriggerDirective>(TabsTriggerDirective);
   // #endregion
 
   // #region Constructor
@@ -592,10 +468,7 @@ export class AdminDashboardPageComponent {
       CLOCK_MS,
     );
     const destroy: DestroyRef = inject<DestroyRef>(DestroyRef);
-    destroy.onDestroy((): void => {
-      clearInterval(clock);
-      this.detailsSheet?.close();
-    });
+    destroy.onDestroy((): void => clearInterval(clock));
     let wasRunning: boolean = false;
     effect((): void => {
       const running: boolean = this.store.dashboard()?.refresh.running ?? false;
@@ -657,6 +530,25 @@ export class AdminDashboardPageComponent {
   }
 
   /**
+   * Method openTab
+   * @method openTab
+   *
+   * @description
+   * Opens a tab from a control of the overview: that control leaves with its panel, so the focus moves
+   * to the tab and the page goes back to its top.
+   *
+   * @param {SeoTab} tab - Tab to open.
+   * @returns {void}
+   */
+  protected openTab(tab: SeoTab): void {
+    this.selectTab(tab);
+    this.triggers()
+      .find((trigger: TabsTriggerDirective): boolean => trigger.value() === tab)
+      ?.focus();
+    this.scroller.scrollToPosition([0, 0]);
+  }
+
+  /**
    * Method refresh
    * @method refresh
    *
@@ -684,31 +576,6 @@ export class AdminDashboardPageComponent {
   }
 
   /**
-   * Method openDetails
-   * @method openDetails
-   *
-   * @description
-   * Opens the key figures and the sources in a right sheet whose title takes the focus first,
-   * as the project editor's properties sheet does.
-   */
-  protected openDetails(): void {
-    const template: TemplateRef<unknown> | undefined = this.detailsTemplate();
-    if (!template || this.detailsSheet) return;
-    const sheet: DialogRef<unknown> = this.sheets.open(template, {
-      side: 'right',
-      class: 'max-w-80 gap-6 p-5',
-      autoFocus: 'first-heading',
-      injector: this.injector,
-    });
-    this.detailsSheet = sheet;
-    this.detailsOpen.set(true);
-    sheet.closed.subscribe((): void => {
-      this.detailsSheet = null;
-      this.detailsOpen.set(false);
-    });
-  }
-
-  /**
    * Method reload
    * @method reload
    *
@@ -718,6 +585,5 @@ export class AdminDashboardPageComponent {
   protected reload(): void {
     void this.store.load(this.store.range());
   }
-
   // #endregion
 }

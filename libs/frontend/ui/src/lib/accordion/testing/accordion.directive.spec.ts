@@ -153,6 +153,24 @@ describe('Accordion', () => {
     expect(panels[1]?.getAttribute('data-state')).toBe('closed');
   });
 
+  it('balances the lines of a title, so that a French question mark never stands alone', async () => {
+    const { triggers } = await setup();
+    expect(triggers.every((trigger) => trigger.classList.contains('text-balance'))).toBe(true);
+  });
+
+  it('hides a closed panel only while scripts run, so that a page without them shows every section', async () => {
+    const { panels } = await setup();
+    const classes: string[] = [...(panels[1]?.classList ?? [])];
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        'grid-rows-[1fr]',
+        'in-[[data-js],[data-app]]:data-[state=closed]:invisible',
+        'in-[[data-js],[data-app]]:data-[state=closed]:grid-rows-[0fr]',
+      ]),
+    );
+    expect(classes.filter((name: string) => name.startsWith('data-[state=closed]:'))).toEqual([]);
+  });
+
   it('opens one item at a time in single mode', async () => {
     const { fixture, triggers, host } = await setup();
     triggers[1]?.click();

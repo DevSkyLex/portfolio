@@ -1,11 +1,14 @@
 @let current = message();
-<article class="flex min-h-0 min-w-0 flex-col overflow-y-auto" [attr.aria-label]="label()">
+<article
+  class="@container flex min-h-0 min-w-0 flex-col overflow-y-auto"
+  [attr.aria-label]="label()"
+>
   <div
-    class="sticky top-0 z-10 flex min-h-12 shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-6 py-2 @max-[640px]:px-4"
+    class="sticky top-0 z-10 flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-border px-7 py-2 @max-[640px]:px-4"
     [class.bg-surface]="surface() === 'page'"
     [class.bg-surface-raised]="surface() === 'raised'"
   >
-    <a uiBtn size="xs" variant="secondary" [href]="'mailto:' + current.email">
+    <a uiBtn size="xs" class="pointer-coarse:h-10" [href]="'mailto:' + current.email">
       <ng-icon [svg]="icons.reply" size="14" aria-hidden="true" />
       <ng-container i18n="@@admin.inbox.detail.reply">Répondre</ng-container>
     </a>
@@ -14,13 +17,14 @@
         uiBtn
         size="xs"
         variant="ghost"
+        class="pointer-coarse:h-10"
         type="button"
-        [disabled]="writing()"
+        [attr.aria-disabled]="writing() ? 'true' : null"
         aria-keyshortcuts="E"
         uiTooltip="Raccourci"
         i18n-uiTooltip="@@admin.inbox.detail.shortcut"
         [tooltipShortcut]="['E']"
-        (click)="archiveRequested.emit(current)"
+        (click)="request(archiveRequested)"
       >
         <ng-icon [svg]="icons.archive" size="14" aria-hidden="true" />
         <ng-container i18n="@@admin.inbox.detail.archive">Archiver</ng-container>
@@ -30,67 +34,67 @@
       uiBtn
       size="xs"
       variant="ghost"
-      class="ml-auto"
+      class="ms-auto pointer-coarse:h-10"
       type="button"
-      [disabled]="writing()"
-      (click)="removeRequested.emit(current)"
+      [attr.aria-disabled]="writing() ? 'true' : null"
+      (click)="request(removeRequested)"
     >
-      <ng-icon class="text-danger-ink" [svg]="icons.remove" size="14" aria-hidden="true" />
+      <ng-icon [svg]="icons.remove" size="14" aria-hidden="true" />
       <ng-container i18n="@@admin.inbox.detail.delete">Supprimer</ng-container>
     </button>
   </div>
-  <div class="flex flex-col gap-6 px-6 py-6 @max-[640px]:px-4">
-    <header class="flex items-start gap-3">
-      <span
-        uiAvatar
-        size="md"
-        class="size-10 font-sans text-[13px] font-semibold"
-        aria-hidden="true"
-      >
-        <span uiAvatarFallback>{{ initials(current.name) }}</span>
-      </span>
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 class="text-[16px]/6 font-semibold text-fg">{{ subjects[current.subject] }}</h2>
-        <p class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px]/5 text-fg-muted">
-          <span class="font-medium text-fg">{{ current.name }}</span>
-          @if (current.company) {
-            <span>· {{ current.company }}</span>
-          }
-          <span aria-hidden="true">·</span>
-          <a
-            class="min-w-0 truncate underline decoration-border-hover underline-offset-4 transition-colors duration-(--dur-pop) ease-orbit hover:text-fg hover:decoration-current"
-            [href]="'mailto:' + current.email"
-            >{{ current.email }}</a
+  <!-- One measure for the whole message: 70 characters of its 15 px text. -->
+  <div class="px-7 py-8 @max-[640px]:px-4 @max-[640px]:py-6">
+    <div class="flex max-w-[70ch] flex-col gap-8 text-[15px]/[26px]" data-slot="message-column">
+      <header class="flex flex-col gap-4">
+        <h2 class="text-[20px]/7 font-semibold tracking-[-0.01em] text-fg">
+          {{ subjects[current.subject] }}
+        </h2>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]/5">
+          <span
+            uiAvatar
+            class="size-9 border-border bg-surface-raised font-sans text-[12px]/4 font-medium"
+            aria-hidden="true"
           >
-        </p>
-      </div>
-    </header>
-    <dl
-      class="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-6 gap-y-2 border-y border-border py-4 text-[13px]/5"
-    >
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.status">Statut</dt>
-      <dd>
-        <span
-          uiBadge
-          dot
-          appearance="ghost"
-          class="h-auto px-0 ps-0 text-[13px]/5 font-normal text-fg"
-          [variant]="statuses[current.status].variant"
-          >{{ statuses[current.status].label }}</span
+            <span uiAvatarFallback>{{ initials(current.name) }}</span>
+          </span>
+          <div class="flex min-w-0 flex-1 flex-col">
+            <p class="wrap-anywhere text-fg-muted">
+              <span class="font-medium text-fg">{{ current.name }}</span>
+              @if (current.company) {
+                <span> · {{ current.company }}</span>
+              }
+            </p>
+            <a
+              class="-my-0.5 self-start rounded-xs py-0.5 wrap-anywhere text-fg-muted underline-offset-4 outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:text-fg hover:underline focus-visible:outline-accent/55 motion-reduce:transition-none"
+              [href]="'mailto:' + current.email"
+              >{{ current.email }}</a
+            >
+          </div>
+          <!-- Beside the sender, or on its own line under the address in a narrow pane. -->
+          <p class="text-fg-muted tabular-nums @max-[30rem]:basis-full @max-[30rem]:ps-12">
+            <span class="sr-only" i18n="@@admin.inbox.detail.receivedAt">Reçu le</span>
+            <time [attr.datetime]="current.receivedAt" i18n="@@admin.inbox.detail.receivedDate"
+              >{{ current.receivedAt | date: 'mediumDate' }} à
+              {{ current.receivedAt | date: 'shortTime' }}</time
+            >
+          </p>
+        </div>
+      </header>
+      <p
+        class="wrap-anywhere whitespace-pre-line text-fg"
+        data-slot="message-text"
+        [textContent]="current.message"
+      ></p>
+      <footer
+        class="border-t border-border pt-4 text-[12px]/5 text-fg-faint"
+        data-slot="message-details"
+      >
+        {{ statuses[current.status] }} {{ locales[current.locale] }}
+        <ng-container i18n="@@admin.inbox.detail.purgeDate"
+          >Suppression automatique le {{ current.purgeAt | date: 'mediumDate' }}.</ng-container
         >
-      </dd>
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.receivedAt">Reçu le</dt>
-      <dd class="text-fg tabular-nums">{{ current.receivedAt | date: 'short' }}</dd>
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.locale">Langue</dt>
-      <dd class="text-fg">{{ locales[current.locale] }}</dd>
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.purgeAt">
-        Suppression auto le
-      </dt>
-      <dd class="text-fg-muted tabular-nums">{{ current.purgeAt | date: 'shortDate' }}</dd>
-    </dl>
-    <p
-      class="max-w-[75ch] text-[14px]/6 whitespace-pre-line text-fg"
-      [textContent]="current.message"
-    ></p>
+      </footer>
+    </div>
   </div>
 </article>

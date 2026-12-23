@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
-  afterNextRender,
   booleanAttribute,
   computed,
   effect,
@@ -11,37 +11,39 @@ import {
   output,
   signal,
   untracked,
-  viewChild,
-  type ElementRef,
   type InputSignal,
   type InputSignalWithTransform,
   type OutputEmitterRef,
   type Signal,
   type WritableSignal,
 } from '@angular/core';
-import { FormField, form, validate, type FieldState, type FieldTree } from '@angular/forms/signals';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucideCircleCheck } from '@ng-icons/lucide';
+import {
+  FormField,
+  disabled,
+  form,
+  validate,
+  type FieldState,
+  type FieldTree,
+} from '@angular/forms/signals';
 import {
   type ArticleDocumentDraft,
   type LegalDocumentKind,
   emptyArticleDocument,
   isArticleEmpty,
 } from '@vfortin/content-web-data-access/admin';
-import {
-  ButtonDirective,
-  ConfirmDialogService,
-  FieldErrorDirective,
-  KbdDirective,
-  ModifierKeyService,
-} from '@vfortin/ui';
+import { ConfirmDialogService, FieldComponent } from '@vfortin/ui';
 import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
+import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
 import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import type { LegalDocumentTexts } from '@internal/content-web-feature-admin/lib/models/legal-document-texts/legal-document-texts.interface';
 import { ArticleEditorComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/article-editor.component';
 import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
+import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { LegalDocumentFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/legal-document-form/models/legal-document-form-values.model';
 import { exceedsArticleLimits } from '@internal/content-web-feature-admin/lib/utils/article-limits/article-limits.utils';
+import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
+import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
+import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 
 /**
  * Type FormError
@@ -57,26 +59,24 @@ type FormError = { kind: string; message: string } | null;
  * @class LegalDocumentFormComponent
  *
  * @description
- * Form of one legal document on the « Légal » page: the document in the article editor (D40, without
- * image: legal documents hold no figure, so the editor gets no upload), one language shown at a time
- * (both editors stay alive, as in the project editor) with the language toggle
- * (`content-locale-switch`) at the far end of each toolbar, then the floating save bar. An invalid submit or a refused save shows the language in error. Both languages are required, the page
- * being public at once; server field errors (`body.fr`, `body.en`) stay until the document changes;
- * « Abandonner » asks before restoring the loaded documents.
+ * Form of one legal document on the « Légal » page: what it covers and where it is published, then the
+ * document in the article editor (D40, without image: legal documents hold no figure, so the editor
+ * gets no upload), one language shown at a time (both editors stay alive, as in the project editor)
+ * with the language toggle in the label row, and the `content-save-bar`. An invalid submit or a refused
+ * save shows the language in error. Both languages are required, the page being public at once; server
+ * field errors (`body.fr`, `body.en`) stay until the document changes; « Abandonner » asks before
+ * restoring the loaded documents.
  */
 @Component({
   selector: 'content-legal-document-form',
   imports: [
     ArticleEditorComponent,
-    ButtonDirective,
-    FieldErrorDirective,
+    FieldComponent,
     FormField,
-    KbdDirective,
     LocaleSwitchComponent,
-    NgIcon,
+    SaveBarComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col' },
   templateUrl: './legal-document-form.component.html',
 })
 export class LegalDocumentFormComponent {
@@ -120,7 +120,7 @@ export class LegalDocumentFormComponent {
    * @readonly
    *
    * @description
-   * Whether a save is running.
+   * Whether a save is running, of either document: the editors are locked.
    *
    * @type {InputSignalWithTransform<boolean, unknown>}
    */
@@ -177,27 +177,60 @@ export class LegalDocumentFormComponent {
   protected readonly shown: WritableSignal<ContentLocale> = signal<ContentLocale>('fr');
 
   /**
-   * Property icons
+   * Property label
    * @readonly
    *
    * @description
-   * Lucide icons of the errors and the save bar.
+   * Label of the document field, also naming its language toggle; the tab already names the document.
+   *
+   * @type {string}
    */
-  protected readonly icons: {
-    readonly alert: typeof lucideCircleAlert;
-    readonly saved: typeof lucideCircleCheck;
-  } = { alert: lucideCircleAlert, saved: lucideCircleCheck } as const;
+  protected readonly label: string = $localize`:@@admin.legal.form.text:Texte`;
 
   /**
-   * Property modifier
+   * Property fieldName
    * @readonly
    *
    * @description
-   * Platform modifier shown in the save shortcut.
+   * Accessible name of a localized control (« Texte en français »).
    *
-   * @type {ModifierKeyService}
+   * @type {typeof localizedFieldName}
    */
-  protected readonly modifier: ModifierKeyService = inject<ModifierKeyService>(ModifierKeyService);
+  protected readonly fieldName: typeof localizedFieldName = localizedFieldName;
+
+  /**
+   * Property editorClasses
+   * @readonly
+   *
+   * @description
+   * Measure of the text in the article editor: the 760 px of the public page, left aligned in the full
+   * width frame, so that a line ends where the reader sees it end.
+   *
+   * @type {string}
+   */
+  protected readonly editorClasses: string = '[&_[role=textbox]>*]:max-w-[760px]';
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Host element, searched for the first field in error.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the focus on the first error, once the messages are rendered.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
 
   /**
    * Property confirmations
@@ -210,29 +243,6 @@ export class LegalDocumentFormComponent {
    */
   private readonly confirmations: ConfirmDialogService =
     inject<ConfirmDialogService>(ConfirmDialogService);
-
-  /**
-   * Property injector
-   * @readonly
-   *
-   * @description
-   * Schedules the focus after a discard.
-   *
-   * @type {Injector}
-   */
-  private readonly injector: Injector = inject<Injector>(Injector);
-
-  /**
-   * Property status
-   * @readonly
-   *
-   * @description
-   * Save status of the bar, focused after a discard.
-   *
-   * @type {Signal<ElementRef<HTMLElement> | undefined>}
-   */
-  private readonly status: Signal<ElementRef<HTMLElement> | undefined> =
-    viewChild<ElementRef<HTMLElement>>('status');
 
   /**
    * Property sentValues
@@ -271,6 +281,8 @@ export class LegalDocumentFormComponent {
   protected readonly legalForm: FieldTree<LegalDocumentFormValues, string | number, 'writable'> =
     form(this.model, (path): void => {
       for (const locale of ['fr', 'en'] as const) {
+        // The answer of a save replaces both documents: nothing may be typed meanwhile.
+        disabled(path[locale], (): boolean => this.pending());
         validate(path[locale], ({ value }): FormError => {
           const document: ArticleDocumentDraft = value();
           if (isArticleEmpty(document))
@@ -302,19 +314,6 @@ export class LegalDocumentFormComponent {
    */
   public readonly dirty: Signal<boolean> = computed<boolean>((): boolean =>
     this.legalForm().dirty(),
-  );
-
-  /**
-   * Property canSave
-   * @readonly
-   *
-   * @description
-   * Whether the save button is enabled.
-   *
-   * @type {Signal<boolean>}
-   */
-  protected readonly canSave: Signal<boolean> = computed<boolean>(
-    (): boolean => !this.pending() && this.dirty(),
   );
   // #endregion
 
@@ -352,7 +351,6 @@ export class LegalDocumentFormComponent {
     if (this.pending()) return;
     const state: FieldState<LegalDocumentFormValues, string | number> = this.legalForm();
     if (state.invalid()) {
-      state.markAsTouched();
       this.revealErrors();
       return;
     }
@@ -379,7 +377,8 @@ export class LegalDocumentFormComponent {
    * @method discard
    *
    * @description
-   * Restores the loaded documents once confirmed, then focuses the save status.
+   * Restores the loaded documents once confirmed; the save bar then leaves and hands its focus to the
+   * form.
    *
    * @returns {Promise<void>} Completion after the dialog.
    */
@@ -395,28 +394,6 @@ export class LegalDocumentFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.legalForm().reset(structuredClone(this.values()));
-    afterNextRender(
-      { read: (): void => this.status()?.nativeElement.focus() },
-      { injector: this.injector },
-    );
-  }
-
-  /**
-   * Method editorLabel
-   * @method editorLabel
-   *
-   * @description
-   * Accessible name of the editor of one language: the document and its language.
-   *
-   * @param {ContentLocale} locale - Language of the editor.
-   *
-   * @returns {string} Accessible name.
-   */
-  protected editorLabel(locale: ContentLocale): string {
-    const name: string = this.texts().tab;
-    return locale === 'fr'
-      ? $localize`:@@admin.legal.form.editorLabel.fr:${name}:document: en français`
-      : $localize`:@@admin.legal.form.editorLabel.en:${name}:document: en anglais`;
   }
 
   /**
@@ -442,20 +419,15 @@ export class LegalDocumentFormComponent {
    * @method localeStates
    *
    * @description
-   * State of each language for the switch: a shown error, else an empty document, else filled.
+   * State of each language for the switch.
    *
    * @returns {Readonly<Record<ContentLocale, LocaleFieldState>>} States.
    */
   protected localeStates(): Readonly<Record<ContentLocale, LocaleFieldState>> {
-    const state: (locale: ContentLocale) => LocaleFieldState = (
-      locale: ContentLocale,
-    ): LocaleFieldState =>
-      this.error(locale)
-        ? 'error'
-        : isArticleEmpty(this.legalForm[locale]().value())
-          ? 'empty'
-          : 'filled';
-    return { fr: state('fr'), en: state('en') };
+    return localeFieldStates((locale: ContentLocale): LocaleFieldReading => ({
+      error: this.error(locale) !== null,
+      empty: isArticleEmpty(this.legalForm[locale]().value()),
+    }));
   }
 
   /**
@@ -463,14 +435,17 @@ export class LegalDocumentFormComponent {
    * @method revealErrors
    *
    * @description
-   * Shows the other language when the shown one is valid and the other holds an error.
+   * Shows the errors, in the other language when the shown one is valid and the other holds one, and
+   * focuses the document in error.
    */
   private revealErrors(): void {
+    this.legalForm().markAsTouched();
     const current: ContentLocale = this.shown();
     const other: ContentLocale = current === 'fr' ? 'en' : 'fr';
     if (!this.legalForm[current]().invalid() && this.legalForm[other]().invalid()) {
       this.shown.set(other);
     }
+    focusFirstError(this.host, this.injector);
   }
 
   /**

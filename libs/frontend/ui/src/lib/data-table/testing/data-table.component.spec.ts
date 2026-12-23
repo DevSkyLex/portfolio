@@ -7,6 +7,7 @@ import type { DataTableEmptyLayout } from '@internal/ui/lib/data-table/models/da
 import { DATA_TABLE_INITIAL_STATE } from '@internal/ui/lib/data-table/constants/data-table-initial-state.constants';
 import type { DataTableColumn } from '@internal/ui/lib/data-table/models/data-table/data-table-column.interface';
 import type { DataTableFacet } from '@internal/ui/lib/data-table/models/data-table/data-table-facet.interface';
+import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-table/data-table-labels.interface';
 import type { DataTableSearchPredicate } from '@internal/ui/lib/data-table/models/data-table/data-table-search-predicate.type';
 import type { DataTableState } from '@internal/ui/lib/data-table/models/data-table/data-table-state.interface';
 
@@ -47,7 +48,7 @@ const people: Person[] = [
     caption="People"
     activatable
     [data]="data()"
-    [columns]="columns"
+    [columns]="columns()"
     [facets]="facets"
     [rowKey]="key"
     [rowLabel]="label"
@@ -57,6 +58,7 @@ const people: Person[] = [
     [searchPredicate]="predicate()"
     [pageSizeOptions]="[2, 4]"
     [emptyLayout]="emptyLayout()"
+    [labels]="labels()"
     [(state)]="state"
     [(selection)]="selection"
     (rowActivated)="activated.push($event.id)"
@@ -80,19 +82,29 @@ class HostComponent {
   public readonly customEmpty: WritableSignal<boolean> = signal<boolean>(false);
   public readonly emptyLayout: WritableSignal<DataTableEmptyLayout> =
     signal<DataTableEmptyLayout>('inline');
+  public readonly labels: WritableSignal<Partial<DataTableLabels>> = signal<
+    Partial<DataTableLabels>
+  >({});
   public readonly predicate: WritableSignal<DataTableSearchPredicate<Person> | undefined> = signal<
     DataTableSearchPredicate<Person> | undefined
   >(undefined);
-  public readonly columns: DataTableColumn<Person>[] = [
-    { id: 'name', header: 'Nom', cell: (p) => p.name, sortable: true, hideable: false },
+  public readonly columns: WritableSignal<readonly DataTableColumn<Person>[]> = signal<
+    readonly DataTableColumn<Person>[]
+  >([
+    {
+      id: 'name',
+      header: 'Nom',
+      cell: (p) => p.name,
+      sortable: true,
+      hideable: false,
+    },
     { id: 'city', header: 'Ville', cell: (p) => p.city, sortable: true },
     { id: 'age', header: 'Âge', sortValue: (p) => p.age, sortable: true, align: 'end' },
-  ];
+  ]);
   public readonly facets: DataTableFacet<Person>[] = [
     {
       id: 'status',
       label: 'Statut',
-      icon: '<svg xmlns="http://www.w3.org/2000/svg" data-glyph="status"></svg>',
       value: (p) => p.status,
       options: [
         { value: 'active', label: 'Actif' },
@@ -223,6 +235,51 @@ describe('DataTableComponent', (): void => {
     expect(header(element, 'Ville').getAttribute('aria-sort')).toBe('none');
   });
 
+  it('shows the arrow of an unsorted heading on hover, focus and touch only, without moving the label', async (): Promise<void> => {
+    const { element, stable } = await setup();
+    const heading: HTMLTableCellElement = header(element, 'Nom');
+    const button: HTMLButtonElement = heading.querySelector('button') as HTMLButtonElement;
+    const arrow = (): Element => button.querySelector('ng-icon') as Element;
+    // The heading is its text and its arrow.
+    expect(button.querySelectorAll('ng-icon')).toHaveLength(1);
+    expect(button.classList).toContain('group/sort');
+    // Transparent, not removed: it keeps its room.
+    for (const name of [
+      'opacity-0',
+      'group-hover/sort:opacity-75',
+      'group-focus-visible/sort:opacity-75',
+      'pointer-coarse:opacity-75',
+      'motion-reduce:transition-none',
+    ])
+      expect(arrow().classList).toContain(name);
+    button.click();
+    await stable();
+    expect(arrow().className).not.toContain('opacity');
+    // An end-aligned label keeps the edge of its numbers, the arrow on the other side.
+    expect(header(element, 'Âge').querySelector('button')?.classList).toContain('flex-row-reverse');
+    expect(button.classList).not.toContain('flex-row-reverse');
+  });
+
+  it('centres the content of every heading and cell on the middle of its row', async (): Promise<void> => {
+    const { element } = await setup();
+    const contents: HTMLElement[] = Array.from(
+      element.querySelectorAll<HTMLElement>('[data-slot="data-table-cell-content"]'),
+    );
+    // Three headings, then two rows of three cells.
+    expect(contents).toHaveLength(9);
+    for (const content of contents) {
+      expect(content.parentElement?.matches('th, td')).toBe(true);
+      expect(content.classList).toContain('flex');
+      expect(content.classList).toContain('items-center');
+    }
+    const age: HTMLElement | null = element.querySelector(
+      'tbody td[data-column="age"] [data-slot="data-table-cell-content"]',
+    );
+    expect(age?.classList).toContain('justify-end');
+    for (const box of Array.from(element.querySelectorAll('ui-checkbox')))
+      expect(box.parentElement?.className).toBe('flex items-center');
+  });
+
   it('combines the search with a facet, counts the options and removes the chips', async (): Promise<void> => {
     const { element, names, host, stable, button } = await setup();
     host.state.update((state) => ({ ...state, page: 1 }));
@@ -262,14 +319,15 @@ describe('DataTableComponent', (): void => {
     expect(element.querySelector('[data-slot="data-table-filter-chip"]')?.textContent).toContain(
       'Statut : Actif',
     );
-    // The chip alone shows the value: the facet button carries no count.
+    // The chip names the value, the facet button counts it.
     const facet: HTMLElement | null = element.querySelector(
       '[data-slot="data-table-facet-filter"] button',
     );
-    expect(facet?.textContent?.trim()).toBe('Statut');
+    expect(facet?.querySelector('[aria-hidden="true"]')?.textContent).toBe('1');
+    expect(facet?.querySelector('.sr-only')?.textContent).toBe(', 1 valeur choisie');
     expect(facet?.hasAttribute('data-active')).toBe(true);
-    // The facet's own glyph replaces the generic filter one.
-    expect(facet?.querySelector('svg[data-glyph="status"]')).not.toBeNull();
+    // The button is its words alone.
+    expect(facet?.querySelector('svg')).toBeNull();
     // The 20 px remove button widens its pointer target to 24 px.
     expect(
       element.querySelector('[data-slot="data-table-filter-chip"] button')?.classList,
@@ -288,9 +346,15 @@ describe('DataTableComponent', (): void => {
     await stable();
     expect(host.state().facets).toEqual({});
     expect(element.querySelector('[data-slot="data-table-filter-chip"]')).toBeNull();
+    // The search left alone keeps no second row; with a facet, its reset clears both.
+    expect(host.state().search).toBe('bru');
+    expect(element.querySelector('[data-slot="data-table-reset"]')).toBeNull();
+    host.state.update((state) => ({ ...state, facets: { status: ['active'] } }));
+    await stable();
     button('Réinitialiser').click();
     await stable();
     expect(host.state().search).toBe('');
+    expect(host.state().facets).toEqual({});
     expect(element.querySelector('[data-slot="data-table-reset"]')).toBeNull();
   });
 
@@ -327,8 +391,14 @@ describe('DataTableComponent', (): void => {
     expect(column('age')?.style.width).toBe('90px');
     expect(element.querySelector<HTMLElement>('th[data-column="name"]')?.style.width).toBe('');
     vi.restoreAllMocks();
-    button('Réinitialiser').click();
+    // The state goes away with its button, which hands the focus to the toolbar.
+    document.body.append(element);
+    const reset: HTMLButtonElement = button('Réinitialiser les filtres');
+    reset.focus();
+    reset.click();
     await stable();
+    expect(reset.isConnected).toBe(false);
+    expect(document.activeElement?.textContent?.trim()).toBe('Statut');
     expect(host.state().search).toBe('');
     expect(element.querySelectorAll('tbody tr')).toHaveLength(2);
     expect(element.querySelector('table')?.classList).not.toContain('table-fixed');
@@ -424,12 +494,22 @@ describe('DataTableComponent', (): void => {
     const next: HTMLButtonElement = button('Page suivante');
     const last: HTMLButtonElement = button('Dernière page');
     const first: HTMLButtonElement = button('Première page');
-    expect(first.disabled).toBe(true);
+    const off = (target: HTMLButtonElement): boolean =>
+      target.getAttribute('aria-disabled') === 'true';
+    expect([first, next, last].map(off)).toEqual([true, false, false]);
+    document.body.append(element);
+    last.focus();
     last.click();
     await stable();
     expect(names()).toEqual(['Zoé', 'Bruno']);
     expect(element.textContent).toContain('3–4 sur 4');
-    expect(next.disabled).toBe(true);
+    // On the last page the button just pressed is off, but keeps the focus; pressing it does nothing.
+    expect([first, next, last].map(off)).toEqual([false, true, true]);
+    expect(last.disabled).toBe(false);
+    expect(document.activeElement).toBe(last);
+    next.click();
+    await stable();
+    expect(host.state().page).toBe(1);
     button('Page précédente').click();
     await stable();
     expect(host.state().page).toBe(0);
@@ -466,10 +546,51 @@ describe('DataTableComponent', (): void => {
     expect(names()).toHaveLength(4);
   });
 
+  it('shows the number of rows alone once they fit in the smallest page size', async (): Promise<void> => {
+    const { element, host, stable } = await setup();
+    const footer = (): string | undefined =>
+      element.querySelector('[data-slot="data-table-pagination"]')?.textContent?.trim();
+    const controls = (): number =>
+      element.querySelectorAll('[data-slot="data-table-pagination"] button').length;
+    // The page size, then the four page buttons.
+    expect(controls()).toBe(5);
+    // Every row fits in a page of four, but the page size still is a choice.
+    host.state.update((state) => ({ ...state, pageSize: 4 }));
+    await stable();
+    expect(controls()).toBe(5);
+    host.state.update((state) => ({ ...state, search: 'o' }));
+    await stable();
+    expect(controls()).toBe(5);
+    host.state.update((state) => ({ ...state, search: 'tours' }));
+    await stable();
+    expect(footer()).toBe('1 ligne');
+    expect(controls()).toBe(0);
+    host.state.update((state) => ({ ...state, search: '' }));
+    host.data.set(people.slice(0, 2));
+    await stable();
+    expect(footer()).toBe('2 lignes');
+    // A caller names its rows.
+    host.labels.set({ count: (total: number): string => `${total} personnes` });
+    await stable();
+    expect(footer()).toBe('2 personnes');
+    // The count stays in the live region that announces the range.
+    expect(
+      element.querySelector('[data-slot="data-table-pagination"] [aria-live]')?.textContent,
+    ).toBe('2 personnes');
+  });
+
+  it('keeps the page-size padding on its trigger, not on its host', async (): Promise<void> => {
+    const { element } = await setup();
+    const select: HTMLElement | null = element.querySelector('[data-slot="data-table-page-size"]');
+    expect(select?.classList).not.toContain('ps-2.5');
+    expect(select?.querySelector('button')?.classList).toContain('ps-2.5');
+  });
+
   it('hides and shows the hideable columns from the "Colonnes" menu', async (): Promise<void> => {
     const { element, host, stable, button } = await setup();
     // Under 640 px the few remaining columns need no menu.
     expect(button('Colonnes').classList).toContain('@max-[640px]:hidden');
+    expect(button('Colonnes').querySelector('svg')).toBeNull();
     button('Colonnes').click();
     await stable();
     const items = (): HTMLElement[] =>
@@ -491,6 +612,51 @@ describe('DataTableComponent', (): void => {
     expect(element.querySelectorAll('th')).toHaveLength(4);
   });
 
+  it('leaves a column hidden by default out until it is checked in the "Colonnes" menu', async (): Promise<void> => {
+    const { element, host, stable, button } = await setup();
+    const headings = (): (string | undefined)[] =>
+      Array.from(element.querySelectorAll('th')).map((th) => th.textContent?.trim());
+    host.columns.set([
+      ...host.columns().filter((column) => column.id !== 'city'),
+      { id: 'city', header: 'Ville', cell: (p): string | null => p.city, hiddenByDefault: true },
+      // A column that cannot be hidden ignores the option.
+      {
+        id: 'id',
+        header: 'Numéro',
+        cell: (p): number => p.id,
+        hideable: false,
+        hiddenByDefault: true,
+      },
+    ]);
+    await stable();
+    expect(headings()).toEqual(['', 'Nom', 'Âge', 'Numéro']);
+    const items = async (): Promise<HTMLElement[]> => {
+      button('Colonnes').click();
+      await stable();
+      return Array.from(
+        document.querySelectorAll<HTMLElement>('[data-slot="dropdown-menu-checkbox-item"]'),
+      );
+    };
+    const [age, city] = await items();
+    expect([age?.textContent?.trim(), age?.getAttribute('aria-checked')]).toEqual(['Âge', 'true']);
+    expect([city?.textContent?.trim(), city?.getAttribute('aria-checked')]).toEqual([
+      'Ville',
+      'false',
+    ]);
+    city?.click();
+    await stable();
+    expect(host.state().hidden).toEqual([]);
+    expect(headings()).toEqual(['', 'Nom', 'Âge', 'Ville', 'Numéro']);
+    // The choice is now explicit: hiding another column keeps the shown one.
+    (await items())[0]?.click();
+    await stable();
+    expect(host.state().hidden).toEqual(['age']);
+    expect(headings()).toEqual(['', 'Nom', 'Ville', 'Numéro']);
+    host.state.update((state) => ({ ...state, hidden: null }));
+    await stable();
+    expect(headings()).toEqual(['', 'Nom', 'Âge', 'Numéro']);
+  });
+
   it('activates a row on click but not from the buttons inside it, out of the tab order', async (): Promise<void> => {
     const { element, host, stable } = await setup();
     const row: HTMLTableRowElement = element.querySelector('tbody tr') as HTMLTableRowElement;
@@ -502,6 +668,13 @@ describe('DataTableComponent', (): void => {
     inner.click();
     expect(host.pressed).toEqual([1]);
     (row.querySelector('input') as HTMLInputElement).click();
+    expect(host.activated).toEqual([1]);
+    // Beside the checkbox either: a missed tick must not open the row.
+    const selection: HTMLElement = row.querySelector('td') as HTMLElement;
+    expect(selection.querySelector('input')?.type).toBe('checkbox');
+    expect(selection.classList).toContain('cursor-default');
+    selection.click();
+    (selection.firstElementChild as HTMLElement).click();
     expect(host.activated).toEqual([1]);
     row.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(host.activated).toEqual([1]);
@@ -1166,8 +1339,44 @@ describe('DataTableComponent column resizing', (): void => {
         });
       },
     );
-    const { table } = await resizable(1000);
-    expect(table().style.minWidth).toBe('300px');
+    const { fixture, element, table } = await resizable(
+      1000,
+      (host: ResizableHostComponent): void =>
+        host.columns.update((columns) => [
+          ...columns.map((column) =>
+            column.id === 'age' ? { ...column, resizable: true } : column,
+          ),
+          { id: 'status', header: 'Statut', cell: (p) => p.status, width: 60 },
+        ]),
+    );
+    expect(table().style.minWidth).toBe('360px');
+    // Its dividers go with it: Nom | Âge resizes Âge, and no handle resizes the hidden Ville.
+    const dividers: (string | null | undefined)[][] = [
+      ...element.querySelectorAll('[role="separator"]'),
+    ].map((handle: Element) => [
+      handle.closest('th')?.textContent?.trim(),
+      handle.getAttribute('aria-label'),
+    ]);
+    expect(dividers).toEqual([
+      ['Âge', 'Redimensionner la colonne Âge'],
+      ['Statut', 'Redimensionner la colonne Âge'],
+    ]);
+    // The menu offers no box that would change nothing.
+    [...element.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button: HTMLButtonElement): boolean => button.textContent?.trim() === 'Colonnes')
+      ?.click();
+    await fixture.whenStable();
+    expect(
+      [...document.querySelectorAll('[role="menuitemcheckbox"]')].map((item: Element) => [
+        item.textContent?.trim(),
+        item.getAttribute('aria-checked'),
+        item.getAttribute('aria-disabled'),
+      ]),
+    ).toEqual([
+      ['Ville', 'false', 'true'],
+      ['Âge', 'true', null],
+      ['Statut', 'true', null],
+    ]);
   });
 
   it('sizes a table without fill column to its columns, each handle on its end edge', async (): Promise<void> => {

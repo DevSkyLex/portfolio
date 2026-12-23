@@ -21,6 +21,7 @@ import {
 } from '@internal/ui/lib/chart/constants/chart-tone.constants';
 import type { ChartPoint } from '@internal/ui/lib/chart/models/chart/chart-point.interface';
 import type { ChartSeries } from '@internal/ui/lib/chart/models/chart/chart-series.interface';
+import type { ChartSize } from '@internal/ui/lib/chart/models/chart/chart-size.type';
 import { chartTicks } from '@internal/ui/lib/chart/utils/chart-ticks/chart-ticks.utils';
 import { RenderIdService } from '@internal/ui/lib/render-id/render-id.service';
 
@@ -81,7 +82,7 @@ interface AxisLabel {
   },
   template: `
     @if (empty()) {
-      <p [class]="emptyClasses">{{ emptyLabel() }}</p>
+      <p [class]="emptyClasses()">{{ emptyLabel() }}</p>
     } @else {
       @if (series().length > 1) {
         <ul
@@ -97,7 +98,7 @@ interface AxisLabel {
         </ul>
       }
       <div
-        class="relative ms-10 h-36 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+        [class]="plotClasses()"
         tabindex="0"
         role="group"
         [attr.aria-label]="label()"
@@ -236,6 +237,9 @@ export class LineChartComponent {
     { transform: booleanAttribute },
   );
 
+  /** Height of the plot. */
+  public readonly size: InputSignal<ChartSize> = input<ChartSize>('default');
+
   /** Dims the chart while newer values load, without moving it. */
   public readonly stale: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
     false,
@@ -252,7 +256,16 @@ export class LineChartComponent {
     (): boolean => this.xLabels().length === 0,
   );
 
-  protected readonly emptyClasses: string = cn(CHART_EMPTY_CLASSES, 'h-40');
+  protected readonly emptyClasses: Signal<string> = computed<string>((): string =>
+    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-54' : 'h-40'),
+  );
+
+  protected readonly plotClasses: Signal<string> = computed<string>((): string =>
+    cn(
+      'relative ms-10 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
+      this.size() === 'tall' ? 'h-48' : 'h-36',
+    ),
+  );
 
   /** Extra host classes. */
   public readonly class: InputSignal<string> = input<string>('');

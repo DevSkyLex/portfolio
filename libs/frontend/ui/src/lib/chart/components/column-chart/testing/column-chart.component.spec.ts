@@ -112,6 +112,23 @@ describe('ColumnChartComponent', (): void => {
     expect(host.querySelector('.shadow-float')).toBeNull();
   });
 
+  it('anchors the bubble on its column, running inwards near the edges of the plot', async (): Promise<void> => {
+    const { fixture, host, plot } = await setup();
+    plot.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 200, 144);
+    const bubble = async (clientX: number): Promise<{ left: string; shift: string[] }> => {
+      plot.dispatchEvent(new PointerEvent('pointermove', { clientX }));
+      await fixture.whenStable();
+      const tooltip: HTMLElement | null = host.querySelector<HTMLElement>('.shadow-float');
+      return {
+        left: tooltip?.style.left ?? '',
+        shift: [...(tooltip?.classList ?? [])].filter((name) => /^-?translate-x-/.test(name)),
+      };
+    };
+    expect(await bubble(10)).toEqual({ left: '12.5%', shift: ['translate-x-0'] });
+    expect(await bubble(60)).toEqual({ left: '37.5%', shift: ['-translate-x-1/2'] });
+    expect(await bubble(190)).toEqual({ left: '87.5%', shift: ['-translate-x-full'] });
+  });
+
   it('walks the columns with the keyboard from the latest day', async (): Promise<void> => {
     const { fixture, host, plot } = await setup();
     const live = (): string | null | undefined =>
@@ -159,6 +176,19 @@ describe('ColumnChartComponent', (): void => {
     expect(host.hasAttribute('data-stale')).toBe(true);
     expect(columns(host)[0]?.className).toContain('bg-chart-2');
     expect(host.querySelector('[aria-hidden="true"] > span.tabular-nums')?.textContent).toBe('0 u');
+  });
+
+  it('caps the width of a column and grows the plot when tall, its empty note included', async (): Promise<void> => {
+    const { fixture, host, plot } = await setup();
+    expect(columns(host)[0]?.className).toContain('max-w-6');
+    expect(plot.className).toContain('h-36');
+    fixture.componentRef.setInput('size', 'tall');
+    await fixture.whenStable();
+    expect(plot.className).toContain('h-48');
+    expect(plot.className).not.toContain('h-36');
+    fixture.componentRef.setInput('points', []);
+    await fixture.whenStable();
+    expect(host.querySelector('p')?.className).toContain('h-54');
   });
 
   it('keeps its room with a note on the empty surface when there is nothing to draw', async (): Promise<void> => {

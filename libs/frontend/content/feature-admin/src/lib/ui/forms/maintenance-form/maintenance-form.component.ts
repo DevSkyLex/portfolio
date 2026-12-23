@@ -1,8 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   Injector,
-  afterNextRender,
   booleanAttribute,
   computed,
   effect,
@@ -11,8 +11,6 @@ import {
   output,
   signal,
   untracked,
-  viewChild,
-  type ElementRef,
   type InputSignal,
   type InputSignalWithTransform,
   type OutputEmitterRef,
@@ -20,23 +18,25 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { FormField, form, validate, type FieldState, type FieldTree } from '@angular/forms/signals';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleCheck } from '@ng-icons/lucide';
 import {
-  ButtonDirective,
+  BadgeDirective,
   ConfirmDialogService,
   FieldComponent,
   FieldSetDirective,
   InputDirective,
-  KbdDirective,
-  ModifierKeyService,
   SwitchDirective,
 } from '@vfortin/ui';
 import { MAINTENANCE_LIMITS } from '@internal/content-web-feature-admin/lib/constants/maintenance-limits.constants';
+import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
+import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
 import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
+import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { MaintenanceFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/maintenance-form/models/maintenance-form-values.model';
+import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
+import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
+import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 
 /**
  * Type FormError
@@ -52,21 +52,21 @@ type FormError = { kind: string; message: string } | null;
  * @class MaintenanceFormComponent
  *
  * @description
- * « Maintenance » form: the switch and the optional message per language, with the per-field locale
- * toggle and the floating save bar of the other admin editors. It emits the values; the page saves
- * them with `If-Match` and attaches the server field errors (`message.fr`, `message.en`).
+ * « Maintenance » form, in `SETTINGS_SECTION` sections: the switch with the stored state of the site and
+ * what switching on does, then the optional message per language of the maintenance screen, with the
+ * per-field locale toggle, and the `content-save-bar`. It emits the values; the page saves them with
+ * `If-Match` and attaches the server field errors (`message.fr`, `message.en`).
  */
 @Component({
   selector: 'content-maintenance-form',
   imports: [
-    ButtonDirective,
+    BadgeDirective,
     FieldComponent,
     FieldSetDirective,
     FormField,
     InputDirective,
-    KbdDirective,
     LocaleSwitchComponent,
-    NgIcon,
+    SaveBarComponent,
     SwitchDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -159,28 +159,48 @@ export class MaintenanceFormComponent {
   protected readonly label: string = $localize`:@@admin.maintenance.form.message:Message`;
 
   /**
-   * Property icons
+   * Property settings
    * @readonly
    *
    * @description
-   * Icon of the saved status.
+   * Section layout classes.
    *
-   * @type {{ readonly saved: typeof lucideCircleCheck }}
+   * @type {typeof SETTINGS_SECTION}
    */
-  protected readonly icons: { readonly saved: typeof lucideCircleCheck } = {
-    saved: lucideCircleCheck,
-  } as const;
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
-   * Property modifier
+   * Property fieldName
    * @readonly
    *
    * @description
-   * Platform modifier shown in the save shortcut.
+   * Accessible name of a localized control (« Message en français »).
    *
-   * @type {ModifierKeyService}
+   * @type {typeof localizedFieldName}
    */
-  protected readonly modifier: ModifierKeyService = inject<ModifierKeyService>(ModifierKeyService);
+  protected readonly fieldName: typeof localizedFieldName = localizedFieldName;
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Host element, searched for the first field in error.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the focus on the first error, once the messages are rendered.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
 
   /**
    * Property confirmations
@@ -193,29 +213,6 @@ export class MaintenanceFormComponent {
    */
   private readonly confirmations: ConfirmDialogService =
     inject<ConfirmDialogService>(ConfirmDialogService);
-
-  /**
-   * Property injector
-   * @readonly
-   *
-   * @description
-   * Injector of the focus moved after a discard.
-   *
-   * @type {Injector}
-   */
-  private readonly injector: Injector = inject<Injector>(Injector);
-
-  /**
-   * Property status
-   * @readonly
-   *
-   * @description
-   * Save status of the bar, focused after a discard.
-   *
-   * @type {Signal<ElementRef<HTMLElement> | undefined>}
-   */
-  private readonly status: Signal<ElementRef<HTMLElement> | undefined> =
-    viewChild<ElementRef<HTMLElement>>('status');
 
   /**
    * Property sentValues
@@ -281,19 +278,6 @@ export class MaintenanceFormComponent {
   public readonly dirty: Signal<boolean> = computed<boolean>((): boolean =>
     this.maintenanceForm().dirty(),
   );
-
-  /**
-   * Property canSave
-   * @readonly
-   *
-   * @description
-   * Whether « Enregistrer » is enabled.
-   *
-   * @type {Signal<boolean>}
-   */
-  protected readonly canSave: Signal<boolean> = computed<boolean>(
-    (): boolean => !this.pending() && this.dirty(),
-  );
   // #endregion
 
   // #region Constructor
@@ -332,7 +316,6 @@ export class MaintenanceFormComponent {
     if (this.pending()) return;
     const state: FieldState<MaintenanceFormValues, string | number> = this.maintenanceForm();
     if (state.invalid()) {
-      state.markAsTouched();
       this.revealErrors();
       return;
     }
@@ -361,7 +344,8 @@ export class MaintenanceFormComponent {
    * @method discard
    *
    * @description
-   * Restores the stored values after confirmation and moves the focus to the save status.
+   * Restores the stored values after confirmation; the save bar then leaves and hands its focus to the
+   * form.
    *
    * @returns {Promise<void>} Completion.
    */
@@ -376,10 +360,6 @@ export class MaintenanceFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.maintenanceForm().reset(structuredClone(this.values()));
-    afterNextRender(
-      { read: (): void => this.status()?.nativeElement.focus() },
-      { injector: this.injector },
-    );
   }
 
   /**
@@ -397,22 +377,6 @@ export class MaintenanceFormComponent {
     return state.touched() || this.serverErrors().length > 0
       ? (state.errors()[0]?.message ?? null)
       : null;
-  }
-
-  /**
-   * Method fieldName
-   * @method fieldName
-   *
-   * @description
-   * Accessible name of the message in a language.
-   *
-   * @param {ContentLocale} locale - Language.
-   * @returns {string} Name.
-   */
-  protected fieldName(locale: ContentLocale): string {
-    return locale === 'fr'
-      ? $localize`:@@admin.maintenance.form.inFrench:Message en français`
-      : $localize`:@@admin.maintenance.form.inEnglish:Message en anglais`;
   }
 
   /**
@@ -434,14 +398,19 @@ export class MaintenanceFormComponent {
    * @method localeStates
    *
    * @description
-   * State of each language on the toggle: in error, empty or written.
+   * State of each language on the toggle; the message is optional, so none is missing while both are
+   * empty.
    *
    * @returns {Readonly<Record<ContentLocale, LocaleFieldState>>} States.
    */
   protected localeStates(): Readonly<Record<ContentLocale, LocaleFieldState>> {
-    const state = (locale: ContentLocale): LocaleFieldState =>
-      this.messageError(locale) ? 'error' : this.messageLength(locale) === 0 ? 'empty' : 'filled';
-    return { fr: state('fr'), en: state('en') };
+    return localeFieldStates(
+      (locale: ContentLocale): LocaleFieldReading => ({
+        error: this.messageError(locale) !== null,
+        empty: this.messageLength(locale) === 0,
+      }),
+      false,
+    );
   }
 
   /**
@@ -464,11 +433,12 @@ export class MaintenanceFormComponent {
    * @method revealErrors
    *
    * @description
-   * Shows the other language when only it is invalid.
+   * Shows the errors, in the other language when only it is invalid, and focuses the message in error.
    *
    * @returns {void} Completes after switching the language if needed.
    */
   private revealErrors(): void {
+    this.maintenanceForm().markAsTouched();
     const current: ContentLocale = this.shown();
     const other: ContentLocale = current === 'fr' ? 'en' : 'fr';
     if (
@@ -476,6 +446,7 @@ export class MaintenanceFormComponent {
       this.maintenanceForm.message[other]().invalid()
     )
       this.shown.set(other);
+    focusFirstError(this.host, this.injector);
   }
 
   /**

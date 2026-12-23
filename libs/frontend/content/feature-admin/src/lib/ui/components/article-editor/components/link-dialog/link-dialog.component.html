@@ -29,14 +29,13 @@
     />
   </ui-field>
   <div uiDialogFooter variant="bar">
-    <ui-kbd-hint [keys]="[escapeKey]" i18n-label="@@admin.article.dialog.cancel" label="Annuler" />
     <div class="ml-auto flex flex-wrap items-center gap-2">
       @if (data.removable) {
         <button
           uiBtn
           variant="ghost"
           size="sm"
-          class="h-8 rounded-sm px-3 text-[13px]"
+          class="h-8 px-3 text-[13px] pointer-coarse:h-10"
           type="button"
           i18n="@@admin.article.linkDialog.remove"
           (click)="remove()"
@@ -44,13 +43,21 @@
           Retirer le lien
         </button>
       }
-      <button uiBtn uiDialogClose variant="ghost" size="sm" class="h-8 rounded-sm px-3 text-[13px]">
+      <button
+        uiBtn
+        uiDialogClose
+        variant="ghost"
+        size="sm"
+        class="h-8 gap-2 ps-3.5 pe-2 text-[13px] pointer-coarse:h-10 pointer-coarse:pe-3.5"
+        aria-keyshortcuts="Escape"
+      >
         <ng-container i18n="@@admin.article.dialog.cancel">Annuler</ng-container>
+        <kbd uiKbd class="pointer-coarse:hidden" aria-hidden="true">{{ escapeKey }}</kbd>
       </button>
       <button
         uiBtn
         size="sm"
-        class="h-8 rounded-sm px-3 text-[13px]"
+        class="h-8 px-3 text-[13px] pointer-coarse:h-10"
         type="submit"
         i18n="@@admin.article.dialog.apply"
       >

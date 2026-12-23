@@ -15,12 +15,11 @@ import type { AdminMessage } from '@vfortin/contact-web-data-access';
 import {
   AvatarDirective,
   AvatarFallbackDirective,
-  BadgeDirective,
   ButtonDirective,
   TooltipDirective,
 } from '@vfortin/ui';
 import { MESSAGE_LOCALES } from '@internal/contact-web-feature-admin/lib/constants/message-locales.constants';
-import { MESSAGE_STATUS_TAGS } from '@internal/contact-web-feature-admin/lib/constants/message-status-tags.constants';
+import { MESSAGE_STATUSES } from '@internal/contact-web-feature-admin/lib/constants/message-statuses.constants';
 import { MESSAGE_SUBJECTS } from '@internal/contact-web-feature-admin/lib/constants/message-subjects.constants';
 import { initials } from '@internal/contact-web-feature-admin/lib/utils/initials/initials.utils';
 
@@ -29,18 +28,18 @@ import { initials } from '@internal/contact-web-feature-admin/lib/utils/initials
  * @class MessageDetailComponent
  *
  * @description
- * Reading pane of the inbox (D36): a sticky action bar (reply, archive, delete), a header with the
- * subject as heading and the sender below it, the message properties with a status badge and the
- * body. The column spans the whole pane; only the body text keeps a reading measure of about 75
- * characters. Actions go out through outputs; the page runs them on the store, confirms the deletion
- * and marks a received message read once it has been shown.
+ * Reading pane of the inbox (D36): a sticky action bar (reply, archive, delete at the end), the
+ * subject as heading, the sender with the full date, the text of the message, then its details
+ * (status, language, automatic deletion) in one quiet block. The whole message keeps one reading
+ * measure of 70 characters, and follows the width of its own pane or sheet, not of the page. Actions
+ * go out through outputs; the page runs them on the store, confirms the deletion and marks a received
+ * message read once it has been shown.
  */
 @Component({
   selector: 'contact-message-detail',
   imports: [
     AvatarDirective,
     AvatarFallbackDirective,
-    BadgeDirective,
     ButtonDirective,
     DatePipe,
     NgIcon,
@@ -69,7 +68,9 @@ export class MessageDetailComponent {
    * @readonly
    *
    * @description
-   * Whether a status change or deletion is in flight; the actions are disabled meanwhile.
+   * Whether a status change or deletion is in flight: the actions wait. They only say so
+   * (`aria-disabled`): the page marks a message read on its own, and a disabled button would drop the
+   * focus of a keyboard user who is on it.
    *
    * @type {InputSignal<boolean>}
    */
@@ -142,18 +143,18 @@ export class MessageDetailComponent {
    * @readonly
    *
    * @description
-   * Label and badge family of each message status.
+   * Sentence for each message status.
    *
-   * @type {typeof MESSAGE_STATUS_TAGS}
+   * @type {typeof MESSAGE_STATUSES}
    */
-  protected readonly statuses: typeof MESSAGE_STATUS_TAGS = MESSAGE_STATUS_TAGS;
+  protected readonly statuses: typeof MESSAGE_STATUSES = MESSAGE_STATUSES;
 
   /**
    * Property locales
    * @readonly
    *
    * @description
-   * Names of the sender's site language, in the admin's language.
+   * Sentence naming the sender's site language, in the admin's language.
    *
    * @type {typeof MESSAGE_LOCALES}
    */
@@ -182,5 +183,21 @@ export class MessageDetailComponent {
   protected readonly label: Signal<string> = computed<string>(
     (): string => $localize`:@@admin.inbox.detail.label:Message de ${this.message().name}:name:`,
   );
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method request
+   * @method request
+   *
+   * @description
+   * Asks the page for an action on the open message, unless a write is in flight: a key press still
+   * reaches a button that is only marked disabled.
+   *
+   * @param {OutputEmitterRef<AdminMessage>} action - Output of the pressed button.
+   */
+  protected request(action: OutputEmitterRef<AdminMessage>): void {
+    if (!this.writing()) action.emit(this.message());
+  }
   // #endregion
 }

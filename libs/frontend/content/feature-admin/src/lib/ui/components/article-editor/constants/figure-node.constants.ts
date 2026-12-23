@@ -37,10 +37,10 @@ function figureView(node: ProseMirrorNode): HTMLElement {
   const alt: string = String(node.attrs['alt'] ?? '');
   const src: unknown = node.attrs['src'];
   if (typeof src === 'string' && src.endsWith('.mp4')) {
-    // A video figure (D57) shows its first frame; the editor never plays it.
+    // A video figure (D57) shows the preview frame of the public page; the editor never plays it.
     const video: HTMLVideoElement = document.createElement('video');
     video.className = ARTICLE_TYPOGRAPHY.image;
-    video.src = `${src}#t=0.1`;
+    video.src = `${src}#t=3`;
     video.muted = true;
     video.preload = 'metadata';
     video.playsInline = true;
@@ -71,7 +71,9 @@ function figureView(node: ProseMirrorNode): HTMLElement {
   if (alt.trim() === '') {
     figure.dataset['missingAlt'] = '';
     const badge: HTMLElement = document.createElement('span');
-    badge.className = `${badgeVariants({ variant: 'warning', dot: true })} absolute top-3 left-3`;
+    // Its own surface: the label lies over any image.
+    badge.className = `${badgeVariants({ variant: 'warning', dot: true })} absolute top-3 left-3 bg-surface-float`;
+    badge.dataset['slot'] = 'missing-alt';
     badge.textContent = $localize`:@@admin.article.figure.missingAlt:Texte alternatif manquant`;
     figure.append(badge);
   }

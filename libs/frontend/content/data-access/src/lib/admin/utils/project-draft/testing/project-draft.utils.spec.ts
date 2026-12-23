@@ -32,6 +32,14 @@ const t = (fr: string, en?: string): { fr: string; en?: string } =>
 const MEDIA: string = '3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90';
 
 /**
+ * Constant PHONE
+ *
+ * @description
+ * Media of the phone capture.
+ */
+const PHONE: string = '8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f';
+
+/**
  * Constant FRENCH
  *
  * @description
@@ -145,7 +153,11 @@ describe('toProjectDraft', (): void => {
       attrs: { media: MEDIA, alt: 'Écran', caption: '', src: `/media/${MEDIA}.webp` },
     });
     expect(draft.article.en).toEqual({ type: 'doc', content: [{ type: 'paragraph' }] });
-    expect(draft.cover).toEqual({ media: MEDIA, alt: { fr: 'Couverture', en: '' } });
+    expect(draft.cover).toEqual({
+      media: MEDIA,
+      alt: { fr: 'Couverture', en: '' },
+      phone: { media: '', alt: { fr: '', en: '' } },
+    });
     expect(project.article.fr.content[2]).toEqual(FRENCH.content[2]);
   });
 
@@ -165,7 +177,11 @@ describe('toProjectDraft', (): void => {
       media: [],
     });
     expect(draft.article.en.content[2]).toMatchObject({ attrs: { src: null } });
-    expect(draft.cover).toEqual({ media: '', alt: { fr: '', en: '' } });
+    expect(draft.cover).toEqual({
+      media: '',
+      alt: { fr: '', en: '' },
+      phone: { media: '', alt: { fr: '', en: '' } },
+    });
   });
 });
 
@@ -184,6 +200,27 @@ describe('toRevisionRequest', (): void => {
     });
     expect(request.period).toEqual({ start: { year: 2026, month: null }, end: null });
     expect(request).not.toHaveProperty('periodLabel');
+  });
+
+  it('round-trips the phone capture, dropped once removed or without cover', (): void => {
+    const phone: ProjectDraft['cover']['phone'] = { media: PHONE, alt: { fr: 'Mobile', en: '' } };
+    const draft: ProjectDraft = toProjectDraft({
+      ...project,
+      cover: { media: MEDIA, alt: t('Couverture'), phone: { media: PHONE, alt: t('Mobile') } },
+    });
+    expect(draft.cover.phone).toEqual(phone);
+    draft.cover.phone.alt.en = ' Phone ';
+    const request: ProjectRevisionRequest = toRevisionRequest(draft);
+    expect(request.cover).toEqual({
+      media: MEDIA,
+      alt: { fr: 'Couverture' },
+      phone: { media: PHONE, alt: { fr: 'Mobile', en: 'Phone' } },
+    });
+    expect(ProjectRevisionRequestSchema.safeParse(request).success).toBe(true);
+    draft.cover.phone = { media: '', alt: { fr: '', en: '' } };
+    expect(toRevisionRequest(draft).cover).not.toHaveProperty('phone');
+    draft.cover = { media: '', alt: { fr: '', en: '' }, phone };
+    expect(toRevisionRequest(draft).cover).toBeNull();
   });
 
   it('copies the period both ways and refuses a draft without one', (): void => {
@@ -225,7 +262,7 @@ describe('toRevisionRequest', (): void => {
       type: 'doc',
       content: [{ type: 'paragraph', content: [{ type: 'text', text: 'One.' }] }],
     };
-    draft.cover = { media: '', alt: { fr: 'Couverture', en: 'Cover' } };
+    draft.cover = { ...draft.cover, media: '', alt: { fr: 'Couverture', en: 'Cover' } };
     const request: ProjectRevisionRequest = toRevisionRequest(draft);
     expect(request.article.en).toEqual(draft.article.en);
     expect(request.cover).toBeNull();

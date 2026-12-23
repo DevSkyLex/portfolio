@@ -30,14 +30,7 @@ export default defineConfig(() => ({
       include: ['src/**/*.ts'],
       exclude: ['src/**/testing/**', 'src/**/*.spec.ts', 'src/test-setup.ts'],
       reporter: ['text', 'html', 'lcov', 'json-summary'],
-      // WebGL/canvas renderers (*-renderer.ts, *-scene.ts) cannot run under jsdom: their pure maths
-      // live in tested utils (planet-math.utils.ts, scene-maths.utils.ts), the drawing loop is proven by e2e.
-      // The project floor accounts for them; every other file keeps the 90/80 bar.
-      thresholds: {
-        lines: 60,
-        branches: 50,
-        'src/lib/**/!(*-renderer|*-scene).ts': { lines: 90, branches: 80 },
-      },
+      thresholds: { lines: 90, branches: 80 },
     },
   },
 }));
