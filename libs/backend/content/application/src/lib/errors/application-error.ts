@@ -283,7 +283,7 @@ export class SeoRefreshTooSoonError extends ApplicationError {
  * @class CoverNotImageError
  *
  * @description
- * A project cover points to a video; covers are images (D57).
+ * A project cover or its phone capture points to a video; both are images (D57).
  */
 export class CoverNotImageError extends ApplicationError {
   // #region Properties
@@ -292,9 +292,9 @@ export class CoverNotImageError extends ApplicationError {
    * @readonly
    *
    * @description
-   * The rejected field, `cover`.
+   * The rejected fields, `cover` or `cover.phone`.
    */
-  public readonly details: readonly string[] = ['cover'];
+  public readonly details: readonly string[];
   // #endregion
 
   // #region Constructor
@@ -303,10 +303,13 @@ export class CoverNotImageError extends ApplicationError {
    * @constructor
    *
    * @description
-   * Creates the stable failure of a video chosen as cover.
+   * Creates the stable failure of a video chosen as cover or phone capture.
+   *
+   * @param {readonly string[]} fields - Paths of the rejected fields.
    */
-  public constructor() {
+  public constructor(fields: readonly string[]) {
     super('content.cover-not-image', 'A project cover must be an image.');
+    this.details = [...fields];
     this.name = 'CoverNotImageError';
   }
   // #endregion

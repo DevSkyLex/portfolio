@@ -19,12 +19,14 @@ import {
  * Constant referenced
  *
  * @description
- * Whether a project references the media row of the enclosing query, as its cover or as a top-level
- * figure of one of its article documents (D40: figures never nest, so `$.*.content[*]` covers them).
+ * Whether a project references the media row of the enclosing query, as its cover, as the phone
+ * capture of that cover or as a top-level figure of one of its article documents (D40: figures never
+ * nest, so `$.*.content[*]` covers them).
  */
 const referenced: SQL = sql`exists (
   select 1 from ${projects}
   where ${projects.cover} ->> 'media' = ${media.id}::text
+    or ${projects.cover} -> 'phone' ->> 'media' = ${media.id}::text
     or jsonb_path_exists(
       ${projects.article},
       '$.*.content[*] ? (@.type == "figure" && @.attrs.media == $id)',

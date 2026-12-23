@@ -392,6 +392,59 @@ describe('ReviseArticle', (): void => {
     expect(stored.get('p1')?.snapshot().title.fr).toBe('Titre');
   });
 
+  it('refuses an unknown or video phone capture, before saving', async (): Promise<void> => {
+    const draft: Article = project('p1', 'draft');
+    const { create, revise, stored } = setup(
+      [draft],
+      [mediaRecord(M[0]), mediaRecord(M[1], { kind: 'video' })],
+    );
+    const withPhone = (media: string): ArticleRevision =>
+      revision(draft, 'Nouveau', {
+        cover: {
+          media: M[0],
+          alt: { fr: 'Accueil' },
+          phone: { media, alt: { fr: 'Mobile' } },
+        },
+      });
+    await expect(revise.execute('p1', 1, withPhone(M[2]))).rejects.toMatchObject({
+      code: 'content.media-not-found',
+      details: [M[2]],
+    });
+    for (const attempt of [
+      revise.execute('p1', 1, withPhone(M[1])),
+      create.execute(withPhone(M[1])),
+    ]) {
+      await expect(attempt).rejects.toMatchObject({
+        code: 'content.cover-not-image',
+        details: ['cover.phone'],
+      });
+    }
+    expect([...stored.keys()]).toEqual(['p1']);
+  });
+
+  it('relinks a phone capture once referenced and unlinks it once removed', async (): Promise<void> => {
+    const draft: Article = project('p1', 'draft');
+    const { revise, media, clock } = setup(
+      [draft],
+      [mediaRecord(M[0]), mediaRecord(M[1], { unlinkedAt: new Date('2026-10-20T00:00:00Z') })],
+    );
+    const cover: NonNullable<ArticleRevision['cover']> = { media: M[0], alt: { fr: 'Accueil' } };
+    const added: ArticleChangeResult = await revise.execute(
+      'p1',
+      1,
+      revision(draft, 'Nouveau', {
+        cover: { ...cover, phone: { media: M[1], alt: { fr: 'Mobile' } } },
+      }),
+    );
+    expect(media.rows.get(M[1])?.unlinkedAt).toBeNull();
+    expect(added.media.map((record: MediaRecord): string => record.id).sort()).toEqual(
+      [M[0], M[1]].sort(),
+    );
+    await revise.execute('p1', 2, revision(draft, 'Nouveau', { cover }));
+    expect(media.rows.get(M[0])?.unlinkedAt).toBeNull();
+    expect(media.rows.get(M[1])?.unlinkedAt).toEqual(clock.now());
+  });
+
   it('unlinks the media it no longer references and relinks those it references again', async (): Promise<void> => {
     const draft: Article = project('p1', 'draft', true, [M[0], M[1]]);
     const earlier: Date = new Date('2026-10-20T00:00:00Z');

@@ -49,7 +49,7 @@ export class ReviseArticle {
    * @description
    * Applies an edit while preserving the aggregate's identity and persistence-managed fields. A
    * published project is rejected if the edit removes required locale content, and any revision
-   * referencing an unknown media (cover or figure) fails with `MediaNotFoundError`. In the same unit
+   * referencing an unknown media (cover, phone capture or figure) fails with `MediaNotFoundError`. In the same unit
    * of work, media no longer referenced start their purge grace period and media referenced again
    * leave it.
    *
@@ -103,17 +103,25 @@ export class ReviseArticle {
  * Function assertImageCover
  *
  * @description
- * Rejects a cover that points to a video (D57); figures accept both kinds.
+ * Rejects a cover or phone capture that points to a video (D57); figures accept both kinds.
  *
- * @param {string | null} cover - Cover media identifier, or `null`.
+ * @param {ReadonlyMap<string, string>} cover - Cover media identifiers by field path (`Article.coverMedia`).
  * @param {readonly MediaRecord[]} records - Stored media the project references.
- * @throws {CoverNotImageError} When the cover media is a video.
+ * @throws {CoverNotImageError} When one of the cover media is a video.
  */
-export function assertImageCover(cover: string | null, records: readonly MediaRecord[]): void {
-  if (
-    cover !== null &&
-    records.some((record: MediaRecord): boolean => record.id === cover && record.kind === 'video')
-  ) {
-    throw new CoverNotImageError();
+export function assertImageCover(
+  cover: ReadonlyMap<string, string>,
+  records: readonly MediaRecord[],
+): void {
+  const videos: Set<string> = new Set(
+    records.flatMap((record: MediaRecord): string[] =>
+      record.kind === 'video' ? [record.id] : [],
+    ),
+  );
+  const rejected: string[] = [...cover].flatMap(([field, id]: [string, string]): string[] =>
+    videos.has(id) ? [field] : [],
+  );
+  if (rejected.length > 0) {
+    throw new CoverNotImageError(rejected);
   }
 }

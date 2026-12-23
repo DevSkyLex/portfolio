@@ -83,6 +83,14 @@ const PublicTaxonomySchema = z.object({
 });
 
 /**
+ * Constant PublicCoverImageSchema
+ *
+ * @description
+ * Resolved picture of a project cover with its localized alternative text.
+ */
+const PublicCoverImageSchema = z.extend(PublicImageSchema, { alt: z.string() });
+
+/**
  * Constant ProjectDtoSchema
  *
  * @description
@@ -101,7 +109,10 @@ export const ProjectDtoSchema = z.object({
   techs: z.array(TechKeySchema),
   featured: z.boolean(),
   article: PublicArticleDocumentSchema,
-  cover: z.nullable(z.extend(PublicImageSchema, { alt: z.string() })),
+  /** `phone`: capture shown in front of the cover, absent without one and in older snapshots. */
+  cover: z.nullable(
+    z.extend(PublicCoverImageSchema, { phone: z.optional(PublicCoverImageSchema) }),
+  ),
   seo: PublicProjectSeoSchema,
   taxonomy: z.optional(PublicTaxonomySchema),
 });

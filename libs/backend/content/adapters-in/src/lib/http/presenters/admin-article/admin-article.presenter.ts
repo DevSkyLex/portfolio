@@ -11,6 +11,7 @@ import {
   LocalizedText,
   type Article,
   type ArticleCover,
+  type ArticleCoverImage,
   ProjectPeriod,
   type ArticleProps,
   type ArticleRevision,
@@ -32,20 +33,40 @@ const dto: (text: LocalizedText) => LocalizedTextDto = (text: LocalizedText): Lo
   text.toProps();
 
 /**
+ * Function coverImage
+ *
+ * @description
+ * Copies one picture of a cover, leaving out an absent English alternative text; the domain and the
+ * contract share this shape.
+ *
+ * @param {ArticleCoverImage} image - Domain or contract picture.
+ * @returns {{ media: string; alt: { fr: string; en?: string } }} Copied picture.
+ */
+function coverImage(image: ArticleCoverImage): {
+  media: string;
+  alt: { fr: string; en?: string };
+} {
+  const { fr, en } = image.alt;
+  return { media: image.media, alt: en === undefined ? { fr } : { fr, en } };
+}
+
+/**
  * Function coverDto
  *
  * @description
- * Converts a domain cover, leaving out an absent English alternative text.
+ * Converts a domain cover, or a contract one, leaving out an absent phone capture.
  *
- * @param {ArticleCover | null} cover - Domain cover.
- * @returns {ProjectCoverDto | null} Contract cover.
+ * @param {ArticleCover | null} cover - Domain or contract cover.
+ * @returns {ProjectCoverDto | null} Cover in the shape both share.
  */
 function coverDto(cover: ArticleCover | null): ProjectCoverDto | null {
   if (cover === null) {
     return null;
   }
-  const { fr, en } = cover.alt;
-  return { media: cover.media, alt: en === undefined ? { fr } : { fr, en } };
+  return {
+    ...coverImage(cover),
+    ...(cover.phone == null ? {} : { phone: coverImage(cover.phone) }),
+  };
 }
 
 /**
@@ -192,16 +213,7 @@ export function toArticleRevision(request: ArticleRevisionRequest): ArticleRevis
             fr: ArticleDocument.of('article.fr', article.fr),
             en: ArticleDocument.of('article.en', article.en),
           },
-    cover:
-      cover === null
-        ? null
-        : {
-            media: cover.media,
-            alt:
-              cover.alt.en === undefined
-                ? { fr: cover.alt.fr }
-                : { fr: cover.alt.fr, en: cover.alt.en },
-          },
+    cover: coverDto(cover),
     seo: ArticleSeo.of({
       title: request.seo.title,
       description: request.seo.description,

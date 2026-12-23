@@ -38,6 +38,15 @@ describe('AdminProjectDtoSchema', (): void => {
 });
 
 describe('ProjectRevisionRequestSchema', (): void => {
+  it('accepts a cover with, without and with a null phone capture', (): void => {
+    const phone = { media: project.media[1]?.id, alt: { fr: 'Mobile', en: 'Phone' } } as const;
+    const parse = (cover: unknown): unknown =>
+      ProjectRevisionRequestSchema.parse({ ...revisionOf(project), cover }).cover;
+    expect(parse({ ...project.cover, phone })).toEqual({ ...project.cover, phone });
+    expect(parse(project.cover)).toEqual(project.cover);
+    expect(parse({ ...project.cover, phone: null })).toEqual({ ...project.cover, phone: null });
+  });
+
   it('accepts bilingual taxonomy and rejects repeated tag keys', (): void => {
     const category = {
       key: 'architecture',
@@ -130,6 +139,19 @@ describe('ProjectRevisionRequestSchema', (): void => {
     [
       'a cover alternative text over 300 characters',
       { cover: { media: project.cover.media, alt: { fr: 'x'.repeat(301) } } },
+    ],
+    [
+      'a phone capture without uuid',
+      { cover: { ...project.cover, phone: { media: 'phone.png', alt: { fr: 'Alt' } } } },
+    ],
+    [
+      'a phone capture alternative text over 300 characters',
+      {
+        cover: {
+          ...project.cover,
+          phone: { media: project.cover.media, alt: { fr: 'x'.repeat(301) } },
+        },
+      },
     ],
   ])('rejects %s', (_label, override): void => {
     expect(

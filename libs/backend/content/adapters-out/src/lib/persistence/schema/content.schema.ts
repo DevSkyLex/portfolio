@@ -69,13 +69,13 @@ export interface ArticleColumn {
 }
 
 /**
- * Interface CoverColumn
- * @interface CoverColumn
+ * Interface CoverImageColumn
+ * @interface CoverImageColumn
  *
  * @description
- * JSON representation of a project cover; the media reference is also read by the purge query.
+ * JSON representation of one picture of a cover; the purge query also reads its media reference.
  */
-export interface CoverColumn {
+export interface CoverImageColumn {
   // #region Properties
   /**
    * Property media
@@ -94,6 +94,26 @@ export interface CoverColumn {
    * Alternative text per language.
    */
   readonly alt: { readonly fr: string; readonly en?: string };
+  // #endregion
+}
+
+/**
+ * Interface CoverColumn
+ * @interface CoverColumn
+ *
+ * @description
+ * JSON representation of a project cover with its optional phone capture.
+ */
+export interface CoverColumn extends CoverImageColumn {
+  // #region Properties
+  /**
+   * Property phone
+   * @readonly
+   *
+   * @description
+   * Phone capture; absent when there is none and in the rows written before it existed.
+   */
+  readonly phone?: CoverImageColumn;
   // #endregion
 }
 

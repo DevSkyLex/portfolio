@@ -135,7 +135,7 @@ const McpArticleRevision = z.extend(ArticleRevisionRequestSchema, {
     .nullable(ProjectCoverDtoSchema)
     .check(
       z.describe(
-        'Cover image: { media: id from upload_media or the project media, alt: { fr, en } }, or null.',
+        'Cover image: { media: id from upload_media or the project media, alt: { fr, en } }, or null. Optional phone: { media, alt: { fr, en } }, a portrait phone capture shown in front of a landscape cover on the home page and at the top of the article; send back the one just read to keep it.',
       ),
     ),
 });

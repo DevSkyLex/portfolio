@@ -24,6 +24,29 @@ describe('ContentSnapshotSchema', (): void => {
     expect(ContentSnapshotSchema.parse(snapshot).articles).toBeUndefined();
   });
 
+  it('reads the phone capture of a cover and rejects a malformed one', (): void => {
+    const [first] = snapshot.projects;
+    const cover = {
+      src: '/media/8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f.webp',
+      small: null,
+      width: 1600,
+      height: 900,
+      alt: 'Accueil',
+    } as const;
+    const phone = {
+      src: '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.webp',
+      small: null,
+      width: 780,
+      height: 1688,
+      alt: 'Accueil sur mobile',
+    } as const;
+    const read = (value: unknown): ReturnType<typeof ContentSnapshotSchema.safeParse> =>
+      ContentSnapshotSchema.safeParse({ ...snapshot, projects: [{ ...first, cover: value }] });
+    expect(read({ ...cover, phone }).data?.projects[0]?.cover).toEqual({ ...cover, phone });
+    expect(read(cover).data?.projects[0]?.cover).toEqual(cover);
+    expect(read({ ...cover, phone: { ...phone, src: 'phone.png' } }).success).toBe(false);
+  });
+
   it('rejects a malformed tech key', (): void => {
     const broken: typeof snapshot = structuredClone<typeof snapshot>(snapshot);
     broken.projects = broken.projects.map((project) => ({ ...project, techs: ['Vue.js'] }));

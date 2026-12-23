@@ -75,14 +75,25 @@ export type LocalizedTextDto = z.infer<typeof LocalizedTextDtoSchema>;
 const AltText = z.string().check(z.trim(), z.maxLength(300));
 
 /**
+ * Constant ProjectCoverImageDtoSchema
+ *
+ * @description
+ * One picture of a project cover: an uploaded media and its localized alternative text.
+ */
+const ProjectCoverImageDtoSchema = z.object({
+  media: z.uuid(),
+  alt: z.object({ fr: AltText, en: z.optional(AltText) }),
+});
+
+/**
  * Constant ProjectCoverDtoSchema
  *
  * @description
- * Cover image of a project: an uploaded media and its localized alternative text.
+ * Cover image of a project, with the optional phone capture shown in front of a landscape cover on a
+ * tile of the whole column: home page and top of the article (absent or `null` without one).
  */
-export const ProjectCoverDtoSchema = z.object({
-  media: z.uuid(),
-  alt: z.object({ fr: AltText, en: z.optional(AltText) }),
+export const ProjectCoverDtoSchema = z.extend(ProjectCoverImageDtoSchema, {
+  phone: z.optional(z.nullable(ProjectCoverImageDtoSchema)),
 });
 
 /**
@@ -90,7 +101,7 @@ export const ProjectCoverDtoSchema = z.object({
  * @type ProjectCoverDto
  *
  * @description
- * Project cover referencing an uploaded media.
+ * Project cover referencing an uploaded media, and its phone capture when there is one.
  */
 export type ProjectCoverDto = z.infer<typeof ProjectCoverDtoSchema>;
 
@@ -208,7 +219,7 @@ export const AdminProjectDtoSchema = z.extend(ProjectRevisionRequestSchema, {
   position: z.int(),
   /** Fields to fill in before publishing (`title.en`, `article.en`, `cover.alt.en`…); empty if publishable. */
   missing: z.array(z.string()),
-  /** Media referenced by the cover and the article figures, to display them in the editor. */
+  /** Media referenced by the cover, its phone capture and the article figures, for the editor. */
   media: z.array(MediaDtoSchema),
 });
 

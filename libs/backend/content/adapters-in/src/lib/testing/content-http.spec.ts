@@ -861,6 +861,32 @@ describe('toAdminArticleDto, toArticleRevision and contentProblemMapper', (): vo
     expect(toAdminArticleDto(withoutCover, []).article).not.toHaveProperty('en');
   });
 
+  it('carries the phone capture of a cover both ways and reports its missing text', (): void => {
+    const cover: ProjectRevisionRequest['cover'] = {
+      media: COVER.id,
+      alt: { fr: 'Accueil', en: 'Home' },
+      phone: { media: FIGURE.id, alt: { fr: 'Mobile' } },
+    };
+    const revision: ArticleRevision = toArticleRevision(
+      ProjectRevisionRequestSchema.parse({ ...FIXTURE, cover }),
+    );
+    expect(revision.cover).toEqual(cover);
+    const project: Article = Article.rehydrate({
+      ...projectFromFixture().snapshot(),
+      status: 'draft',
+      cover: revision.cover,
+    });
+    const dto: AdminArticleDto = toAdminArticleDto(project, [FIGURE, COVER]);
+    expect(dto.cover).toEqual(cover);
+    expect(dto.missing).toEqual(['cover.phone.alt.en']);
+    expect(dto.media.map((media): string => media.id)).toEqual([COVER.id, FIGURE.id]);
+    expect(
+      toArticleRevision(
+        ProjectRevisionRequestSchema.parse({ ...FIXTURE, cover: { ...cover, phone: null } }),
+      ).cover,
+    ).not.toHaveProperty('phone');
+  });
+
   it('presents a translated cover and keeps a cleared one cleared', (): void => {
     const translated: Article = Article.rehydrate({
       ...projectFromFixture().snapshot(),
@@ -931,6 +957,33 @@ describe('toAdminArticleDto, toArticleRevision and contentProblemMapper', (): vo
 });
 
 describe('toContentSnapshot', (): void => {
+  it('publishes the phone capture inside the cover, never without it', (): void => {
+    const phone: MediaRecord = { ...FIGURE, width: 780, height: 1688, hasSmall: false };
+    const project: Article = Article.rehydrate({
+      ...projectFromFixture().snapshot(),
+      cover: {
+        media: COVER.id,
+        alt: { fr: 'Accueil', en: 'Home' },
+        phone: { media: phone.id, alt: { fr: 'Accueil sur mobile', en: 'Home on a phone' } },
+      },
+    });
+    const cover = (
+      media: readonly MediaRecord[],
+      locale: 'fr' | 'en' = 'fr',
+    ): ContentSnapshot['projects'][number]['cover'] | undefined =>
+      toContentSnapshot({ ...published(media), articles: [project] }, locale).projects[0]?.cover;
+    expect(cover([COVER, phone])?.phone).toEqual({
+      src: `/media/${phone.id}.webp`,
+      small: null,
+      width: 780,
+      height: 1688,
+      alt: 'Accueil sur mobile',
+    });
+    expect(cover([COVER, phone], 'en')?.phone?.alt).toBe('Home on a phone');
+    expect(cover([COVER])).not.toHaveProperty('phone');
+    expect(cover([phone])).toBeNull();
+  });
+
   it('falls back to the French document and keeps a document of missing figures valid', (): void => {
     const french: Article = Article.rehydrate({
       ...projectFromFixture().snapshot(),

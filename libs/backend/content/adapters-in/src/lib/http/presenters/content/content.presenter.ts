@@ -6,11 +6,14 @@ import {
   ContentSnapshotSchema,
   type PublicArticleBlockDto,
   type PublicArticleDocumentDto,
+  type PublicImageDto,
   type PublicLegalDocumentDto,
 } from '@vfortin/content-contracts';
 import {
   PROJECTS_CATEGORY,
   type ArticleBlock,
+  type ArticleCover,
+  type ArticleCoverImage,
   type ArticleDocument,
   type FaqEntry,
   type LegalDocument,
@@ -103,6 +106,60 @@ function publicLegal(document: LegalDocument, locale: ContentLocale): PublicLega
 }
 
 /**
+ * Type PublicCoverImage
+ *
+ * @description
+ * Resolved picture of a cover with its alternative text in the snapshot locale.
+ */
+type PublicCoverImage = PublicImageDto & { alt: string };
+
+/**
+ * Function publicCoverImage
+ *
+ * @description
+ * Resolves one picture of a cover with its alternative text, French being the fallback.
+ *
+ * @param {ArticleCoverImage | null | undefined} image - Picture, if any.
+ * @param {ReadonlyMap<string, MediaRecord>} media - Stored media by identifier.
+ * @param {ContentLocale} locale - Snapshot locale.
+ * @returns {PublicCoverImage | null} Public picture, or `null` without one or without its media.
+ */
+function publicCoverImage(
+  image: ArticleCoverImage | null | undefined,
+  media: ReadonlyMap<string, MediaRecord>,
+  locale: ContentLocale,
+): PublicCoverImage | null {
+  const record: MediaRecord | undefined = image == null ? undefined : media.get(image.media);
+  return image == null || record === undefined
+    ? null
+    : { ...toPublicImage(record), alt: image.alt[locale] ?? image.alt.fr };
+}
+
+/**
+ * Function publicCover
+ *
+ * @description
+ * Resolves a cover and its phone capture, which is published only with the cover.
+ *
+ * @param {ArticleCover | null} cover - Domain cover.
+ * @param {ReadonlyMap<string, MediaRecord>} media - Stored media by identifier.
+ * @param {ContentLocale} locale - Snapshot locale.
+ * @returns {ArticleDto['cover']} Public cover, or `null` without one or without its media.
+ */
+function publicCover(
+  cover: ArticleCover | null,
+  media: ReadonlyMap<string, MediaRecord>,
+  locale: ContentLocale,
+): ArticleDto['cover'] {
+  const image: PublicCoverImage | null = publicCoverImage(cover, media, locale);
+  if (image === null) {
+    return null;
+  }
+  const phone: PublicCoverImage | null = publicCoverImage(cover?.phone, media, locale);
+  return phone === null ? image : { ...image, phone };
+}
+
+/**
  * Function toContentSnapshot
  *
  * @description
@@ -125,8 +182,6 @@ export function toContentSnapshot(
     const category: PublicationTaxon | null =
       article.taxonomy.category ?? (article.kind === 'project' ? PROJECTS_CATEGORY : null);
     if (category === null) throw new Error('Published article is missing its category.');
-    const cover: MediaRecord | undefined =
-      p.cover === null ? undefined : content.media.get(p.cover.media);
     const seo: LocalizedArticleSeo = p.seo.in(locale);
     return {
       slug: p.slug.value,
@@ -142,10 +197,7 @@ export function toContentSnapshot(
       featured: p.featured,
       // A published project has both documents; French is the fallback of an English snapshot.
       article: publicArticle(p.article[locale] ?? p.article.fr, content.media),
-      cover:
-        p.cover === null || cover === undefined
-          ? null
-          : { ...toPublicImage(cover), alt: p.cover.alt[locale] ?? p.cover.alt.fr },
+      cover: publicCover(p.cover, content.media, locale),
       // Custom search values of this locale only; the page falls back on its own title, summary
       // and technologies.
       seo: { ...seo, keywords: [...seo.keywords] },

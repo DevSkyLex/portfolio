@@ -50,6 +50,7 @@ import {
   LegalDocument,
   MaintenanceMode,
   Article,
+  type ArticleRevision,
   Slug,
   TimelineEntry,
   reviseProfile,
@@ -406,6 +407,29 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
         .send(body ?? 'null');
       expect([400, 202]).toContain(malformed.status);
     }
+  });
+
+  it('writes the phone capture of a cover and returns it, so that a read can be sent back', async (): Promise<void> => {
+    const cover: AdminProjectDto['cover'] = {
+      media: FIXTURE.media[0]?.id ?? '',
+      alt: { fr: 'Accueil', en: 'Home' },
+      phone: { media: FIXTURE.media[1]?.id ?? '', alt: { fr: 'Mobile', en: 'Phone' } },
+    };
+    const revised: request.Response = await call('revise_project', {
+      id: FIXTURE.id,
+      expectedVersion: 3,
+      revision: { ...FIXTURE, cover },
+    });
+    expect(revised.body.result.isError).toBeUndefined();
+    const revision: ArticleRevision | undefined = useCases.reviseProject.execute.mock.lastCall?.[2];
+    expect(revision?.cover).toEqual(cover);
+
+    useCases.getProject.execute.mockResolvedValueOnce({
+      article: Article.rehydrate({ ...project().snapshot(), cover }),
+      media: [],
+    });
+    const read: request.Response = await call('get_project', { id: FIXTURE.id });
+    expect(read.body.result.structuredContent.cover).toEqual(cover);
   });
 
   it('reads and writes rich documents as Markdown, and stores images by URL or bytes', async (): Promise<void> => {

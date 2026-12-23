@@ -72,14 +72,14 @@ export interface LocalizedArticleBody {
 }
 
 /**
- * Interface ArticleCover
- * @interface ArticleCover
+ * Interface ArticleCoverImage
+ * @interface ArticleCoverImage
  *
  * @description
- * Cover image shown at the top of the article and on the home cards (D40): an uploaded media and its
- * alternative text, which a draft may still lack in either language.
+ * One picture of a cover: an uploaded media and its alternative text, which a draft may still lack in
+ * either language.
  */
-export interface ArticleCover {
+export interface ArticleCoverImage {
   // #region Properties
   /**
    * Property media
@@ -98,6 +98,27 @@ export interface ArticleCover {
    * Alternative text per language; blank or absent text is reported by `missingFor`.
    */
   readonly alt: { readonly fr: string; readonly en?: string | undefined };
+  // #endregion
+}
+
+/**
+ * Interface ArticleCover
+ * @interface ArticleCover
+ *
+ * @description
+ * Cover image shown at the top of the article and on the home cards (D40), with the optional phone
+ * capture shown in front of a landscape cover on a tile of the whole column, there and on the home page.
+ */
+export interface ArticleCover extends ArticleCoverImage {
+  // #region Properties
+  /**
+   * Property phone
+   * @readonly
+   *
+   * @description
+   * Phone capture, absent or `null` when there is none.
+   */
+  readonly phone?: ArticleCoverImage | null | undefined;
   // #endregion
 }
 
@@ -384,7 +405,7 @@ export class Article {
    * @method rehydrate
    *
    * @description
-   * Rebuilds persisted state and rejects invalid positions, versions, HTTPS URL strings containing no whitespace, duplicate tech keys or a cover without media.
+   * Rebuilds persisted state and rejects invalid positions, versions, HTTPS URL strings containing no whitespace, duplicate tech keys or a cover or phone capture without media.
    * The returned aggregate copies the technology list to avoid retaining its mutable input array.
    *
    * @param {ArticleProps} props - Persisted project state.
@@ -425,6 +446,9 @@ export class Article {
     }
     if (props.cover !== null && props.cover.media.trim() === '') {
       throw new InvalidValueError('cover', 'a media identifier is expected');
+    }
+    if (props.cover?.phone != null && props.cover.phone.media.trim() === '') {
+      throw new InvalidValueError('cover.phone', 'a media identifier is expected');
     }
     return new Article({ ...props, kind, taxonomy, techs: [...props.techs] });
   }
@@ -536,8 +560,8 @@ export class Article {
    * Lists, per supplied locale, the paths still to fill in before publication: the short fields
    * (`title.en`…), `article.<locale>` when that document is absent or empty,
    * `article.<locale>.figures` when one of its figures lacks alternative text and
-   * `cover.alt.<locale>` when a cover lacks it. The search texts are optional and never listed; the
-   * period has no text and is always set (D46).
+   * `cover.alt.<locale>` or `cover.phone.alt.<locale>` when a cover or its phone capture lacks it.
+   * The search texts are optional and never listed; the period has no text and is always set (D46).
    *
    * @param {readonly Locale[]} locales - Locales required by the publishing site.
    * @returns {string[]} Missing field paths, empty when all required content is present.
@@ -581,6 +605,10 @@ export class Article {
       if (cover !== null && (cover.alt[locale] ?? '').trim() === '') {
         missing.push(`cover.alt.${locale}`);
       }
+      const phone: ArticleCoverImage | null = cover?.phone ?? null;
+      if (phone !== null && (phone.alt[locale] ?? '').trim() === '') {
+        missing.push(`cover.phone.alt.${locale}`);
+      }
     }
     return missing;
   }
@@ -590,12 +618,22 @@ export class Article {
    * @method coverMedia
    *
    * @description
-   * Media shown as the cover, which must be an image (D57).
+   * Media shown as the cover and its phone capture, which must be images (D57), by field path
+   * (`cover`, `cover.phone`).
    *
-   * @returns {string | null} Cover media identifier, or `null` without a cover.
+   * @returns {ReadonlyMap<string, string>} Media identifiers, empty without a cover.
    */
-  public coverMedia(): string | null {
-    return this.props.cover?.media ?? null;
+  public coverMedia(): ReadonlyMap<string, string> {
+    const { cover } = this.props;
+    const media: Map<string, string> = new Map<string, string>();
+    if (cover === null) {
+      return media;
+    }
+    media.set('cover', cover.media);
+    if (cover.phone != null) {
+      media.set('cover.phone', cover.phone.media);
+    }
+    return media;
   }
 
   /**
@@ -603,16 +641,16 @@ export class Article {
    * @method mediaIds
    *
    * @description
-   * Lists the media the project references, without duplicates: the cover first, then the figures of
-   * the French and English documents.
+   * Lists the media the project references, without duplicates: the cover first, then its phone capture
+   * and the figures of the French and English documents.
    *
    * @returns {string[]} Referenced media identifiers.
    */
   public mediaIds(): string[] {
-    const { article, cover } = this.props;
+    const { article } = this.props;
     return [
       ...new Set([
-        ...(cover === null ? [] : [cover.media]),
+        ...this.coverMedia().values(),
         ...article.fr.mediaIds(),
         ...(article.en?.mediaIds() ?? []),
       ]),

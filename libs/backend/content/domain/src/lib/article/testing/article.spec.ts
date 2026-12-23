@@ -157,6 +157,44 @@ describe('Article', (): void => {
     expect(untranslated.missingFor(['fr', 'en'])).toEqual(['cover.alt.fr', 'cover.alt.en']);
   });
 
+  it('requires the alternative text of the phone capture, per locale', (): void => {
+    const cover: ArticleProps['cover'] = {
+      media: MEDIA[0],
+      alt: { fr: 'Accueil', en: 'Home' },
+      phone: { media: MEDIA[1], alt: { fr: 'Mobile', en: ' ' } },
+    };
+    const project: Article = Article.rehydrate(projectProps({ cover }));
+    expect(project.missingFor(['fr', 'en'])).toEqual(['cover.phone.alt.en']);
+    expect((): void => project.publish(['fr', 'en'])).toThrow(
+      expect.objectContaining({ details: ['cover.phone.alt.en'] }),
+    );
+    expect(
+      Article.rehydrate(projectProps({ cover: { ...cover, phone: null } })).missingFor([
+        'fr',
+        'en',
+      ]),
+    ).toEqual([]);
+  });
+
+  it('lists the phone capture after the cover and names both pictures', (): void => {
+    const project: Article = Article.rehydrate(
+      projectProps({
+        article: { fr: doc('a', [{ media: MEDIA[1], alt: 'a' }]) },
+        cover: {
+          media: MEDIA[0],
+          alt: { fr: 'c' },
+          phone: { media: MEDIA[2], alt: { fr: 'm' } },
+        },
+      }),
+    );
+    expect(project.mediaIds()).toEqual([MEDIA[0], MEDIA[2], MEDIA[1]]);
+    expect([...project.coverMedia()]).toEqual([
+      ['cover', MEDIA[0]],
+      ['cover.phone', MEDIA[2]],
+    ]);
+    expect(Article.rehydrate(projectProps()).coverMedia().size).toBe(0);
+  });
+
   it('lists its media once, the cover first', (): void => {
     const project: Article = Article.rehydrate(
       projectProps({
@@ -184,6 +222,10 @@ describe('Article', (): void => {
     ['an invalid tech key', { techs: ['Vue.js'] }],
     ['a duplicate tech', { techs: ['dart', 'dart'] }],
     ['a cover without media', { cover: { media: ' ', alt: { fr: 'a' } } }],
+    [
+      'a phone capture without media',
+      { cover: { media: MEDIA[0], alt: { fr: 'a' }, phone: { media: ' ', alt: { fr: 'a' } } } },
+    ],
   ])('refuse %s', (_label, overrides): void => {
     expect((): Article =>
       Article.rehydrate(projectProps(overrides as Partial<ArticleProps>)),

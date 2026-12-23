@@ -1,8 +1,4 @@
-import type {
-  Article,
-  ArticleCover,
-  ArticleProps,
-} from '@internal/content-domain/lib/article/article';
+import type { Article, ArticleProps } from '@internal/content-domain/lib/article/article';
 import type { ArticleDocument } from '@internal/content-domain/lib/values/article-document/article-document';
 import {
   LOCALES,
@@ -352,7 +348,7 @@ function lengthIssues(
  *
  * @description
  * Computes the search texts of one page and its findings: text lengths, keywords, alternative texts
- * of the cover and of the article figures and, for English, untranslated fields.
+ * of the cover, its phone capture and the article figures and, for English, untranslated fields.
  *
  * @param {Article} project - Published project.
  * @param {Locale} locale - Page language.
@@ -395,8 +391,8 @@ function auditPage(
       locale,
     });
   }
-  const cover: ArticleCover | null = props.cover;
-  if (cover !== null && (cover.alt[locale] ?? '').trim() === '') {
+  const missing: string[] = project.missingFor([locale]);
+  if (missing.some((field: string): boolean => field.startsWith('cover.'))) {
     issues.push({ code: 'cover-alt-missing', severity: 'error', locale });
   }
   const document: ArticleDocument | undefined = props.article[locale];
@@ -406,11 +402,9 @@ function auditPage(
   }
   if (locale !== 'fr') {
     // Alternative texts have their own findings above.
-    const fields: string[] = project
-      .missingFor([locale])
-      .filter(
-        (field: string): boolean => !field.endsWith('.figures') && !field.startsWith('cover.'),
-      );
+    const fields: string[] = missing.filter(
+      (field: string): boolean => !field.endsWith('.figures') && !field.startsWith('cover.'),
+    );
     if (fields.length > 0) {
       issues.push({ code: 'translation-missing', severity: 'error', locale, fields });
     }

@@ -44,6 +44,7 @@ export {
   Article,
   type LocalizedArticleBody,
   type ArticleCover,
+  type ArticleCoverImage,
   type ArticleProps,
   type ArticleRevision,
   type ArticleStatus,

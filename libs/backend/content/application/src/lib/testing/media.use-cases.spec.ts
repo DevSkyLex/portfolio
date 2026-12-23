@@ -261,14 +261,22 @@ describe('PurgeMedia', (): void => {
 });
 
 describe('assertImageCover', (): void => {
-  it('accepts an image cover and refuses a video one (D57)', (): void => {
+  it('accepts image covers and names each video one (D57)', (): void => {
     const image: MediaRecord = { ...mediaRecord('00000000-0000-4000-8000-0000000000a1') };
     const video: MediaRecord = {
       ...mediaRecord('00000000-0000-4000-8000-0000000000a2'),
       kind: 'video',
     };
-    expect((): void => assertImageCover(image.id, [image, video])).not.toThrow();
-    expect((): void => assertImageCover(null, [video])).not.toThrow();
-    expect((): void => assertImageCover(video.id, [image, video])).toThrow(CoverNotImageError);
+    const check = (cover: readonly [string, string][]): void =>
+      assertImageCover(new Map(cover), [image, video]);
+    expect((): void => check([['cover', image.id]])).not.toThrow();
+    expect((): void => check([])).not.toThrow();
+    expect((): void => check([['cover', video.id]])).toThrow(CoverNotImageError);
+    expect((): void =>
+      check([
+        ['cover', image.id],
+        ['cover.phone', video.id],
+      ]),
+    ).toThrow(expect.objectContaining({ details: ['cover.phone'] }));
   });
 });

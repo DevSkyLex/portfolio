@@ -10,6 +10,7 @@ import type {
   LocalizedText,
   LocalizedTextProps,
   Article,
+  ArticleCoverImage,
   LocalizedArticleBody,
   ArticleProps,
   PublicationKind,
@@ -22,6 +23,7 @@ import type {
 import { toArticle } from '@internal/content-adapters-out/lib/persistence/mappers/content/content.mappers';
 import { DrizzleMediaRepository } from '@internal/content-adapters-out/lib/persistence/repositories/media/drizzle-media.repository';
 import {
+  type CoverImageColumn,
   contentRevision,
   projects,
   siteBuildRequests,
@@ -35,6 +37,20 @@ import {
  * Converts normalized localized text back to the JSON representation stored in PostgreSQL.
  */
 const props = (text: LocalizedText): LocalizedTextProps => text.toProps();
+
+/**
+ * Function coverImage
+ *
+ * @description
+ * Stored form of one picture of a cover, leaving out an absent English alternative text.
+ *
+ * @param {ArticleCoverImage} image - Domain picture.
+ * @returns {CoverImageColumn} Column value.
+ */
+function coverImage(image: ArticleCoverImage): CoverImageColumn {
+  const { fr, en } = image.alt;
+  return { media: image.media, alt: en === undefined ? { fr } : { fr, en } };
+}
 
 /**
  * Function editableColumns
@@ -79,11 +95,8 @@ function editableColumns(
       p.cover === null
         ? null
         : {
-            media: p.cover.media,
-            alt:
-              p.cover.alt.en === undefined
-                ? { fr: p.cover.alt.fr }
-                : { fr: p.cover.alt.fr, en: p.cover.alt.en },
+            ...coverImage(p.cover),
+            ...(p.cover.phone == null ? {} : { phone: coverImage(p.cover.phone) }),
           },
     // Texts and keywords live in separate columns (migration 0005).
     seo: seoTexts,

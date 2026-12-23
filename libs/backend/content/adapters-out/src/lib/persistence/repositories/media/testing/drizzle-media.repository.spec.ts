@@ -182,4 +182,47 @@ describe('DrizzleMediaRepository (Postgres via PGlite)', (): void => {
     });
     await expect(repository.stale(LIMIT)).resolves.toEqual([]);
   });
+
+  it('never purges a media used only as the phone capture of a cover', async (): Promise<void> => {
+    const uow: DrizzleContentUnitOfWork = new DrizzleContentUnitOfWork(handle.db);
+    const cover: NonNullable<ReturnType<Article['snapshot']>['cover']> = {
+      media: IDS[0],
+      alt: { fr: 'Accueil', en: 'Home' },
+    };
+    const save = (version: number, next: typeof cover): Promise<void> =>
+      uow.run(async ({ projects }): Promise<void> => {
+        const project: Article | null = await projects.get('project-library-trails');
+        if (!project) throw new Error('project missing');
+        project.revise({ ...project.snapshot(), cover: next }, ['fr', 'en']);
+        await projects.save(project, version);
+      });
+    const phone: typeof cover = { media: IDS[3], alt: { fr: 'Mobile', en: 'Phone' } };
+    await save(1, { ...cover, phone });
+    const saved: Article | null = await new DrizzleArticleRepository(handle.db).get(
+      'project-library-trails',
+    );
+    expect(saved?.snapshot().cover).toEqual({ ...cover, phone });
+    expect(
+      (await repository.stale(LIMIT)).map((row: MediaRecord): string => row.id).sort(),
+    ).toEqual([IDS[1], IDS[2]].sort());
+    await expect(repository.delete(IDS[3], LIMIT)).resolves.toBe(false);
+    await expect(repository.existing([IDS[3]])).resolves.toHaveLength(1);
+
+    // A change of visibility rewrites the row and keeps the capture.
+    await uow.run(async ({ projects }): Promise<void> => {
+      const project: Article | null = await projects.get('project-library-trails');
+      if (!project) throw new Error('project missing');
+      project.unpublish();
+      await projects.save(project, 2);
+      project.publish(['fr', 'en']);
+      await projects.save(project, 3);
+      expect((await projects.get(project.id))?.snapshot().cover).toEqual({ ...cover, phone });
+    });
+    await expect(repository.delete(IDS[3], LIMIT)).resolves.toBe(false);
+
+    // Removed from the cover, it is purged like any other unreferenced media.
+    await save(4, cover);
+    await expect(repository.delete(IDS[3], LIMIT)).resolves.toBe(true);
+    await expect(repository.delete(IDS[0], LIMIT)).resolves.toBe(false);
+  });
 });
