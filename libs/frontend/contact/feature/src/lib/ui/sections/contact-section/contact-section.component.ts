@@ -120,15 +120,16 @@ export class ContactSectionComponent {
     '@container w-full wrap-anywhere [--title:var(--text-d1)] @max-[48rem]:[--title:var(--text-d1-sm)]';
 
   /**
-   * Classes of the title. It shrinks where the column has no room for « professionnellement » (9.1 em); a longer word is
-   * cut, with a hyphen where the reader made the letters larger or wider (D60).
+   * Classes of the title. It shrinks where the column has no room for « professionnellement » (9 em, and up to 9.4 on
+   * Linux, which rounds the width of each letter); a longer word is cut, with a hyphen where the reader made the letters
+   * larger or wider (D60).
    */
   protected readonly ownerTitle: string =
-    '[&>h2]:text-[length:min(var(--title),max(1.75rem,100cqw/9.1))]/[1.2] in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
+    '[&>h2]:text-[length:min(var(--title),max(1.75rem,100cqw/9.4))]/[1.2] in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
 
   /** The same for the text of that size under it. */
   protected readonly ownerLead: string =
-    'text-[length:min(var(--title),max(1.75rem,100cqw/9.1))]/[1.2]! in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
+    'text-[length:min(var(--title),max(1.75rem,100cqw/9.4))]/[1.2]! in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
 
   /** E-mail link, with the address itself as its text. */
   protected readonly email: Signal<ContactLink | null> = computed<ContactLink | null>(

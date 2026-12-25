@@ -70,7 +70,7 @@ const RETRY_AFTER_SECONDS: string = '3600';
           [class]="
             ownerTitle() === null
               ? ''
-              : 'wrap-break-word @max-[48rem]:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9)]/[1.15] @min-[62.5rem]:max-w-[60cqw]'
+              : 'wrap-break-word @max-[48rem]:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9.3)]/[1.15] @min-[62.5rem]:max-w-[60cqw]'
           "
         >
           {{ bind(heading()) }}

@@ -54,7 +54,7 @@ import {
           class="font-display text-hero text-balance text-fg @max-[48rem]:text-hero-sm"
           [class]="
             owned()
-              ? 'wrap-break-word @max-[48rem]:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9)]/[1.15] @min-[62.5rem]:max-w-[60cqw]'
+              ? 'wrap-break-word @max-[48rem]:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9.3)]/[1.15] @min-[62.5rem]:max-w-[60cqw]'
               : ''
           "
         >

@@ -30,7 +30,7 @@ import { BackLinkComponent } from '@internal/content-web-feature/lib/ui/componen
           [class]="
             ownerTitle() === null
               ? ''
-              : 'w-full wrap-break-word @max-[48rem]/page:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9)]/[1.15]'
+              : 'w-full wrap-break-word @max-[48rem]/page:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9.3)]/[1.15]'
           "
         >
           {{ heading() }}
