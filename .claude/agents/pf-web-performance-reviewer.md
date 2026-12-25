@@ -1,6 +1,6 @@
 ---
 name: pf-web-performance-reviewer
-description: 'Use to review frontend performance of the portfolio from evidence: the 500 kB initial budget of apps/web, tree-shaking of @vfortin/ui (sideEffects false), what the public bundle must not contain (Zod, NgRx, the session store, @angular/ssr), deferred and incremental hydration of the contact section and of the home questions, self-hosted fonts, and the frame cost of the scroll listeners. Invoke before a release or after adding a dependency or an animation. Read-only, reports findings.'
+description: 'Use to review frontend performance of the portfolio from evidence: the 850 kB initial budget of apps/web, tree-shaking of @vfortin/ui (sideEffects false), what the public bundle must not contain (Zod, NgRx, the session store, @angular/ssr), deferred and incremental hydration of the contact section and of the home questions, self-hosted fonts, and the frame cost of the scroll listeners. Invoke before a release or after adding a dependency or an animation. Read-only, reports findings.'
 tools: Skill, Read, Grep, Glob, Bash, mcp__angular__get_best_practices, mcp__angular__search_documentation
 model: sonnet
 effort: high
@@ -47,7 +47,7 @@ Load a skill with the `Skill` tool when its subject comes up, not before reading
 
 ## What to check
 
-- Budgets in `apps/web/project.json`: initial 500 kB warning / 1 MB error, component styles 4 kB / 8 kB.
+- Budgets in `apps/web/project.json`: initial 850 kB warning / 1 MB error, component styles 4 kB / 8 kB.
   Ask for the `npx nx build web` output (and `--stats-json` when a regression needs attribution).
 - `libs/frontend/ui/package.json` keeps `"sideEffects": false` (D26); the public `styles.css` scans only
   the sources the public pages reach and the admin's classes live in the lazy `admin.css` (D31).

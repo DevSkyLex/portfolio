@@ -8,8 +8,9 @@ paths:
 - `apps/web-e2e/playwright.config.mts` serves the **built** site (`dist/apps/web-e2e-site/browser`, the
   production build with a placeholder GA4 id, `web:e2e-site`, D48) with
   `apps/web-e2e/support/preview/serve-site.mjs`, like Nginx (D25). `npx nx e2e web-e2e` builds first. The dedicated
-  server defaults to 4200; `E2E_PORT` accepts integers 1–65535 and configures its command, readiness
-  URL and browser URL together. Choose an available port; never stop or reuse an unknown user's server.
+  server defaults to 4200; `E2E_PORT` accepts integers 1–65534 and configures its command, readiness
+  URL and browser URL together. The next port serves the same build with a customised owner (`owner-*.spec.ts`,
+  D61). Choose available ports; never stop or reuse an unknown user's server.
 - Projects: chromium, firefox, webkit, Mobile Chrome. The standalone suite has no API services: it
   checks public flows and unauthenticated administration, including TransferState startup isolation
   and readable prerendered fallback when the application bundle fails.

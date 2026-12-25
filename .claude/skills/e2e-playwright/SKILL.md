@@ -13,7 +13,8 @@ Codex counterpart: `.codex/references/e2e.md`; change one, change both. Rule: `e
   `webServer` runs `node apps/web-e2e/support/preview/serve-site.mjs dist/apps/web-e2e-site/browser <port>`, which reproduces
   Nginx's prerendered paths, administration redirects/CSR and cache/indexing headers, real 404 and
   `/api/*` → 404 JSON (D25). The Nx target builds first. `E2E_PORT` defaults to 4200 and accepts integers
-  1–65535; the command and both readiness/browser URLs use it consistently. Choose an available port,
+  1–65534; the command and both readiness/browser URLs use it consistently. The next port serves the same
+  build with a customised owner (`owner-*.spec.ts`, D61). Choose available ports,
   never stop or reuse an unknown user's server. `BASE_URL` disables preview startup for a deliberately
   selected existing endpoint.
 - Projects: `chromium`, `firefox`, `webkit`, `Mobile Chrome`.

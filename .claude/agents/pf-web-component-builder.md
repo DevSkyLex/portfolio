@@ -96,8 +96,9 @@ is no `shared`, `common` or `utils` project.
   it without `dark:` variants. A computed class name produces no CSS.
 - Icons: `NgIcon` from `@ng-icons/core` with `@ng-icons/lucide` (interface), `@ng-icons/simple-icons`
   (technologies) and `@ng-icons/bootstrap-icons` (brands missing elsewhere); never a hand-copied SVG path.
-- Motion: one accent per section at most, `motion-reduce:` variants, no animation when
-  `prefers-reduced-motion` is set. Browser-only APIs (canvas, `IntersectionObserver`, `matchMedia`,
+- Motion: one accent per section at most, `motion-reduce:` variants, no animation with less motion:
+  `MotionService` of `@vfortin/ui` answers for the device and the reader (D60), never `matchMedia`. Sizes are in
+  rem, breakpoints included. Browser-only APIs (canvas, `IntersectionObserver`,
   `window`) run in `afterNextRender` or behind `isPlatformBrowser`: every public page is prerendered.
 - Public copy is French source with an explicit id: `i18n="@@contact.lead"` in templates,
   `$localize` with `:@@area.key:` in TypeScript. After a copy change run `npx nx run web:extract-i18n`
@@ -128,7 +129,7 @@ npx nx lint <project>
 npx nx typecheck <project>
 npx nx test <project>
 npx nx run web:extract-i18n   # only when public copy changed
-npx nx build web              # templates, prerender and the 500 kB initial budget
+npx nx build web              # templates, prerender and the 850 kB initial budget
 ```
 
 `npx nx test <project>` runs the whole project once (no watch outside a TTY); narrow it with a

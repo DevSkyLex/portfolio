@@ -61,8 +61,8 @@ Load a skill with the `Skill` tool when its subject comes up, not before reading
   decision (D59): check that a visible label identifies the field and that focus and error borders are strong.
 - Decorative pictures (project covers, icons in `libs/frontend/content/ui/src/lib/`) have an empty `alt` or are
   `aria-hidden` and never carry information; state is never colour alone.
-- Motion: `prefers-reduced-motion` stops animation and transitions (`motion-reduce:` variants); no content
-  depends on an animation finishing.
+- Motion: `prefers-reduced-motion` and the setting of the reader (`data-motion="less"`, D60) stop animation and
+  transitions (`motion-reduce:` variants, `MotionService`); no content depends on an animation finishing.
 - The e2e suite runs axe (`@axe-core/playwright`, tags `wcag2a`, `wcag2aa`) in
   `apps/web-e2e/src/public-site.spec.ts`; a new public page deserves a case there (pf-e2e-runner).
 

@@ -30,16 +30,21 @@
   and on a listed folder nothing public reaches. Admin-only code needs no change.
 - Prefer Tailwind v4 variants (`data-*`, `aria-*`, groups, container queries, `motion-safe:` /
   `motion-reduce:`) over custom CSS.
+- `motion-safe:` and `motion-reduce:` follow the device and the reader (D60); a script asks `MotionService` of `@vfortin/ui`,
+  never `matchMedia`. An arrival is `uiReveal` (a block) or `uiTextReveal` (the title of a section), never a hidden state of
+  its own. Nothing starts to move by itself without stopping with less motion.
+- Sizes, breakpoints of the containers included, are in rem, so that they follow the text size of the reader (D60); hairlines,
+  radii and drawings stay in px.
 - Mockup class names (`ob-*`, `v2-*`) never appear in the code: translate their values, not their names.
 - The page stays plain: one hierarchy (section title → content), factual copy, at most one motion accent per
-  section, no eyebrow labels, numbering, slogan titles or bracket placeholders.
+  section (the arrivals of D60 aside), no eyebrow labels, numbering, slogan titles or bracket placeholders.
 - `content-project-cover` owns its 16:9 shape on every page (D59): a consumer sets no height, only `wide` for a
-  tile of the whole column. The cover is a window laid on the tile, never edge to edge. A section without
+  card of the whole column, whose texts stand beside the tile. The cover is a window laid on the tile, never edge to edge. A section without
   content does not render and leaves `SiteSectionsService`.
 - Radii follow the size scale of D43 (`rounded-2xs` 2 px to `rounded-xl` 12 px; Tailwind's defaults are
-  cleared, no `rounded-[Npx]` where a step fits): `xs` kbd, badges, checkboxes, chips; `sm` h-7/h-8
+  cleared, no `rounded-[Npx]` where a step fits): `xs` kbd, badges, checkboxes; `sm` h-7/h-8
   controls, options, sidebar entries, tab triggers; `md` fields h-9 to h-11; `lg` menus, lists, popovers,
-  toolbars; `xl` cards, dialogs, toasts; `rounded-2xl` (20 px) the project tiles, the contact confirmation and
+  the menubar; `xl` cards, dialogs, toasts, the article editor; `rounded-2xl` (20 px) the tiles (site and administration, D36) and
   the consent banner. Buttons are pills
   at every size (D59), except the tools of a toolbar (`rounded-sm`). An element hugging a rounded container with a gap of
   8 px or less takes the container radius minus the gap (border included; menus pad `p-[3px]`, so
@@ -48,6 +53,9 @@
 - An admin page has one bar, `ui-page-header` (D43): sticky, 56 px high, 96 px with tabs. The parent link, title,
   meta, actions and tabs go in its slots; never add a second bar or a title band, and offset what sticks
   below it by its height.
+- The blocks of an admin page stand on tiles (`uiTile`, 20 px apart, D36 tiles revision): never a tile or a box inside a
+  tile, rows divided by hairlines. A form takes `SETTINGS_SECTION`, `ui-save-bar`, `ui-form-alerts` and `ui-locale-switch` from
+  the catalogue.
 - A bilingual admin field carries its language toggle in `[uiFieldLabelAside]`, never as FR/EN tabs; the save
   bar shows only while there is something to save (D36).
 - Overlay templates (`ng-template[uiPopoverContent]`, sheets, dialogs) bind `[class]`.

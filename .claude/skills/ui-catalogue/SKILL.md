@@ -44,7 +44,8 @@ Overlays (`dialog`, `alert-dialog`, `sheet`, `popover`, `dropdown-menu`) use a t
 `--surface-raised`, `--surface-sunk`, `--surface-glass`, `--surface-float` (floating bars and overlays), `--surface-field` (text fields), and `--surface-hover` / `--surface-selected` for every
 hover, pressed and current state), text (`--fg`, `--fg-muted`, `--fg-faint`), borders (`--border`,
 `--border-control` (buttons, pills, toggles), `--border-field`, `--border-strong` (checkboxes, radios), `--border-hover`), filled controls (`--fill`, `--fill-hover`, `--fill-disabled`, `--on-fill`),
-the logo (`--aurora-pink|violet|blue|cyan`), focus and selection (`--accent`, the ink), the status families and `--dur-press|pop|roll|wipe|reveal`,
+the logo (`--brand-top|brand|brand-low|brand-bottom`, that take the hue of the key that is down in the hero, and
+`--aurora-*` for the code), the grain of a lit ground (`--grain`; `uiTile` is the ground of a public section that needs one), focus and selection (`--accent`, the ink), the status families and `--dur-press|pop|roll|wipe|reveal`,
 and exposes them with `@theme inline`. Use the Tailwind names (`bg-surface-raised`, `text-fg-muted`,
 `border-border`, `hover:bg-surface-hover`, `bg-fill text-on-fill`, `duration-(--dur-pop)`); a faint ink
 background such as `bg-fg/5` is refused by `design.spec.ts`. Dark is the default; light is `[data-theme='light']` on `<html>`, set by the
@@ -52,10 +53,10 @@ shell theme service (`libs/frontend/shell/src/lib/theme/theme.service.ts`). Font
 Geist Mono (details), self-hosted (D21).
 
 Radii (D43): `rounded-2xs|xs|sm|md|lg|xl|2xl` = 2, 4, 6, 8, 10, 12, 20 px by element size, the only radii
-(`--radius-*: initial`). `xs` kbd, badges, checkboxes, chips, inline code; `sm` h-7/h-8 controls (a field or
+(`--radius-*: initial`). `xs` kbd, badges, checkboxes, inline code; `sm` h-7/h-8 controls (a field or
 select shrunk with `h-8 rounded-sm`, the tools of a toolbar), menu options, sidebar entries, tab triggers;
-`md` fields, select triggers, input groups (h-9 to h-11); `lg` menus, select lists, popovers, toolbars; `xl`
-cards, dialogs, toasts, the save bar, large previews; `2xl` the project tiles, the contact confirmation and
+`md` fields, select triggers, input groups (h-9 to h-11); `lg` menus, select lists, popovers; `xl`
+cards, dialogs, toasts, the article editor, large previews; `2xl` the tiles (site and administration, D36) and
 the consent banner. Buttons are pills at
 every size, `size="xs"` and the icon sizes `icon-xs` / `icon-sm` included (D59). Nesting: an element hugging a rounded container
 with a gap of 8 px or less (edge to edge, border included) takes the container radius minus the gap, so

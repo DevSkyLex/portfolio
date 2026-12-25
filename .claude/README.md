@@ -172,7 +172,8 @@ under `.claude/`, bump the plugin `version` (patch).
 | `identity-service` | 3103 | `npx nx serve identity-service` (`npx nx run identity-service:generate-key` once)                                                                                 |
 
 The standalone Playwright suite starts a dedicated built-site server on `E2E_PORT` (default 4200,
-validated 1–65535). Choose an available port rather than stopping or reusing an unknown user's server.
+validated 1–65534) and a second one on the next port. Choose available ports rather than stopping or reusing
+an unknown user's server.
 `web-e2e:e2e-stack` separately owns an isolated real-service stack on 18080/18025, including UI
 mutations, TOTP/cookie flows and authenticated axe checks; it never uses `portfolio-dev` or its volumes.
 

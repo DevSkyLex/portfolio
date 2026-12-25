@@ -24,7 +24,7 @@ Codex counterpart: `.codex/references/design-fidelity.md`; change one, change bo
 - Plain-page constraints agreed on the mockup: one hierarchy, factual copy, no eyebrow labels, numbering,
   slogan titles, repeated contact calls or bracket placeholders; at most one motion accent per section;
   the section gaps of D59 (`pt-section`: 192 px, 128 px on a phone); pills for buttons, and radii from the D43 scale
-  (8 px for selects and fields, 12 px for cards, 20 px for project tiles).
+  (8 px for selects and fields, 12 px for cards, 20 px for the tiles of the site).
 
 ## Serve both pages
 
@@ -75,7 +75,6 @@ radius, padding, gap, opacity and the box size; pass `properties` per pair to fo
   compare boxes only for fixed-size elements (buttons, fields, cards).
 - Colours: compare after resolving tokens; a mockup value missing from `theme.css` is a token request
   for pf-web-ui-catalogue-builder, not a raw value in a template.
-- A project tile is 16:9, or 30:11 for words alone on the whole column from 700 px (D59): compare its ratio,
-  not its height.
+- A project tile is 16:9 at every width (D59): compare its ratio, not its height.
 - Route each correction: template classes → the component's builder; catalogue variant or token →
   pf-web-ui-catalogue-builder.

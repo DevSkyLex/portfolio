@@ -64,8 +64,8 @@ Load a skill with the `Skill` tool when its subject comes up, not before reading
 ## Judge
 
 - Typography (Geist titles and body, Geist Mono details, D21; sizes and line heights),
-  spacing (the section gaps of D59), grid alignment, radii (pills for buttons, header links and tags; the D43
-  scale elsewhere: 8 px for selects and fields, 12 px for cards, 20 px for project tiles), borders on `--line`, focus style (solid border plus a faint
+  spacing (the section gaps of D59), grid alignment, radii (pills for buttons and header links, none for a technology: its name after its logo; the D43
+  scale elsewhere: 8 px for selects and fields, 12 px for cards, 20 px for the tiles of the site), borders on `--line`, focus style (solid border plus a faint
   ring), header bar behaviour, footer structure.
 - Plain-page constraints from the mockup review: no eyebrow labels, no numbering, no slogan titles, no
   repeated contact calls, no bracket placeholders, at most one motion accent per section.
