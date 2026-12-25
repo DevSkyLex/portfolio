@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression, Interval } from '@nestjs/schedule';
+import { loggableError } from '@vfortin/backend-http';
 import {
   DeliverPendingNotifications,
   PurgeExpiredMessages,
@@ -83,13 +84,13 @@ export class ContactJobs {
     this.delivering = true;
     try {
       const report: DeliveryReport = await this.deliver.execute();
-      if (report.sent + report.failed > 0) {
+      if (report.sent + report.failed + report.deferred > 0) {
         this.logger.log(
-          `Notifications: ${report.sent} sent, ${report.failed} failed, ${report.lost} lease(s) lost`,
+          `Mails: ${report.sent} sent, ${report.failed} failed, ${report.deferred} deferred, ${report.lost} lease(s) lost`,
         );
       }
     } catch (error: unknown) {
-      this.logger.error(error instanceof Error ? error.stack : String(error));
+      this.logger.error(loggableError(error));
     } finally {
       this.delivering = false;
     }
@@ -109,7 +110,7 @@ export class ContactJobs {
       const { deleted } = await this.purge.execute();
       this.logger.log(`Purge: ${deleted} message(s) deleted`);
     } catch (error: unknown) {
-      this.logger.error(error instanceof Error ? error.stack : String(error));
+      this.logger.error(loggableError(error));
     }
   }
   // #endregion

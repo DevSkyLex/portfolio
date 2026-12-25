@@ -46,6 +46,9 @@ x-contact: &contact
   CONTACT_SMTP_URL: smtp://mailpit:1025
   CONTACT_MAIL_FROM: 'Portfolio <noreply@localhost.test>'
   CONTACT_NOTIFY_TO: contact@localhost.test
+  # Mailpit receives every mail: the local stack never uses Resend.
+  CONTACT_MAIL_TRANSPORT: smtp
+  CONTACT_SITE_ORIGIN: http://localhost:8080
 
 x-build-identity: &build-identity
   context: ../dist/apps/identity-service

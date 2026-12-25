@@ -7,6 +7,7 @@
 export {
   CONTACT_DATABASE,
   ContactModule,
+  type ContactMailOptions,
   type ContactModuleOptions,
 } from '@internal/contact-composition/lib/contact.module';
 

@@ -1,4 +1,5 @@
 import { InvalidValueError } from '@internal/contact-domain/lib/errors/domain-error';
+import { isMailAddress, plainText, singleLine } from '@internal/contact-domain/lib/mail/mail-text';
 
 /**
  * Type ContactSubject
@@ -99,17 +100,6 @@ export const COMPANY_MAX_LENGTH: number = 120;
  * @type {number}
  */
 export const EMAIL_MAX_LENGTH: number = 254;
-
-/**
- * Constant EMAIL
- * @readonly
- *
- * @description
- * Basic address shape check applied after trimming and length validation.
- *
- * @type {RegExp}
- */
-const EMAIL: RegExp = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Interface ContactMessageProps
@@ -219,6 +209,16 @@ export interface ContactMessageProps {
    * @type {Date}
    */
   readonly purgeAt: Date;
+
+  /**
+   * Property answeredAt
+   * @readonly
+   *
+   * @description
+   * Instant of the latest reply, or `null` while the message has none. It never moves the purge deadline.
+   * @type {Date | null}
+   */
+  readonly answeredAt: Date | null;
 
   /**
    * Property version
@@ -357,28 +357,28 @@ export class ContactMessage {
    * @method receive
    *
    * @description
-   * Trims and validates sender fields, initializes inbox state and sets the purge deadline three UTC calendar years after receipt.
+   * Trims and validates sender fields, keeps the name and the company on one line (both reach mail headers), initializes inbox state and sets the purge deadline three UTC calendar years after receipt.
    * @param {ReceiveContactMessage} input - Submission and receipt timestamp used to create the message.
    * @returns {ContactMessage} Newly received message at version one.
    * @throws {InvalidValueError} When a sender field violates its domain constraint.
    */
   public static receive(input: ReceiveContactMessage): ContactMessage {
-    const name: string = input.name.trim();
+    const name: string = singleLine(input.name);
     if (name.length === 0 || name.length > NAME_MAX_LENGTH) {
       throw new InvalidValueError('name', `between 1 and ${NAME_MAX_LENGTH} characters`);
     }
-    const company: string | null = input.company?.trim() || null;
+    const company: string | null = singleLine(input.company ?? '') || null;
     if (company !== null && company.length > COMPANY_MAX_LENGTH) {
       throw new InvalidValueError('company', `at most ${COMPANY_MAX_LENGTH} characters`);
     }
     const email: string = input.email.trim();
-    if (email.length > EMAIL_MAX_LENGTH || !EMAIL.test(email)) {
+    if (email.length > EMAIL_MAX_LENGTH || !isMailAddress(email)) {
       throw new InvalidValueError('email', 'invalid e-mail address');
     }
     if (!CONTACT_SUBJECTS.includes(input.subject)) {
       throw new InvalidValueError('subject', 'unknown subject');
     }
-    const body: string = input.body.trim();
+    const body: string = plainText(input.body);
     if (body.length < BODY_MIN_LENGTH || body.length > BODY_MAX_LENGTH) {
       throw new InvalidValueError(
         'body',
@@ -398,6 +398,7 @@ export class ContactMessage {
       status: 'received',
       receivedAt: input.receivedAt,
       purgeAt,
+      answeredAt: null,
       version: 1,
     });
   }
@@ -475,6 +476,23 @@ export class ContactMessage {
    */
   public archive(): ContactMessage {
     return new ContactMessage({ ...this.props, status: 'archived' });
+  }
+
+  /**
+   * Method answer
+   * @method answer
+   *
+   * @description
+   * Records a reply: the message is answered from now on and no longer unread; an archived message stays archived.
+   * @param {Date} now - Instant of the reply.
+   * @returns {ContactMessage} Answered message snapshot.
+   * @throws {InvalidValueError} When the stored address, accepted under an older rule, is not a safe recipient.
+   */
+  public answer(now: Date): ContactMessage {
+    if (!isMailAddress(this.props.email)) {
+      throw new InvalidValueError('email', 'not a safe recipient');
+    }
+    return new ContactMessage({ ...this.markRead().props, answeredAt: now });
   }
 
   /**

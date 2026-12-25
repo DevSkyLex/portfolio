@@ -28,7 +28,8 @@ async function bootstrap(): Promise<void> {
 
   // Behind Nginx: `req.ip` reads X-Forwarded-For, only from trusted proxies.
   app.set('trust proxy', config.CONTACT_TRUST_PROXY);
-  app.useBodyParser('json', { limit: '16kb' });
+  // Two languages of a template; Nginx keeps the public form at 16 KB.
+  app.useBodyParser('json', { limit: '64kb' });
   app.setGlobalPrefix('api', { exclude: ['health/live', 'health/ready'] });
   app.enableShutdownHooks();
   await app.listen(config.CONTACT_PORT);

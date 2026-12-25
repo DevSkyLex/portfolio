@@ -2,7 +2,7 @@ import { type DynamicModule, Module } from '@nestjs/common';
 import { AdminAuthModule } from '@vfortin/backend-auth';
 import { ObservabilityModule } from '@vfortin/backend-observability';
 import { ContactModule } from '@vfortin/contact-composition';
-import type { ContactServiceConfig } from '@internal/contact-service/config';
+import { type ContactServiceConfig, mailOptions } from '@internal/contact-service/config';
 
 /**
  * Class AppModule
@@ -37,11 +37,7 @@ export class AppModule {
         AdminAuthModule.forRoot({ issuer: config.AUTH_ISSUER, jwksUrl: config.AUTH_JWKS_URL }),
         ContactModule.register({
           databaseUrl: config.CONTACT_DATABASE_URL,
-          mail: {
-            url: config.CONTACT_SMTP_URL,
-            from: config.CONTACT_MAIL_FROM,
-            to: config.CONTACT_NOTIFY_TO,
-          },
+          mail: mailOptions(config),
           clientKeySecret: config.CONTACT_CLIENT_KEY_SECRET,
           workers: true,
         }),

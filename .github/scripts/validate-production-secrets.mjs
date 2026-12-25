@@ -11,6 +11,12 @@ const passwordNames = [
   'IDENTITY_APP_PASSWORD',
 ];
 
+/** Credentials required by each value of CONTACT_MAIL_TRANSPORT. */
+const mailCredentials = new Map([
+  ['smtp', ['BREVO_SMTP_LOGIN', 'BREVO_SMTP_KEY']],
+  ['resend', ['RESEND_API_KEY']],
+]);
+
 /** Validate the deployment inputs without returning or logging their values. */
 export function validateProductionSecrets(env) {
   const errors = [];
@@ -27,7 +33,10 @@ export function validateProductionSecrets(env) {
   for (const name of ['VPS_HOST', 'GHCR_USERNAME', 'GHCR_TOKEN']) {
     if (!present(name)) errors.push(`${name} is required`);
   }
-  for (const name of ['BREVO_SMTP_LOGIN', 'BREVO_SMTP_KEY']) {
+  const transport = env.CONTACT_MAIL_TRANSPORT || 'smtp';
+  const credentials = mailCredentials.get(transport);
+  if (!credentials) errors.push('CONTACT_MAIL_TRANSPORT must be smtp or resend');
+  for (const name of credentials ?? []) {
     if (!present(name) || /\s/.test(env[name] ?? '')) {
       errors.push(`${name} must be nonempty and contain no whitespace`);
     }

@@ -12,6 +12,8 @@ import { READINESS_CHECKS, type ReadinessCheck } from '@vfortin/backend-observab
 import { databaseReadinessCheck } from '@vfortin/backend-persistence';
 import {
   AdminContactController,
+  AdminContactReplyController,
+  AdminMailController,
   CONTACT_HTTP_OPTIONS,
   ContactController,
   ContactJobs,
@@ -20,24 +22,37 @@ import {
 import {
   type ContactDatabaseHandle,
   DrizzleContactMessageRepository,
+  DrizzleContactReplyRepository,
   DrizzleContactUnitOfWork,
+  DrizzleMailTemplateRepository,
   DrizzleNotificationJobRepository,
-  type MailSenderOptions,
   NodemailerMailSender,
   openContactDatabase,
   PostgresRateLimiter,
   RandomIdGenerator,
+  ResendMailSender,
   SystemClock,
 } from '@vfortin/contact-adapters-out';
 import {
   ArchiveContactMessage,
   type Clock,
+  CreateMailTemplate,
   DeleteContactMessage,
+  DeleteMailTemplate,
   DeliverPendingNotifications,
+  GetMailSettings,
   ListContactMessages,
+  ListContactReplies,
+  ListMailTemplates,
   MarkContactMessageRead,
   type MailSender,
+  type MailSettings,
+  PreviewMail,
   PurgeExpiredMessages,
+  ReplyToContactMessage,
+  RetryContactReply,
+  ReviseMailTemplate,
+  SendTestMail,
   SubmitContactMessage,
 } from '@vfortin/contact-application';
 
@@ -69,6 +84,94 @@ const MAIL_SENDER: unique symbol = Symbol('MAIL_SENDER');
 const CLOCK: unique symbol = Symbol('CLOCK');
 
 /**
+ * Interface ContactMailAddresses
+ * @interface ContactMailAddresses
+ *
+ * @description
+ * Addresses of the mails, shown read-only in the administration.
+ */
+export interface ContactMailAddresses {
+  // #region Properties
+  /**
+   * Property from
+   * @readonly
+   *
+   * @description
+   * Sender of every mail.
+   *
+   * @type {string}
+   */
+  readonly from: string;
+
+  /**
+   * Property replyTo
+   * @readonly
+   *
+   * @description
+   * Mailbox of the owner that receives the answers to the replies.
+   *
+   * @type {string}
+   */
+  readonly replyTo: string;
+
+  /**
+   * Property notifyTo
+   * @readonly
+   *
+   * @description
+   * Mailbox of the owner that receives the notifications and the test mails.
+   *
+   * @type {string}
+   */
+  readonly notifyTo: string;
+
+  /**
+   * Property siteUrl
+   * @readonly
+   *
+   * @description
+   * Public origin of the site, shown at the bottom of the mails.
+   *
+   * @type {string}
+   */
+  readonly siteUrl: string;
+  // #endregion
+}
+
+/**
+ * Type ContactMailOptions
+ * @type ContactMailOptions
+ *
+ * @description
+ * Addresses with the credential of the chosen transport.
+ *
+ * @type {ContactMailAddresses & ({ transport: 'smtp'; smtpUrl: string } | { transport: 'resend'; resendApiKey: string })}
+ */
+export type ContactMailOptions = ContactMailAddresses &
+  (
+    | { readonly transport: 'smtp'; readonly smtpUrl: string }
+    | { readonly transport: 'resend'; readonly resendApiKey: string }
+  );
+
+/**
+ * Function createMailSender
+ *
+ * @description
+ * Builds the transport chosen by the configuration.
+ * @param {ContactMailOptions} mail - Transport, credential and sender.
+ * @returns {MailSender} Active transport.
+ */
+function createMailSender(mail: ContactMailOptions): MailSender {
+  if (mail.transport === 'resend') {
+    return new ResendMailSender({ apiKey: mail.resendApiKey, from: mail.from });
+  }
+  const logger: Logger = new Logger('MailSender');
+  return new NodemailerMailSender({ url: mail.smtpUrl, from: mail.from }, (line): void =>
+    logger.warn(line),
+  );
+}
+
+/**
  * Interface ContactModuleOptions
  * @interface ContactModuleOptions
  *
@@ -93,11 +196,11 @@ export interface ContactModuleOptions {
    * @readonly
    *
    * @description
-   * SMTP or development JSON transport configuration for owner notifications.
+   * Transport, credential and addresses of the outgoing mails.
    *
-   * @type {MailSenderOptions}
+   * @type {ContactMailOptions}
    */
-  readonly mail: MailSenderOptions;
+  readonly mail: ContactMailOptions;
 
   /**
    * Property clientKeySecret
@@ -190,10 +293,17 @@ export class ContactModule implements OnApplicationShutdown {
    * @returns {DynamicModule} Configured Nest dynamic module.
    */
   public static register(options: ContactModuleOptions): DynamicModule {
+    const { transport, from, replyTo, notifyTo, siteUrl }: ContactMailOptions = options.mail;
+    const settings: MailSettings = { transport, from, replyTo, notifyTo, siteUrl };
     return {
       module: ContactModule,
       imports: options.workers ? [ScheduleModule.forRoot()] : [],
-      controllers: [ContactController, AdminContactController],
+      controllers: [
+        ContactController,
+        AdminContactController,
+        AdminContactReplyController,
+        AdminMailController,
+      ],
       providers: [
         {
           provide: CONTACT_DATABASE,
@@ -205,13 +315,7 @@ export class ContactModule implements OnApplicationShutdown {
         },
         {
           provide: MAIL_SENDER,
-          useFactory: (): MailSender => {
-            const logger: Logger = new Logger('MailSender');
-            return (
-              options.mailSender ??
-              new NodemailerMailSender(options.mail, (l): void => logger.warn(l))
-            );
-          },
+          useFactory: (): MailSender => options.mailSender ?? createMailSender(options.mail),
         },
         { provide: CLOCK, useFactory: (): Clock => options.clock ?? new SystemClock() },
         {
@@ -220,9 +324,95 @@ export class ContactModule implements OnApplicationShutdown {
           useFactory: (database: ContactDatabaseHandle, clock: Clock): SubmitContactMessage =>
             new SubmitContactMessage(
               new DrizzleContactUnitOfWork(database.db),
+              new DrizzleMailTemplateRepository(database.db),
               new PostgresRateLimiter(database.db),
               clock,
               new RandomIdGenerator(),
+              settings,
+            ),
+        },
+        {
+          provide: ReplyToContactMessage,
+          inject: [CONTACT_DATABASE, CLOCK],
+          useFactory: (database: ContactDatabaseHandle, clock: Clock): ReplyToContactMessage =>
+            new ReplyToContactMessage(
+              new DrizzleContactUnitOfWork(database.db),
+              new PostgresRateLimiter(database.db),
+              clock,
+              new RandomIdGenerator(),
+              settings,
+            ),
+        },
+        {
+          provide: ListContactReplies,
+          inject: [CONTACT_DATABASE],
+          useFactory: (database: ContactDatabaseHandle): ListContactReplies =>
+            new ListContactReplies(
+              new DrizzleContactMessageRepository(database.db),
+              new DrizzleContactReplyRepository(database.db),
+            ),
+        },
+        {
+          provide: RetryContactReply,
+          inject: [CONTACT_DATABASE, CLOCK],
+          useFactory: (database: ContactDatabaseHandle, clock: Clock): RetryContactReply =>
+            new RetryContactReply(
+              new DrizzleContactReplyRepository(database.db),
+              new DrizzleNotificationJobRepository(database.db),
+              clock,
+            ),
+        },
+        {
+          provide: GetMailSettings,
+          inject: [CONTACT_DATABASE],
+          useFactory: (database: ContactDatabaseHandle): GetMailSettings =>
+            new GetMailSettings(new DrizzleMailTemplateRepository(database.db), settings),
+        },
+        {
+          provide: ListMailTemplates,
+          inject: [CONTACT_DATABASE],
+          useFactory: (database: ContactDatabaseHandle): ListMailTemplates =>
+            new ListMailTemplates(new DrizzleMailTemplateRepository(database.db)),
+        },
+        {
+          provide: CreateMailTemplate,
+          inject: [CONTACT_DATABASE, CLOCK],
+          useFactory: (database: ContactDatabaseHandle, clock: Clock): CreateMailTemplate =>
+            new CreateMailTemplate(
+              new DrizzleMailTemplateRepository(database.db),
+              clock,
+              new RandomIdGenerator(),
+            ),
+        },
+        {
+          provide: ReviseMailTemplate,
+          inject: [CONTACT_DATABASE, CLOCK],
+          useFactory: (database: ContactDatabaseHandle, clock: Clock): ReviseMailTemplate =>
+            new ReviseMailTemplate(new DrizzleMailTemplateRepository(database.db), clock),
+        },
+        {
+          provide: DeleteMailTemplate,
+          inject: [CONTACT_DATABASE],
+          useFactory: (database: ContactDatabaseHandle): DeleteMailTemplate =>
+            new DeleteMailTemplate(new DrizzleMailTemplateRepository(database.db)),
+        },
+        { provide: PreviewMail, useFactory: (): PreviewMail => new PreviewMail(settings) },
+        {
+          provide: SendTestMail,
+          inject: [PreviewMail, MAIL_SENDER, CONTACT_DATABASE, CLOCK],
+          useFactory: (
+            preview: PreviewMail,
+            mailer: MailSender,
+            database: ContactDatabaseHandle,
+            clock: Clock,
+          ): SendTestMail =>
+            new SendTestMail(
+              preview,
+              mailer,
+              new PostgresRateLimiter(database.db),
+              clock,
+              new RandomIdGenerator(),
+              settings,
             ),
         },
         {
@@ -237,6 +427,7 @@ export class ContactModule implements OnApplicationShutdown {
               new DrizzleNotificationJobRepository(database.db),
               mailer,
               clock,
+              settings,
             ),
         },
         {

@@ -104,11 +104,23 @@ export class ContactController {
       subject: body.subject,
       body: body.message,
       locale: body.locale,
-      clientKey: createHmac('sha256', this.options.clientKeySecret)
-        .update(request.ip ?? 'unknown')
-        .digest('hex'),
+      clientKey: this.fingerprint(request.ip ?? 'unknown'),
+      addressKey: this.fingerprint(`address:${body.email.trim().toLowerCase()}`),
     });
     return RECEIVED;
+  }
+
+  /**
+   * Method fingerprint
+   * @method fingerprint
+   *
+   * @description
+   * Hashes a personal value under the secret of the service, so that a counter cannot be traced back to it.
+   * @param {string} value - Origin or address to hash.
+   * @returns {string} HMAC in hexadecimal.
+   */
+  private fingerprint(value: string): string {
+    return createHmac('sha256', this.options.clientKeySecret).update(value).digest('hex');
   }
   // #endregion
 }

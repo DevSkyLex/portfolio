@@ -52,3 +52,30 @@ export class InvalidValueError extends DomainError {
   }
   // #endregion
 }
+
+/**
+ * Class InvalidMailError
+ * @class InvalidMailError
+ *
+ * @description
+ * Signals that a reply or a mail template cannot be accepted. Its field names are already those of the
+ * request (`subject`, `body.fr`), unlike the ones of a contact message.
+ */
+export class InvalidMailError extends DomainError {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Creates a validation error naming the request field and its violated constraint.
+   * @param {string} field - Request path of the invalid field.
+   * @param {string} reason - Constraint explanation included in the error message.
+   * @param {string} code - Stable identifier; the default covers every bound and format.
+   */
+  public constructor(field: string, reason: string, code: string = 'contact.invalid-mail') {
+    super(code, `${field}: ${reason}`, [field]);
+    this.name = 'InvalidMailError';
+  }
+  // #endregion
+}

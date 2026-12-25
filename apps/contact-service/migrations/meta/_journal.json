@@ -15,6 +15,13 @@
       "when": 1793631374738,
       "tag": "0001_inbox_order_and_claim_token",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798136251831,
+      "tag": "0002_replies_and_mail_templates",
+      "breakpoints": true
     }
   ]
 }

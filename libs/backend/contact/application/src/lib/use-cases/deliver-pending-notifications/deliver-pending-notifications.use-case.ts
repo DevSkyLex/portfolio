@@ -1,8 +1,12 @@
-import type { ContactMessageProps, ContactSubject, NotificationJob } from '@vfortin/contact-domain';
+import type { NotificationJob } from '@vfortin/contact-domain';
+import { MailDeliveryError } from '@internal/contact-application/lib/errors/application-error';
+import { NOTIFICATION_TEMPLATE } from '@internal/contact-application/lib/mail/built-in-templates';
+import { composeNotification } from '@internal/contact-application/lib/mail/mail-composer';
+import type { MailSettings } from '@internal/contact-application/lib/mail/mail-settings';
 import type {
   Clock,
   ClaimedNotification,
-  ContactNotificationMail,
+  MailReceipt,
   MailSender,
   NotificationJobRepository,
 } from '@internal/contact-application/lib/ports/contact/contact.ports';
@@ -30,44 +34,16 @@ export const DELIVERY_BATCH: number = 10;
 export const DELIVERY_LEASE_MS: number = 5 * 60 * 1000;
 
 /**
- * Constant SUBJECTS
+ * Constant DELIVERY_START_WINDOW_MS
  * @readonly
  *
  * @description
- * French subject labels used in owner notification subject lines and body text.
+ * Time after the claim during which a send can start. The lease covers the whole batch, so a send started
+ * later could outlive it and be repeated by another worker.
  *
- * @type {Readonly<Record<ContactSubject, string>>}
+ * @type {number}
  */
-const SUBJECTS: Readonly<Record<ContactSubject, string>> = {
-  project: 'Un projet à construire',
-  job: 'Une offre de poste',
-  other: 'Autre chose',
-};
-
-/**
- * Function notificationMail
- *
- * @description
- * Builds the French owner notification with the sender as reply target.
- * @param {ContactMessageProps} message - Persisted message fields to include in the notification.
- * @returns {ContactNotificationMail} Mail payload with stable message identifier.
- */
-export function notificationMail(message: ContactMessageProps): ContactNotificationMail {
-  const from: string = message.company ? `${message.name} (${message.company})` : message.name;
-  return {
-    messageId: message.id,
-    replyTo: { name: message.name, email: message.email },
-    subject: `[Portfolio] ${SUBJECTS[message.subject]} — ${message.name}`,
-    text: [
-      `De : ${from} <${message.email}>`,
-      `Objet : ${SUBJECTS[message.subject]}`,
-      `Langue : ${message.locale}`,
-      `Reçu le : ${message.receivedAt.toISOString()}`,
-      '',
-      message.body,
-    ].join('\n'),
-  };
-}
+export const DELIVERY_START_WINDOW_MS: number = 4 * 60 * 1000;
 
 /**
  * Interface DeliveryReport
@@ -110,6 +86,17 @@ export interface DeliveryReport {
    * @type {number}
    */
   readonly lost: number;
+
+  /**
+   * Property deferred
+   * @readonly
+   *
+   * @description
+   * Number of claimed jobs released without being sent, because the lease was about to end.
+   *
+   * @type {number}
+   */
+  readonly deferred: number;
   // #endregion
 }
 
@@ -118,7 +105,7 @@ export interface DeliveryReport {
  * @class DeliverPendingNotifications
  *
  * @description
- * Sends due outbox notifications independently and records outcomes under each claim lease.
+ * Sends the due mails of the outbox independently and records outcomes under each claim lease.
  * Delivery is at least once: a sent message may be retried if a worker stops before recording the result.
  */
 export class DeliverPendingNotifications {
@@ -130,13 +117,15 @@ export class DeliverPendingNotifications {
    * @description
    * Stores the outbox repository, mail adapter and clock used by worker runs.
    * @param {NotificationJobRepository} jobs - Repository that claims and records outbox jobs.
-   * @param {MailSender} mailer - Adapter that sends owner notifications.
+   * @param {MailSender} mailer - Active transport.
    * @param {Clock} clock - Source of claim and delivery timestamps.
+   * @param {MailSettings} settings - Addresses, for the notifications queued before mails were stored.
    */
   public constructor(
     private readonly jobs: NotificationJobRepository,
     private readonly mailer: MailSender,
     private readonly clock: Clock,
+    private readonly settings: MailSettings,
   ) {}
   // #endregion
 
@@ -146,8 +135,8 @@ export class DeliverPendingNotifications {
    * @method execute
    *
    * @description
-   * Claims a bounded batch, sends each message, records retry or success state and counts claims whose lease was lost.
-   * @returns {Promise<DeliveryReport>} Counts of sent, failed and lease-lost outcomes.
+   * Claims a bounded batch, sends each mail while the lease has room for it, and records every outcome.
+   * @returns {Promise<DeliveryReport>} Counts of the outcomes.
    */
   public async execute(): Promise<DeliveryReport> {
     const now: Date = this.clock.now();
@@ -159,24 +148,72 @@ export class DeliverPendingNotifications {
     let sent: number = 0;
     let failed: number = 0;
     let lost: number = 0;
-    for (const { job, message, lease } of claimed) {
+    let deferred: number = 0;
+    for (const claim of claimed) {
       let outcome: NotificationJob;
-      try {
-        await this.mailer.send(notificationMail(message));
-        outcome = job.succeeded(this.clock.now());
-        sent++;
-      } catch (error: unknown) {
-        const reason: string = error instanceof Error ? error.message : String(error);
-        outcome = job.failed(reason, this.clock.now());
-        failed++;
+      if (this.clock.now().getTime() - now.getTime() >= DELIVERY_START_WINDOW_MS) {
+        outcome = claim.job;
+        deferred++;
+      } else {
+        try {
+          const { providerId }: MailReceipt = await this.send(claim);
+          outcome = claim.job.succeeded(this.clock.now(), providerId);
+          sent++;
+        } catch (error: unknown) {
+          outcome = this.failure(claim.job, error);
+          failed++;
+        }
       }
 
       // Lease lost: the worker that claimed it since records its own outcome.
-      if (!(await this.jobs.save(outcome, lease))) {
+      if (!(await this.jobs.save(outcome, claim.lease))) {
         lost++;
       }
     }
-    return { sent, failed, lost };
+    return { sent, failed, lost, deferred };
+  }
+
+  /**
+   * Method send
+   * @method send
+   *
+   * @description
+   * Hands the stored mail to the transport under the key of its job.
+   * @param {ClaimedNotification} claim - Claimed job and its message.
+   * @returns {Promise<MailReceipt>} Answer of the transport.
+   * @throws {MailDeliveryError} When the transport refuses, or an acknowledgement or a reply has no stored mail.
+   */
+  private async send({ job, message }: ClaimedNotification): Promise<MailReceipt> {
+    const { kind, mail } = job.snapshot();
+    if (mail === null && kind !== 'notification') {
+      throw new MailDeliveryError('rejected', 'missing-mail', false);
+    }
+    return this.mailer.send({
+      key: job.id,
+      ...(mail ?? composeNotification(message, NOTIFICATION_TEMPLATE, this.settings)),
+    });
+  }
+
+  /**
+   * Method failure
+   * @method failure
+   *
+   * @description
+   * Decides what follows a failed send. Only the code of a transport error is kept: any other text could hold an address.
+   * @param {NotificationJob} job - Job that was not delivered.
+   * @param {unknown} error - Rejection of the transport.
+   * @returns {NotificationJob} Job waiting, due again later or failed.
+   */
+  private failure(job: NotificationJob, error: unknown): NotificationJob {
+    if (!(error instanceof MailDeliveryError)) {
+      return job.failed('unreachable:unexpected', this.clock.now());
+    }
+    if (error.notBefore !== null) {
+      return job.postponed(error.message, error.notBefore);
+    }
+    return error.retryable
+      ? job.failed(error.message, this.clock.now())
+      : job.rejected(error.message);
   }
   // #endregion
 }

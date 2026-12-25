@@ -27,6 +27,7 @@ export function toContactMessageDto(
     status: m.status,
     receivedAt: m.receivedAt.toISOString(),
     purgeAt: m.purgeAt.toISOString(),
+    answeredAt: m.answeredAt?.toISOString() ?? null,
     version,
   };
 }

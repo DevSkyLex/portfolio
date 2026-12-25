@@ -55,6 +55,21 @@
       "executor": "nx:run-commands",
       "options": {
         "command": "tsc -p apps/contact-service/tsconfig.app.json --noEmit"
+      },
+      "dependsOn": ["typecheck-spec"]
+    },
+    "typecheck-spec": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "^production",
+        {
+          "externalDependencies": ["typescript"]
+        }
+      ],
+      "options": {
+        "command": "tsc -p apps/contact-service/tsconfig.spec.json --noEmit"
       }
     },
     "db-migrate": {

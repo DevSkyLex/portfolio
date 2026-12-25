@@ -1,6 +1,6 @@
 import type { Server as NodeHttpServer } from 'node:http';
 import type { TestingModule } from '@nestjs/testing';
-import type { SubmitContactMessageCommand } from '@vfortin/contact-application';
+import type { DeliveryReport, SubmitContactMessageCommand } from '@vfortin/contact-application';
 import type { Mock } from 'vitest';
 import { type INestApplication, Logger } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
@@ -12,6 +12,7 @@ import {
   DeleteContactMessage,
   DeliverPendingNotifications,
   ListContactMessages,
+  MailDeliveryError,
   MarkContactMessageRead,
   NotFoundError,
   PurgeExpiredMessages,
@@ -20,7 +21,12 @@ import {
   VersionMismatchError,
 } from '@vfortin/contact-application';
 import { ContactMessageListSchema } from '@vfortin/contact-contracts';
-import { ContactMessage, InvalidValueError } from '@vfortin/contact-domain';
+import {
+  ContactMessage,
+  DomainError,
+  InvalidMailError,
+  InvalidValueError,
+} from '@vfortin/contact-domain';
 import { type JWK, SignJWT, exportJWK, generateKeyPair } from 'jose';
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
@@ -97,6 +103,7 @@ const stored: ContactMessage = ContactMessage.rehydrate({
   status: 'received',
   receivedAt: new Date('2026-11-02T10:00:00.000Z'),
   purgeAt: new Date('2029-11-02T10:00:00.000Z'),
+  answeredAt: null,
   version: 1,
 });
 
@@ -171,6 +178,19 @@ describe('ContactController and AdminContactController', (): void => {
       expect(command).toMatchObject({ body: REQUEST['message'], company: 'Atelier Nord' });
       expect(command?.clientKey).toMatch(/^[0-9a-f]{64}$/);
       expect(JSON.stringify(command)).not.toMatch(/127\.0\.0\.1|::1/);
+    });
+
+    it('gives the same fingerprint to an address whatever its case', async (): Promise<void> => {
+      useCases.submit.execute.mockResolvedValue({ id: 'm1' });
+      await server().post('/contact/messages').send(REQUEST);
+      await server()
+        .post('/contact/messages')
+        .send({ ...REQUEST, email: String(REQUEST['email']).toUpperCase() });
+      const keys: string[] = useCases.submit.execute.mock.calls.map(
+        ([command]): string => command.addressKey,
+      );
+      expect(keys[0]).toMatch(/^[0-9a-f]{64}$/);
+      expect(keys[1]).toBe(keys[0]);
     });
 
     it('sends no company when the field is absent', async (): Promise<void> => {
@@ -304,6 +324,29 @@ describe('contactProblemMapper', (): void => {
   });
 });
 
+describe('contactProblemMapper (outgoing mails)', (): void => {
+  it('keeps the request field of a reply or a template', (): void => {
+    expect(contactProblemMapper(new InvalidMailError('body', 'too long'))).toMatchObject({
+      status: 422,
+      code: 'contact.invalid-mail',
+      errors: [{ field: 'body' }],
+    });
+  });
+
+  it.each([
+    [new DomainError('contact.not-failed', 'Only a failed mail can be sent again.'), 409],
+    [new MailDeliveryError('rejected', 'validation_error', false), 502],
+  ])('maps %s', (error, status): void => {
+    expect(contactProblemMapper(error)).toMatchObject({ status, code: error.code });
+  });
+
+  it('gives the code of the transport, never its text', (): void => {
+    expect(
+      contactProblemMapper(new MailDeliveryError('rejected', 'validation_error', false))?.title,
+    ).toBe('The mail was not sent (rejected:validation_error).');
+  });
+});
+
 describe('ContactJobs', (): void => {
   const deliver: Mock<DeliverPendingNotifications['execute']> =
     vi.fn<DeliverPendingNotifications['execute']>();
@@ -326,13 +369,13 @@ describe('ContactJobs', (): void => {
 
   it('reports a delivery run only when something happened', async (): Promise<void> => {
     deliver
-      .mockResolvedValueOnce({ sent: 0, failed: 0, lost: 0 })
-      .mockResolvedValueOnce({ sent: 2, failed: 1, lost: 0 });
+      .mockResolvedValueOnce({ sent: 0, failed: 0, lost: 0, deferred: 0 })
+      .mockResolvedValueOnce({ sent: 2, failed: 1, lost: 0, deferred: 0 });
     await jobs.deliverNotifications();
     await jobs.deliverNotifications();
     expect(Logger.prototype.log).toHaveBeenCalledOnce();
     expect(Logger.prototype.log).toHaveBeenCalledWith(
-      'Notifications: 2 sent, 1 failed, 0 lease(s) lost',
+      'Mails: 2 sent, 1 failed, 0 deferred, 0 lease(s) lost',
     );
   });
 
@@ -340,7 +383,7 @@ describe('ContactJobs', (): void => {
     let release: () => void = () => undefined;
     deliver.mockImplementationOnce(
       () =>
-        new Promise<{ sent: number; failed: number; lost: number }>(
+        new Promise<DeliveryReport>(
           (_resolve, reject): (() => void) =>
             (release = (): void => reject(new Error('SMTP down'))),
         ),
@@ -362,6 +405,11 @@ describe('ContactJobs', (): void => {
     expect(Logger.prototype.log).toHaveBeenCalledWith('Purge: 3 message(s) deleted');
     await jobs.purgeExpired();
     expect(Logger.prototype.error).toHaveBeenCalledWith(expect.stringContaining('db down'));
+    purge.mockRejectedValueOnce(new Error('Failed query: delete\nparams: camille@exemple.fr'));
+    await jobs.purgeExpired();
+    expect(Logger.prototype.error).toHaveBeenLastCalledWith(
+      expect.not.stringContaining('camille@exemple.fr'),
+    );
     purge.mockRejectedValueOnce('plain text');
     await jobs.purgeExpired();
     expect(Logger.prototype.error).toHaveBeenLastCalledWith('plain text');

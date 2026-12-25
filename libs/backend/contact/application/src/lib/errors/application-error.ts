@@ -1,3 +1,5 @@
+import type { DeliveryFailure } from '@vfortin/contact-domain';
+
 /**
  * Class ApplicationError
  * @class ApplicationError
@@ -54,7 +56,7 @@ export class RateLimitedError extends ApplicationError {
  * @class NotFoundError
  *
  * @description
- * Signals that the requested contact message does not exist.
+ * Signals that the requested message, reply or template does not exist.
  */
 export class NotFoundError extends ApplicationError {
   // #region Constructor
@@ -63,10 +65,11 @@ export class NotFoundError extends ApplicationError {
    * @constructor
    *
    * @description
-   * Creates the stable missing-message failure.
+   * Creates the stable missing-resource failure.
+   * @param {string} message - Title naming the missing resource.
    */
-  public constructor() {
-    super('contact.not-found', 'Message not found.');
+  public constructor(message: string = 'Message not found.') {
+    super('contact.not-found', message);
     this.name = 'NotFoundError';
   }
   // #endregion
@@ -77,7 +80,7 @@ export class NotFoundError extends ApplicationError {
  * @class VersionMismatchError
  *
  * @description
- * Signals that optimistic locking rejected a write because the message version has changed.
+ * Signals that optimistic locking rejected a write because the message or template version has changed.
  */
 export class VersionMismatchError extends ApplicationError {
   // #region Constructor
@@ -86,11 +89,47 @@ export class VersionMismatchError extends ApplicationError {
    * @constructor
    *
    * @description
-   * Creates the version conflict failure so the caller can reload current message state.
+   * Creates the version conflict failure so the caller can reload the current state.
+   * @param {string} message - Title naming the changed resource.
    */
-  public constructor() {
-    super('contact.version-mismatch', 'The message was modified in the meantime; reload the list.');
+  public constructor(
+    message: string = 'The message was modified in the meantime; reload the list.',
+  ) {
+    super('contact.version-mismatch', message);
     this.name = 'VersionMismatchError';
+  }
+  // #endregion
+}
+
+/**
+ * Class MailDeliveryError
+ * @class MailDeliveryError
+ *
+ * @description
+ * Refusal of a mail transport, reduced to a failure and a code. The text of the transport is left out on
+ * purpose: it can quote an address or the mail, and this error reaches the logs and the database.
+ */
+export class MailDeliveryError extends ApplicationError {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Describes the refusal and what the outbox should do next.
+   * @param {DeliveryFailure} failure - What went wrong.
+   * @param {string} reason - Short code of the transport, such as `ETIMEDOUT`.
+   * @param {boolean} retryable - Whether another attempt can succeed.
+   * @param {Date | null} notBefore - Instant the transport asks to wait for; waiting uses no attempt.
+   */
+  public constructor(
+    public readonly failure: DeliveryFailure,
+    reason: string,
+    public readonly retryable: boolean,
+    public readonly notBefore: Date | null = null,
+  ) {
+    super('contact.mail-not-sent', `${failure}:${reason}`);
+    this.name = 'MailDeliveryError';
   }
   // #endregion
 }

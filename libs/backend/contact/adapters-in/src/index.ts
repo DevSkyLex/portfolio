@@ -33,3 +33,19 @@ export {
  * Scheduled notification delivery and retention maintenance provider.
  */
 export { ContactJobs } from '@internal/contact-adapters-in/lib/jobs/contact/contact.jobs';
+
+/**
+ * Export AdminContactReplyController
+ *
+ * @description
+ * Administrator endpoints of the replies to a message.
+ */
+export { AdminContactReplyController } from '@internal/contact-adapters-in/lib/http/controllers/admin-contact-reply/admin-contact-reply.controller';
+
+/**
+ * Export AdminMailController
+ *
+ * @description
+ * Administrator endpoints of the mail settings, templates, preview and test.
+ */
+export { AdminMailController } from '@internal/contact-adapters-in/lib/http/controllers/admin-mail/admin-mail.controller';

@@ -6,9 +6,10 @@ import { AdminAuthModule } from '@vfortin/backend-auth';
 import { ObservabilityModule } from '@vfortin/backend-observability';
 import { migrateContactDatabase } from '@vfortin/contact-adapters-out';
 import {
-  type ContactNotificationMail,
   DeliverPendingNotifications,
+  type MailReceipt,
   type MailSender,
+  type OutgoingMail,
 } from '@vfortin/contact-application';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
@@ -58,9 +59,9 @@ class RecordingMailer implements MailSender {
    * @description
    * Notifications accepted by the fake mail transport.
    *
-   * @type {ContactNotificationMail[]}
+   * @type {OutgoingMail[]}
    */
-  public readonly sent: ContactNotificationMail[] = [];
+  public readonly sent: OutgoingMail[] = [];
   // #endregion
 
   // #region Methods
@@ -70,11 +71,12 @@ class RecordingMailer implements MailSender {
    *
    * @description
    * Appends the outgoing notification to the collection asserted by the integration test.
-   * @param {ContactNotificationMail} mail - Notification payload to record.
-   * @returns {Promise<void>} Completion after recording.
+   * @param {OutgoingMail} mail - Notification payload to record.
+   * @returns {Promise<MailReceipt>} Completion after recording.
    */
-  public async send(mail: ContactNotificationMail): Promise<void> {
+  public async send(mail: OutgoingMail): Promise<MailReceipt> {
     this.sent.push(mail);
+    return { providerId: null };
   }
   // #endregion
 }
@@ -93,7 +95,14 @@ describe('ContactModule', (): void => {
         AdminAuthModule.forRoot({ issuer: 'https://exemple.fr/api/auth', jwks: { keys: [] } }),
         ContactModule.register({
           databaseUrl: 'pglite:memory',
-          mail: { url: 'json:', from: 'Portfolio <noreply@exemple.fr>', to: 'moi@exemple.fr' },
+          mail: {
+            transport: 'smtp',
+            smtpUrl: 'json:',
+            from: 'Portfolio <noreply@exemple.fr>',
+            replyTo: 'moi@exemple.fr',
+            notifyTo: 'moi@exemple.fr',
+            siteUrl: 'https://exemple.fr',
+          },
           clientKeySecret: 'test-secret',
           workers: false,
           mailSender: mailer,
@@ -124,11 +133,24 @@ describe('ContactModule', (): void => {
       sent: 1,
       failed: 0,
       lost: 0,
+      deferred: 0,
     });
     expect(mailer.sent[0]).toMatchObject({
       replyTo: { name: 'Camille Martin', email: 'camille@exemple.fr' },
       subject: '[Portfolio] Une offre de poste — Camille Martin',
     });
+  });
+
+  it('keeps a message whose text holds half an emoji or a control character', async (): Promise<void> => {
+    // A `maxlength` cuts between the two halves of an emoji, and Postgres refuses both characters in jsonb.
+    const response: request.Response = await post({
+      ...valid,
+      name: 'Camille \ud83d',
+      message: `${valid.message}\u0000 \ud83d`,
+    });
+    expect(response.status).toBe(202);
+    await app.get<DeliverPendingNotifications>(DeliverPendingNotifications).execute();
+    expect(mailer.sent[0]?.text).toContain(`${valid.message} \ufffd`);
   });
 
   it('rejects an invalid format, field by field, as problem+json', async (): Promise<void> => {
@@ -155,6 +177,7 @@ describe('ContactModule', (): void => {
       sent: 0,
       failed: 0,
       lost: 0,
+      deferred: 0,
     });
   });
 

@@ -1,5 +1,5 @@
 import type { ClaimedNotification, RateLimit } from '@vfortin/contact-application';
-import { ContactMessage, NotificationJob } from '@vfortin/contact-domain';
+import { ContactMessage, type MailContent, NotificationJob } from '@vfortin/contact-domain';
 import { sql } from 'drizzle-orm';
 import { fileURLToPath } from 'node:url';
 import {
@@ -39,6 +39,25 @@ const now: Date = new Date('2026-11-02T10:00:00Z');
  * PGlite always; a real Postgres too when TEST_DATABASE_URL is set: SKIP LOCKED and concurrent
  * upserts only compete across connections there (PGlite has a single one).
  */
+/**
+ * Constant MAIL
+ * @readonly
+ *
+ * @description
+ * Mail stored by the jobs of these tests.
+ *
+ * @type {MailContent}
+ */
+const MAIL: MailContent = {
+  to: { name: '', email: 'contact@exemple.test' },
+  replyTo: { name: 'Camille Martin', email: 'camille@exemple.fr' },
+  subject: 'Objet',
+  html: '<p>Bonjour</p>',
+  text: 'Bonjour',
+  headers: {},
+  thread: [],
+};
+
 /**
  * Constant TARGETS
  * @readonly
@@ -91,7 +110,12 @@ describe.each(TARGETS)('Contact workers in parallel (%s)', (_target, url): void 
             receivedAt: now,
           }),
         );
-        await jobs.add(NotificationJob.forMessage(`job-${i}`, `m${i}`, now));
+        await jobs.add(
+          NotificationJob.enqueue(
+            { id: `job-${i}`, messageId: `m${i}`, kind: 'notification', mail: MAIL },
+            now,
+          ),
+        );
       });
     }
   });

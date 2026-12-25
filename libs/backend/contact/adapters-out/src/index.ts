@@ -6,7 +6,7 @@
  */
 export {
   NodemailerMailSender,
-  type MailSenderOptions,
+  type SmtpMailOptions,
 } from '@internal/contact-adapters-out/lib/mail/nodemailer-mail/nodemailer-mail.sender';
 
 /**
@@ -30,7 +30,9 @@ export {
  */
 export {
   DrizzleContactMessageRepository,
+  DrizzleContactReplyRepository,
   DrizzleContactUnitOfWork,
+  DrizzleMailTemplateRepository,
   DrizzleNotificationJobRepository,
   PostgresRateLimiter,
 } from '@internal/contact-adapters-out/lib/persistence/repositories/contact/drizzle-contact.repositories';
@@ -51,3 +53,14 @@ export {
   CONTACT_MESSAGE_FIXTURES,
   loadContactFixtures,
 } from '@internal/contact-adapters-out/lib/fixtures/contact.fixtures';
+
+/**
+ * Export Resend sender
+ *
+ * @description
+ * Mail transport over the HTTP API of Resend.
+ */
+export {
+  ResendMailSender,
+  type ResendMailOptions,
+} from '@internal/contact-adapters-out/lib/mail/resend-mail/resend-mail.sender';

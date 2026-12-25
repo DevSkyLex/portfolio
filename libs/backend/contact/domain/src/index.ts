@@ -4,7 +4,11 @@
  * @description
  * Public contact-domain failures and value validation errors.
  */
-export { DomainError, InvalidValueError } from '@internal/contact-domain/lib/errors/domain-error';
+export {
+  DomainError,
+  InvalidMailError,
+  InvalidValueError,
+} from '@internal/contact-domain/lib/errors/domain-error';
 
 /**
  * Export contact messages
@@ -38,6 +42,49 @@ export {
   MAX_ATTEMPTS,
   NotificationJob,
   retryDelay,
+  type DeliveryFailure,
+  type EnqueueMail,
+  type NotificationJobKind,
   type NotificationJobProps,
   type NotificationJobStatus,
 } from '@internal/contact-domain/lib/notification/notification-job';
+
+/**
+ * Export mail content
+ *
+ * @description
+ * Complete mail stored by an outbox job, and the rules shared by every text that reaches a mail header.
+ */
+export type { MailContent, MailParty } from '@internal/contact-domain/lib/mail/mail-content';
+export { isMailAddress, singleLine } from '@internal/contact-domain/lib/mail/mail-text';
+
+/**
+ * Export contact replies
+ *
+ * @description
+ * Reply of the owner to a message and its limits, shared with the templates.
+ */
+export {
+  ContactReply,
+  REPLY_BODY_MAX_LENGTH,
+  REPLY_SUBJECT_MAX_LENGTH,
+  type ContactReplyProps,
+} from '@internal/contact-domain/lib/reply/contact-reply';
+
+/**
+ * Export mail templates
+ *
+ * @description
+ * Editable texts of the mails, their kinds and the variables each kind accepts.
+ */
+export {
+  MAIL_TEMPLATE_VARIABLES,
+  MailTemplate,
+  TEMPLATE_NAME_MAX_LENGTH,
+  TEMPLATE_VARIABLE,
+  checkVariables,
+  type LocalizedMailText,
+  type MailTemplateKind,
+  type MailTemplateProps,
+  type MailTemplateText,
+} from '@internal/contact-domain/lib/template/mail-template';

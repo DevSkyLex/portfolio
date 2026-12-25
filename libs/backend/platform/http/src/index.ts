@@ -54,3 +54,11 @@ export {
   type HttpsFetcherOptions,
   type HttpsFetchRequest,
 } from '@internal/backend-http/lib/https-fetcher/https-fetcher';
+
+/**
+ * Export loggable errors
+ *
+ * @description
+ * Error text for the logs, without the values of a failed query.
+ */
+export { loggableError } from '@internal/backend-http/lib/loggable-error/loggable-error';

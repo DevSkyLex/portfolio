@@ -56,6 +56,7 @@ export const ContactMessageDtoSchema = z.object({
   status: ContactMessageStatusSchema,
   receivedAt: z.string(),
   purgeAt: z.string(),
+  answeredAt: z.nullable(z.string()),
   version: z.int(),
 });
 
