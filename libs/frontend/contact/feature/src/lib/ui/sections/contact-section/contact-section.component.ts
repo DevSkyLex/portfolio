@@ -21,15 +21,27 @@ import {
   type ContactRequest,
   type ServerFieldError,
 } from '@vfortin/contact-web-data-access';
-import { ButtonDirective, ProfileIconComponent, SectionHeadingComponent } from '@vfortin/ui';
+import {
+  ButtonDirective,
+  ProfileIconComponent,
+  RevealDirective,
+  SectionHeadingComponent,
+  TextRevealDirective,
+  TileDirective,
+} from '@vfortin/ui';
 import { NgIcon } from '@ng-icons/core';
 import { lucideCheck, lucideCopy } from '@ng-icons/lucide';
 import { ContactFormComponent } from '@internal/contact-web-feature/lib/ui/forms/contact-form/contact-form.component';
+import type { ContactCv } from '@internal/contact-web-feature/lib/ui/sections/contact-section/models/contact-cv.interface';
 import type { ContactLink } from '@internal/contact-web-feature/lib/ui/sections/contact-section/models/contact-link.interface';
+import type { ContactTexts } from '@internal/contact-web-feature/lib/ui/sections/contact-section/models/contact-texts.interface';
 import type { ContactFormValues } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
 
 /** Time the outcome of a copy stays on screen. */
 const COPY_FEEDBACK_MS: number = 2500;
+
+/** Characters of an introduction that still reads as the second line of the title, in the same size. */
+const LARGE_INTRO: number = 70;
 
 /**
  * Component ContactSectionComponent
@@ -48,7 +60,10 @@ const COPY_FEEDBACK_MS: number = 2500;
     ContactFormComponent,
     NgIcon,
     ProfileIconComponent,
+    RevealDirective,
     SectionHeadingComponent,
+    TextRevealDirective,
+    TileDirective,
   ],
   templateUrl: './contact-section.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,6 +82,53 @@ export class ContactSectionComponent {
    * @type {InputSignal<readonly ContactLink[]>}
    */
   public readonly links: InputSignal<readonly ContactLink[]> = input<readonly ContactLink[]>([]);
+
+  /** Texts of the owner, `null` when they gave none. */
+  public readonly texts: InputSignal<ContactTexts | null> = input<ContactTexts | null>(null);
+
+  /** CV of the owner, `null` without one. */
+  public readonly cv: InputSignal<ContactCv | null> = input<ContactCv | null>(null);
+
+  /** Line that says when the owner is available, `null` without one. */
+  public readonly availability: InputSignal<string | null> = input<string | null>(null);
+
+  /** Title of the site, which the one of the owner replaces. */
+  protected readonly title: string = $localize`:@@section.contact:Contact`;
+
+  /** Text under the title: the introduction of the owner, or the one of the site. */
+  protected readonly lead: Signal<string> = computed<string>(
+    (): string =>
+      this.texts()?.intro ??
+      $localize`:@@contact.lead: Pour un poste, une mission ou une question. `,
+  );
+
+  /** Whether that text is short enough for the size of the title; a longer one is a paragraph. */
+  protected readonly large: Signal<boolean> = computed<boolean>(
+    (): boolean => (this.texts()?.intro?.length ?? 0) <= LARGE_INTRO,
+  );
+
+  /** Title of the confirmation of the site, which the one of the owner replaces. */
+  protected readonly sentTitle: string = $localize`:@@contact.sent.title: Message envoyé `;
+
+  /** Whether the owner wrote the title or the text under it: the two keep one size. */
+  protected readonly written: Signal<boolean> = computed<boolean>(
+    (): boolean => !!this.texts()?.title || !!this.texts()?.intro,
+  );
+
+  /** Classes of the column of these texts, which measures them: a long word breaks rather than widen it. */
+  protected readonly ownerColumn: string =
+    '@container w-full wrap-anywhere [--title:var(--text-d1)] @max-[48rem]:[--title:var(--text-d1-sm)]';
+
+  /**
+   * Classes of the title. It shrinks where the column has no room for « professionnellement » (9.1 em); a longer word is
+   * cut, with a hyphen where the reader made the letters larger or wider (D60).
+   */
+  protected readonly ownerTitle: string =
+    '[&>h2]:text-[length:min(var(--title),max(1.75rem,100cqw/9.1))]/[1.2] in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
+
+  /** The same for the text of that size under it. */
+  protected readonly ownerLead: string =
+    'text-[length:min(var(--title),max(1.75rem,100cqw/9.1))]/[1.2]! in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
 
   /** E-mail link, with the address itself as its text. */
   protected readonly email: Signal<ContactLink | null> = computed<ContactLink | null>(
@@ -255,7 +317,7 @@ export class ContactSectionComponent {
     this.sent.set({ name, email: this.store.sentTo() ?? values.email });
     this.store.reset();
     this.serverErrors.set([]);
-    this.focus('#contact-sent-title');
+    this.focus('#contact-sent-title', true);
   }
 
   /**
@@ -279,11 +341,19 @@ export class ContactSectionComponent {
    * Schedules focus on the first matching section element after Angular renders the current state.
    *
    * @param {string} selector - CSS selector for the target within the section host.
+   * @param {boolean} clear - Whether its scroll margin places it, rather than the browser: Firefox leaves behind the header
+   * an element of which a part still shows.
    */
-  private focus(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+  private focus(selector: string, clear: boolean = false): void {
+    afterNextRender(
+      (): void => {
+        const target: HTMLElement | null =
+          this.host.nativeElement.querySelector<HTMLElement>(selector);
+        target?.focus({ preventScroll: clear });
+        if (clear) target?.scrollIntoView({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
   // #endregion
 }

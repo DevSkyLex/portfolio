@@ -8,11 +8,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   afterRenderEffect,
   computed,
   contentChild,
   contentChildren,
   forwardRef,
+  inject,
   input,
   linkedSignal,
   model,
@@ -56,7 +58,7 @@ const ROW_HEIGHTS: Readonly<Record<'sm' | 'md' | 'lg', number>> = { sm: 32, md: 
  * Literal height class of a virtualized row per control size (Tailwind needs whole class names).
  */
 const ROW_CLASSES: Readonly<Record<'sm' | 'md' | 'lg', string>> = {
-  sm: 'h-8',
+  sm: 'h-8 pointer-coarse:h-10',
   md: 'h-10',
   lg: 'h-12',
 };
@@ -222,8 +224,14 @@ export class ComboboxComponent<T = unknown>
     this.choices().filter((option) => this.isVisible(option)),
   );
 
+  /** Whether a finger points: a row of the small size is then as high as one of the next size. */
+  private readonly coarse: boolean =
+    inject<Document>(DOCUMENT).defaultView?.matchMedia?.('(pointer: coarse)').matches ?? false;
+
   /** Height of one virtualized row, by control size. */
-  protected readonly rowHeight: Signal<number> = computed<number>(() => ROW_HEIGHTS[this.size()]);
+  protected readonly rowHeight: Signal<number> = computed<number>(() =>
+    this.coarse && this.size() === 'sm' ? ROW_HEIGHTS.md : ROW_HEIGHTS[this.size()],
+  );
 
   /**
    * Height of the virtual viewport: the rows it holds, capped below the panel's own limit (its 6 px of

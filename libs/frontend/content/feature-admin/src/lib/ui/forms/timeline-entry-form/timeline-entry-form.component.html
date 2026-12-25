@@ -1,20 +1,27 @@
 <!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
 <form
   id="edit-timeline-form"
-  class="flex flex-1 flex-col gap-6 outline-none"
+  class="flex flex-1 flex-col gap-5 outline-none"
   tabindex="-1"
   novalidate
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div uiAlert variant="danger">
-      <ng-icon [svg]="icons.alert" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5">{{ message }}</p>
+    <div uiTile [class]="settings.notice">
+      <div uiAlert variant="danger" [class]="settings.alert">
+        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <p uiAlertTitle>{{ message }}</p>
+      </div>
     </div>
   }
 
   <div [class]="settings.layout">
-    <section [class]="settings.section" aria-labelledby="edit-timeline-content">
+    <section
+      uiTile
+      class="animate-arrive motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-timeline-content"
+    >
       <header [class]="settings.header">
         <h2
           id="edit-timeline-content"
@@ -39,14 +46,8 @@
           @let error = textError(field.key, lang);
           @let length = textLength(field.key, lang);
           @let name = fieldName(field.label, lang);
-          <ui-field
-            size="sm"
-            [required]="true"
-            [label]="field.label"
-            [controlId]="id"
-            [error]="error"
-          >
-            <content-locale-switch
+          <ui-field [required]="true" [label]="field.label" [controlId]="id" [error]="error">
+            <ui-locale-switch
               uiFieldLabelAside
               [label]="field.label"
               [states]="localeStates(field.key)"
@@ -56,10 +57,8 @@
             @if (field.multiline) {
               <textarea
                 uiInput
-                size="sm"
                 multiline
                 rows="4"
-                class="text-[14px]/5.5"
                 aria-required="true"
                 [id]="id"
                 [attr.aria-label]="name"
@@ -70,8 +69,6 @@
             } @else if (field.key === 'place') {
               <!-- Free text with the places already used as suggestions. -->
               <ui-autocomplete
-                size="sm"
-                class="text-[14px]"
                 [inputId]="id"
                 [ariaLabel]="name"
                 [options]="placeSuggestions()[lang]"
@@ -83,8 +80,6 @@
             } @else {
               <input
                 uiInput
-                size="sm"
-                class="text-[14px]"
                 aria-required="true"
                 [id]="id"
                 [attr.aria-label]="name"
@@ -96,10 +91,11 @@
             }
             <span
               uiFieldAside
-              class="ms-auto shrink-0 text-[12px]/4 tabular-nums"
+              class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
               [class]="length > field.max ? 'text-danger-ink' : 'text-fg-muted'"
               [id]="id + '-count'"
-              ><span class="sr-only" i18n="@@admin.timeline.form.characters">Caractères : </span
+              ><span class="sr-only" i18n="@@admin.timeline.form.characters"
+                >Caractères&nbsp;: </span
               >{{ length }} / {{ field.max }}</span
             >
           </ui-field>
@@ -107,7 +103,12 @@
       </fieldset>
     </section>
 
-    <section [class]="settings.section" aria-labelledby="edit-timeline-shared">
+    <section
+      uiTile
+      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-timeline-shared"
+    >
       <header [class]="settings.header">
         <h2 id="edit-timeline-shared" [class]="settings.title" i18n="@@admin.timeline.form.shared">
           Période et technos
@@ -121,7 +122,7 @@
         @let periodError = settingError('period');
         @let techsError = settingError('techs');
         <div
-          class="grid min-w-0 grid-cols-1 items-start gap-6 @4xl/settings:grid-cols-[18rem_minmax(0,1fr)] @4xl/settings:gap-4"
+          class="grid min-w-0 grid-cols-1 items-start gap-6 @4xl/settings:grid-cols-[18rem_minmax(0,1fr)] @4xl/settings:gap-5"
         >
           <!--
             Laid out as a `ui-field`, whose native label would replace the chosen months in the name of
@@ -130,15 +131,13 @@
           <div class="flex min-w-0 flex-col gap-2">
             <span
               id="edit-timeline-period-label"
-              class="flex items-baseline gap-1 text-[13px]/5 font-medium text-fg"
+              class="flex items-baseline gap-1 text-sm/5 font-medium text-fg"
             >
               <ng-container i18n="@@admin.timeline.form.period">Période</ng-container
               ><span class="font-semibold text-fg-faint" aria-hidden="true">*</span>
             </span>
             <ui-period-picker
-              size="sm"
               triggerId="edit-timeline-period"
-              triggerClass="text-[14px]"
               placeholder="Choisir le début et la fin"
               i18n-placeholder="@@admin.timeline.form.periodPlaceholder"
               dialogLabel="Période"
@@ -153,12 +152,12 @@
               <p
                 uiFieldError
                 id="edit-timeline-period-error"
-                class="flex items-start gap-2 text-[12px]/4"
+                class="flex items-start gap-2 text-sm"
               >
                 <ng-icon
-                  class="mt-px shrink-0"
+                  class="mt-0.5 shrink-0"
                   [svg]="icons.alert"
-                  size="14"
+                  size="16"
                   strokeWidth="2.25"
                   aria-hidden="true"
                 />
@@ -168,7 +167,6 @@
           </div>
 
           <ui-field
-            size="sm"
             label="Technos"
             i18n-label="@@admin.timeline.form.techs"
             controlId="edit-timeline-techs"
@@ -194,14 +192,50 @@
         </div>
       </fieldset>
     </section>
+
+    <section
+      uiTile
+      class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-timeline-logo-label"
+    >
+      <header [class]="settings.header">
+        <h2
+          id="edit-timeline-logo-label"
+          [class]="settings.title"
+          i18n="@@admin.timeline.form.logo"
+        >
+          Logo
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.timeline.form.logoNote">
+          Facultatif. Affiché à côté de l’entrée sur le site&nbsp;; une image carrée convient le
+          mieux.
+        </p>
+      </header>
+      <fieldset uiFieldSet aria-labelledby="edit-timeline-logo-label" [disabled]="pending()">
+        <!-- No alternative text: the place names what the logo shows. -->
+        <content-image-slot
+          name="timeline-logo"
+          shape="square"
+          [media]="entryForm.logo().value()"
+          [src]="logoSrc()"
+          [mediaError]="settingError('logo')"
+          [uploadable]="upload() !== null"
+          [uploading]="uploading()"
+          (picked)="pickLogo($event)"
+          (removed)="removeLogo()"
+        />
+      </fieldset>
+    </section>
   </div>
 
-  <content-save-bar
+  <ui-save-bar
     newLabel="Pas encore enregistrée"
     i18n-newLabel="@@admin.timeline.form.status.new"
     [dirty]="dirty()"
     [creating]="creating()"
     [pending]="pending()"
+    [canSave]="!uploading()"
     (discarded)="discard()"
   />
 </form>

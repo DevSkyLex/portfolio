@@ -51,8 +51,10 @@ describe('AreaChartComponent', (): void => {
     );
     const paths: SVGPathElement[] = [...host.querySelectorAll<SVGPathElement>('svg path')];
     expect(paths).toHaveLength(2);
-    // Ceiling 15 (steps of 5): 4 → 73.33, 12 → 20, 7 → 53.33.
-    expect(paths[1]?.getAttribute('d')).toBe('M0.00 73.33 L500.00 20.00 L1000.00 53.33');
+    // Ceiling 15 (steps of 5): 4 → 73.33, 12 → 20, 7 → 53.33, joined by a curve level at its summit.
+    expect(paths[1]?.getAttribute('d')).toBe(
+      'M0.00 73.33 C166.67 55.56 333.33 20.00 500.00 20.00 C666.67 20.00 833.33 42.22 1000.00 53.33',
+    );
     expect(paths[0]?.getAttribute('d')).toContain('L1000.00 100 L0.00 100 Z');
     expect(paths[1]?.getAttribute('class')).toContain('stroke-chart-1');
     expect(
@@ -163,8 +165,8 @@ describe('AreaChartComponent', (): void => {
     await fixture.whenStable();
     const note: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
-    expect(note?.className).toContain('h-40');
+    expect(note?.className).toContain('bg-surface-hover');
+    expect(note?.className).toContain('h-43');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table, ul, [role="group"]'),
     ).toBeNull();

@@ -1,0 +1,99 @@
+@let stem = controlId();
+<div class="-my-0.5 flex min-h-6 items-center justify-between gap-3">
+  <label
+    class="flex min-w-0 items-baseline gap-2 text-[0.875rem]/5 font-medium text-fg"
+    [id]="stem + '-label'"
+    [attr.for]="stem + '-fr'"
+  >
+    {{ label() }}
+    @if (required()) {
+      <span class="-ml-1 font-semibold text-fg-faint" aria-hidden="true">*</span>
+    }
+  </label>
+</div>
+@if (hint(); as text) {
+  <p class="text-sm text-fg-muted" [id]="stem + '-hint'">{{ text }}</p>
+}
+<!-- Side by side, both fields take the height of the longer text. -->
+<div class="grid grid-cols-1 gap-x-4 gap-y-3 @lg/bilingual:grid-cols-2">
+  @for (locale of locales; track locale) {
+    @let id = stem + '-' + locale;
+    @let field = texts()[locale];
+    @let state = field();
+    @let message = error(state);
+    @let length = count(state.value());
+    <ui-field
+      class="relative [&>[data-slot=field-label-row]]:sr-only"
+      [label]="label()"
+      [controlId]="id"
+      [error]="message"
+    >
+      <div class="relative grid grow items-stretch">
+        <span
+          class="pointer-events-none absolute start-3 top-2 text-[0.8125rem]/6 font-medium text-fg-faint"
+          aria-hidden="true"
+          >{{ locale === 'fr' ? 'FR' : 'EN' }}</span
+        >
+        @if (multiline()) {
+          @let grey = placeholders()?.[locale];
+          @if (grey && !state.value()) {
+            <!-- The grey text again, unseen: Safari counts it without the padding of the field and cut its last line. -->
+            <span
+              class="invisible col-start-1 row-start-1 border border-transparent px-3 py-2 ps-10.5 text-[0.9375rem]/6 wrap-break-word whitespace-pre-wrap pointer-coarse:text-base/6"
+              aria-hidden="true"
+              [id]="id + '-room'"
+              >{{ grey }}</span
+            >
+          }
+          <textarea
+            uiInput
+            multiline
+            rows="3"
+            class="col-start-1 row-start-1 min-h-0 ps-10.5"
+            [id]="id"
+            [placeholder]="placeholders()?.[locale] ?? ''"
+            [attr.aria-label]="fieldName(label(), locale)"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-describedby]="describedBy(id, message, length)"
+            [attr.lang]="locale"
+            [formField]="field"
+          ></textarea>
+        } @else {
+          <input
+            uiInput
+            type="text"
+            autocomplete="off"
+            [class]="length === null ? 'ps-10.5' : 'ps-10.5 pe-18'"
+            [id]="id"
+            [placeholder]="placeholders()?.[locale] ?? ''"
+            [attr.aria-label]="fieldName(label(), locale)"
+            [attr.aria-required]="required() ? 'true' : null"
+            [attr.aria-describedby]="describedBy(id, message, length)"
+            [attr.lang]="locale"
+            [formField]="field"
+          />
+          @if (length !== null) {
+            <span
+              class="pointer-events-none absolute end-3 top-2 text-[0.8125rem]/6 tabular-nums"
+              [class]="length > limit() ? 'text-danger-ink' : 'text-fg-muted'"
+              [id]="id + '-count'"
+              ><span class="sr-only" i18n="@@admin.bilingualField.characters"
+                >Caractères&nbsp;: </span
+              >{{ length }} / {{ limit() }}</span
+            >
+          }
+        }
+      </div>
+      @if (multiline()) {
+        <span
+          uiFieldAside
+          class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
+          [class]="(length ?? 0) > limit() ? 'text-danger-ink' : 'text-fg-muted'"
+          [id]="id + '-count'"
+          ><span class="sr-only" i18n="@@admin.bilingualField.characters">Caractères&nbsp;: </span
+          >{{ length }} / {{ limit() }}</span
+        >
+      }
+    </ui-field>
+  }
+</div>

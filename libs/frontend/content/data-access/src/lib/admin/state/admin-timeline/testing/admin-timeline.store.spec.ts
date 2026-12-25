@@ -51,6 +51,8 @@ const dto = (id: string, position: number, version: number = 1): AdminTimelineEn
   start: { year: 2023, month: 9 },
   end: null,
   techs: [],
+  logo: null,
+  media: [],
 });
 
 /**

@@ -14,8 +14,8 @@ import { InputDirective } from '@internal/ui/lib/input/input.directive';
   imports: [InputDirective],
   template: `<input uiInput size="lg" />
     <textarea uiInput multiline></textarea>
-    <input uiInput size="sm" class="text-[14px]" />
-    <textarea uiInput size="sm" multiline rows="8" class="text-[14px]/5.5"></textarea>`,
+    <input uiInput size="sm" class="text-[0.875rem]" />
+    <textarea uiInput size="sm" multiline rows="8" class="text-[0.875rem]/5.5"></textarea>`,
 })
 class HostComponent {}
 
@@ -69,14 +69,14 @@ describe('InputDirective', () => {
     expect([...(input?.classList ?? [])]).toEqual(
       expect.arrayContaining([
         'h-9',
-        'text-[14px]',
+        'text-[0.875rem]',
         'pointer-coarse:h-10',
         'pointer-coarse:text-base/6',
       ]),
     );
     // A text area keeps the height of its lines.
     expect([...(textarea?.classList ?? [])]).toEqual(
-      expect.arrayContaining(['text-[14px]/5.5', 'pointer-coarse:text-base/6']),
+      expect.arrayContaining(['text-[0.875rem]/5.5', 'pointer-coarse:text-base/6']),
     );
     expect(textarea?.className).not.toContain('pointer-coarse:h-10');
   });

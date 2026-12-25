@@ -1,0 +1,61 @@
+<ul class="flex flex-col" role="list">
+  @for (problem of shown(); track $index) {
+    <li>
+      <button
+        class="flex w-full cursor-pointer items-start gap-2.5 rounded-sm px-2 py-1.5 text-start text-sm/5 text-fg outline-2 -outline-offset-2 outline-transparent hover:bg-surface-hover focus-visible:outline-accent disabled:cursor-default disabled:hover:bg-transparent pointer-coarse:py-2.5"
+        type="button"
+        [disabled]="problem.line === null"
+        (click)="problem.line !== null && lineRequested.emit(problem.line)"
+      >
+        <ng-icon
+          class="mt-0.5 shrink-0 text-danger-ink"
+          [svg]="icons.problem"
+          size="16"
+          strokeWidth="2.25"
+          aria-hidden="true"
+        />
+        <span class="min-w-0 wrap-anywhere">
+          @if (problem.line !== null) {
+            <span class="font-medium">{{ place(problem.line) }}</span>
+          }
+          {{ problem.text }}
+        </span>
+      </button>
+      @if (problem.detail; as detail) {
+        <div uiCollapsible class="ps-8.5">
+          <button
+            uiBtn
+            uiCollapsibleTrigger
+            variant="ghost"
+            size="xs"
+            class="group -ms-3 gap-1.5 pointer-coarse:h-10"
+          >
+            <ng-icon
+              class="transition-transform duration-(--dur-pop) ease-orbit group-data-[state=open]:rotate-90 motion-reduce:transition-none"
+              [svg]="icons.chevron"
+              size="14"
+              strokeWidth="2.25"
+              aria-hidden="true"
+            />
+            <ng-container i18n="@@admin.article.diagram.problems.detail"
+              >Message de Mermaid</ng-container
+            >
+          </button>
+          <ui-collapsible-content>
+            <pre
+              class="max-h-32 overflow-auto pb-2 font-mono text-[13px]/5 text-fg-muted"
+              lang="en"
+              tabindex="0"
+              role="region"
+              aria-label="Message de Mermaid"
+              i18n-aria-label="@@admin.article.diagram.problems.detail"
+              >{{ detail }}</pre>
+          </ui-collapsible-content>
+        </div>
+      }
+    </li>
+  }
+</ul>
+@if (others(); as text) {
+  <p class="px-2 ps-8.5 text-sm/5 text-fg-muted">{{ text }}</p>
+}

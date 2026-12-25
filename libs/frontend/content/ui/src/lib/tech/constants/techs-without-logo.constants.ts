@@ -2,8 +2,8 @@
  * Constant TECHS_WITHOUT_LOGO
  *
  * @description
- * Catalogue keys that no icon pack draws. The logos sit in a deferred chunk (D53): this list tells
- * without loading them whether a technology has one.
+ * Catalogue keys whose brand no `@ng-icons` pack draws: a plain symbol stands for them in the lists, and they get
+ * no key on the pad nor lend a colour to the site. Known without the logos, which load apart (D53).
  *
  * @type {ReadonlySet<string>}
  */
@@ -12,8 +12,5 @@ export const TECHS_WITHOUT_LOGO: ReadonlySet<string> = new Set<string>([
   'riverpod',
   'bloc',
   'api-platform',
-  'twig',
   'oauth',
-  'playwright',
-  'phpunit',
 ]);

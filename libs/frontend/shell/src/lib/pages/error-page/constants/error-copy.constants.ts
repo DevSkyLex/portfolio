@@ -22,7 +22,7 @@ export const ERROR_COPY: Readonly<Record<ErrorCode, ErrorCopy>> = {
   },
   '500': {
     title: $localize`:@@error.500.title:Erreur du serveur`,
-    text: $localize`:@@error.500.body:Quelque chose s’est mal passé de mon côté. Réessayez dans quelques instants ; si ça continue, écrivez-moi.`,
+    text: $localize`:@@error.500.body:Quelque chose s’est mal passé de mon côté. Réessayez dans quelques instants\u00a0; si ça continue, écrivez-moi.`,
     retry: true,
   },
   '503': {

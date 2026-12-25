@@ -13,7 +13,7 @@ export const ERROR_CODES = ['403', '404', '500', '503'] as const;
  * @type ErrorCode
  *
  * @description
- * Supported error route code used to select localized page copy and its pixel glyphs.
+ * Supported error route code used to select localized page copy and the digits of the keys.
  *
  * @type {(typeof ERROR_CODES)[number]}
  */

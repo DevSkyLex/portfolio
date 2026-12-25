@@ -173,7 +173,7 @@ describe('OAuthConsentPageComponent', () => {
     });
     call.flush(CONSENT);
     await settle(harness);
-    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Autoriser Claude ?');
+    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Autoriser Claude\u00a0?');
     expect(root().querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,AA==');
     const page: string = text(root());
     expect([...root().querySelectorAll('dt')].map((dt) => dt.textContent?.trim())).toEqual([
@@ -214,7 +214,9 @@ describe('OAuthConsentPageComponent', () => {
       grantedScopes: ['content:read'],
     });
     await settle(harness);
-    expect(root().querySelector('h1')?.textContent?.trim()).toBe('Autoriser Cette application ?');
+    expect(root().querySelector('h1')?.textContent?.trim()).toBe(
+      'Autoriser Cette application\u00a0?',
+    );
     expect(
       [...root().querySelectorAll('[data-slot="alert"] [data-slot="alert-title"]')].map((t) =>
         t.textContent?.trim(),

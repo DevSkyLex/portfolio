@@ -2,6 +2,7 @@ import type { DialogRef } from '@angular/cdk/dialog';
 import {
   DestroyRef,
   Directive,
+  ElementRef,
   Injector,
   PLATFORM_ID,
   TemplateRef,
@@ -25,7 +26,8 @@ import type { DialogContext } from '@internal/ui/lib/dialog/models/dialog/dialog
  *
  * @description
  * Shared browser-only trigger behavior for dialogs, alert dialogs and sheets, including accessible
- * open state, content result emission and cleanup when the trigger is destroyed.
+ * open state, content result emission, the return of the focus to the trigger (Safari does not give it to a pressed
+ * button) and cleanup when the trigger is destroyed.
  *
  * @template R - Result type emitted when the dialog closes.
  */
@@ -72,6 +74,18 @@ export abstract class DialogTriggerBase<R = unknown> {
    * @type {Injector}
    */
   protected readonly injector: Injector = inject<Injector>(Injector);
+
+  /**
+   * Property trigger
+   * @readonly
+   *
+   * @description
+   * Element that takes the focus back when the panel closes.
+   *
+   * @type {HTMLElement}
+   */
+  protected readonly trigger: HTMLElement =
+    inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /**
    * Property browser
@@ -357,6 +371,7 @@ export class DialogTriggerDirective<R = unknown> extends DialogTriggerBase<R> {
       closeLabel: content.closeLabel(),
       showClose: content.showClose(),
       closeOnBackdropClick: content.closeOnBackdropClick(),
+      restoreFocus: this.trigger,
       injector: this.injector,
     };
     return this.dialogs.open<R>(content.template, options);

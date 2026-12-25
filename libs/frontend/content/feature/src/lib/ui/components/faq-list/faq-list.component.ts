@@ -13,8 +13,8 @@ import {
   AccordionDirective,
   AccordionItemDirective,
   AccordionTriggerDirective,
+  bindPunctuation,
 } from '@vfortin/ui';
-import { bindPunctuation } from '@internal/content-web-feature/lib/ui/utils/bind-punctuation/bind-punctuation.utils';
 
 /** Published questions, as the public content projection exposes them. */
 type FaqEntries = ReturnType<SiteContentService['faq']>;
@@ -25,11 +25,11 @@ type QuestionLevel = 2 | 3;
 /**
  * Size of a question at each level: a page holds only questions, a section keeps them smaller. The button is
  * 13 px wider than the list on each side (12 px and its border): the focus ring stands clear of the words,
- * which stay in line with the answer. Under the pointer the question keeps its ink and the plus takes it.
+ * which stay in line with the answer. Under the pointer the question keeps its ink and the plus takes the colour of the site.
  */
 const QUESTION_CLASSES: Readonly<Record<QuestionLevel, string>> = {
-  2: 'group/faq -mx-[13px] w-[calc(100%+26px)] px-3 py-6 font-display text-d3 hover:text-fg @max-[768px]:py-5 @max-[768px]:text-[19px]/7',
-  3: 'group/faq -mx-[13px] w-[calc(100%+26px)] px-3 py-5 font-display text-[19px]/7 font-[560] tracking-[-0.015em] hover:text-fg',
+  2: 'group/faq -mx-[13px] w-[calc(100%+26px)] px-3 py-6 font-display text-d3 hover:text-fg @max-[48rem]:py-5 @max-[48rem]:text-[1.1875rem]/7',
+  3: 'group/faq -mx-[13px] w-[calc(100%+26px)] px-3 py-5 font-display text-[1.1875rem]/7 font-[560] tracking-[-0.015em] hover:text-fg',
 };
 
 /**
@@ -38,7 +38,7 @@ const QUESTION_CLASSES: Readonly<Record<QuestionLevel, string>> = {
  *
  * @description
  * Questions as one accordion (one answer open at a time, closable), each answer plain text whose line
- * breaks are kept. The host is a block: the home page observes it to hydrate the list on approach.
+ * breaks are kept. Its consumer lays it on a tile (`uiTile`). The host is a block: the home page observes it to hydrate the list on approach.
  */
 @Component({
   selector: 'content-faq-list',
@@ -52,9 +52,9 @@ const QUESTION_CLASSES: Readonly<Record<QuestionLevel, string>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <div class="border-t border-border" uiAccordion type="single" collapsible>
+    <div uiAccordion type="single" collapsible>
       @for (entry of entries(); track entry.id) {
-        <div uiAccordionItem [value]="entry.id">
+        <div class="border-border-control last:border-b-0" uiAccordionItem [value]="entry.id">
           @if (headingLevel() === 2) {
             <h2><ng-container [ngTemplateOutlet]="question" /></h2>
           } @else {
@@ -66,7 +66,7 @@ const QUESTION_CLASSES: Readonly<Record<QuestionLevel, string>> = {
               <span>{{ bind(entry.question) }}</span>
               <!-- Plus that turns into a minus: the vertical bar folds away when the answer opens. -->
               <span
-                class="relative grid h-7 w-3.5 shrink-0 place-items-center text-fg-muted transition-colors duration-(--dur-pop) ease-orbit group-hover/faq:text-fg group-data-[state=open]/faq:text-fg motion-reduce:transition-none"
+                class="relative grid h-7 w-3.5 shrink-0 place-items-center text-fg-muted transition-colors duration-(--dur-pop) ease-orbit group-hover/faq:text-brand group-data-[state=open]/faq:text-brand motion-reduce:transition-none"
                 aria-hidden="true"
               >
                 <span class="absolute h-[1.5px] w-3.5 rounded-full bg-current"></span>
@@ -82,7 +82,7 @@ const QUESTION_CLASSES: Readonly<Record<QuestionLevel, string>> = {
               whitespace reaches the pre-line rendering.
             -->
             <p
-              class="max-w-[62ch] pb-3 text-body text-pretty whitespace-pre-line text-fg-muted"
+              class="max-w-[62ch] pb-3 text-body text-pretty wrap-break-word whitespace-pre-line text-fg-muted"
               [textContent]="entry.answer"
             ></p>
           </ui-accordion-content>

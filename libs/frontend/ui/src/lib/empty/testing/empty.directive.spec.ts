@@ -1,19 +1,19 @@
 import { Component, signal, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { NgIcon } from '@ng-icons/core';
 import { lucideInbox } from '@ng-icons/lucide';
 import type { EmptyAppearance, EmptyLayout } from '@internal/ui/lib/empty/constants/empty.variants';
 import { EMPTY_IMPORTS } from '@internal/ui/lib/empty/constants/empty.imports';
+import { KeyComponent } from '@internal/ui/lib/key/key.component';
 
 /**
  * Class HostComponent
  * @class HostComponent
  *
  * @description
- * Test fixture composes every empty-state part with an icon tile and an action button.
+ * Test fixture composes every empty-state part with an icon on a key and an action button.
  */
 @Component({
-  imports: [EMPTY_IMPORTS, NgIcon],
+  imports: [EMPTY_IMPORTS, KeyComponent],
   template: `<section
     uiEmpty
     aria-labelledby="empty-title"
@@ -21,7 +21,7 @@ import { EMPTY_IMPORTS } from '@internal/ui/lib/empty/constants/empty.imports';
     [appearance]="appearance()"
   >
     <div uiEmptyHeader>
-      <div uiEmptyMedia variant="icon"><ng-icon [svg]="icon" size="16" /></div>
+      <div uiEmptyMedia><ui-key size="lg" [icon]="icon" /></div>
       <h2 uiEmptyTitle id="empty-title">Aucun message</h2>
       <p uiEmptyDescription>Les demandes reçues apparaîtront ici.</p>
     </div>
@@ -83,12 +83,11 @@ describe('EmptyDirective', () => {
     return { fixture, root: fixture.nativeElement };
   };
 
-  it('hides the decorative tile, keeps the heading and the actions, centred', async () => {
+  it('hides the decorative key, keeps the heading and the actions, centred', async () => {
     const { root } = await setup();
     const media: HTMLElement | null = root.querySelector<HTMLElement>('[data-slot="empty-media"]');
     expect(media?.getAttribute('aria-hidden')).toBe('true');
-    expect(media?.className).toContain('size-9');
-    expect(media?.className).toContain('rounded-md');
+    expect(media?.querySelector('[data-slot="key"] svg')).not.toBeNull();
     expect(root.querySelector('h2')?.dataset['slot']).toBe('empty-title');
     expect(root.querySelector('[data-slot="empty-content"] button')).not.toBeNull();
     const empty: HTMLElement | null = root.querySelector<HTMLElement>('[data-slot="empty"]');

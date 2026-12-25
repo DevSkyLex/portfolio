@@ -1,9 +1,10 @@
-import { DOCUMENT, LOCALE_ID } from '@angular/core';
+import { DOCUMENT, LOCALE_ID, effect } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import type { ProjectArticle } from '@vfortin/content-web-model';
 import { provideSiteOrigin } from '@internal/content-web-data-access/lib/providers/site-origin/site-origin.provider';
 import { PageSeoService } from '@internal/content-web-data-access/lib/services/page-seo/page-seo.service';
+import { SiteCopyService } from '@internal/content-web-data-access/lib/services/site-copy/site-copy.service';
 
 /**
  * Function article
@@ -62,6 +63,39 @@ function setup(locale: string = 'fr'): { seo: PageSeoService; head: HTMLHeadElem
  */
 const content = (head: HTMLHeadElement, selector: string): string | null =>
   head.querySelector(`meta[${selector}]`)?.getAttribute('content') ?? null;
+
+/**
+ * Function publishSocialImage
+ *
+ * @description
+ * Publishes the settings of an owner who only chose a social image, as `SiteContentService` does once it
+ * has read the snapshot.
+ */
+function publishSocialImage(): void {
+  const copy: SiteCopyService = TestBed.inject<SiteCopyService>(SiteCopyService);
+  copy.publish({
+    ...copy.settings(),
+    socialImage: { src: '/media/card.webp', small: null, width: 1200, height: 630, alt: '' },
+  });
+}
+
+/**
+ * Function shareImage
+ *
+ * @description
+ * Reads the image of the social cards: address, size and alternative text of Open Graph, then the card,
+ * the address and the alternative text of Twitter.
+ */
+const shareImage = (head: HTMLHeadElement): (string | null)[] =>
+  [
+    'property="og:image"',
+    'property="og:image:width"',
+    'property="og:image:height"',
+    'property="og:image:alt"',
+    'name="twitter:card"',
+    'name="twitter:image"',
+    'name="twitter:image:alt"',
+  ].map((selector: string): string | null => content(head, selector));
 
 describe('PageSeoService', (): void => {
   it('writes the title, description, links, social tags and JSON-LD of a case study', (): void => {
@@ -169,6 +203,65 @@ describe('PageSeoService', (): void => {
       'https://example.test/fr/',
     );
     expect(head.querySelector('script[type="application/ld+json"]')).toBeNull();
+    expect(shareImage(head)).toEqual([null, null, null, null, 'summary', null, null]);
+  });
+
+  it('gives the social image of the owner to a fixed page, named by the title of the page', (): void => {
+    const { seo, head } = setup('en');
+    publishSocialImage();
+    seo.website({ title: 'Legal notice', description: 'Publisher.', path: '/legal-notice' });
+
+    expect(shareImage(head)).toEqual([
+      'https://example.test/media/card.webp',
+      '1200',
+      '630',
+      'Legal notice',
+      'summary_large_image',
+      'https://example.test/media/card.webp',
+      'Legal notice',
+    ]);
+  });
+
+  it('gives it to an article without a cover too, and leaves the others their cover', (): void => {
+    const { seo, head } = setup();
+    publishSocialImage();
+    seo.project(article({ cover: null }));
+
+    expect(shareImage(head)).toEqual([
+      'https://example.test/media/card.webp',
+      '1200',
+      '630',
+      'Library Trails — Valentin Fortin',
+      'summary_large_image',
+      'https://example.test/media/card.webp',
+      'Library Trails — Valentin Fortin',
+    ]);
+    // The card of the site is no picture of the work that the JSON-LD describes.
+    expect(
+      JSON.parse(head.querySelector('script[type="application/ld+json"]')?.textContent ?? ''),
+    ).not.toHaveProperty('image');
+
+    seo.project(article());
+    expect(content(head, 'property="og:image"')).toBe(
+      'https://example.test/media/8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f.webp',
+    );
+    expect(content(head, 'property="og:image:alt"')).toBe('Accueil de Library Trails');
+  });
+
+  it('writes the page again with the social image when the settings come after it', (): void => {
+    const { seo, head } = setup();
+    TestBed.runInInjectionContext((): void => {
+      effect((): void => {
+        seo.website({ title: 'Articles', description: 'Études de cas.', path: '/articles' });
+      });
+    });
+    TestBed.tick();
+    expect(content(head, 'property="og:image"')).toBeNull();
+
+    publishSocialImage();
+    TestBed.tick();
+    expect(content(head, 'property="og:image"')).toBe('https://example.test/media/card.webp');
+    expect(head.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
   });
 
   it('writes the site description on a page without its own metadata', (): void => {

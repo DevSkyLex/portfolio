@@ -17,7 +17,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MaintenancePreviewService } from '@internal/web-shell/lib/maintenance-preview/maintenance-preview.service';
 import { Meta } from '@angular/platform-browser';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideExternalLink,
@@ -37,7 +37,6 @@ import type { Language } from '@internal/web-shell/lib/layout/site-layout/models
 import type { ThemeMode } from '@internal/web-shell/lib/theme/models/theme-mode/theme-mode.type';
 import { ThemeService } from '@internal/web-shell/lib/theme/theme.service';
 import {
-  CountBadgeComponent,
   ButtonDirective,
   DropdownMenuImports,
   ModifierKeyService,
@@ -53,17 +52,18 @@ import {
   TooltipDirective,
 } from '@vfortin/ui';
 import { filter, startWith } from 'rxjs';
+import { AdminNavComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/components/admin-nav/admin-nav.component';
 import { CommandPaletteComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/components/command-palette/command-palette.component';
 import { ShortcutsDialogComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/components/shortcuts-dialog/shortcuts-dialog.component';
 import {
   ADMIN_DOCUMENT_ATTRIBUTE,
   ADMIN_NARROW_QUERY,
+  ADMIN_SCROLLBAR_LIMIT,
   ADMIN_SCROLLBAR_PROPERTY,
 } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-breakpoint.constants';
 import {
   ADMIN_LINK_GROUPS,
   ADMIN_LINKS,
-  ADMIN_MESSAGES_PATH,
 } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-links.constants';
 import { localeUrl } from '@internal/web-shell/lib/admin/layouts/admin-layout/utils/locale-url/locale-url.utils';
 import { ADMIN_SIDEBAR_LAYOUT } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-sidebar-layout.constants';
@@ -98,14 +98,13 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
 @Component({
   selector: 'app-admin-layout',
   imports: [
-    CountBadgeComponent,
+    AdminNavComponent,
     ButtonDirective,
     DropdownMenuImports,
     CommandPaletteComponent,
     SiteLogoComponent,
     NgIcon,
     RouterLink,
-    RouterLinkActive,
     ResizableHandleComponent,
     ResizablePanelDirective,
     ResizablePanelGroupDirective,
@@ -145,8 +144,8 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
     >
       <!--
         Collapsed, the important basis overrides the panel's inline flex (its width stays stored in the
-        group, so expanding restores it); the flex only transitions during a toggle. Without its
-        separator the rail keeps the same 1 px hairline on its end edge, drawn by a pseudo-element.
+        group, so expanding restores it); the flex only transitions during a toggle. No line between the
+        sidebar and the page: the tiles of the page draw its edge (D59).
       -->
       <aside
         uiResizablePanel
@@ -156,20 +155,20 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
         [maxSize]="sidebarLayout.limits[0].max"
         [attr.data-collapsed]="rail() ? '' : null"
         [attr.data-transitioning]="sidebarState.transitioning() ? '' : null"
-        class="group/sidebar sticky top-0 h-dvh bg-surface data-collapsed:flex-[0_0_56px]! data-collapsed:after:absolute data-collapsed:after:inset-y-0 data-collapsed:after:end-0 data-collapsed:after:w-px data-collapsed:after:bg-border data-collapsed:after:content-[''] motion-safe:data-transitioning:transition-[flex] motion-safe:data-transitioning:duration-(--dur-roll) motion-safe:data-transitioning:ease-orbit @max-[1024px]:static @max-[1024px]:h-auto @max-[1024px]:flex-none!"
+        class="group/sidebar sticky top-0 h-dvh bg-surface data-collapsed:flex-[0_0_56px]! motion-safe:data-transitioning:transition-[flex] motion-safe:data-transitioning:duration-(--dur-roll) motion-safe:data-transitioning:ease-orbit @max-[1024px]:static @max-[1024px]:h-auto @max-[1024px]:flex-none!"
         (transitionend)="settleSidebar($event)"
         (transitioncancel)="settleSidebar($event)"
       >
         <!--
           The padding sits inside: on the panel itself it would add to its size. Below 1024 px one
-          48 px bar holds the workspace, the search and a menu button that unfolds the sections and the
+          56 px bar holds the workspace, the search and a menu button that unfolds the sections and the
           secondary entries below it, labelled, as a full-width list.
         -->
         <div
-          class="flex h-full flex-col gap-3 px-3 pt-3 pb-2 @max-[1024px]:min-h-12 @max-[1024px]:flex-row @max-[1024px]:flex-wrap @max-[1024px]:items-center @max-[1024px]:gap-x-2 @max-[1024px]:gap-y-1 @max-[1024px]:border-b @max-[1024px]:border-border @max-[1024px]:px-4 @max-[1024px]:py-1.75 @max-[1024px]:pointer-coarse:py-1"
+          class="flex h-full flex-col gap-5 px-3 pt-3 pb-3 @max-[1024px]:min-h-14 @max-[1024px]:flex-row @max-[1024px]:flex-wrap @max-[1024px]:items-center @max-[1024px]:gap-x-2 @max-[1024px]:gap-y-1 @max-[1024px]:px-4 @max-[1024px]:py-2"
         >
           <a
-            class="flex h-9 items-center gap-2.5 rounded-md px-1 outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit group-data-collapsed/sidebar:justify-center group-data-collapsed/sidebar:px-0 hover:bg-surface-hover focus-visible:outline-accent/55 @max-[1024px]:h-8 @max-[1024px]:flex-none @max-[1024px]:rounded-sm @max-[1024px]:pointer-coarse:h-10"
+            class="flex h-10 items-center gap-2.5 rounded-md px-0.5 outline-2 outline-offset-0 outline-transparent focus-visible:outline-accent/55 @max-[1024px]:flex-none"
             routerLink="/admin"
             uiTooltip="Valentin Fortin"
             tooltipPosition="right"
@@ -177,13 +176,13 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
           >
             <app-site-logo class="size-7" />
             <span
-              class="truncate text-[14px] font-semibold whitespace-nowrap text-fg group-data-collapsed/sidebar:sr-only"
+              class="truncate text-base/5 font-semibold whitespace-nowrap text-fg group-data-collapsed/sidebar:sr-only"
               >Valentin Fortin</span
             >
           </a>
 
           <button
-            class="${SIDEBAR_ITEM} cursor-pointer border border-border-control group-data-collapsed/sidebar:px-[7px] hover:border-border-hover @max-[1024px]:ml-auto @max-[1024px]:border-0 @max-[1024px]:pointer-coarse:size-10 @max-[1024px]:pointer-coarse:justify-center"
+            class="${SIDEBAR_ITEM} -mt-1 cursor-pointer border border-border-field bg-surface-field px-px pe-2 hover:border-border-hover hover:bg-surface-field @max-[1024px]:mt-0 @max-[1024px]:ml-auto @max-[1024px]:w-10 @max-[1024px]:justify-center @max-[1024px]:border-0 @max-[1024px]:bg-transparent @max-[1024px]:px-0"
             type="button"
             [attr.aria-keyshortcuts]="modifier.ariaKeys(['Mod', 'K'])"
             uiTooltip="Rechercher"
@@ -193,14 +192,20 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
             [tooltipDisabled]="!iconOnly()"
             (click)="openPalette()"
           >
-            <ng-icon [svg]="icons.search" size="16" aria-hidden="true" />
+            <ng-icon
+              class="mx-1.5 shrink-0"
+              [svg]="icons.search"
+              size="16"
+              strokeWidth="2.25"
+              aria-hidden="true"
+            />
             <span
               class="min-w-0 truncate whitespace-nowrap group-data-collapsed/sidebar:sr-only @max-[1024px]:sr-only"
               i18n="@@admin.shell.search"
               >Rechercher</span
             >
             <kbd
-              class="ml-auto shrink-0 font-sans text-[12px]/4 font-normal whitespace-nowrap text-fg-faint group-data-collapsed/sidebar:hidden @max-[1024px]:hidden"
+              class="ml-auto shrink-0 font-sans text-[0.8125rem]/4 font-normal whitespace-nowrap text-fg-faint group-data-collapsed/sidebar:hidden @max-[1024px]:hidden"
               >{{ modifier.key }} K</kbd
             >
           </button>
@@ -227,69 +232,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
             class="contents @max-[1024px]:flex @max-[1024px]:basis-full @max-[1024px]:flex-col @max-[1024px]:gap-3 @max-[1024px]:pt-1 @max-[1024px]:pb-2 @max-[1024px]:not-data-open:hidden"
             [attr.data-open]="menuOpen() ? '' : null"
           >
-            <!--
-              The only scrolling part of the sidebar: on a low window the head and the footer stay. It
-              bleeds over the side padding, so that neither the scrollbar nor the overflow cuts the
-              focus rings. The rail has no room for a scrollbar, and the entries never scroll sideways
-              while the width moves.
-            -->
-            <nav
-              class="-mx-3 -my-0.5 flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto px-3 py-0.5 group-data-collapsed/sidebar:[scrollbar-width:none]! group-data-collapsed/sidebar:gap-2 @max-[1024px]:m-0 @max-[1024px]:flex-none @max-[1024px]:overflow-visible @max-[1024px]:p-0"
-              aria-label="Administration"
-              i18n-aria-label="@@admin.shell.nav.label"
-            >
-              @for (group of linkGroups; track group.id) {
-                <div class="relative flex flex-col gap-0.5">
-                  <!-- In the rail, a short hairline takes the place of the title, still read aloud. -->
-                  @if (group.label) {
-                    <span
-                      class="mx-auto mb-1.5 hidden h-px w-5 bg-border group-data-collapsed/sidebar:block"
-                      aria-hidden="true"
-                    ></span>
-                    <p
-                      class="truncate px-2 py-1.5 text-[12px]/4 text-fg-faint group-data-collapsed/sidebar:sr-only"
-                      [id]="'admin-nav-' + group.id"
-                    >
-                      {{ group.label }}
-                    </p>
-                  }
-                  <ul
-                    class="flex flex-col gap-0.5"
-                    [attr.aria-labelledby]="group.label ? 'admin-nav-' + group.id : null"
-                  >
-                    @for (link of group.links; track link.path) {
-                      <li>
-                        <a
-                          class="${SIDEBAR_ITEM} relative aria-[current=page]:bg-surface-selected aria-[current=page]:text-fg @max-[1024px]:h-10"
-                          [routerLink]="link.path"
-                          routerLinkActive
-                          ariaCurrentWhenActive="page"
-                          [uiTooltip]="link.label"
-                          tooltipPosition="right"
-                          [tooltipDisabled]="!rail()"
-                        >
-                          <ng-icon [svg]="link.icon" size="16" aria-hidden="true" />
-                          <!-- The trailing space keeps the label apart from the count in the accessible name. -->
-                          <span class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
-                            >{{ link.label }}
-                          </span>
-                          <!-- A plain figure at the end of the row; in the rail, a dot on the icon's corner. -->
-                          @if (link.path === messagesPath && inboxSummary.count(); as unread) {
-                            <ui-count-badge
-                              class="ml-auto h-auto min-w-0 bg-transparent px-0 text-[12px]/4 group-data-collapsed/sidebar:absolute group-data-collapsed/sidebar:top-1 group-data-collapsed/sidebar:right-1 group-data-collapsed/sidebar:ml-0 group-data-collapsed/sidebar:size-2 group-data-collapsed/sidebar:overflow-hidden group-data-collapsed/sidebar:rounded-full group-data-collapsed/sidebar:bg-accent group-data-collapsed/sidebar:text-transparent"
-                              [count]="unread"
-                              ><span class="sr-only">
-                                {{ unreadLabel(unread) }}</span
-                              ></ui-count-badge
-                            >
-                          }
-                        </a>
-                      </li>
-                    }
-                  </ul>
-                </div>
-              }
-            </nav>
+            <app-admin-nav [groups]="linkGroups" [rail]="rail()" [unread]="inboxSummary.count()" />
             @if (projectNavigation.callState().error) {
               <p
                 role="alert"
@@ -325,7 +268,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
             }
 
             <div
-              class="flex flex-col gap-2 @max-[1024px]:border-t @max-[1024px]:border-border @max-[1024px]:pt-2"
+              class="flex flex-col gap-1 @max-[1024px]:border-t @max-[1024px]:border-border @max-[1024px]:pt-2"
             >
               <a
                 class="${SIDEBAR_ITEM} @max-[1024px]:h-10"
@@ -337,16 +280,22 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
                 tooltipPosition="right"
                 [tooltipDisabled]="!rail()"
               >
-                <ng-icon [svg]="icons.site" size="16" aria-hidden="true" />
+                <ng-icon
+                  class="mx-1.5 shrink-0"
+                  [svg]="icons.site"
+                  size="16"
+                  strokeWidth="2.25"
+                  aria-hidden="true"
+                />
                 <span
                   class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
                   i18n="@@admin.shell.viewSite"
                   >Voir le site</span
                 >
               </a>
-              <!-- Icon buttons from edge to edge under a hairline, stacked in the rail. -->
+              <!-- Icon buttons, stacked in the rail. -->
               <div
-                class="-mx-3 flex items-center gap-1 border-t border-border px-3 pt-2 group-data-collapsed/sidebar:flex-col @max-[1024px]:mx-0 @max-[1024px]:px-0"
+                class="flex items-center gap-1 group-data-collapsed/sidebar:flex-col @max-[1024px]:border-t @max-[1024px]:border-border @max-[1024px]:pt-2"
               >
                 <!-- The site's own preference (ThemeService): one choice for the admin and the public pages. -->
                 <button
@@ -446,7 +395,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
             #sidebarHandle
             label="Redimensionner la barre latérale"
             i18n-label="@@admin.shell.resizeSidebar"
-            class="outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg @max-[1024px]:hidden"
+            class="bg-transparent outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg @max-[1024px]:hidden"
             step="16px"
             (dblclick)="resetSidebar(sidebarGroup, sidebarHandle)"
           />
@@ -735,15 +684,6 @@ export class AdminLayoutComponent {
   protected readonly links: typeof ADMIN_LINKS = ADMIN_LINKS;
 
   /**
-   * Property messagesPath
-   * @readonly
-   *
-   * @description
-   * Section whose entry carries the unread count.
-   */
-  protected readonly messagesPath: typeof ADMIN_MESSAGES_PATH = ADMIN_MESSAGES_PATH;
-
-  /**
    * Property icons
    * @readonly
    *
@@ -801,17 +741,6 @@ export class AdminLayoutComponent {
    * @type {string}
    */
   protected readonly languageCode: string = this.locale.toUpperCase();
-
-  /**
-   * Property plurals
-   * @readonly
-   *
-   * @description
-   * Plural rules of the build locale, for the unread count read by screen readers.
-   *
-   * @type {Intl.PluralRules}
-   */
-  private readonly plurals: Intl.PluralRules = new Intl.PluralRules(inject<string>(LOCALE_ID));
 
   /**
    * Property siteHref
@@ -999,25 +928,7 @@ export class AdminLayoutComponent {
   protected themeLabel(): string {
     const mode: string =
       this.themes.find((option) => option.value === this.theme.mode())?.label ?? '';
-    return $localize`:@@admin.shell.themeLabel:Thème : ${mode}:mode:`;
-  }
-
-  /**
-   * Method unreadLabel
-   * @method unreadLabel
-   *
-   * @description
-   * Words read after the unread count, with the plural rules of the build locale (French keeps the
-   * singular for 0 and 1, English for 1 only).
-   *
-   * @param {number} count - Unread messages.
-   *
-   * @returns {string} « non lu » or « non lus » in French, "unread" in English.
-   */
-  protected unreadLabel(count: number): string {
-    return this.plurals.select(count) === 'one'
-      ? $localize`:@@admin.shell.unread.one:non lu`
-      : $localize`:@@admin.shell.unread.other:non lus`;
+    return $localize`:@@admin.shell.themeLabel:Thème\u00a0: ${mode}:mode:`;
   }
 
   /**
@@ -1031,7 +942,7 @@ export class AdminLayoutComponent {
    * @returns {string} « Langue : Français » in French, "Language: English" in English.
    */
   protected languageLabel(): string {
-    return $localize`:@@admin.shell.languageLabel:Langue : ${this.languageOption()}:language:`;
+    return $localize`:@@admin.shell.languageLabel:Langue\u00a0: ${this.languageOption()}:language:`;
   }
 
   /**
@@ -1045,7 +956,7 @@ export class AdminLayoutComponent {
    * @returns {string} « FR Langue : Français » in French, "EN Language: English" in English.
    */
   protected languageName(): string {
-    return $localize`:@@admin.shell.languageName:${this.languageCode}:code: Langue : ${this.languageOption()}:language:`;
+    return $localize`:@@admin.shell.languageName:${this.languageCode}:code: Langue\u00a0: ${this.languageOption()}:language:`;
   }
 
   /**
@@ -1246,7 +1157,8 @@ export class AdminLayoutComponent {
    * @description
    * Marks `<html>` as the administration's document and keeps the window scrollbar's width in
    * `--admin-scrollbar` (0 px without a classic scrollbar): the right margin that keeps the page clear
-   * of the scrollbar under the viewport-wide container. A `ResizeObserver` on `<html>` follows the
+   * of the scrollbar under the viewport-wide container. A phone adds to its window whatever overflows
+   * the page: wider than any scrollbar, that room is not one. A `ResizeObserver` on `<html>` follows the
    * scrollbar coming and going and every window resize; both marks leave with the layout.
    *
    * @param {DestroyRef} destroyRef - Lifetime of the layout, which removes the marks.
@@ -1258,7 +1170,11 @@ export class AdminLayoutComponent {
     const measure: () => void = (): void => {
       const width: number = root.clientWidth;
       if (!view || width === 0) return;
-      root.style.setProperty(ADMIN_SCROLLBAR_PROPERTY, `${Math.max(0, view.innerWidth - width)}px`);
+      const room: number = view.innerWidth - width;
+      root.style.setProperty(
+        ADMIN_SCROLLBAR_PROPERTY,
+        `${room > 0 && room <= ADMIN_SCROLLBAR_LIMIT ? room : 0}px`,
+      );
     };
     measure();
     const observer: ResizeObserver | undefined =

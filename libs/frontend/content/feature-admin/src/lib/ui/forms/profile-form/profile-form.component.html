@@ -1,27 +1,34 @@
 <!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
 <form
   id="edit-profile-form"
-  class="flex flex-1 flex-col gap-6 outline-none"
+  class="flex flex-1 flex-col gap-5 outline-none"
   tabindex="-1"
   novalidate
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div uiAlert variant="danger">
-      <ng-icon [svg]="icons.alert" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5">{{ message }}</p>
+    <div uiTile [class]="settings.notice">
+      <div uiAlert variant="danger" [class]="settings.alert">
+        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <p uiAlertTitle>{{ message }}</p>
+      </div>
     </div>
   }
 
   <div [class]="settings.layout">
-    <section [class]="settings.section" aria-labelledby="edit-profile-intro">
+    <section
+      uiTile
+      class="animate-arrive motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-profile-intro"
+    >
       <header [class]="settings.header">
         <h2 id="edit-profile-intro" [class]="settings.title" i18n="@@admin.profile.intro.title">
           Présentation
         </h2>
         <p [class]="settings.description" i18n="@@admin.profile.intro.shown">
           Textes en français et en anglais. La phrase et le texte du À propos s’affichent sur
-          l’accueil dès qu’un repère est rempli. L’introduction n’est affichée nulle part.
+          l’accueil dès qu’un repère est rempli.
         </p>
       </header>
       <fieldset
@@ -36,14 +43,8 @@
           @let state = profileForm[field.key][lang];
           @let message = error(state());
           @let count = length(state().value());
-          <ui-field
-            size="sm"
-            [required]="true"
-            [label]="field.label"
-            [controlId]="id"
-            [error]="message"
-          >
-            <content-locale-switch
+          <ui-field [required]="true" [label]="field.label" [controlId]="id" [error]="message">
+            <ui-locale-switch
               uiFieldLabelAside
               [label]="field.label"
               [states]="localeStates(field.key)"
@@ -52,9 +53,7 @@
             />
             <textarea
               uiInput
-              size="sm"
               multiline
-              class="text-[14px]/5.5"
               aria-required="true"
               [rows]="field.rows"
               [id]="id"
@@ -65,10 +64,10 @@
             ></textarea>
             <span
               uiFieldAside
-              class="ms-auto shrink-0 text-[12px]/4 tabular-nums"
+              class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
               [class]="count > field.max ? 'text-danger-ink' : 'text-fg-muted'"
               [id]="id + '-count'"
-              ><span class="sr-only" i18n="@@admin.profile.characters">Caractères : </span
+              ><span class="sr-only" i18n="@@admin.profile.characters">Caractères&nbsp;: </span
               >{{ count }} / {{ field.max }}</span
             >
           </ui-field>
@@ -76,31 +75,37 @@
       </fieldset>
     </section>
 
-    <section [class]="settings.section" aria-labelledby="edit-profile-facts">
+    <section
+      uiTile
+      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-profile-facts"
+    >
       <header [class]="settings.header">
         <h2 id="edit-profile-facts" [class]="settings.title" i18n="@@admin.profile.facts.title">
           Repères
         </h2>
         <p [class]="settings.description" i18n="@@admin.profile.facts.shown">
-          Libellés et valeurs, dans cet ordre ({{ limits.facts }} au plus). La section « À propos »
-          de l’accueil les affiche ; sans repère, elle n’apparaît pas.
+          Libellés et valeurs, dans cet ordre ({{ limits.facts }} au plus). La section «&nbsp;À
+          propos&nbsp;» de l’accueil les affiche&nbsp;; sans repère, elle n’apparaît pas. Le libellé
+          donne son icône à chacun, comme Recherche, Expérience, Formation, Langues ou Lieu.
         </p>
       </header>
       <fieldset
         uiFieldSet
-        class="gap-4"
+        class="gap-5"
         aria-labelledby="edit-profile-facts"
         [disabled]="pending()"
       >
-        <div class="@container/rows flex min-w-0 flex-col gap-2">
+        <div class="@container/rows flex min-w-0 flex-col">
           @if (profileForm.facts.length > 0) {
             <!-- For the eye only: every control keeps its own label. -->
-            <div class="hidden @xl/rows:grid" aria-hidden="true" [class]="columns.facts">
-              <span class="col-start-2 text-[12px]/4 text-fg-muted">
+            <div class="hidden pb-1 @xl/rows:grid" aria-hidden="true" [class]="columns.facts">
+              <span class="col-start-2 text-[0.8125rem]/5 text-fg-muted">
                 <ng-container i18n="@@admin.profile.label">Libellé</ng-container>
                 <span class="ms-1 font-semibold text-fg-faint">*</span>
               </span>
-              <span class="text-[12px]/4 text-fg-muted">
+              <span class="text-[0.8125rem]/5 text-fg-muted">
                 <ng-container i18n="@@admin.profile.fact.value">Valeur</ng-container>
                 <span class="ms-1 font-semibold text-fg-faint">*</span>
               </span>
@@ -108,7 +113,7 @@
           }
           <!-- Rows reorder by dragging their grip, or with its arrow keys. -->
           <div
-            class="flex flex-col gap-6 @xl/rows:gap-2"
+            class="flex flex-col divide-y divide-border"
             uiSortableList
             [disabled]="pending()"
             (moved)="reorder('facts', $event)"
@@ -122,19 +127,19 @@
               @let valueError = error(fact.value[lang]());
               <!-- Its own container: the dragged copy of the row leaves the list. -->
               <div
-                class="@container/rows"
+                class="@container/rows py-5 first:pt-0 last:pb-0 @xl/rows:py-3 @xl/rows:first:pt-3"
                 role="group"
                 [uiSortableItem]="i"
                 [attr.aria-label]="rowLabel('fact', i)"
               >
-                <div class="grid items-start gap-y-3" [class]="columns.facts">
+                <div class="grid items-start gap-y-4" [class]="columns.facts">
                   <button
                     uiBtn
                     uiSortableHandle
                     variant="ghost"
                     size="icon-sm"
                     type="button"
-                    class="h-9 w-6 pointer-coarse:size-10"
+                    class="-ms-1 h-10 w-6 pointer-coarse:-ms-3 pointer-coarse:w-10"
                     i18n-uiTooltip="@@admin.profile.reorder"
                     uiTooltip="Glisser, ou flèches haut et bas"
                     [id]="'edit-profile-fact-' + i + '-handle'"
@@ -144,7 +149,6 @@
                     <ng-icon [svg]="icons.grip" size="16" aria-hidden="true" />
                   </button>
                   <ui-field
-                    size="sm"
                     i18n-label="@@admin.profile.label"
                     label="Libellé"
                     [class]="columns.factLabel"
@@ -154,8 +158,6 @@
                   >
                     <input
                       uiInput
-                      size="sm"
-                      class="text-[14px]"
                       aria-required="true"
                       [id]="labelId"
                       [attr.aria-label]="factFieldLabel('label', i, lang)"
@@ -165,7 +167,6 @@
                     />
                   </ui-field>
                   <ui-field
-                    size="sm"
                     i18n-label="@@admin.profile.fact.value"
                     label="Valeur"
                     [class]="columns.factValue"
@@ -175,8 +176,6 @@
                   >
                     <input
                       uiInput
-                      size="sm"
-                      class="text-[14px]"
                       aria-required="true"
                       [id]="valueId"
                       [attr.aria-label]="factFieldLabel('value', i, lang)"
@@ -186,7 +185,7 @@
                     />
                   </ui-field>
                   <!-- A fact is one bilingual pair: its toggle switches both texts. -->
-                  <content-locale-switch
+                  <ui-locale-switch
                     [class]="columns.factLanguage"
                     [label]="rowLabel('fact', i)"
                     [states]="localeStates(factKey)"
@@ -209,11 +208,9 @@
                 </div>
               </div>
             } @empty {
-              <div uiEmpty appearance="dashed">
+              <div uiEmpty>
                 <div uiEmptyHeader>
-                  <div uiEmptyMedia variant="icon">
-                    <ng-icon [svg]="icons.facts" size="16" />
-                  </div>
+                  <div uiEmptyMedia><ui-key size="lg" [icon]="icons.facts" /></div>
                   <p uiEmptyTitle i18n="@@admin.profile.facts.empty.title">Aucun repère</p>
                   <p uiEmptyDescription i18n="@@admin.profile.facts.empty.hint">
                     Ajoutez un libellé et sa valeur.
@@ -222,59 +219,69 @@
               </div>
             }
           </div>
-        </div>
-        <div [class]="profileForm.facts.length > 0 ? columns.add : ''">
-          <button
-            uiBtn
-            variant="secondary"
-            size="xs"
-            class="pointer-coarse:h-10"
-            type="button"
-            id="edit-profile-fact-add"
-            [disabled]="pending() || profileForm.facts.length >= limits.facts"
-            (click)="addFact()"
-          >
-            <ng-icon [svg]="icons.add" size="14" aria-hidden="true" />
-            <ng-container i18n="@@admin.profile.facts.add">Ajouter un repère</ng-container>
-          </button>
+          <div [class]="profileForm.facts.length > 0 ? columns.add : columns.addFirst">
+            <button
+              uiBtn
+              variant="secondary"
+              size="sm"
+              class="pointer-coarse:h-10"
+              type="button"
+              id="edit-profile-fact-add"
+              [disabled]="pending() || profileForm.facts.length >= limits.facts"
+              (click)="addFact()"
+            >
+              <ng-icon [svg]="icons.add" size="16" strokeWidth="2.25" aria-hidden="true" />
+              <ng-container i18n="@@admin.profile.facts.add">Ajouter un repère</ng-container>
+            </button>
+          </div>
         </div>
       </fieldset>
     </section>
 
-    <section [class]="settings.section" aria-labelledby="edit-profile-links">
+    <section
+      uiTile
+      class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-profile-links"
+    >
       <header [class]="settings.header">
         <h2 id="edit-profile-links" [class]="settings.title" i18n="@@admin.profile.links.title">
           Liens
         </h2>
         <p [class]="settings.description" i18n="@@admin.profile.links.note">
-          E-mail et profils publics, dans la section Contact et le pied de page. Sans libellé, un
-          lien affiche le nom du service, l’adresse e-mail ou le domaine.
+          E-mail et profils publics, dans la section Contact, le pied de page et l’écran de
+          maintenance. Sans libellé, un lien affiche le nom du service, l’adresse e-mail ou le
+          domaine.
         </p>
       </header>
       <fieldset
         uiFieldSet
-        class="gap-4"
+        class="gap-5"
         aria-labelledby="edit-profile-links"
         [disabled]="pending()"
       >
-        <div class="@container/rows flex min-w-0 flex-col gap-2">
+        <div class="@container/rows flex min-w-0 flex-col">
           @if (profileForm.links.length > 0) {
             <!-- For the eye only: every control keeps its own label. -->
-            <div class="hidden @xl/rows:grid" aria-hidden="true" [class]="columns.links">
-              <span class="col-start-2 text-[12px]/4 text-fg-muted" i18n="@@admin.profile.link.kind"
+            <div class="hidden pb-1 @xl/rows:grid" aria-hidden="true" [class]="columns.links">
+              <span
+                class="col-start-2 text-[0.8125rem]/5 text-fg-muted"
+                i18n="@@admin.profile.link.kind"
                 >Type</span
               >
-              <span class="text-[12px]/4 text-fg-muted">
+              <span class="text-[0.8125rem]/5 text-fg-muted">
                 <ng-container i18n="@@admin.profile.link.url">Adresse</ng-container>
                 <span class="ms-1 font-semibold text-fg-faint">*</span>
               </span>
-              <span class="text-[12px]/4 text-fg-muted" i18n="@@admin.profile.link.labelOptional"
+              <span
+                class="text-[0.8125rem]/5 text-fg-muted"
+                i18n="@@admin.profile.link.labelOptional"
                 >Libellé (facultatif)</span
               >
             </div>
           }
           <div
-            class="flex flex-col gap-6 @xl/rows:gap-2"
+            class="flex flex-col divide-y divide-border"
             uiSortableList
             [disabled]="pending()"
             (moved)="reorder('links', $event)"
@@ -288,19 +295,19 @@
               @let labelError = error(link.label());
               @let option = kindOption(link.kind().value());
               <div
-                class="@container/rows"
+                class="@container/rows py-5 first:pt-0 last:pb-0 @xl/rows:py-3 @xl/rows:first:pt-3"
                 role="group"
                 [uiSortableItem]="i"
                 [attr.aria-label]="rowLabel('link', i)"
               >
-                <div class="grid items-start gap-y-3" [class]="columns.links">
+                <div class="grid items-start gap-y-4" [class]="columns.links">
                   <button
                     uiBtn
                     uiSortableHandle
                     variant="ghost"
                     size="icon-sm"
                     type="button"
-                    class="h-9 w-6 pointer-coarse:size-10"
+                    class="-ms-1 h-10 w-6 pointer-coarse:-ms-3 pointer-coarse:w-10"
                     i18n-uiTooltip="@@admin.profile.reorder"
                     uiTooltip="Glisser, ou flèches haut et bas"
                     [id]="'edit-profile-link-' + i + '-handle'"
@@ -310,7 +317,6 @@
                     <ng-icon [svg]="icons.grip" size="16" aria-hidden="true" />
                   </button>
                   <ui-field
-                    size="sm"
                     i18n-label="@@admin.profile.link.kind"
                     label="Type"
                     [class]="columns.linkKind"
@@ -318,8 +324,6 @@
                     [error]="kindError"
                   >
                     <ui-select
-                      size="sm"
-                      class="text-[14px]"
                       i18n-ariaLabel="@@admin.profile.link.kind"
                       ariaLabel="Type"
                       [triggerId]="kindId"
@@ -332,7 +336,6 @@
                     </ui-select>
                   </ui-field>
                   <ui-field
-                    size="sm"
                     [class]="columns.linkUrl"
                     [label]="urlLabel(option.value)"
                     [required]="true"
@@ -341,8 +344,6 @@
                   >
                     <input
                       uiInput
-                      size="sm"
-                      class="text-[14px]"
                       aria-required="true"
                       autocomplete="off"
                       spellcheck="false"
@@ -354,7 +355,6 @@
                     />
                   </ui-field>
                   <ui-field
-                    size="sm"
                     i18n-label="@@admin.profile.link.labelOptional"
                     label="Libellé (facultatif)"
                     [class]="columns.linkLabel"
@@ -363,8 +363,6 @@
                   >
                     <input
                       uiInput
-                      size="sm"
-                      class="text-[14px]"
                       [placeholder]="shownLabel(option, link.url().value())"
                       [id]="labelId"
                       [attr.aria-describedby]="describedBy(labelId, labelError)"
@@ -387,11 +385,9 @@
                 </div>
               </div>
             } @empty {
-              <div uiEmpty appearance="dashed">
+              <div uiEmpty>
                 <div uiEmptyHeader>
-                  <div uiEmptyMedia variant="icon">
-                    <ng-icon [svg]="icons.links" size="16" />
-                  </div>
+                  <div uiEmptyMedia><ui-key size="lg" [icon]="icons.links" /></div>
                   <p uiEmptyTitle i18n="@@admin.profile.links.empty.title">Aucun lien</p>
                   <p uiEmptyDescription i18n="@@admin.profile.links.empty.description">
                     La section Contact et le pied de page n’en affichent pas.
@@ -400,25 +396,25 @@
               </div>
             }
           </div>
-        </div>
-        <div [class]="profileForm.links.length > 0 ? columns.add : ''">
-          <button
-            uiBtn
-            variant="secondary"
-            size="xs"
-            class="pointer-coarse:h-10"
-            type="button"
-            id="edit-profile-link-add"
-            [disabled]="pending() || profileForm.links.length >= limits.links"
-            (click)="addLink()"
-          >
-            <ng-icon [svg]="icons.add" size="14" aria-hidden="true" />
-            <ng-container i18n="@@admin.profile.links.add">Ajouter un lien</ng-container>
-          </button>
+          <div [class]="profileForm.links.length > 0 ? columns.add : columns.addFirst">
+            <button
+              uiBtn
+              variant="secondary"
+              size="sm"
+              class="pointer-coarse:h-10"
+              type="button"
+              id="edit-profile-link-add"
+              [disabled]="pending() || profileForm.links.length >= limits.links"
+              (click)="addLink()"
+            >
+              <ng-icon [svg]="icons.add" size="16" strokeWidth="2.25" aria-hidden="true" />
+              <ng-container i18n="@@admin.profile.links.add">Ajouter un lien</ng-container>
+            </button>
+          </div>
         </div>
       </fieldset>
     </section>
   </div>
 
-  <content-save-bar [dirty]="dirty()" [pending]="pending()" (discarded)="discard()" />
+  <ui-save-bar [dirty]="dirty()" [pending]="pending()" (discarded)="discard()" />
 </form>

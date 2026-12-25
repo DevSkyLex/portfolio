@@ -3,6 +3,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { FormField, disabled, form, type FieldTree } from '@angular/forms/signals';
 import { CheckboxComponent } from '@internal/ui/lib/checkbox/checkbox.component';
 import { CONTROL_CLASSES } from '@internal/ui/lib/checkbox/constants/checkbox.constants';
+import { checkboxVariants } from '@internal/ui/lib/checkbox/constants/checkbox.variants';
 
 /**
  * Component FormHostComponent
@@ -105,10 +106,12 @@ describe('CheckboxComponent', () => {
     expect(CONTROL_CLASSES).not.toContain('outline-accent/12');
   });
 
-  it('widens the pointer target of its 16 px box to 24 px', () => {
+  it('widens the pointer target of its 16 px box to 24 px, 40 px on a touch screen', () => {
     expect(CONTROL_CLASSES.split(' ')).toEqual(
       expect.arrayContaining(['after:absolute', 'after:-inset-1']),
     );
+    expect(checkboxVariants({ size: 'sm' })).toContain('pointer-coarse:[&>input]:after:-inset-3');
+    expect(checkboxVariants({ size: 'md' })).toContain('pointer-coarse:[&>input]:after:-inset-2.5');
   });
 
   it('syncs with a Signal Forms field, both ways, including the disabled state', async () => {

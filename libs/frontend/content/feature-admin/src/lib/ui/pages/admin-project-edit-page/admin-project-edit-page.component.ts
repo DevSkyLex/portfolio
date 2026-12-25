@@ -4,6 +4,7 @@ import {
   effect,
   untracked,
   DestroyRef,
+  ElementRef,
   Injector,
   LOCALE_ID,
   computed,
@@ -11,22 +12,23 @@ import {
   input,
   signal,
   viewChild,
-  type InputSignal,
+  type InputSignalWithTransform,
   type WritableSignal,
   type Signal,
   type TemplateRef,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DOCUMENT } from '@angular/common';
-import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
-  lucideCircleAlert,
+  lucideCopy,
+  lucideEllipsis,
   lucideExternalLink,
+  lucideEye,
   lucidePanelRight,
-  lucideTriangleAlert,
+  lucideTrash2,
 } from '@ng-icons/lucide';
 import {
   type AdminMedia,
@@ -43,21 +45,28 @@ import {
 import { TECHS } from '@vfortin/content-web-ui';
 import { firstValueFrom } from 'rxjs';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
   ButtonDirective,
   ConfirmDialogService,
+  DropdownMenuContentDirective,
+  DropdownMenuItemDirective,
+  DropdownMenuSeparatorDirective,
+  DropdownMenuTriggerDirective,
+  FormAlertsComponent,
+  modalOpen,
   PAGE_HEADER_IMPORTS,
   ResizableHandleComponent,
   ResizableLayoutService,
   ResizablePanelDirective,
   ResizablePanelGroupDirective,
+  restoreFocus,
+  savedId,
   SheetHeaderDirective,
   SheetService,
   SheetTitleDirective,
   SkeletonDirective,
+  TileDirective,
   ToastService,
+  TooltipDirective,
   type DialogRef,
   type PanelSize,
 } from '@vfortin/ui';
@@ -65,6 +74,7 @@ import { EMPTY_PROJECT_DRAFT } from '@internal/content-web-feature-admin/lib/con
 import {
   PROJECT_EDITOR_LAYOUT,
   PROJECT_EDITOR_NARROW_QUERY,
+  PROJECT_EDITOR_TILE,
 } from '@internal/content-web-feature-admin/lib/constants/project-editor-layout.constants';
 import { ProjectPropertiesPanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/project-properties-panel/project-properties-panel.component';
 import { ProjectFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/project-form.component';
@@ -73,11 +83,18 @@ import type { SectionLink } from '@internal/content-web-feature-admin/lib/models
 import { ProjectStatusComponent } from '@internal/content-web-feature-admin/lib/ui/components/project-status/project-status.component';
 import { SectionNavComponent } from '@internal/content-web-feature-admin/lib/ui/components/section-nav/section-nav.component';
 import type { ArticleImageUpload } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-image-upload.type';
-import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
-import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
+import {
+  deletedMessage,
+  deletionConfirmation,
+} from '@internal/content-web-feature-admin/lib/utils/article-deletion/article-deletion.utils';
+import { missingLabel } from '@internal/content-web-feature-admin/lib/utils/missing-label/missing-label.utils';
+import { mediaUploadError } from '@internal/content-web-feature-admin/lib/utils/media-upload-error/media-upload-error.utils';
 import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils/project-public-path/project-public-path.utils';
 import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
 import { editableArticleTags } from '@internal/content-web-feature-admin/lib/utils/article-tags/article-tags.utils';
+
+/** Media query of the header without room for its labels, matching its `@max-[640px]` container variants. */
+const PHONE_QUERY: string = '(max-width: 639.98px)';
 
 /**
  * Component AdminProjectEditPageComponent
@@ -87,11 +104,13 @@ import { editableArticleTags } from '@internal/content-web-feature-admin/lib/uti
  * Project editor route: loads the project, saves the form's values with `If-Match`, toggles the
  * publication of a clean form and saves on Ctrl/Cmd+S (D36). The save bar says that a save succeeded;
  * a creation, a publication, an unpublication and every failure are toasts, with the update notice when
- * the public site changes; a version conflict stays an inline alert offering to reload. It uploads the
+ * the public site changes; a version conflict stays an inline alert offering to reload. A new article is written here
+ * too, at `new`: its first save gives the page its address without moving it, caret included. It uploads the
  * article and cover images (D40) and keeps the uploaded media beside the project's, so that a new image
  * shows before saving.
  * The page header holds the status, the actions and one in-page link per section of the form
- * (`content-section-nav`). The properties panel, which also holds the form's shared settings, sits
+ * (`content-section-nav`): the preview of a draft or the public page, the publication, then in a menu the copy, which
+ * opens in this editor, and the deletion of a draft (D62). The properties panel, which also holds the form's shared settings, sits
  * beside the form behind a separator whose position is remembered per viewer, or in a right sheet
  * opened from the header below 1180 px. While it loads, skeletons hold the header and first fields in place; a missing
  * project (404) links back to the list, any other failure offers to try again.
@@ -99,11 +118,12 @@ import { editableArticleTags } from '@internal/content-web-feature-admin/lib/uti
 @Component({
   selector: 'content-admin-project-edit-page',
   imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
     ButtonDirective,
-    ConflictAlertDirective,
+    DropdownMenuContentDirective,
+    DropdownMenuItemDirective,
+    DropdownMenuSeparatorDirective,
+    DropdownMenuTriggerDirective,
+    FormAlertsComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     ProjectFormComponent,
@@ -117,6 +137,8 @@ import { editableArticleTags } from '@internal/content-web-feature-admin/lib/uti
     SheetHeaderDirective,
     SheetTitleDirective,
     SkeletonDirective,
+    TileDirective,
+    TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [AdminProjectsStore],
@@ -129,6 +151,9 @@ import { editableArticleTags } from '@internal/content-web-feature-admin/lib/uti
   templateUrl: './admin-project-edit-page.component.html',
 })
 export class AdminProjectEditPageComponent {
+  /** Classes of the tiles. */
+  protected readonly tile: typeof PROJECT_EDITOR_TILE = PROJECT_EDITOR_TILE;
+
   protected readonly collectionLabel: string = $localize`:@@admin.articles.title:Articles`;
   // #region Properties
   /**
@@ -136,26 +161,31 @@ export class AdminProjectEditPageComponent {
    * @readonly
    *
    * @description
-   * Project identifier from the route.
+   * Project identifier from the route, none for an article that is not saved yet.
    *
-   * @type {InputSignal<string>}
+   * @type {InputSignalWithTransform<string | undefined, string | undefined>}
    */
-  public readonly id: InputSignal<string | undefined> = input<string | undefined>(undefined);
+  public readonly id: InputSignalWithTransform<string | undefined, string | undefined> = input<
+    string | undefined,
+    string | undefined
+  >(undefined, { transform: savedId });
 
   /**
    * Property creating
    * @readonly
    *
    * @description
-   * Whether the page creates a project (the `new` route, without identifier).
+   * Whether the page holds an article that is not saved yet; its first save ends it, before the address changes.
    */
-  protected readonly creating: Signal<boolean> = computed<boolean>((): boolean => !this.id());
+  protected readonly creating: Signal<boolean> = computed<boolean>(
+    (): boolean => !this.id() && !this.project(),
+  );
 
   private readonly router: Router = inject<Router>(Router);
 
   private readonly route: ActivatedRoute = inject<ActivatedRoute>(ActivatedRoute);
 
-  // Set once the creation succeeded, so that moving to the new project's address asks nothing.
+  // Set while a creation or a deletion moves to its address, so that it asks nothing.
   private leaving: boolean = false;
 
   /**
@@ -289,7 +319,7 @@ export class AdminProjectEditPageComponent {
       );
       return media;
     } catch (error) {
-      throw new Error(this.uploadFailure(error));
+      throw new Error(mediaUploadError(error));
     }
   };
 
@@ -423,6 +453,18 @@ export class AdminProjectEditPageComponent {
   protected readonly narrow: WritableSignal<boolean> = signal<boolean>(false);
 
   /**
+   * Property phone
+   * @readonly
+   *
+   * @description
+   * Whether the header is too narrow for the link to the page of the article, which its menu then holds; `false`
+   * where `matchMedia` is unavailable.
+   *
+   * @type {WritableSignal<boolean>}
+   */
+  protected readonly phone: WritableSignal<boolean> = signal<boolean>(false);
+
+  /**
    * Property sheets
    * @readonly
    *
@@ -443,6 +485,17 @@ export class AdminProjectEditPageComponent {
    * @type {Injector}
    */
   private readonly injector: Injector = inject<Injector>(Injector);
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Element of the page, searched for the place of the focus once « Réessayer » is gone.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /**
    * Property propertiesTemplate
@@ -483,18 +536,22 @@ export class AdminProjectEditPageComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the header actions and the inline alerts.
+   * Lucide icons of the header actions.
    */
   protected readonly icons: {
-    readonly conflict: typeof lucideTriangleAlert;
-    readonly error: typeof lucideCircleAlert;
+    readonly duplicate: typeof lucideCopy;
+    readonly more: typeof lucideEllipsis;
     readonly open: typeof lucideExternalLink;
+    readonly preview: typeof lucideEye;
     readonly properties: typeof lucidePanelRight;
+    readonly remove: typeof lucideTrash2;
   } = {
-    conflict: lucideTriangleAlert,
-    error: lucideCircleAlert,
+    duplicate: lucideCopy,
+    more: lucideEllipsis,
     open: lucideExternalLink,
+    preview: lucideEye,
     properties: lucidePanelRight,
+    remove: lucideTrash2,
   } as const;
 
   /**
@@ -544,7 +601,8 @@ export class AdminProjectEditPageComponent {
    * Constructor
    *
    * @description
-   * Replaces the current projection for every routed identity and ignores obsolete responses.
+   * Replaces the current projection for every routed identity and ignores obsolete responses. The address
+   * that an article has just been given by its first save changes nothing.
    */
   public constructor() {
     const destroy: DestroyRef = inject<DestroyRef>(DestroyRef);
@@ -555,6 +613,8 @@ export class AdminProjectEditPageComponent {
         active = false;
       });
       untracked((): void => {
+        if (id !== undefined && id === this.project()?.id) return;
+        this.propertiesSheet?.close();
         this.project.set(null);
         this.store.resetWriteState();
         if (id === undefined) return;
@@ -639,14 +699,15 @@ export class AdminProjectEditPageComponent {
    *
    * @description
    * Opens the properties in a narrow right sheet whose title takes the focus first, as the inbox's
-   * reading sheet does: the cover button would otherwise be the first stop.
+   * reading sheet does: the cover button would otherwise be the first stop. The sheet takes the ground of the page, on
+   * which the tiles of the properties stand.
    */
   protected openProperties(): void {
     const template: TemplateRef<unknown> | undefined = this.propertiesTemplate();
     if (!template || this.propertiesSheet) return;
     const sheet: DialogRef<unknown> = this.sheets.open(template, {
       side: 'right',
-      class: 'max-w-80 gap-6 p-5',
+      class: 'max-w-88 gap-5 bg-surface p-5',
       autoFocus: 'first-heading',
       injector: this.injector,
     });
@@ -718,7 +779,7 @@ export class AdminProjectEditPageComponent {
     if (this.store.writing()) return false;
     if (!this.dirty()) return true;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.project.leave.confirmTitle:Quitter sans enregistrer ?`,
+      title: $localize`:@@admin.project.leave.confirmTitle:Quitter sans enregistrer\u00a0?`,
       description: $localize`:@@admin.project.unsaved.lost:Les modifications de cet article seront perdues.`,
       confirmLabel: $localize`:@@admin.project.leave.confirmLabel:Quitter`,
       cancelLabel: $localize`:@@admin.project.unsaved.keepEditing:Continuer la modification`,
@@ -759,6 +820,25 @@ export class AdminProjectEditPageComponent {
       this.store.resetWriteState();
       this.project.set(project);
     }
+  }
+
+  /**
+   * Method retry
+   * @method retry
+   *
+   * @description
+   * Loads the project again after a failure. The button pressed leaves with its alert: the focus goes to that of the
+   * next one, else to the form.
+   *
+   * @returns {Promise<void>} Completion after the load attempt.
+   */
+  protected async retry(): Promise<void> {
+    await this.reload();
+    restoreFocus(
+      this.host,
+      'ui-form-alerts button, ui-form-alerts a, content-project-form form',
+      this.injector,
+    );
   }
 
   /**
@@ -830,7 +910,7 @@ export class AdminProjectEditPageComponent {
    * @method create
    *
    * @description
-   * Adds the project as a draft, then moves to its address in place of the creation page.
+   * Adds the project as a draft, then gives the page its address: the form stays, with the focus and the caret.
    *
    * @param {ProjectFormValues} values - Submitted form values.
    * @returns {Promise<void>} Completion after the request and the navigation.
@@ -843,10 +923,67 @@ export class AdminProjectEditPageComponent {
       return;
     }
     this.toasts.success(
-      $localize`:@@admin.project.toast.created:« ${created.title.fr}:title: » créé (brouillon).`,
+      $localize`:@@admin.project.toast.created:«\u00a0${created.title.fr}:title:\u00a0» créé (brouillon).`,
     );
+    this.project.set(created);
     this.leaving = true;
-    await this.router.navigate(['..', created.id], { relativeTo: this.route, replaceUrl: true });
+    await this.router.navigate(['..', created.id], {
+      relativeTo: this.route,
+      replaceUrl: true,
+      scroll: 'manual',
+    });
+    this.leaving = false;
+  }
+
+  /**
+   * Method duplicate
+   * @method duplicate
+   *
+   * @description
+   * Copies the stored article into a new draft and opens it here, in the place of this one.
+   *
+   * @returns {Promise<void>} Completion after the navigation, or after the report of a failure.
+   */
+  protected async duplicate(): Promise<void> {
+    const project: AdminProject | null = this.project();
+    if (!project || this.dirty() || this.store.writing()) return;
+    const copy: AdminProject | null = await this.store.duplicate(project);
+    if (!copy) {
+      this.reportFailure();
+      return;
+    }
+    this.toasts.success($localize`:@@admin.articles.toast.copied:Copie créée, en brouillon.`);
+    await this.router.navigate(['..', copy.id], { relativeTo: this.route });
+  }
+
+  /**
+   * Method remove
+   * @method remove
+   *
+   * @description
+   * Deletes the draft once confirmed, unsaved changes included, and returns to the list in the place of the editor:
+   * the way back must not lead to an article that is gone.
+   *
+   * @param {HTMLElement} trigger - Menu button, which takes the focus back from the confirmation.
+   *
+   * @returns {Promise<void>} Completion after cancellation, the navigation or the report of a failure.
+   */
+  protected async remove(trigger: HTMLElement): Promise<void> {
+    const project: AdminProject | null = this.project();
+    if (!project || this.store.writing()) return;
+    const confirmed: boolean = await this.confirmations.confirm({
+      ...deletionConfirmation(project),
+      // The menu item that opened the dialog is gone.
+      restoreFocus: trigger,
+    });
+    if (!confirmed) return;
+    if (!(await this.store.remove(project))) {
+      this.reportFailure();
+      return;
+    }
+    this.toasts.success(deletedMessage(project));
+    this.leaving = true;
+    await this.router.navigate(['..'], { relativeTo: this.route, replaceUrl: true });
   }
 
   /**
@@ -867,7 +1004,7 @@ export class AdminProjectEditPageComponent {
     if (
       project.status === 'published' &&
       !(await this.confirmations.confirm({
-        title: $localize`:@@admin.projects.unpublish.confirmTitle:Dépublier « ${project.title.fr}:title: » ?`,
+        title: $localize`:@@admin.projects.unpublish.confirmTitle:Dépublier «\u00a0${project.title.fr}:title:\u00a0»\u00a0?`,
         description: $localize`:@@admin.projects.unpublish.consequence:L’article repasse en brouillon et disparaît du site public.`,
         confirmLabel: $localize`:@@admin.projects.action.unpublish:Dépublier`,
         tone: 'danger',
@@ -895,51 +1032,41 @@ export class AdminProjectEditPageComponent {
   }
 
   /**
-   * Method uploadFailure
-   *
-   * @description
-   * Localized reason of a refused upload, from the media problem codes (`MEDIA_ERROR_CODES`; the browser
-   * imports no value from the contracts, D10).
-   *
-   * @param {unknown} error - Failure of the upload request.
-   *
-   * @returns {string} Readable reason.
-   */
-  private uploadFailure(error: unknown): string {
-    if (!(error instanceof HttpErrorResponse))
-      return $localize`:@@admin.project.upload.unexpected:Une erreur inattendue est survenue.`;
-    const code: unknown = (error.error as { code?: unknown } | null)?.code;
-    if (error.status === 413 || code === 'content.media-too-large')
-      return $localize`:@@admin.project.upload.tooLarge:L’image dépasse 10 Mo.`;
-    if (error.status === 415 || code === 'content.media-unsupported')
-      return $localize`:@@admin.project.upload.unsupported:Format non pris en charge : JPEG, PNG, WebP, AVIF ou GIF.`;
-    if (error.status === 0)
-      return $localize`:@@admin.project.upload.offline:La connexion est indisponible. Réessayez.`;
-    return error.status >= 500
-      ? $localize`:@@admin.project.upload.server:Le service ne répond pas. Réessayez dans un moment.`
-      : $localize`:@@admin.project.upload.rejected:L’image a été refusée.`;
-  }
-
-  /**
    * Method reportFailure
    *
    * @description
    * Toasts the readable message of a failed write; a version conflict is left to the inline alert,
    * which offers to reload, clear of the « Propriétés » sheet. An incomplete published project, which the form normally catches first,
-   * gets its own explanation instead of the generic rejection.
+   * and an article deleted elsewhere get their own explanation instead of the generic rejection.
    */
   private reportFailure(): void {
-    const error: { readonly message: string; readonly code: string | null } | null | undefined =
-      this.store.writeError();
+    const error:
+      | {
+          readonly message: string;
+          readonly code: string | null;
+          readonly status: number | null;
+          readonly details?: readonly string[];
+        }
+      | null
+      | undefined = this.store.writeError();
     if (this.store.conflict()) this.closeProperties();
     if (!error || this.store.conflict()) return;
     // CONTENT_ADMIN_ERROR_CODES.incomplete: the browser imports no value from the contracts (D10).
     if (error.code === 'content.project-incomplete') {
+      const incomplete: string = (error.details ?? []).map(missingLabel).join(', ');
       this.toasts.error(
         $localize`:@@admin.project.toast.incomplete:Un article publié doit rester complet.`,
         {
-          description: $localize`:@@admin.project.toast.incompleteHint:Complétez les deux langues ou dépubliez l’article avant de retirer un texte.`,
+          description: incomplete
+            ? $localize`:@@admin.project.toast.incompleteList:À compléter\u00a0: ${incomplete}:list:.`
+            : $localize`:@@admin.project.toast.incompleteHint:Complétez les deux langues ou dépubliez l’article avant de retirer un texte.`,
         },
+      );
+      return;
+    }
+    if (error.status === 404) {
+      this.toasts.error(
+        $localize`:@@admin.project.toast.gone:L’article n’existe plus\u00a0: il a été supprimé entre-temps.`,
       );
       return;
     }
@@ -953,12 +1080,13 @@ export class AdminProjectEditPageComponent {
    * @description
    * Names the document after the project once it has loaded (« Movah — Projets — Administration »),
    * and after a missing project (« Projet introuvable — … »). The route's static title covers the
-   * loading time and the other failures: the router sets it at the end of the navigation, before the
-   * project answers, so this later title wins until the next navigation.
+   * loading time and the other failures: the router sets it at the end of each navigation, which is why the title
+   * follows the identifier too.
    */
   private followTitle(): void {
     const title: Title = inject<Title>(Title);
     effect((): void => {
+      this.id();
       const current: AdminProject | null = this.project();
       if (this.creating()) {
         title.setTitle(
@@ -982,23 +1110,25 @@ export class AdminProjectEditPageComponent {
    * @method watchWidth
    *
    * @description
-   * Follows the properties sheet breakpoint until the page is destroyed. The admin renders in the
-   * browser only (D18); the optional calls cover environments without `matchMedia`.
+   * Follows the breakpoints of the properties sheet and of the header until the page is destroyed. The admin
+   * renders in the browser only (D18); the optional calls cover environments without `matchMedia`.
    *
-   * @param {DestroyRef} destroyRef - Lifetime of the page, which removes the listener.
+   * @param {DestroyRef} destroyRef - Lifetime of the page, which removes the listeners.
    */
   private watchWidth(destroyRef: DestroyRef): void {
-    const query: MediaQueryList | undefined = this.document.defaultView?.matchMedia?.(
-      PROJECT_EDITOR_NARROW_QUERY,
-    );
-    if (!query) {
-      return;
+    const breakpoints: readonly (readonly [string, WritableSignal<boolean>])[] = [
+      [PROJECT_EDITOR_NARROW_QUERY, this.narrow],
+      [PHONE_QUERY, this.phone],
+    ];
+    for (const [media, matches] of breakpoints) {
+      const query: MediaQueryList | undefined = this.document.defaultView?.matchMedia?.(media);
+      if (!query) continue;
+      matches.set(query.matches);
+      const listener: (event: MediaQueryListEvent) => void = (event: MediaQueryListEvent): void =>
+        matches.set(event.matches);
+      query.addEventListener('change', listener);
+      destroyRef.onDestroy((): void => query.removeEventListener('change', listener));
     }
-    this.narrow.set(query.matches);
-    const listener: (event: MediaQueryListEvent) => void = (event: MediaQueryListEvent): void =>
-      this.narrow.set(event.matches);
-    query.addEventListener('change', listener);
-    destroyRef.onDestroy(() => query.removeEventListener('change', listener));
   }
   // #endregion
 }

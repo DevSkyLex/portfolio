@@ -2,13 +2,13 @@
  * Constant SIDEBAR_ITEM
  *
  * @description
- * Classes of a sidebar entry: 32 px rows in 13 px type, as in a product tool (D36), 40 px on touch. An
- * entry whose label is hidden keeps at least a 32 px square around its icon.
+ * Classes of a sidebar entry: 36 px rows in 14 px type, 40 px on touch. Its icon stands in the middle of the
+ * 28 px of a key (`mx-1.5` on 16 px), so that the key of the current section fits under it (D36 revision).
  *
  * @type {string}
  */
 export const SIDEBAR_ITEM =
-  'flex h-8 min-w-8 pointer-coarse:h-10 items-center gap-2.5 rounded-sm px-2 text-[13px] font-medium text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit motion-reduce:transition-none hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55' as const;
+  'flex h-9 min-w-8 pointer-coarse:h-10 items-center gap-2 rounded-md px-0.5 text-sm/5 font-medium text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit motion-reduce:transition-none hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55' as const;
 
 /**
  * Constant SIDEBAR_ACTION

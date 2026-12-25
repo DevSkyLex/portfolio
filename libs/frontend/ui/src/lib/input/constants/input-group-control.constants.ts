@@ -10,7 +10,7 @@
  * @type {string}
  */
 export const INPUT_GROUP_CONTROL_CLASSES: string =
-  'h-full min-w-0 flex-1 rounded-[inherit] border-0 bg-transparent px-3 text-fg placeholder:text-fg-faint ' +
+  'h-full min-w-0 flex-1 rounded-[inherit] border-0 bg-transparent px-3 text-ellipsis text-fg placeholder:text-fg-faint ' +
   'outline-none focus-visible:outline-none disabled:cursor-not-allowed ' +
   'group-data-[size=lg]/input-group:px-3.5';
 

@@ -1,6 +1,26 @@
-import { Component, signal, type WritableSignal } from '@angular/core';
+import { Component, input, signal, type InputSignal, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { SelectionBarComponent } from '@internal/ui/lib/selection-bar/selection-bar.component';
+
+/**
+ * Component RowComponent
+ * @class RowComponent
+ *
+ * @description
+ * Checkbox of a row that its own component takes away: after the bar in the page, it leaves later than
+ * the bar in the same rendering.
+ */
+@Component({
+  selector: 'ui-test-row',
+  template: `
+    @if (shown()) {
+      <input type="checkbox" aria-label="Ligne 2" />
+    }
+  `,
+})
+class RowComponent {
+  public readonly shown: InputSignal<boolean> = input.required<boolean>();
+}
 
 /**
  * Component HostComponent
@@ -8,10 +28,10 @@ import { SelectionBarComponent } from '@internal/ui/lib/selection-bar/selection-
  *
  * @description
  * A checkbox outside the bar, a search field, and the bar with one projected action that empties the
- * selection like a successful bulk action.
+ * selection like a successful bulk action, which also takes the last row away.
  */
 @Component({
-  imports: [SelectionBarComponent],
+  imports: [RowComponent, SelectionBarComponent],
   template: `
     <input type="checkbox" aria-label="Ligne 1" />
     <input type="search" aria-label="Recherche" />
@@ -27,6 +47,7 @@ import { SelectionBarComponent } from '@internal/ui/lib/selection-bar/selection-
     >
       <button type="button" data-action (click)="count.set(0)">Publier</button>
     </ui-selection-bar>
+    <ui-test-row [shown]="count() > 0" />
   `,
 })
 class HostComponent {
@@ -106,9 +127,14 @@ describe('SelectionBarComponent', (): void => {
     await stable();
     expect(panel()?.getAttribute('role')).toBe('region');
     expect(panel()?.getAttribute('aria-label')).toBe('Actions sur la sélection');
-    expect(panel()?.className).toContain('rounded-lg');
-    // On a phone the actions wrap within the column's 16 px gutters, 40 px high under a finger.
+    expect(panel()?.className).toContain('rounded-2xl');
+    // The dot of the marks it counts, silent for a reader.
+    expect(panel()?.querySelector('[data-slot="selection-bar-count"]')?.classList).toContain(
+      'before:bg-brand',
+    );
+    // On a phone it takes the width of the tile and its actions wrap, 40 px high under a finger.
     expect(bar.classList).toContain('px-4');
+    expect(bar.classList).toContain('@max-[640px]:px-0');
     expect([...(panel()?.classList ?? [])]).toEqual(
       expect.arrayContaining([
         'max-w-full',
@@ -189,6 +215,19 @@ describe('SelectionBarComponent', (): void => {
     checkbox.remove();
     (root.querySelector('[data-action]') as HTMLButtonElement).click();
     await stable();
+    expect(document.activeElement?.textContent).toBe('Repli');
+  });
+
+  it('passes over a row that leaves in the same rendering', async (): Promise<void> => {
+    const { root, host, stable } = await setup();
+    host.count.set(1);
+    await stable();
+    (root.querySelector('[aria-label="Ligne 2"]') as HTMLInputElement).focus();
+    const action: HTMLButtonElement = root.querySelector('[data-action]') as HTMLButtonElement;
+    action.focus();
+    action.click();
+    await stable();
+    expect(root.querySelector('[aria-label="Ligne 2"]')).toBeNull();
     expect(document.activeElement?.textContent).toBe('Repli');
   });
 

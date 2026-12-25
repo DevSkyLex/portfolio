@@ -253,7 +253,11 @@ export class ConsentBannerComponent {
   private openPreferences(): void {
     if (this.dialog !== null) return;
     this.analytics.set(this.consent.analyticsGranted());
-    const dialog: DialogRef<unknown> = this.dialogs.open(this.preferences(), { size: 'md' });
+    const dialog: DialogRef<unknown> = this.dialogs.open(this.preferences(), {
+      size: 'md',
+      // The first control stands under the essential cookies: a small screen would open past them.
+      autoFocus: 'first-heading',
+    });
     this.dialog = dialog;
     dialog.closed.subscribe((): void => {
       if (this.dialog === dialog) this.dialog = null;

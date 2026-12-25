@@ -18,25 +18,28 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { FormField, form, validate, type FieldState, type FieldTree } from '@angular/forms/signals';
+import { RouterLink } from '@angular/router';
 import {
   BadgeDirective,
   ConfirmDialogService,
   FieldComponent,
   FieldSetDirective,
+  focusFirstError,
   InputDirective,
+  localeFieldStates,
+  LocaleSwitchComponent,
+  localizedFieldName,
+  SaveBarComponent,
+  SETTINGS_SECTION,
   SwitchDirective,
+  TileDirective,
+  type ContentLocale,
+  type LocaleFieldReading,
+  type LocaleFieldState,
 } from '@vfortin/ui';
+import { INLINE_LINK } from '@internal/content-web-feature-admin/lib/constants/inline-link.constants';
 import { MAINTENANCE_LIMITS } from '@internal/content-web-feature-admin/lib/constants/maintenance-limits.constants';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
-import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
-import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
-import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
-import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { MaintenanceFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/maintenance-form/models/maintenance-form-values.model';
-import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
-import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
-import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 
 /**
  * Type FormError
@@ -54,8 +57,9 @@ type FormError = { kind: string; message: string } | null;
  * @description
  * « Maintenance » form, in `SETTINGS_SECTION` sections: the switch with the stored state of the site and
  * what switching on does, then the optional message per language of the maintenance screen, with the
- * per-field locale toggle, and the `content-save-bar`. It emits the values; the page saves them with
- * `If-Match` and attaches the server field errors (`message.fr`, `message.en`).
+ * per-field locale toggle and the pages that hold the rest of that screen (its title, its links), and the
+ * `ui-save-bar`. It emits the values; the page saves them with `If-Match` and attaches the server field
+ * errors (`message.fr`, `message.en`).
  */
 @Component({
   selector: 'content-maintenance-form',
@@ -66,8 +70,10 @@ type FormError = { kind: string; message: string } | null;
     FormField,
     InputDirective,
     LocaleSwitchComponent,
+    RouterLink,
     SaveBarComponent,
     SwitchDirective,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maintenance-form.component.html',
@@ -168,6 +174,17 @@ export class MaintenanceFormComponent {
    * @type {typeof SETTINGS_SECTION}
    */
   protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
+
+  /**
+   * Property link
+   * @readonly
+   *
+   * @description
+   * Classes of a link to another page of the administration, inside a sentence.
+   *
+   * @type {string}
+   */
+  protected readonly link: string = INLINE_LINK;
 
   /**
    * Property fieldName
@@ -352,7 +369,7 @@ export class MaintenanceFormComponent {
   protected async discard(): Promise<void> {
     if (this.pending() || !this.dirty()) return;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.maintenance.confirm.discard.title:Abandonner les modifications ?`,
+      title: $localize`:@@admin.maintenance.confirm.discard.title:Abandonner les modifications\u00a0?`,
       description: $localize`:@@admin.maintenance.confirm.changesLost:Les modifications de la maintenance seront perdues.`,
       confirmLabel: $localize`:@@admin.maintenance.confirm.discard.confirm:Abandonner`,
       cancelLabel: $localize`:@@admin.maintenance.confirm.keepEditing:Continuer la modification`,
@@ -367,16 +384,14 @@ export class MaintenanceFormComponent {
    * @method messageError
    *
    * @description
-   * Error shown under the message in a language, once touched or after a refused save.
+   * Error shown under the message in a language, once touched.
    *
    * @param {ContentLocale} locale - Language.
    * @returns {string | null} Message, or none.
    */
   protected messageError(locale: ContentLocale): string | null {
     const state: FieldState<string, string | number> = this.maintenanceForm.message[locale]();
-    return state.touched() || this.serverErrors().length > 0
-      ? (state.errors()[0]?.message ?? null)
-      : null;
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
   }
 
   /**

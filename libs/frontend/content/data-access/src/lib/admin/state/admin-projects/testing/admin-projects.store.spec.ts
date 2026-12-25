@@ -8,6 +8,8 @@ import {
   type TestRequest,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import type { EditorialArticle } from '@vfortin/content-web-model';
+import type { AdminProjectList } from '@internal/content-web-data-access/lib/admin/models/admin-project-list/admin-project-list.interface';
 import type { AdminProject } from '@internal/content-web-data-access/lib/admin/models/admin-project/admin-project.type';
 import {
   toProjectDraft,
@@ -218,6 +220,147 @@ describe('AdminProjectsStore', (): void => {
     call.flush({ ...project('a', 7, 'published'), featured: true });
     await expect(featuring).resolves.toMatchObject({ featured: true, status: 'published' });
   });
+
+  /**
+   * Function loaded
+   *
+   * @description
+   * Harness whose store has loaded the given publications as version 4 of the list.
+   *
+   * @param {readonly string[]} ids - Publications in order.
+   *
+   * @returns {Promise<ReturnType<typeof setup>>} Store and backend.
+   */
+  const loaded = async (ids: readonly string[]): Promise<ReturnType<typeof setup>> => {
+    const harness: ReturnType<typeof setup> = setup();
+    const loading: Promise<void> = harness.store.load();
+    harness.backend.expectOne(BASE).flush(listOf(4, ids));
+    await loading;
+    return harness;
+  };
+
+  /**
+   * Function listOf
+   *
+   * @description
+   * List answered by the API.
+   *
+   * @param {number} version - List version.
+   * @param {readonly string[]} ids - Publications in order.
+   *
+   * @returns {{ version: number; member: AdminProject[]; totalItems: number }} Answer.
+   */
+  const listOf = (
+    version: number,
+    ids: readonly string[],
+  ): { version: number; member: AdminProject[]; totalItems: number } => ({
+    version,
+    member: ids.map((id: string): AdminProject => project(id)),
+    totalItems: ids.length,
+  });
+
+  /**
+   * Function order
+   *
+   * @description
+   * Identifiers of the stored publications in order.
+   *
+   * @param {InstanceType<typeof AdminProjectsStore>} store - Store.
+   *
+   * @returns {string[]} Identifiers.
+   */
+  const order = (store: InstanceType<typeof AdminProjectsStore>): string[] =>
+    store.projects().map((item: AdminProject): string => item.id);
+
+  it('moves a publication at once and stores the order with the list version', async (): Promise<void> => {
+    const { store, backend } = await loaded(['a', 'b', 'c']);
+    const moving: Promise<AdminProjectList | null> = store.move(2, 0);
+    expect(order(store)).toEqual(['c', 'a', 'b']);
+    const call: TestRequest = backend.expectOne(`${BASE}/order`);
+    expect(call.request.headers.get('if-match')).toBe('"4"');
+    expect(call.request.body).toEqual({ ids: ['c', 'a', 'b'] });
+    call.flush(listOf(5, ['c', 'a', 'b']));
+    await moving;
+    expect(store.version()).toBe(5);
+  });
+
+  it('restores the order when a move is refused, and ignores a move that changes nothing', async (): Promise<void> => {
+    const { store, backend } = await loaded(['a', 'b']);
+    const moving: Promise<AdminProjectList | null> = store.move(0, 1);
+    backend
+      .expectOne(`${BASE}/order`)
+      .flush(
+        { code: 'content.version-mismatch' },
+        { status: 412, statusText: 'Precondition Failed' },
+      );
+    await expect(moving).resolves.toBeNull();
+    expect(order(store)).toEqual(['a', 'b']);
+    expect(store.conflict()).toBe(true);
+    await expect(store.move(1, 1)).resolves.toBeNull();
+    await expect(store.move(0, 2)).resolves.toBeNull();
+  });
+
+  it('copies a publication, then reads the list version again', async (): Promise<void> => {
+    const { store, backend } = await loaded(['a']);
+    const copying: Promise<AdminProject | null> = store.duplicate(project('a'));
+    backend.expectOne(`${BASE}/a/duplicate`).flush(project('copy'), {
+      status: 201,
+      statusText: 'Created',
+    });
+    await vi.waitFor((): void => {
+      backend.expectOne(BASE).flush(listOf(5, ['a', 'copy']));
+    });
+    await expect(copying).resolves.toMatchObject({ id: 'copy' });
+    expect(order(store)).toEqual(['a', 'copy']);
+    expect(store.version()).toBe(5);
+    expect(store.writing()).toBe(false);
+  });
+
+  it('deletes a draft, still deleted when the list cannot be read again', async (): Promise<void> => {
+    const { store, backend } = await loaded(['a', 'b']);
+    const removing: Promise<AdminProject | null> = store.remove(project('a', 3));
+    const call: TestRequest = backend.expectOne(`${BASE}/a`);
+    expect(call.request.method).toBe('DELETE');
+    expect(call.request.headers.get('if-match')).toBe('"3"');
+    call.flush(null, { status: 204, statusText: 'No Content' });
+    await vi.waitFor((): void => {
+      backend.expectOne(BASE).flush(null, { status: 500, statusText: 'Server Error' });
+    });
+    await expect(removing).resolves.toMatchObject({ id: 'a' });
+    expect(order(store)).toEqual(['b']);
+    expect(store.writeError()).toBeNull();
+    expect(store.version()).toBe(4);
+  });
+
+  it('keeps a published publication the server refuses to delete', async (): Promise<void> => {
+    const { store, backend } = await loaded(['a']);
+    const removing: Promise<AdminProject | null> = store.remove(project('a'));
+    backend
+      .expectOne(`${BASE}/a`)
+      .flush({ code: 'content.article-published' }, { status: 409, statusText: 'Conflict' });
+    await expect(removing).resolves.toBeNull();
+    expect(order(store)).toEqual(['a']);
+    expect(store.writeError()?.code).toBe('content.article-published');
+    expect(store.conflict()).toBe(false);
+  });
+
+  it('keeps the latest preview only and reports its failure apart from the writes', async (): Promise<void> => {
+    const { store, backend } = setup();
+    const first: Promise<EditorialArticle | null> = store.preview('a', 'fr');
+    const failing: Promise<EditorialArticle | null> = store.preview('a', 'en');
+    expect(store.previewing()).toBe(true);
+    backend
+      .expectOne(`${BASE}/a/preview?locale=en`)
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    await expect(failing).resolves.toBeNull();
+    backend
+      .expectOne(`${BASE}/a/preview?locale=fr`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    await expect(first).resolves.toBeNull();
+    expect(store.previewCallState().error?.status).toBe(404);
+    expect(store.writeError()).toBeNull();
+  });
+
   it('discards stale success and failure after a newer project read or owner cancellation', async (): Promise<void> => {
     const { store, backend } = setup();
     const first: Promise<AdminProject | null> = store.loadOne('a');
@@ -244,12 +387,14 @@ describe('toAdminProject', (): void => {
       src: string;
       width: number;
       height: number;
+      bytes: number;
     } = {
       id: '3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90',
       kind: 'image',
       src: '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.webp',
       width: 1200,
       height: 800,
+      bytes: 1000,
     };
     const dto: AdminProjectDto = {
       ...project('a'),

@@ -1,0 +1,166 @@
+<ng-template #panel>
+  <div class="flex flex-col gap-2 pr-10">
+    <h2 uiSheetTitle class="font-sans text-[1.125rem]/7 font-semibold" i18n="@@accessibility.title">
+      Réglages d’accessibilité
+    </h2>
+    <p uiSheetDescription class="text-[0.875rem]/[1.375rem]" i18n="@@accessibility.description">
+      Chaque réglage s’applique tout de suite et reste enregistré dans ce navigateur.
+    </p>
+  </div>
+
+  <!-- The motion first: it is what stops the drawings that play by themselves (WCAG 2.2.2). -->
+  <section [class]="group" aria-labelledby="accessibility-motion">
+    <h3 [class]="heading" id="accessibility-motion" i18n="@@accessibility.motion">Animations</h3>
+    <app-setting-switch
+      name="motion"
+      i18n-label="@@accessibility.motionLabel"
+      label="Réduire les animations"
+      i18n-help="@@accessibility.motionHelp"
+      help="Rien ne bouge plus tout seul, et les pages s’affichent sans effet."
+      [checked]="settings().motion !== undefined"
+      [device]="motion.device()"
+      (checkedChange)="accessibility.set('motion', $event ? 'less' : null)"
+    />
+  </section>
+
+  <section [class]="group" aria-labelledby="accessibility-text">
+    <h3 [class]="heading" id="accessibility-text" i18n="@@accessibility.text">Texte</h3>
+    <div class="flex flex-col gap-2.5">
+      <p [class]="label" id="accessibility-size" i18n="@@accessibility.size">Taille du texte</p>
+      <div
+        uiRadioGroup
+        orientation="horizontal"
+        aria-labelledby="accessibility-size"
+        [value]="settings().text ?? null"
+        (valueChange)="accessibility.set('text', $event)"
+      >
+        @for (size of sizes; track size.value) {
+          <ui-radio-group-item [value]="size.value">{{ size.label }}</ui-radio-group-item>
+        }
+      </div>
+    </div>
+    <app-setting-switch
+      name="spacing"
+      i18n-label="@@accessibility.spacingLabel"
+      label="Espacer le texte"
+      i18n-help="@@accessibility.spacingHelp"
+      help="Plus d’espace entre les lettres, les mots et les lignes."
+      [checked]="settings().spacing !== undefined"
+      (checkedChange)="accessibility.set('spacing', $event ? 'wide' : null)"
+    />
+    <app-setting-switch
+      name="font"
+      i18n-label="@@accessibility.fontLabel"
+      label="Police plus lisible"
+      i18n-help="@@accessibility.fontHelp"
+      help="Des textes aux lettres plus larges, qui se distinguent mieux."
+      [checked]="settings().font !== undefined"
+      (checkedChange)="accessibility.set('font', $event ? 'legible' : null)"
+    />
+  </section>
+
+  <section [class]="group" aria-labelledby="accessibility-colors">
+    <h3 [class]="heading" id="accessibility-colors" i18n="@@accessibility.colors">Couleurs</h3>
+    <div class="flex flex-col gap-2.5">
+      <p [class]="label" id="accessibility-theme" i18n="@@layout.theme">Thème</p>
+      <div
+        uiRadioGroup
+        orientation="horizontal"
+        aria-labelledby="accessibility-theme"
+        [value]="theme.mode()"
+        (valueChange)="theme.set($event ?? 'dark')"
+      >
+        @for (option of themes; track option.value) {
+          <ui-radio-group-item [value]="option.value">{{ option.label }}</ui-radio-group-item>
+        }
+      </div>
+    </div>
+    <app-setting-switch
+      name="contrast"
+      i18n-label="@@accessibility.contrastLabel"
+      label="Renforcer les contrastes"
+      i18n-help="@@accessibility.contrastHelp"
+      help="Des gris plus francs et des bordures visibles."
+      [checked]="settings().contrast !== undefined"
+      [device]="accessibility.contrastOfDevice()"
+      (checkedChange)="accessibility.set('contrast', $event ? 'more' : null)"
+    />
+  </section>
+
+  <section [class]="group" aria-labelledby="accessibility-navigation">
+    <h3 [class]="heading" id="accessibility-navigation" i18n="@@accessibility.navigation">
+      Navigation
+    </h3>
+    <app-setting-switch
+      name="links"
+      i18n-label="@@accessibility.linksLabel"
+      label="Souligner les liens"
+      i18n-help="@@accessibility.linksHelp"
+      help="Même dans les menus et les titres."
+      [checked]="settings().links !== undefined"
+      (checkedChange)="accessibility.set('links', $event ? 'underlined' : null)"
+    />
+    <app-setting-switch
+      name="focus"
+      i18n-label="@@accessibility.focusLabel"
+      label="Mieux voir le focus du clavier"
+      i18n-help="@@accessibility.focusHelp"
+      help="Un contour épais autour de l’élément actif."
+      [checked]="settings().focus !== undefined"
+      (checkedChange)="accessibility.set('focus', $event ? 'strong' : null)"
+    />
+    <details class="group/keys">
+      <summary
+        class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xs text-[0.9375rem]/[1.375rem] font-medium text-fg [&::-webkit-details-marker]:hidden"
+      >
+        <ng-container i18n="@@accessibility.keyboard">Se déplacer au clavier</ng-container>
+        <ng-icon
+          class="shrink-0 text-fg-muted transition-transform duration-(--dur-pop) ease-orbit group-open/keys:rotate-180 motion-reduce:transition-none"
+          [svg]="chevron"
+          size="18"
+          strokeWidth="1.75"
+          aria-hidden="true"
+        />
+      </summary>
+      <dl class="mt-3 flex flex-col gap-2 text-[0.8125rem]/5 text-fg-muted">
+        @for (key of keys; track key.name) {
+          <div class="flex items-baseline gap-3">
+            <dt class="w-26 shrink-0">
+              <kbd
+                class="rounded-xs border border-border-control px-1.5 py-0.5 font-sans text-[0.75rem]/4 font-medium text-fg"
+                >{{ key.name }}</kbd
+              >
+            </dt>
+            <dd class="min-w-0">{{ key.use }}</dd>
+          </div>
+        }
+      </dl>
+    </details>
+  </section>
+
+  <div class="mt-auto flex flex-col gap-4 border-t border-border pt-5">
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        uiBtn
+        variant="secondary"
+        size="sm"
+        type="button"
+        (click)="reset()"
+        i18n="@@accessibility.reset"
+      >
+        Rétablir les réglages par défaut
+      </button>
+      <button uiBtn size="sm" uiSheetClose i18n="@@accessibility.close">Fermer</button>
+    </div>
+    <!-- Always rendered, so that its first message is announced: empty, it only takes back its gap. -->
+    <p class="text-[0.8125rem]/5 text-fg-muted empty:-mt-4" role="status">{{ notice() }}</p>
+    @if (links.email(); as email) {
+      <a
+        class="self-start text-[0.8125rem]/5 text-fg-muted underline decoration-border-hover underline-offset-3 transition-[text-decoration-color] duration-(--dur-pop) ease-orbit hover:decoration-current motion-reduce:transition-none"
+        [href]="email.href"
+        i18n="@@accessibility.report"
+        >Signaler un problème d’accessibilité</a
+      >
+    }
+  </div>
+</ng-template>

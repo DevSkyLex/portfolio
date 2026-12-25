@@ -23,7 +23,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 export const emptyVariants = cva('flex min-w-0 flex-col items-center text-center', {
   variants: {
     layout: {
-      fill: 'min-h-72 flex-1 justify-center px-6 py-10 @max-[640px]:px-4',
+      fill: 'min-h-72 flex-1 justify-center px-6 py-10 @max-[40rem]:px-4',
       inline: 'py-8',
       panel: 'h-full min-h-0 flex-1 justify-center p-4',
     },

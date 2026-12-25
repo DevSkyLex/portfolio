@@ -22,32 +22,32 @@
   (rowActivated)="projectOpened.emit($event)"
 >
   <ng-template uiDataTableCell="titre" [uiDataTableCellRows]="rows()" let-project>
-    <!-- Zero intrinsic width, then the cell's: the texts truncate instead of widening the table. -->
-    <div class="flex w-0 min-w-full items-center gap-3">
+    <!-- Zero intrinsic width, then the cell's: the title wraps and the summary truncates instead of widening the table. -->
+    <div class="flex w-0 min-w-full items-center gap-4 @max-[640px]:gap-3">
       <span
-        class="grid h-9 w-14 shrink-0 place-items-center overflow-hidden rounded-sm border border-border bg-surface-raised text-fg-faint"
+        class="relative block aspect-video w-24 shrink-0 overflow-hidden rounded-md bg-surface-hover @max-[640px]:w-16"
         data-slot="project-thumbnail"
       >
         @if (thumbnail(project); as src) {
           <img
-            class="size-full object-cover"
+            class="size-full rounded-[inherit] object-cover"
             alt=""
-            width="56"
-            height="36"
+            width="96"
+            height="54"
             loading="lazy"
             decoding="async"
             [src]="src"
           />
-        } @else {
-          <ng-icon [svg]="icons.cover" size="14" aria-hidden="true" />
+          <!-- A dark capture would melt into a dark tile without its edge. -->
+          <span class="absolute inset-0 rounded-[inherit] inset-ring inset-ring-fg/10"></span>
         }
       </span>
       <div class="min-w-0 flex-1">
         <div class="flex min-w-0 items-center gap-1.5">
           <a
-            class="truncate text-[14px]/5 font-medium text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
+            class="line-clamp-3 text-[0.9375rem]/6 font-medium wrap-break-word text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55 @max-[640px]:leading-5"
             [routerLink]="[project.id]"
-            >{{ project.title.fr }}</a
+            >{{ bind(project.title.fr) }}</a
           >
           @if (project.featured) {
             <span
@@ -62,11 +62,11 @@
           }
         </div>
         @if (detail(project); as text) {
-          <p class="truncate text-[12px]/4 text-fg-faint @max-[640px]:hidden">{{ text }}</p>
+          <p class="truncate text-sm/5 text-fg-muted @max-[640px]:hidden">{{ text }}</p>
         }
         <!-- The status column leaves a narrow page: the status takes the second line. -->
         <content-project-status
-          class="@min-[641px]:hidden"
+          class="@min-[640px]:hidden"
           [status]="project.status"
           [missing]="missingText(project)"
         />
@@ -85,13 +85,8 @@
   </ng-template>
 
   <ng-template uiDataTableCell="slug" [uiDataTableCellRows]="rows()" let-project>
-    <!-- A filled badge, unlike the outlined statuses: the slug is an identifier, not a state. -->
-    <span
-      uiBadge
-      variant="outline"
-      class="max-w-full bg-surface-raised font-mono text-[12px] font-normal"
-      [title]="'/' + project.slug"
-      ><span class="truncate"><span class="text-fg-faint">/</span>{{ project.slug }}</span></span
+    <span class="truncate font-mono text-[13px]/5 text-fg-muted" [title]="'/' + project.slug"
+      ><span class="text-fg-faint">/</span>{{ project.slug }}</span
     >
   </ng-template>
 
@@ -112,19 +107,25 @@
       <span
         uiBadge
         variant="warning"
-        class="cursor-help"
+        appearance="ghost"
+        class="cursor-help px-0 text-sm/5 font-normal has-[>ng-icon:first-child]:ps-0"
         tabindex="0"
         data-row-activation="ignore"
         [uiTooltip]="missingText(project)"
       >
-        <ng-icon [svg]="icons.missing" size="12" aria-hidden="true" />
+        <ng-icon [svg]="icons.missing" size="16" strokeWidth="2.25" aria-hidden="true" />
         <ng-container i18n="@@admin.projects.completeness.missingCount"
           >{{ project.missing.length }} à compléter</ng-container
         >
       </span>
     } @else {
-      <span uiBadge variant="success">
-        <ng-icon [svg]="icons.complete" size="12" aria-hidden="true" />
+      <span
+        uiBadge
+        variant="success"
+        appearance="ghost"
+        class="px-0 text-sm/5 font-normal has-[>ng-icon:first-child]:ps-0"
+      >
+        <ng-icon [svg]="icons.complete" size="16" strokeWidth="2.25" aria-hidden="true" />
         <ng-container i18n="@@admin.projects.completeness.complete">Complet</ng-container>
       </span>
     }
@@ -133,18 +134,23 @@
   <ng-template uiDataTableCell="technos" [uiDataTableCellRows]="rows()" let-project>
     @let tags = tagsFor(project);
     <!-- Two badges and the count of the others fit the column; a long label ends in an ellipsis. -->
-    <div class="flex w-0 min-w-full items-center gap-1 overflow-hidden">
+    <div class="flex w-0 min-w-full items-center gap-1.5 overflow-hidden">
       @if (!tags.length) {
         <ui-data-table-empty-cell />
       }
       @for (tag of tags.slice(0, 2); track tag.key) {
-        <span uiBadge variant="outline" class="min-w-0 shrink font-normal" [title]="tag.label"
+        <span
+          uiBadge
+          shape="pill"
+          size="md"
+          class="min-w-0 shrink border-transparent bg-surface-hover font-normal"
+          [title]="tag.label"
           ><span class="truncate">{{ tag.label }}</span></span
         >
       }
       @if (tags.length > 2) {
         <span
-          class="ms-0.5 shrink-0 text-[12px]/4 text-fg-faint tabular-nums"
+          class="shrink-0 text-[13px]/5 text-fg-muted tabular-nums"
           [title]="additionalTagLabels(tags)"
           >+{{ tags.length - 2 }}</span
         >
@@ -160,7 +166,7 @@
     <button
       uiBtn
       variant="ghost"
-      size="icon-xs"
+      size="icon-sm"
       type="button"
       class="pointer-coarse:size-10"
       uiTooltip="Actions"
@@ -170,7 +176,7 @@
       [attr.data-entry-actions]="project.id"
       [uiDropdownMenuTrigger]="actions"
     >
-      <ng-icon [svg]="icons.more" size="16" aria-hidden="true" />
+      <ng-icon [svg]="icons.more" size="16" strokeWidth="2.25" aria-hidden="true" />
     </button>
     <ng-template #actions>
       <div uiDropdownMenuContent class="min-w-44">
@@ -183,7 +189,23 @@
             <ng-icon [svg]="icons.open" size="14" aria-hidden="true" />
             <ng-container i18n="@@admin.projects.row.viewPage">Voir la page</ng-container>
           </a>
-          <div uiDropdownMenuSeparator></div>
+        } @else {
+          <a uiDropdownMenuItem [routerLink]="[project.id, 'preview']">
+            <ng-icon [svg]="icons.preview" size="14" aria-hidden="true" />
+            <ng-container i18n="@@admin.projects.row.preview">Aperçu</ng-container>
+          </a>
+        }
+        <button
+          uiDropdownMenuItem
+          type="button"
+          [disabled]="writing()"
+          (triggered)="duplicateRequested.emit(project)"
+        >
+          <ng-icon [svg]="icons.duplicate" size="14" aria-hidden="true" />
+          <ng-container i18n="@@admin.projects.row.duplicate">Dupliquer</ng-container>
+        </button>
+        <div uiDropdownMenuSeparator></div>
+        @if (project.status === 'published') {
           <button
             uiDropdownMenuItem
             type="button"
@@ -193,16 +215,88 @@
             <ng-icon class="text-danger-ink" [svg]="icons.unpublish" size="14" aria-hidden="true" />
             <ng-container i18n="@@admin.projects.action.unpublish">Dépublier</ng-container>
           </button>
-        } @else {
-          <div uiDropdownMenuSeparator></div>
+        } @else if (project.missing.length > 0) {
           <button
             uiDropdownMenuItem
             type="button"
-            [disabled]="writing() || project.missing.length > 0"
+            class="h-auto items-start py-1.5 aria-disabled:opacity-100"
+            [disabled]="true"
+          >
+            <ng-icon
+              class="mt-[3px] text-fg-faint"
+              [svg]="icons.publish"
+              size="14"
+              aria-hidden="true"
+            />
+            <span class="flex flex-col">
+              <span class="text-fg-faint" i18n="@@admin.projects.action.publish">Publier</span>
+              <span i18n="@@admin.projects.row.completeFirst">Complétez-le d’abord</span>
+            </span>
+          </button>
+        } @else {
+          <button
+            uiDropdownMenuItem
+            type="button"
+            [disabled]="writing()"
             (triggered)="publishRequested.emit(project)"
           >
             <ng-icon [svg]="icons.publish" size="14" aria-hidden="true" />
             <ng-container i18n="@@admin.projects.action.publish">Publier</ng-container>
+          </button>
+        }
+        <!-- The home page only shows projects; an article that was one, and featured, can still leave it. -->
+        @if (project.featured) {
+          <button
+            uiDropdownMenuItem
+            type="button"
+            [disabled]="writing()"
+            (triggered)="featureRequested.emit(project)"
+          >
+            <ng-icon [svg]="icons.unfeature" size="14" aria-hidden="true" />
+            <ng-container i18n="@@admin.projects.action.unfeature"
+              >Retirer de l’accueil</ng-container
+            >
+          </button>
+        } @else if (isProject(project)) {
+          <button
+            uiDropdownMenuItem
+            type="button"
+            [disabled]="writing()"
+            (triggered)="featureRequested.emit(project)"
+          >
+            <ng-icon [svg]="icons.featured" size="14" aria-hidden="true" />
+            <ng-container i18n="@@admin.projects.action.feature">Mettre en avant</ng-container>
+          </button>
+        }
+        <div uiDropdownMenuSeparator></div>
+        @if (project.status === 'published') {
+          <!-- Kept and explained rather than left out: a public page is removed in two steps (D62). -->
+          <button
+            uiDropdownMenuItem
+            type="button"
+            class="h-auto items-start py-1.5 aria-disabled:opacity-100"
+            [disabled]="true"
+          >
+            <ng-icon
+              class="mt-[3px] text-fg-faint"
+              [svg]="icons.remove"
+              size="14"
+              aria-hidden="true"
+            />
+            <span class="flex flex-col">
+              <span class="text-fg-faint" i18n="@@admin.projects.row.delete">Supprimer</span>
+              <span i18n="@@admin.projects.row.unpublishFirst">Dépubliez-le d’abord</span>
+            </span>
+          </button>
+        } @else {
+          <button
+            uiDropdownMenuItem
+            type="button"
+            [disabled]="writing()"
+            (triggered)="deleteRequested.emit(project)"
+          >
+            <ng-icon class="text-danger-ink" [svg]="icons.remove" size="14" aria-hidden="true" />
+            <ng-container i18n="@@admin.projects.row.delete">Supprimer</ng-container>
           </button>
         }
       </div>
@@ -212,19 +306,30 @@
   <ng-template uiDataTableEmpty let-layout>
     <div uiEmpty [layout]="layout">
       <div uiEmptyHeader>
-        <div uiEmptyMedia variant="icon">
-          <ng-icon [svg]="icons.empty" size="16" />
-        </div>
+        <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
         <p uiEmptyTitle i18n="@@admin.articles.empty.title">Aucun article</p>
         <p uiEmptyDescription i18n="@@admin.articles.empty.description">
           Créez un article, classez-le dans une catégorie et publiez-le quand il est prêt.
         </p>
       </div>
+      <div uiEmptyContent>
+        <a
+          uiBtn
+          variant="secondary"
+          size="sm"
+          class="pointer-coarse:h-10"
+          routerLink="new"
+          i18n="@@admin.article.create.title"
+          >Nouvel article</a
+        >
+      </div>
     </div>
   </ng-template>
 </ui-data-table>
 
+<!-- Shown, the bar keeps its height in the page: at the end of the list it stands under « Lignes par page », not on it. -->
 <ui-selection-bar
+  [class]="selection().length > 0 ? 'pointer-events-none h-auto! pt-3 *:pointer-events-auto' : ''"
   label="Actions sur la sélection"
   i18n-label="@@admin.projects.selection.label"
   clearLabel="Effacer la sélection"
@@ -232,6 +337,7 @@
   [clearHint]="clearHint"
   [count]="selection().length"
   [countLabel]="selectedCount"
+  [returnFocus]="returnFocus()"
   (cleared)="selection.set([])"
 >
   @for (action of bulkActions; track action.action) {
@@ -240,7 +346,6 @@
       variant="ghost"
       size="sm"
       type="button"
-      class="h-8 px-2.5 text-[13px]"
       [attr.data-bulk-action]="action.action"
       [disabled]="writing() || eligible(action.action) === 0"
       (click)="bulkRequested.emit({ action: action.action, projects: selection() })"

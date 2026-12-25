@@ -1,9 +1,8 @@
-import { blur } from '@internal/content-web-ui/lib/tech-keys/pad/pad-engraving';
+import { blur } from '@internal/content-web-ui/lib/tech-keys/pad/pad-legends';
 import {
-  cutLogo,
+  fitLogo,
   LOGO_BOX,
   measureLogo,
-  type LogoCut,
   type LogoMeasure,
 } from '@internal/content-web-ui/lib/tech-keys/pad/pad-logo';
 
@@ -23,9 +22,9 @@ function measured(inked: (x: number, y: number) => boolean): LogoMeasure {
   return measure;
 }
 
-/** Side of the drawing once engraved, in shares of its square. */
+/** Side of the drawing on its key, in shares of its square. */
 function sizeOf(measure: LogoMeasure): number {
-  return cutLogo(measure).scale * Math.max(measure.width, measure.height);
+  return fitLogo(measure).scale * Math.max(measure.width, measure.height);
 }
 
 const SQUARE: LogoMeasure = measured((): boolean => true);
@@ -65,21 +64,17 @@ describe('measureLogo', (): void => {
   });
 });
 
-describe('cutLogo', (): void => {
-  it('makes a thin line bolder, and never deeper than it is wide', (): void => {
-    const thin: LogoCut = cutLogo(RING);
-    const full: LogoCut = cutLogo(SQUARE);
-    expect(thin.bolder).toBeGreaterThan(0.5);
-    expect(full.bolder).toBe(0);
-    expect(thin.depth).toBeLessThan(full.depth);
-    expect(thin.depth).toBeLessThan((RING.stroke + thin.bolder) * thin.scale);
+describe('fitLogo', (): void => {
+  it('makes a thin line bolder, and leaves a mass as it is', (): void => {
+    expect(fitLogo(RING).bolder).toBeGreaterThan(0.5);
+    expect(fitLogo(SQUARE).bolder).toBe(0);
   });
 
   it('draws a small logo larger than its box says, and a full square smaller', (): void => {
     const small: LogoMeasure = measured(
       (x: number, y: number): boolean => Math.abs(x - 12) < 6 && Math.abs(y - 12) < 6,
     );
-    expect(cutLogo(small).scale).toBeGreaterThan(cutLogo(SQUARE).scale);
+    expect(fitLogo(small).scale).toBeGreaterThan(fitLogo(SQUARE).scale);
     expect(sizeOf(small)).toBeLessThan(sizeOf(SQUARE));
     expect(sizeOf(small)).toBeGreaterThan(sizeOf(SQUARE) / 2);
   });

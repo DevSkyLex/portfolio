@@ -5,22 +5,35 @@
 >
   <div class="wrap">
     <div
-      class="grid items-start gap-x-12 gap-y-14 @max-[768px]:gap-y-10 @min-[960px]/contact:grid-cols-[5fr_7fr]"
+      class="grid items-start gap-x-12 gap-y-14 @max-[48rem]:gap-y-10 @min-[60rem]/contact:grid-cols-[5fr_7fr]"
     >
-      <div class="flex flex-col items-start">
-        <ui-section-heading headingId="contact-title" i18n="@@section.contact"
-          >Contact</ui-section-heading
-        >
-        <p
-          class="font-display text-d1 text-balance text-fg-muted @max-[768px]:text-d1-sm"
-          i18n="@@contact.lead"
-        >
-          Pour un poste, une mission ou une question.
-        </p>
+      <div class="flex flex-col items-start" [class]="written() ? ownerColumn : ''">
+        <ui-section-heading headingId="contact-title" [class]="written() ? ownerTitle : ''">{{
+          texts()?.title ?? title
+        }}</ui-section-heading>
+        @if (large()) {
+          <p
+            class="font-display text-d1 text-balance text-fg-muted @max-[48rem]:text-d1-sm"
+            [class]="written() ? ownerLead : ''"
+            uiTextReveal="words"
+          >
+            <ng-container>{{ lead() }}</ng-container>
+          </p>
+        } @else {
+          <p class="mt-3 rise text-lead text-pretty wrap-anywhere text-fg-muted" uiReveal>
+            <ng-container>{{ lead() }}</ng-container>
+          </p>
+        }
+        @if (availability(); as text) {
+          <p class="mt-5 flex rise items-start gap-2.5 text-small text-fg" uiReveal>
+            <span class="mt-2 size-2 shrink-0 rounded-full bg-brand" aria-hidden="true"></span>
+            <span class="min-w-0 wrap-anywhere">{{ text }}</span>
+          </p>
+        }
         @if (email(); as address) {
-          <div class="mt-8 flex max-w-full flex-wrap items-center gap-x-3 gap-y-2">
+          <div class="mt-8 flex max-w-full rise flex-wrap items-center gap-x-3 gap-y-2" uiReveal>
             <a
-              class="text-[19px]/7 font-medium wrap-anywhere text-fg underline decoration-border-hover decoration-1 underline-offset-[7px] transition-[text-decoration-color] duration-(--dur-pop) ease-orbit hover:decoration-current motion-reduce:transition-none"
+              class="text-[1.1875rem]/7 font-medium wrap-anywhere text-fg underline decoration-border-hover decoration-1 underline-offset-[7px] transition-[text-decoration-color] duration-(--dur-pop) ease-orbit hover:decoration-current motion-reduce:transition-none"
               [href]="address.href"
               >{{ address.label }}</a
             >
@@ -43,10 +56,17 @@
             <span class="text-small text-fg-muted" role="status">{{ copyStatus() }}</span>
           </div>
         }
-        @if (profiles().length > 0) {
-          <ul class="mt-6 flex flex-wrap gap-2" role="list">
+        @if (profiles().length > 0 || cv()) {
+          <ul class="mt-6 flex flex-wrap gap-2" role="list" uiReveal>
+            @if (cv(); as file) {
+              <li class="rise">
+                <a uiBtn variant="secondary" [href]="file.href" [attr.aria-label]="file.name">{{
+                  file.label
+                }}</a>
+              </li>
+            }
             @for (item of profiles(); track item.href) {
-              <li>
+              <li class="rise" [style.--rise-step]="cv() ? $index + 1 : $index">
                 <a
                   class="size-10 px-0"
                   uiBtn
@@ -62,48 +82,56 @@
         }
       </div>
 
-      <div class="@container relative">
-        @if (sent(); as confirmation) {
-          <div
-            class="flex flex-col items-start justify-center gap-6 rounded-2xl bg-surface-raised p-14 @max-[520px]:p-7"
-            role="status"
-            [style.min-height.px]="formHeight()"
-          >
-            <div class="flex flex-col gap-2">
-              <h3
-                class="font-display text-d2 text-fg outline-none"
-                id="contact-sent-title"
-                tabindex="-1"
-                i18n="@@contact.sent.title"
-              >
-                Message envoyé
-              </h3>
-              <p class="max-w-measure text-body text-fg-muted" i18n="@@contact.sent.body">
-                Merci {{ confirmation.name }}. Je vous réponds à
-                <span class="text-fg">{{ confirmation.email }}</span> au plus vite.
-              </p>
-            </div>
-            <button
-              uiBtn
-              variant="secondary"
-              type="button"
-              (click)="again()"
-              i18n="@@contact.sent.again"
+      <div
+        class="rise p-9 [--rise-turn:2deg] [--rise-y:88px] @max-[35rem]/contact:p-5"
+        uiReveal
+        uiTile
+      >
+        <div class="@container relative">
+          @if (sent(); as confirmation) {
+            <div
+              class="flex flex-col items-start justify-center gap-6"
+              role="status"
+              [style.min-height.px]="formHeight()"
             >
-              Envoyer un autre message
-            </button>
-          </div>
-        } @else {
-          <!-- One pass per generation: writing another message brings back a blank form (a new instance). -->
-          @for (generation of [generation()]; track generation) {
-            <contact-form
-              [pending]="store.sending()"
-              [failure]="store.error()?.message ?? null"
-              [serverErrors]="serverErrors()"
-              (submitted)="send($event)"
-            />
+              <!-- As wide as its longest word: the title and the address under it break rather than widen it. -->
+              <div class="flex flex-col gap-2 wrap-anywhere">
+                <!-- It takes the focus: a tall one stops under the header. -->
+                <h3
+                  class="scroll-mt-28 font-display text-d2 text-fg outline-none in-[[data-text],[data-spacing],[data-font]]:hyphens-auto"
+                  id="contact-sent-title"
+                  tabindex="-1"
+                >
+                  <ng-container>{{ texts()?.sentTitle ?? sentTitle }}</ng-container>
+                </h3>
+                <p class="max-w-measure text-body text-fg-muted" i18n="@@contact.sent.body">
+                  Merci {{ confirmation.name }}. Je vous réponds à
+                  <span class="text-fg">{{ confirmation.email }}</span> au plus vite.
+                </p>
+              </div>
+              <button
+                uiBtn
+                variant="secondary"
+                type="button"
+                (click)="again()"
+                i18n="@@contact.sent.again"
+              >
+                Envoyer un autre message
+              </button>
+            </div>
+          } @else {
+            <!-- One pass per generation: writing another message brings back a blank form (a new instance). -->
+            @for (generation of [generation()]; track generation) {
+              <contact-form
+                [pending]="store.sending()"
+                [failure]="store.error()?.message ?? null"
+                [serverErrors]="serverErrors()"
+                [texts]="texts()"
+                (submitted)="send($event)"
+              />
+            }
           }
-        }
+        </div>
       </div>
     </div>
   </div>

@@ -23,6 +23,7 @@ import { ButtonDirective } from '@internal/ui/lib/button/button.directive';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import type { CarouselOrientation } from '@internal/ui/lib/carousel/models/carousel/carousel-orientation.type';
 import { navButtonClass } from '@internal/ui/lib/carousel/constants/carousel.constants';
+import { MotionService } from '@internal/ui/lib/motion/motion.service';
 
 /**
  * Directive CarouselDirective
@@ -143,11 +144,13 @@ export class CarouselDirective {
    * @readonly
    *
    * @description
-   * Injected document used to access the current window's computed direction and motion preference.
+   * Injected document used to access the current window's computed direction.
    *
    * @type {Document}
    */
   private readonly document: Document = inject<Document>(DOCUMENT);
+
+  private readonly motion: MotionService = inject<MotionService>(MotionService);
 
   /**
    * Property classes
@@ -266,9 +269,7 @@ export class CarouselDirective {
       direction > 0 ? offsets.filter((offset) => offset > 1) : offsets.filter((o) => o < -1);
     if (!candidates.length) return;
     const offset: number = direction > 0 ? Math.min(...candidates) : Math.max(...candidates);
-    const reduced: boolean =
-      this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-    const behavior: ScrollBehavior = reduced ? 'auto' : 'smooth';
+    const behavior: ScrollBehavior = this.motion.less() ? 'auto' : 'smooth';
     if (horizontal) viewport.scrollBy({ left: rtl ? -offset : offset, behavior });
     else viewport.scrollBy({ top: offset, behavior });
   }

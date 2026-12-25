@@ -92,7 +92,7 @@ export class KbdHintComponent {
   protected readonly text: Signal<string> = computed<string>((): string => {
     const keys: string = this.spokenKeys() || this.keys().join(' ');
     const label: string = this.label();
-    return $localize`:@@ui.kbd-hint.text:${keys}:KEYS: : ${label}:LABEL:`;
+    return $localize`:@@ui.kbd-hint.text:${keys}:KEYS:\u00a0: ${label}:LABEL:`;
   });
 
   /**

@@ -6,6 +6,11 @@
  * view models.
  */
 export type {
+  ArchitectureBox,
+  ArchitectureGroup,
+  ArchitectureLink,
+  ArchitectureNode,
+  ArticleArchitecture,
   ArticleBlock,
   ArticleCode,
   ArticleCodeToken,
@@ -27,10 +32,15 @@ export type {
   ProjectSeo,
   ProjectSummary,
   SiteContent,
+  SiteCopyKey,
+  SiteCv,
   SiteLink,
   SiteLinkKind,
   SiteLocale,
   SiteMaintenance,
+  SiteSection,
+  SiteSectionKey,
+  SiteSettings,
   SkillColumn,
   TimelineKind,
   TimelineStep,

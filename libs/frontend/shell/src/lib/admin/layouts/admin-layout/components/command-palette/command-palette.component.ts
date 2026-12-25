@@ -22,11 +22,12 @@ import {
 import type { AdminProjectNavigationItem } from '@vfortin/content-web-data-access/navigation';
 import {
   CommandImports,
-  type DialogRef,
   DialogFooterDirective,
   DialogService,
   EMPTY_IMPORTS,
   KbdHintComponent,
+  KeyComponent,
+  type DialogRef,
 } from '@vfortin/ui';
 import { ADMIN_ESCAPE_KEYS } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-keys.constants';
 import type { AdminLink } from '@internal/web-shell/lib/admin/layouts/admin-layout/models/admin-link/admin-link.interface';
@@ -43,7 +44,14 @@ import type { AdminLink } from '@internal/web-shell/lib/admin/layouts/admin-layo
  */
 @Component({
   selector: 'app-command-palette',
-  imports: [CommandImports, DialogFooterDirective, EMPTY_IMPORTS, KbdHintComponent, NgIcon],
+  imports: [
+    CommandImports,
+    DialogFooterDirective,
+    EMPTY_IMPORTS,
+    KbdHintComponent,
+    KeyComponent,
+    NgIcon,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:keydown.control.k)': 'shortcut($event)',

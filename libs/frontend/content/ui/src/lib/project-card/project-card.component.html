@@ -1,34 +1,54 @@
 @let item = project();
-<!-- Its own container: a card is narrow on a phone and in the two columns of a tablet alike. -->
+<!-- Its own container: a card is narrow on a phone and in the two columns of a tablet alike. A wide card
+     changes its layout with its neighbours, so it reads the `page` container of the section. -->
 <article class="group @container relative">
-  <content-project-cover
-    class="group-hover:bg-surface-selected group-has-[a:focus-visible]:outline-2 group-has-[a:focus-visible]:outline-offset-4 group-has-[a:focus-visible]:outline-accent"
-    [project]="item"
-    [wide]="wide()"
-    [sizes]="
+  <div
+    [class]="
       wide()
-        ? '(min-width: 1328px) 1000px, (min-width: 810px) 83vw, (min-width: 550px) 160vw, 190vw'
-        : '(min-width: 1328px) 990px, (min-width: 1146px) 76vw, (min-width: 786px) 92vw, (min-width: 550px) 160vw, 190vw'
+        ? '@min-[48rem]/page:grid @min-[48rem]/page:grid-cols-[minmax(0,8fr)_minmax(0,5fr)] @min-[48rem]/page:items-center @min-[48rem]/page:gap-x-8 @min-[62.5rem]/page:gap-x-14'
+        : ''
     "
-  />
-  <div class="mt-5 @max-[480px]:mt-4">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-      <h3 class="font-display text-d3 text-fg">
-        <!-- The one link of the card: it covers the tile and the texts. -->
-        <a class="outline-none after:absolute after:inset-0 after:z-2" [routerLink]="link()">{{
-          item.title
-        }}</a>
-      </h3>
-      @if (support(); as label) {
-        <p class="text-small text-fg-muted">{{ label }}</p>
+  >
+    <content-project-cover
+      [project]="item"
+      [wide]="wide()"
+      [sizes]="
+        wide()
+          ? '(min-width: 1328px) 990px, (min-width: 1146px) 76vw, (min-width: 960px) 92vw, (min-width: 778px) 112vw, (min-width: 660px) 132vw, (min-width: 550px) 160vw, 190vw'
+          : '(min-width: 1328px) 990px, (min-width: 1146px) 76vw, (min-width: 786px) 92vw, (min-width: 660px) 132vw, (min-width: 550px) 160vw, 190vw'
+      "
+    />
+    <div class="mt-5 @max-[30rem]:mt-4" [class]="wide() ? '@min-[48rem]/page:mt-0' : ''">
+      <div
+        class="flex flex-wrap items-baseline justify-between gap-x-4"
+        [class]="wide() ? '@min-[48rem]/page:flex-col @min-[48rem]/page:gap-y-1' : ''"
+      >
+        <h3
+          class="max-w-full font-display text-d3 wrap-break-word text-fg"
+          [class]="wide() ? '@min-[48rem]/page:text-d2-sm @min-[62.5rem]/page:text-d2' : ''"
+        >
+          <!-- The one link of the card: it covers the tile and the texts. -->
+          <a class="outline-none after:absolute after:inset-0 after:z-2" [routerLink]="link()">{{
+            item.title
+          }}</a>
+        </h3>
+        @if (support(); as label) {
+          <p class="text-small text-fg-muted">{{ label }}</p>
+        }
+      </div>
+      <p
+        class="mt-1 max-w-[34em] text-body text-pretty text-fg-muted"
+        [class]="wide() ? '@min-[48rem]/page:mt-4' : ''"
+      >
+        {{ bind(item.summary) }}
+      </p>
+      @if (stack().length > 0) {
+        <content-tech-list
+          class="mt-3.5 @max-[30rem]:[&_li:nth-child(n+4)]:hidden"
+          [class]="wide() ? '@min-[48rem]/page:mt-5' : ''"
+          [techs]="stack()"
+        />
       }
     </div>
-    <p class="mt-1 max-w-[34em] text-body text-pretty text-fg-muted">{{ item.summary }}</p>
-    @if (stack().length > 0) {
-      <content-tech-list
-        class="mt-3.5 @max-[480px]:[&_li:nth-child(n+4)]:hidden"
-        [techs]="stack()"
-      />
-    }
   </div>
 </article>

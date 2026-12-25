@@ -51,7 +51,7 @@ import { LegalListComponent } from '@internal/legal-web-feature/lib/ui/component
           role="group"
           aria-label="Code"
           i18n-aria-label="@@legal.code.label"
-          class="overflow-x-auto rounded-xl bg-surface-raised p-5 font-mono text-[13px]/6 text-fg"
+          class="overflow-x-auto rounded-xl bg-surface-raised p-5 font-mono text-[0.8125rem]/6 text-fg"
         ><code>{{ block.text }}</code></pre>
       }
       @case ('rule') {

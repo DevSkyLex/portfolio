@@ -216,15 +216,15 @@ describe('FieldComponent', () => {
       TestBed.createComponent(ControlsHostComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[14px]/5');
+    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[0.875rem]/5');
     expect(root.querySelector('#name-hint')?.className).toContain('text-sm');
 
     fixture.componentInstance.size.set('sm');
     await fixture.whenStable();
-    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[13px]/5');
-    expect(root.querySelector('#name-hint')?.className).toContain('text-[12px]/4');
+    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[0.8125rem]/5');
+    expect(root.querySelector('#name-hint')?.className).toContain('text-[0.75rem]/4');
     fixture.componentInstance.error.set('Corrigez ce champ.');
     await fixture.whenStable();
-    expect(root.querySelector('#name-error')?.className).toContain('text-[12px]/4');
+    expect(root.querySelector('#name-error')?.className).toContain('text-[0.75rem]/4');
   });
 });

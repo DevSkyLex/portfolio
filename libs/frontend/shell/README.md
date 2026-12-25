@@ -4,7 +4,9 @@
 
 `web-shell` composes the public site and protected administration. It owns root routing, layouts,
 theme/locale navigation, error pages and application-wide browser/server providers. Business
-workflows remain with their features even when their results appear in layouts or palettes.
+workflows remain with their features even when their results appear in layouts or palettes. An error page
+draws its code on three keys of the first screen (`app-error-keys`, D59), and the maintenance page the links of the
+profile (`app-link-keys`, D56): both out of `app-lit-key`, an SVG that the server renders without the pad.
 
 ## Public entry points
 
@@ -32,11 +34,17 @@ inject these ports rather than concrete business stores, services or DTOs.
 - Public pages render per request with Angular's SSR engine; the admin remains CSR and noindex.
 - Public content failure returns a temporary failure and does not prevent login.
 - Owner route trees/pages are lazy; login does not load protected workflows.
+- An unknown address under `/admin` stays in the layout of the owner (`AdminNotFoundPageComponent`, the last protected route).
 - Failed count/search is unknown/failed, never a successful empty result.
 - Inbox changes invalidate owner summary without waiting for unrelated navigation.
 - Theme, router and browser listeners are cleaned up with their owner.
+- `SiteIconService` gives the icon of the tab the hue of the logo, in the browser only: `SITE_MARK` holds the paths of both,
+  and the page of the server keeps `favicon.svg` and `favicon.ico`.
 - The cookie choice is read after hydration only; the consent banner is a deferred block absent from
   prerendered pages, and nothing of Google loads before consent or without a measurement id (D48).
+- `AccessibilityService` holds the display settings of the reader (D60) and writes them on the document root;
+  `apps/web/public/theme.js` applies the same list of values before the first paint: change both together. The panel is a deferred
+  block, loaded by the first call of `open()` (second skip link, footer, menu of a phone).
 - Server-only and heavy owner implementations remain outside narrow public entries.
 
 ## Validation

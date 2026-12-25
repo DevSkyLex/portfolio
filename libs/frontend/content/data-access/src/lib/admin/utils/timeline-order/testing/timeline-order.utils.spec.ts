@@ -28,6 +28,8 @@ const entry = (id: string, start: YearMonth, end: YearMonth | null): AdminTimeli
   start,
   end,
   techs: [],
+  logo: null,
+  media: [],
 });
 
 /**

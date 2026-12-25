@@ -15,18 +15,23 @@ import {
   type Signal,
   type WritableSignal,
 } from '@angular/core';
-import { Router, RouterLink, Scroll, type Params } from '@angular/router';
+import { Router, Scroll, type Params } from '@angular/router';
 import { PageSeoService, SiteContentService } from '@vfortin/content-web-data-access';
 import {
   ARTICLE_TYPOGRAPHY,
   ArticleBlocksComponent,
   ProjectCardComponent,
 } from '@vfortin/content-web-ui';
-import { RevealDirective, ScrollFrameService } from '@vfortin/ui';
+import {
+  RevealDirective,
+  ScrollFrameService,
+  TextRevealDirective,
+  bindPunctuation,
+} from '@vfortin/ui';
 import type { Subscription } from 'rxjs';
+import { ArticleContentsComponent } from '@internal/content-web-feature/lib/ui/components/article-contents/article-contents.component';
 import { ArticleHeaderComponent } from '@internal/content-web-feature/lib/ui/components/article-header/article-header.component';
 import { PROJECT_REVEAL_CLASSES } from '@internal/content-web-feature/lib/ui/pages/project-page/constants/project-reveal-classes.constants';
-import { bindPunctuation } from '@internal/content-web-feature/lib/ui/utils/bind-punctuation/bind-punctuation.utils';
 
 type Publication = ReturnType<SiteContentService['publication']>;
 type Neighbour = NonNullable<ReturnType<SiteContentService['neighbours']>>['next'];
@@ -43,10 +48,11 @@ type Neighbour = NonNullable<ReturnType<SiteContentService['neighbours']>>['next
   selector: 'content-project-page',
   imports: [
     ArticleBlocksComponent,
+    ArticleContentsComponent,
     ArticleHeaderComponent,
     ProjectCardComponent,
     RevealDirective,
-    RouterLink,
+    TextRevealDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-page.component.html',
@@ -198,12 +204,14 @@ export class ProjectPageComponent {
    */
   protected readonly typography: typeof ARTICLE_TYPOGRAPHY = ARTICLE_TYPOGRAPHY;
 
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
   /**
    * Property reveal
    * @readonly
    *
    * @description
-   * Classes for the one-time scroll reveal controlled by `uiReveal` and its `data-in` state.
+   * Classes of the one-time arrival of a block, which `uiReveal` holds back with `data-waiting`.
    *
    * @type {string}
    */
@@ -247,10 +255,13 @@ export class ProjectPageComponent {
    * @method spy
    *
    * @description
-   * Marks the last section to reach the reading line. While following a fragment, keeps its title
-   * in place if blocks above it change size after hydration, until the reader acts: the wheel, a
+   * Marks the last section to reach the reading line. In a tall window the page ends before its last sections reach
+   * that line, which then goes down to them over the end of the scroll. While following a fragment, its section stays
+   * marked and its title stays in place if blocks above it change size after hydration, until the reader acts: the wheel, a
    * touch, the pointer (a drag of the scrollbar included) or a key. A scroll position alone does not
-   * tell, since the browser's own glide to the fragment still moves the page after a correction.
+   * tell, since the browser's own glide to the fragment still moves the page after a correction. The position
+   * that the history gives back is kept in the same way: the diagrams are drawn after it, and the page is
+   * only then as high as it was.
    *
    * @param {Window} window - Window owning the rendered article document.
    * @param {ScrollFrameService} frames - Shared scroll and resize scheduler.
@@ -273,6 +284,8 @@ export class ProjectPageComponent {
       sections.find((element: HTMLElement): boolean => element.id === id);
     let anchored: HTMLElement | undefined = target(router.routerState.snapshot.root.fragment);
     let previousTop: number | null = null;
+    let returned: number | null = null;
+    let height: number = 0;
     let destination: number | null = null;
     let next: string = first.id;
     const remove: () => void = frames.add({
@@ -285,21 +298,33 @@ export class ProjectPageComponent {
         }
         const offset: number =
           Number.parseFloat(window.getComputedStyle(first).scrollMarginTop) || 0;
+        const scrollY: number = window.scrollY;
+        const resized: boolean = height !== root.scrollHeight;
+        height = root.scrollHeight;
+        if (returned !== null && resized) {
+          const desired: number = Math.min(returned, scrollLimit);
+          if (Math.abs(desired - scrollY) > 1) {
+            destination = desired;
+            return;
+          }
+        }
         if (anchored) {
-          const scrollY: number = window.scrollY;
           const top: number = anchored.getBoundingClientRect().top + scrollY;
           const desired: number = Math.max(0, Math.min(top - offset, scrollLimit));
           const moved: boolean = previousTop === null || top !== previousTop;
           previousTop = top;
-          if (Math.abs(desired - scrollY) > 1) {
-            if (moved) destination = desired;
-            next = anchored.id;
-            return;
-          }
+          if (moved && Math.abs(desired - scrollY) > 1) destination = desired;
+          next = anchored.id;
+          return;
         }
+        const last: number = sections[0]?.getBoundingClientRect().top ?? 0;
+        // What the last section still lacks at the end of the page, given back over as many pixels.
+        const lack: number = Math.max(0, last + scrollY - offset - scrollLimit);
+        const left: number = (scrollLimit - scrollY) / Math.min(lack, scrollLimit);
+        const line: number = offset + (lack > 0 ? lack * Math.max(0, 1 - left) : 0);
         // Fractional CSS positions can round to a neighbouring pixel when the browser scrolls.
         const section: HTMLElement | undefined = sections.find(
-          (element: HTMLElement): boolean => element.getBoundingClientRect().top <= offset + 1,
+          (element: HTMLElement): boolean => element.getBoundingClientRect().top <= line + 1,
         );
         next = section?.id ?? first.id;
       },
@@ -313,12 +338,15 @@ export class ProjectPageComponent {
     const navigation: Subscription = router.events.subscribe((event): void => {
       if (!(event instanceof Scroll)) return;
       anchored = event.position ? undefined : target(event.anchor);
+      returned = event.position?.[1] ?? null;
       previousTop = null;
+      height = 0;
       frames.request();
     });
     const interactions: AbortController = new window.AbortController();
     const release = (): void => {
       anchored = undefined;
+      returned = null;
     };
     for (const event of ['wheel', 'touchmove', 'pointerdown', 'keydown']) {
       window.addEventListener(event, release, { passive: true, signal: interactions.signal });

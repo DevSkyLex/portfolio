@@ -26,19 +26,21 @@ import {
   ConfirmDialogService,
   FieldComponent,
   FieldSetDirective,
+  focusFirstError,
   InputDirective,
+  localeFieldStates,
+  LocaleSwitchComponent,
+  localizedFieldName,
+  refusedSave,
+  SaveBarComponent,
+  SETTINGS_SECTION,
+  TileDirective,
+  type ContentLocale,
+  type LocaleFieldReading,
+  type LocaleFieldState,
 } from '@vfortin/ui';
 import { FAQ_ENTRY_LIMITS } from '@internal/content-web-feature-admin/lib/constants/faq-entry-limits.constants';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
-import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
-import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
-import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
-import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { FaqEntryFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/faq-entry-form/models/faq-entry-form-values.model';
-import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
-import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
-import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 
 /**
  * Type TextKey
@@ -64,7 +66,7 @@ type FormError = { kind: string; message: string } | null;
  * Bilingual FAQ entry editor, the reference of the admin settings forms: one `SETTINGS_SECTION` with
  * the question (one line) and its plain-text answer (a textarea whose line breaks are kept), counters
  * within the contract bounds, each field switching between its French and English text with the
- * language toggle of its label row (which marks a missing or refused text), and the `content-save-bar`
+ * language toggle of its label row (which marks a missing or refused text), and the `ui-save-bar`
  * (« Abandonner » after a confirmation, « Enregistrer » with Ctrl/Cmd+S from the page). A question is
  * public at once, so both languages are required. Server field errors stay on their fields until the
  * value sent changes. Copy is French source with English targets.
@@ -81,6 +83,7 @@ type FormError = { kind: string; message: string } | null;
     LocaleSwitchComponent,
     NgIcon,
     SaveBarComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './faq-entry-form.component.html',
@@ -306,7 +309,7 @@ export class FaqEntryFormComponent {
                 message:
                   locale === 'fr'
                     ? $localize`:@@admin.faq.form.error.frRequired:Le texte français est obligatoire.`
-                    : $localize`:@@admin.faq.form.error.enRequired:Le texte anglais est obligatoire : la question est publiée dès son enregistrement.`,
+                    : $localize`:@@admin.faq.form.error.enRequired:Le texte anglais est obligatoire\u00a0: la question est publiée dès son enregistrement.`,
               };
             if (text.length > field.max)
               return {
@@ -334,20 +337,32 @@ export class FaqEntryFormComponent {
   );
 
   /**
+   * Property refused
+   * @readonly
+   *
+   * @description
+   * Whether a save met errors that are not all corrected yet.
+   *
+   * @type {WritableSignal<boolean>}
+   */
+  private readonly refused: WritableSignal<boolean> = refusedSave((): boolean =>
+    this.entryForm().invalid(),
+  );
+
+  /**
    * Property summary
    * @readonly
    *
    * @description
-   * Message above the form once a submission found errors.
+   * Message above the form once a save was refused.
    *
    * @type {Signal<string | null>}
    */
-  protected readonly summary: Signal<string | null> = computed<string | null>((): string | null => {
-    const state: FieldState<FaqEntryFormValues, string | number> = this.entryForm();
-    return state.touched() && state.invalid()
+  protected readonly summary: Signal<string | null> = computed<string | null>((): string | null =>
+    this.refused()
       ? $localize`:@@admin.faq.form.summary:Corrigez les champs signalés, en français et en anglais, avant d’enregistrer.`
-      : null;
-  });
+      : null,
+  );
   // #endregion
 
   // #region Constructor
@@ -364,6 +379,7 @@ export class FaqEntryFormComponent {
       const values: FaqEntryFormValues = this.values();
       untracked((): void => {
         this.entryForm().reset(structuredClone(values));
+        this.refused.set(false);
         this.sentValues.set(null);
       });
     });
@@ -419,7 +435,7 @@ export class FaqEntryFormComponent {
   protected async discard(): Promise<void> {
     if (this.pending() || !this.dirty()) return;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.faq.confirm.discard.title:Abandonner les modifications ?`,
+      title: $localize`:@@admin.faq.confirm.discard.title:Abandonner les modifications\u00a0?`,
       description: $localize`:@@admin.faq.confirm.changesLost:Les modifications de cette question seront perdues.`,
       confirmLabel: $localize`:@@admin.faq.confirm.discard.confirm:Abandonner`,
       cancelLabel: $localize`:@@admin.faq.confirm.keepEditing:Continuer la modification`,
@@ -427,6 +443,7 @@ export class FaqEntryFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.entryForm().reset(structuredClone(this.values()));
+    this.refused.set(false);
   }
 
   /**
@@ -434,7 +451,7 @@ export class FaqEntryFormComponent {
    * @method textError
    *
    * @description
-   * Visible error of a localized field, once touched or after a refused write.
+   * Visible error of a localized field, once touched.
    *
    * @param {TextKey} key - Field.
    * @param {ContentLocale} locale - Language.
@@ -443,9 +460,7 @@ export class FaqEntryFormComponent {
    */
   protected textError(key: TextKey, locale: ContentLocale): string | null {
     const state: FieldState<string, string | number> = this.entryForm[key][locale]();
-    return state.touched() || this.serverErrors().length > 0
-      ? (state.errors()[0]?.message ?? null)
-      : null;
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
   }
 
   /**
@@ -526,6 +541,7 @@ export class FaqEntryFormComponent {
    */
   private revealErrors(): void {
     this.entryForm().markAsTouched();
+    this.refused.set(this.entryForm().invalid());
     const shown: Record<TextKey, ContentLocale> = { ...this.shown() };
     for (const field of this.fields) {
       const current: ContentLocale = shown[field.key];

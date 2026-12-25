@@ -11,11 +11,14 @@ Its `/legal-notice` and `/privacy` routes are localized by the French and Englis
 | ---------------------------- | ----------- |
 | `@vfortin/legal-web-feature` | `web-shell` |
 
-The root publishes `LEGAL_ROUTES`, the `LEGAL_DOCUMENTS` port (`LegalDocumentSource`) and the
-`COOKIE_PREFERENCES` port (`CookiePreferences`). Pages, the document renderer and its view model stay
+The root publishes `LEGAL_ROUTES`, the `LEGAL_DOCUMENTS` port (`LegalDocumentSource`), the
+`COOKIE_PREFERENCES` port (`CookiePreferences`) and the `PAGE_METADATA` port (`PageMetadata`). Pages, the document renderer and its view model stay
 private; the shell mounts the owner routes within its public layout, binds `LEGAL_DOCUMENTS` to the
 content snapshot (D44), since this context reads no content library, and `COOKIE_PREFERENCES` to its
-consent service (D48): the privacy page then ends with « Gérer les cookies ».
+consent service (D48): the privacy page then ends with « Gérer les cookies ». `PAGE_METADATA` is the service that writes
+the title, description, canonical address, languages and share image of the content pages (D42); the shell gives
+it the title and the description that the owner wrote for the page, when there are some (D61). The port is
+required, since the routes have no title of their own.
 
 ## Provider scope
 

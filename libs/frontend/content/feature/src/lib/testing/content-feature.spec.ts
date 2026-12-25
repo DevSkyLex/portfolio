@@ -570,6 +570,31 @@ describe('ProjectPageComponent', (): void => {
       expect(current(fixture.nativeElement)).toBe('/#contexte');
     });
 
+    it('marks each of the last sections in turn when the page ends before they reach the reading line', async (): Promise<void> => {
+      const limit: number = 5000 - window.innerHeight;
+      const fixture: ComponentFixture<ProjectPageComponent> = await renderPage('crm');
+      const root: HTMLElement = fixture.nativeElement;
+      // The last two would need 200 and 500 px more.
+      tops = {
+        contexte: 400,
+        'ce-que-j-ai-fait': limit - 100,
+        resultat: limit + 200,
+        'ce-que-je-retiens': limit + 500,
+      };
+      const marks: (string | null | undefined)[] = [];
+      for (const left of [600, 200, 100, 0]) {
+        vi.stubGlobal('scrollY', limit - left);
+        await scroll(fixture);
+        marks.push(current(root));
+      }
+      expect(marks).toEqual([
+        '/#contexte',
+        '/#ce-que-j-ai-fait',
+        '/#resultat',
+        '/#ce-que-je-retiens',
+      ]);
+    });
+
     it('keeps the selected fragment aligned through a resize and releases it once the reader acts', async (): Promise<void> => {
       const events: Subject<RouterEvent> = new Subject<RouterEvent>();
       vi.spyOn(TestBed.inject<Router>(Router), 'events', 'get').mockReturnValue(
@@ -645,11 +670,40 @@ describe('ProjectPageComponent', (): void => {
       await nextFrame(fixture);
       expect(scrollTo).not.toHaveBeenCalled();
 
+      // The page ends before the title reaches the line: its entry is the one that was asked for.
+      tops['resultat'] = 5000 - 300;
+      tops['ce-que-je-retiens'] = 5000 - 100;
+      events.next(new Scroll(navigation, null, 'resultat'));
+      await nextFrame(fixture);
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        top: 5000 - window.innerHeight,
+        behavior: 'instant',
+      });
+      await scroll(fixture);
+      expect(current(root)).toBe('/#resultat');
+      window.dispatchEvent(new Event('wheel'));
+      scrollTo.mockClear();
+      tops = { ...tops, resultat: 1510, 'ce-que-je-retiens': 1600 };
+
       events.next(new Scroll(navigation, [0, 1150], 'resultat'));
       vi.stubGlobal('scrollY', 1150);
       await scroll(fixture);
       expect(scrollTo).not.toHaveBeenCalled();
       expect(current(root)).toBe('/#ce-que-j-ai-fait');
+
+      // The diagrams above are drawn after the way back: the browser follows the text that was there by mistake.
+      const grow = async (height: number, scrollY: number): Promise<void> => {
+        vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(height);
+        vi.stubGlobal('scrollY', scrollY);
+        resize();
+        await nextFrame(fixture);
+      };
+      await grow(9000, 1400);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1150, behavior: 'instant' });
+      window.dispatchEvent(new Event('wheel'));
+      scrollTo.mockClear();
+      await grow(9500, 1300);
+      expect(scrollTo).not.toHaveBeenCalled();
     });
   });
 });
@@ -771,7 +825,17 @@ it('restores search and valid facets from an article list URL', async (): Promis
   const root: HTMLElement | null = harness.routeNativeElement;
   if (!root) throw new Error('Article collection was not rendered');
   expect(root.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe('ANGULAR');
-  expect(root.querySelectorAll('[data-slot="data-table-filter-chip"]')).toHaveLength(2);
+  expect(
+    [...root.querySelectorAll('fieldset')].map((filter) => [
+      filter.querySelector('legend')?.textContent?.trim(),
+      ...[...filter.querySelectorAll('label:has(:checked)')].map((choice) =>
+        choice.textContent?.trim(),
+      ),
+    ]),
+  ).toEqual([
+    ['Catégorie', 'Engineering'],
+    ['Technologies', 'Angular'],
+  ]);
   expect(root.querySelectorAll('content-project-card')).toHaveLength(1);
   expect(root.querySelector('content-project-card a')?.getAttribute('href')).toBe(
     '/articles/angular-notes',
@@ -804,8 +868,7 @@ it('counts the results and writes each filter change in the URL', async (): Prom
   if (!root) throw new Error('Article collection was not rendered');
   const router: Router = TestBed.inject(Router);
   const status = (): HTMLElement | null => root.querySelector('p[role="status"]');
-  // No result: the count is kept for assistive technologies only.
-  expect(status()?.classList).toContain('sr-only');
+  expect(status()?.textContent?.trim()).toBe('Aucun résultat.');
 
   const search: HTMLInputElement | null = root.querySelector('input[type="search"]');
   if (!search) throw new Error('The search input is missing.');
@@ -821,10 +884,43 @@ it('counts the results and writes each filter change in the URL', async (): Prom
   expect(status()?.textContent?.trim()).toBe('1 article');
 
   await harness.navigateByUrl('/articles?tag=angular', ContentListPageComponent);
-  const chip: HTMLButtonElement | null = root.querySelector(
-    '[data-slot="data-table-filter-chip"] button',
-  );
-  chip?.click();
+  root.querySelector<HTMLInputElement>('input[type="checkbox"]:checked')?.click();
   await harness.fixture.whenStable();
   expect(router.url).toBe('/articles');
+});
+
+it('lists the technologies that the most articles use first', async (): Promise<void> => {
+  TestBed.configureTestingModule({
+    providers: [provideRouter(CONTENT_ROUTES, withComponentInputBinding())],
+  });
+  TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+    useValue: {
+      fr: {
+        ...snapshot,
+        projects: [],
+        articles: [['vue', 'docker'], ['docker'], ['angular', 'veille']].map(
+          (tags: string[], index: number) => ({
+            ...snapshot.projects[0],
+            slug: `notes-${index}`,
+            techs: [],
+            taxonomy: {
+              category: { key: 'notes', label: 'Notes' },
+              tags: tags.map((key: string) => ({ key, label: key })),
+            },
+          }),
+        ),
+      },
+    },
+  });
+  const harness: RouterTestingHarness = await RouterTestingHarness.create();
+  await harness.navigateByUrl('/articles', ContentListPageComponent);
+  const filter: HTMLFieldSetElement | null | undefined =
+    harness.routeNativeElement?.querySelector('fieldset:last-of-type');
+  // A subject of the owner's own stands among the technologies.
+  expect(filter?.querySelector('legend')?.textContent?.trim()).toBe('Technologies et sujets');
+  expect(
+    [...(filter?.querySelectorAll('label') ?? [])].map((choice) =>
+      choice.textContent?.replace(/\s+/g, ' ').trim(),
+    ),
+  ).toEqual(['Docker 2', 'Angular 1', 'veille 1', 'Vue.js 1']);
 });

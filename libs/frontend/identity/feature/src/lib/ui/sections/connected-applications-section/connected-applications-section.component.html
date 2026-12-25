@@ -1,4 +1,9 @@
-<section [class]="settings.section" aria-labelledby="connected-applications-title">
+<section
+  uiTile
+  class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
+  [class]="settings.section"
+  aria-labelledby="connected-applications-title"
+>
   <header [class]="settings.header">
     <h2
       #title
@@ -35,35 +40,29 @@
         i18n-aria-label="@@admin.apps.listLabel"
       >
         @for (application of applications; track application.id) {
-          <li [class]="setting.row">
+          <li class="@max-[640px]:items-start" [class]="setting.row">
             @if (application.logo; as logo) {
               <img
-                class="size-9 shrink-0 rounded-md border border-border bg-surface-raised object-contain p-0.5 @max-[640px]:hidden"
+                class="size-12 shrink-0 rounded-xl bg-surface-hover object-contain p-1.5 @max-[640px]:hidden"
                 [src]="logo"
                 alt=""
-                width="36"
-                height="36"
+                width="48"
+                height="48"
               />
-            } @else if (brandLogo(application); as brand) {
-              <span
-                class="grid size-9 shrink-0 place-items-center rounded-md border border-border bg-surface-raised text-fg @max-[640px]:hidden"
-                aria-hidden="true"
-              >
-                <ng-icon [svg]="brand" size="20" />
-              </span>
             } @else {
-              <span
-                class="grid size-9 shrink-0 place-items-center rounded-md border border-border bg-surface-raised text-fg-muted @max-[640px]:hidden"
-                aria-hidden="true"
-              >
-                <ng-icon [svg]="icons.app" size="16" />
-              </span>
+              <ui-key class="@max-[640px]:hidden" [icon]="brandLogo(application) ?? icons.app" />
             }
             <div [class]="setting.text">
-              <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <div [class]="setting.heading">
                 <h3 class="wrap-anywhere" [class]="setting.title">{{ nameOf(application) }}</h3>
                 @if (application.registration === 'dynamic') {
-                  <span uiBadge variant="warning" [dot]="true" i18n="@@admin.apps.unverified"
+                  <span
+                    uiBadge
+                    dot
+                    variant="warning"
+                    appearance="ghost"
+                    class="-ms-1.5"
+                    i18n="@@admin.apps.unverified"
                     >Non vérifiée</span
                   >
                 }
@@ -73,16 +72,17 @@
               </p>
               <p class="tabular-nums" [class]="setting.status">
                 <ng-container i18n="@@admin.apps.authorizedOn"
-                  >Autorisée le {{ application.createdAt | date: 'shortDate' }}</ng-container
+                  >Autorisée le {{ application.createdAt | date: 'mediumDate' }}</ng-container
                 >
                 ·
                 @if (application.lastUsedAt; as lastUsed) {
                   <ng-container i18n="@@admin.apps.lastUsed"
-                    >Dernière utilisation : {{ lastUsed | date: 'short' }}</ng-container
+                    >Dernière utilisation&nbsp;: {{ lastUsed | date: 'mediumDate' }},
+                    {{ lastUsed | date: 'shortTime' }}</ng-container
                   >
                 } @else {
                   <ng-container i18n="@@admin.apps.neverUsed"
-                    >Dernière utilisation : jamais</ng-container
+                    >Dernière utilisation&nbsp;: jamais</ng-container
                   >
                 }
               </p>
@@ -91,7 +91,7 @@
               #revokeButton
               uiBtn
               variant="secondary"
-              size="xs"
+              size="sm"
               class="shrink-0 pointer-coarse:h-10"
               type="button"
               [attr.aria-label]="revokeLabelOf(application)"
@@ -106,14 +106,14 @@
       </ul>
     }
   } @else if (store.loadCallState().error; as error) {
-    <div uiAlert variant="danger" class="self-start px-3 py-2.5 text-[13px]/5">
-      <ng-icon [svg]="icons.error" size="14" aria-hidden="true" />
-      <p class="col-start-2">{{ error.message }}</p>
-      <div class="col-start-2 mt-1.5">
+    <div uiAlert variant="danger" class="self-start" [class]="settings.alert">
+      <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+      <p uiAlertTitle>{{ error.message }}</p>
+      <div uiAlertDescription>
         <button
           uiBtn
-          size="xs"
-          class="pointer-coarse:h-10"
+          size="sm"
+          class="mt-2 pointer-coarse:h-10"
           variant="secondary"
           type="button"
           [disabled]="store.loading()"
@@ -125,9 +125,9 @@
       </div>
     </div>
   } @else {
-    <div class="flex items-center gap-x-4 self-start" role="status">
+    <div class="flex items-center gap-x-5 self-start" role="status">
       <span class="sr-only" i18n="@@admin.apps.loading">Chargement…</span>
-      <span uiSkeleton class="size-9 shrink-0 rounded-md @max-[640px]:hidden"></span>
+      <span uiSkeleton class="size-12 shrink-0 rounded-xl @max-[640px]:hidden"></span>
       <div class="flex min-w-0 flex-1 flex-col gap-2">
         <span uiSkeleton class="h-3 w-32 max-w-full rounded-full"></span>
         <span uiSkeleton class="h-3 w-72 max-w-full rounded-full"></span>

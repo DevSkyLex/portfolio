@@ -1,9 +1,9 @@
 @if (empty()) {
-  <p [class]="emptyClasses">{{ emptyLabel() }}</p>
+  <p [class]="emptyClasses()">{{ emptyLabel() }}</p>
 } @else {
   <!-- The y labels sit in the 40 px left gutter, outside the plot box that the pointer maps to x. -->
   <div
-    class="relative ms-10 h-36 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+    [class]="plotClasses()"
     tabindex="0"
     role="group"
     [attr.aria-label]="label()"
@@ -21,25 +21,26 @@
         [style.bottom.%]="tick.bottom"
       >
         <span
-          class="absolute end-full top-0 me-2 -translate-y-1/2 text-[11px]/4 whitespace-nowrap text-fg-faint tabular-nums"
+          class="absolute end-full top-0 me-3 -translate-y-1/2 text-xs/4 whitespace-nowrap text-fg-faint tabular-nums"
           >{{ tick.label }}</span
         >
       </div>
     }
 
     <svg
-      class="pointer-events-none absolute inset-0 size-full overflow-visible"
+      class="pointer-events-none absolute inset-0 size-full animate-draw overflow-visible motion-reduce:animate-none"
       viewBox="0 0 1000 100"
       preserveAspectRatio="none"
       aria-hidden="true"
       focusable="false"
     >
       @if (areaPath()) {
-        <path class="fill-chart-1/10" [attr.d]="areaPath()" />
+        <path [attr.class]="wash()" [attr.d]="areaPath()" />
       }
       <path
-        class="fill-none stroke-chart-1"
-        stroke-width="2"
+        [attr.class]="stroke()"
+        fill="none"
+        [attr.stroke-width]="size() === 'tall' ? 3 : 2"
         stroke-linejoin="round"
         stroke-linecap="round"
         vector-effect="non-scaling-stroke"
@@ -54,20 +55,20 @@
         [style.left.%]="current.left"
       ></div>
       <span
-        class="pointer-events-none absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-chart-1 ring-2 ring-surface"
+        [class]="dot()"
         aria-hidden="true"
         [style.left.%]="current.left"
         [style.bottom.%]="current.bottom"
       ></span>
       <div [class]="current.tooltipClasses" aria-hidden="true" [style.left.%]="current.left">
-        <span class="h-0.5 w-3 shrink-0 rounded-full bg-chart-1"></span>
+        <span class="size-2 shrink-0 rounded-full" [class]="swatch()"></span>
         <span class="font-medium tabular-nums">{{ current.point.display }}</span>
         <span class="text-fg-muted">{{ current.point.label }}</span>
       </div>
     }
   </div>
 
-  <div class="relative ms-10 mt-2 h-4" aria-hidden="true">
+  <div class="relative ms-10 mt-3 h-4" aria-hidden="true">
     @for (axis of axisLabels(); track axis.index) {
       <span [class]="axis.classes" [style.left.%]="axis.left">{{ axis.label }}</span>
     }

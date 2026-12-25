@@ -1,20 +1,10 @@
 import mermaid, { type RenderResult } from 'mermaid';
-
-/** The static SVG image and its intrinsic dimensions and accessible description. */
-export interface RenderedDiagram {
-  readonly url: string;
-  readonly width: number;
-  readonly height: number;
-  readonly description: string;
-}
+import { drawingFont } from '@internal/content-web-ui/lib/article/components/article-diagram/utils/drawing-font/drawing-font.utils';
+import { mermaidTheme } from '@internal/content-web-ui/lib/article/components/article-diagram/utils/mermaid-theme/mermaid-theme.utils';
+import type { DrawingFont } from '@internal/content-web-ui/lib/article/components/article-diagram/models/drawing-font/drawing-font.interface';
+import type { RenderedDiagram } from '@internal/content-web-ui/lib/article/components/article-diagram/models/rendered-diagram/rendered-diagram.interface';
 
 const MAX_SOURCE_LENGTH: number = 10_000;
-
-/**
- * An SVG inside an `<img>` never sees the web fonts of the page: measuring its labels with Geist while the
- * browser draws them with a system font would misplace them.
- */
-const FONT_FAMILY: string = "system-ui, -apple-system, 'Segoe UI', sans-serif";
 
 let nextId: number = 0;
 
@@ -22,7 +12,7 @@ let nextId: number = 0;
 let renderQueue: Promise<void> = Promise.resolve();
 
 /** Queues a diagram only while its block and theme are current. */
-export function renderMermaid(
+export function drawMermaid(
   document: Document,
   source: string,
   dark: boolean,
@@ -46,14 +36,11 @@ async function renderImage(
 ): Promise<RenderedDiagram | null> {
   const tokens: CSSStyleDeclaration = getComputedStyle(document.documentElement);
   const token = (name: string): string => tokens.getPropertyValue(name).trim();
-  // The ground is the card surface of the figure; the nodes take the page surface and stand out by it.
-  const surface: string = token('--surface-raised');
-  const node: string = token('--surface');
-  const ink: string = token('--fg');
-  const line: string = token('--fg-muted');
-  const border: string = token('--border-control');
-  const cardRadius: string = token('--radius-xl');
-  const labelRadius: string = token('--radius-xs');
+  // An SVG inside an `<img>` has a root of its own: a size in rem would be measured with the text size of the reader and
+  // drawn without it. The drawing keeps its measures, and the viewer gives its image the size of the text (D60).
+  const size: number = (Number.parseFloat(token('--text-control')) || 0.9375) * 16;
+  const font: DrawingFont = await drawingFont(document);
+  const boxed: boolean = /^\s*box\b/m.test(source);
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
@@ -81,7 +68,9 @@ async function renderImage(
     theme: 'base',
     // The default Neo look adds gradient borders and shadow filters to rectangular nodes.
     look: 'classic',
-    fontFamily: FONT_FAMILY,
+    fontFamily: font.family,
+    // The one of the theme only reaches the drawings made of nodes: a sequence reads its own here, 16 px without it.
+    fontSize: size,
     // Long labels wrap: a narrow drawing keeps its text near its own size once fitted to the frame.
     flowchart: {
       curve: 'rounded',
@@ -93,70 +82,36 @@ async function renderImage(
     },
     sequence: {
       wrap: true,
-      // Without a padding, the lines of a wrapped message overlap.
-      wrapPadding: 4,
-      width: 120,
-      actorMargin: 40,
-      diagramMarginX: 16,
+      // Without a padding, the lines of a wrapped message overlap. It is also the room beside the name of an actor.
+      wrapPadding: 8,
+      // A name as long as « Authentification » stays whole: a longer word is cut with a hyphen.
+      width: 134,
+      // The weight that the theme draws the names with: measured lighter, they reach the edges of their box.
+      actorFontWeight: 500,
+      // Three participants fit the narrowest phones, at the smallest scale of the viewer, which has its own room around the
+      // drawing. The frame of a box stands outside its actors: it needs its room at the sides, and two frames side by side
+      // then share one edge.
+      actorMargin: boxed ? 30 : 16,
+      diagramMarginX: boxed ? 24 : 2,
       // The names under the last row of actors are cut without it.
       bottomMarginAdj: 10,
     },
-    // A minimum width leaves the name of a short state at the left of its box.
-    state: { minNodeWidth: 0 },
-    themeVariables: {
-      darkMode: dark,
-      fontSize: token('--text-control') || '15px',
-      background: surface,
-      primaryColor: node,
-      primaryBorderColor: border,
-      primaryTextColor: ink,
-      secondaryColor: surface,
-      secondaryBorderColor: border,
-      secondaryTextColor: ink,
-      tertiaryColor: surface,
-      tertiaryBorderColor: border,
-      tertiaryTextColor: ink,
-      textColor: ink,
-      lineColor: line,
-      edgeLabelBackground: surface,
-      actorBkg: node,
-      actorBorder: border,
-      actorTextColor: ink,
-      actorLineColor: token('--border-strong'),
-      signalColor: line,
-      signalTextColor: ink,
-      noteBkgColor: surface,
-      noteBorderColor: border,
-      noteTextColor: ink,
+    // The bars take the width of an article, not the one of the window, which would shrink their text.
+    gantt: {
+      useWidth: 860,
+      fontSize: 13,
+      sectionFontSize: 13,
+      barHeight: 28,
+      barGap: 8,
+      topPadding: 56,
+      leftPadding: 96,
+      axisFormat: document.documentElement.lang === 'en' ? '%b %d' : '%d/%m',
     },
-    // Mermaid scopes this stylesheet inside the SVG, where page CSS variables do not resolve.
-    themeCSS: `
-      .node rect.label-container:not([rx]),
-      .node rect.label-container[rx="0"],
-      rect.actor {
-        rx: ${cardRadius};
-        ry: ${cardRadius};
-      }
-      .flowchart-link {
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      .flowchart-link.edge-thickness-normal {
-        stroke-width: 1.25px;
-      }
-      marker[id$="-pointEnd"] .arrowMarkerPath,
-      marker[id$="-pointStart"] .arrowMarkerPath {
-        stroke-width: 0 !important;
-        transform: translate(1px, 1px) scale(0.8);
-      }
-      .edgeLabel rect,
-      .edgeLabel .label rect {
-        fill: ${surface};
-        rx: ${labelRadius};
-        ry: ${labelRadius};
-        opacity: 1;
-      }
-    `,
+    sankey: { linkColor: token('--border-strong'), useMaxWidth: false },
+    // A minimum width leaves the name of a short state at the left of its box. A name of two or three words stays on one
+    // line: the states mostly stand one under the other.
+    state: { minNodeWidth: 0, wrappingWidth: 160 },
+    ...mermaidTheme(token, dark, size),
   });
 
   // Mermaid measures SVG text during layout, so the temporary tree must be attached.
@@ -180,9 +135,12 @@ async function renderImage(
       root.querySelector('desc')?.textContent?.trim() ||
       root.querySelector('title')?.textContent?.trim() ||
       '';
+    const drawing: string = font.rule
+      ? svg.replace('>', (end: string): string => `${end}<style>${font.rule}</style>`)
+      : svg;
     // SVG stays in the browser's image context so diagram markup cannot become interactive.
     return {
-      url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`,
+      url: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawing)}`,
       width: Math.ceil(width),
       height: Math.ceil(height),
       description,

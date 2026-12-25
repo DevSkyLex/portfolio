@@ -15,25 +15,25 @@ import type { ArticleCodeTokenKind } from '@vfortin/content-web-model';
  */
 export const ARTICLE_TYPOGRAPHY = {
   flow: 'flex flex-col gap-4',
-  h2: 'scroll-mt-28 font-display text-d2 text-balance text-fg @max-[768px]/page:text-d2-sm',
+  h2: 'scroll-mt-28 font-display text-d2 text-balance text-fg @max-[48rem]/page:text-d2-sm',
   h3: 'scroll-mt-28 pt-2 font-display text-d3 text-balance text-fg',
   paragraph: 'text-body text-pretty',
   bulletList: 'flex flex-col gap-3',
   bulletItem:
-    'relative pl-[22px] text-body text-pretty text-fg before:absolute before:top-[11px] before:left-0.5 before:size-1.5 before:rounded-full before:bg-fg-faint',
+    'relative pl-[1.375rem] text-body text-pretty text-fg before:absolute before:top-[calc(0.5lh-0.1875rem)] before:left-0.5 before:size-1.5 before:rounded-full before:bg-brand',
   orderedList: 'flex list-decimal flex-col gap-3 pl-6 marker:text-fg-muted',
   orderedItem: 'pl-1 text-body text-pretty text-fg',
   nestedList: 'mt-3',
   blockquote: 'flex flex-col gap-3 border-l-2 border-border-strong pl-6 text-fg-muted',
   codeBlock:
-    'w-full overflow-x-auto rounded-xl border border-border bg-surface-raised p-5 font-mono text-[13px]/6 text-fg',
+    'w-full overflow-x-auto rounded-xl border border-border bg-surface-raised p-5 font-mono text-[0.8125rem]/6 text-fg',
   codeFrame:
     'flex w-full flex-col overflow-hidden rounded-xl border border-border bg-surface-raised',
   codeHeader: 'flex min-h-10 items-center gap-3 border-b border-border py-1.5 pr-1.5 pl-5',
   codeLanguage: 'font-mono text-xs/5 text-fg-muted',
   codeStatus: 'ml-auto text-xs/5 text-fg-muted',
   codePre:
-    'overflow-x-auto rounded-b-xl p-5 font-mono text-[13px]/6 text-fg focus-visible:-outline-offset-2',
+    'overflow-x-auto rounded-b-xl p-5 font-mono text-[0.8125rem]/6 text-fg focus-visible:-outline-offset-3',
   codeTokens: {
     keyword: 'text-aurora-violet',
     string: 'text-success-ink',

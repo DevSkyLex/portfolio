@@ -21,6 +21,7 @@ import {
 } from '@internal/ui/lib/popover/popover.directive';
 import type { DataTableFacetView } from '@internal/ui/lib/data-table/models/data-table/data-table-facet-view.interface';
 import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-table/data-table-labels.interface';
+import { DATA_TABLE_MARK_CLASSES } from '@internal/ui/lib/data-table/constants/data-table-mark.constants';
 import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets/data-table-facets.utils';
 
 /**
@@ -30,9 +31,9 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
  * @description
  * Toolbar button of one facet opening a popover of checkboxes, each with the number of rows it would
  * match. The popover stays open while options are checked (a menu would close on each click); Escape or
- * an outside click closes it and focus returns to the button. The button is a dashed pill holding the
- * label alone; with checked values (`data-active`) it turns solid and adds their number, their names
- * being the removable chips of the filter bar.
+ * an outside click closes it and focus returns to the button. The button is a quiet pill holding the
+ * label alone; with checked values (`data-active`) it stands out and adds a dot and their number, their
+ * names being the removable chips of the filter bar.
  */
 @Component({
   selector: 'ui-data-table-facet-filter',
@@ -43,7 +44,7 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
     <button
       #trigger
       uiBtn
-      variant="secondary"
+      variant="ghost"
       size="sm"
       type="button"
       align="start"
@@ -53,14 +54,18 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
     >
       <span class="min-w-0 truncate">{{ facet().label }}</span>
       @if (selectedCount(); as count) {
-        <span class="text-fg-muted tabular-nums" aria-hidden="true">{{ count }}</span>
+        <span
+          class="inline-flex items-center gap-1.5 text-fg-muted tabular-nums before:size-1.5 before:rounded-full before:bg-brand"
+          aria-hidden="true"
+          >{{ count }}</span
+        >
         <span class="sr-only">, {{ labels().facetSelected(count) }}</span>
       }
     </button>
     <ng-template
       #panel="uiPopoverContent"
       uiPopoverContent
-      [class]="'w-60 gap-0 p-[3px] text-[13px]'"
+      [class]="'w-64 gap-0 p-[3px] text-sm/5'"
       [ariaLabel]="labels().facetPanel(facet().label)"
     >
       <!-- Nine rows at most, then the options scroll; « Effacer » stays visible below them. -->
@@ -72,21 +77,22 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
         @for (option of facet().options; track option.value) {
           <!-- Rows enter in cascade, like menu options (menuOptionVariants cascade). -->
           <div
-            class="flex min-h-8 animate-menu-in items-center gap-2.5 rounded-sm ps-2 text-fg-muted transition-colors duration-(--dur-pop) ease-orbit [animation-delay:calc(90ms+min(var(--i,0),8)*45ms)] hover:bg-surface-hover hover:text-fg has-checked:text-fg motion-reduce:animate-none motion-reduce:transition-none"
+            class="flex min-h-9 animate-menu-in items-center gap-2.5 rounded-sm ps-2 text-fg-muted transition-colors duration-(--dur-pop) ease-orbit [animation-delay:calc(90ms+min(var(--i,0),8)*45ms)] hover:bg-surface-hover hover:text-fg has-checked:text-fg motion-reduce:animate-none motion-reduce:transition-none pointer-coarse:min-h-10"
             [style.--i]="$index"
           >
             <ui-checkbox
               size="sm"
+              [class]="markClasses"
               [controlId]="baseId + '-' + $index"
               [checked]="option.selected"
               (checkedChange)="toggle(option.value)"
             />
             <label
-              class="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2.5 pe-2"
+              class="flex min-h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 pe-2 pointer-coarse:min-h-10"
               [for]="baseId + '-' + $index"
             >
               <span class="min-w-0 flex-1 truncate">{{ option.label }}</span>
-              <span class="text-[12px] text-fg-faint tabular-nums">{{ option.count }}</span>
+              <span class="text-[0.8125rem]/5 text-fg-faint tabular-nums">{{ option.count }}</span>
             </label>
           </div>
         }
@@ -98,7 +104,7 @@ import { toggleValue } from '@internal/ui/lib/data-table/utils/data-table-facets
           variant="ghost"
           size="sm"
           type="button"
-          class="h-8 animate-menu-in justify-start rounded-sm px-2 text-[13px] [animation-delay:calc(90ms+min(var(--i,0),8)*45ms)] motion-reduce:animate-none"
+          class="animate-menu-in justify-start rounded-sm px-2 [animation-delay:calc(90ms+min(var(--i,0),8)*45ms)] motion-reduce:animate-none"
           [style.--i]="facet().options.length"
           (click)="valuesChanged.emit([])"
         >
@@ -133,29 +139,29 @@ export class DataTableFacetFilterComponent {
   public readonly labels: InputSignal<DataTableLabels> = input.required<DataTableLabels>();
 
   /**
-   * Size of the trigger: `sm` (32 px) for the dense admin toolbars, `lg` (40 px) for a public page
-   * where the filters sit beside 40 px fields. The popover keeps the one compact menu density.
+   * Property markClasses
+   * @readonly
+   *
+   * @description
+   * Colour of a checked option.
+   *
+   * @type {string}
    */
-  public readonly size: InputSignal<'sm' | 'lg'> = input<'sm' | 'lg'>('sm');
+  protected readonly markClasses: string = DATA_TABLE_MARK_CLASSES;
 
   /**
    * Property triggerClasses
    * @readonly
    *
    * @description
-   * Size of the pill, 40 px high on a touch screen, dashed until a value is checked.
+   * Pill of the filter, 40 px high on a touch screen: raised at rest, selected once a value is checked.
    *
    * @type {Signal<string>}
    */
   protected readonly triggerClasses: Signal<string> = computed<string>((): string =>
     cn(
-      'max-w-full font-medium',
-      this.size() === 'lg'
-        ? 'h-10 gap-2 px-4 text-[15px]'
-        : 'h-8 gap-1.5 px-3 text-[13px] pointer-coarse:h-10',
-      this.selectedCount() > 0
-        ? 'border-solid bg-surface-selected hover:bg-surface-selected focus-visible:bg-surface-selected'
-        : 'border-dashed',
+      'max-w-full px-3.5 hover:bg-surface-selected aria-expanded:bg-surface-selected aria-expanded:text-fg pointer-coarse:h-10',
+      this.selectedCount() > 0 ? 'bg-surface-selected text-fg' : 'bg-surface-hover',
     ),
   );
 

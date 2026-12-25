@@ -19,6 +19,7 @@ export function toAdminMessage(message: ContactMessageDto): AdminMessage {
     status: message.status,
     receivedAt: message.receivedAt,
     purgeAt: message.purgeAt,
+    answeredAt: message.answeredAt,
     version: message.version,
   };
 }

@@ -23,19 +23,7 @@ describe('SiteLogoComponent', () => {
     );
   }
 
-  it('draws three bands by default, the mark of the favicon', () => {
-    expect(fills()).toEqual(['fill-aurora-pink', 'fill-aurora-violet', 'fill-aurora-cyan']);
-  });
-
-  it('draws the five shapes of its four bands when it is large', () => {
-    fixture.componentRef.setInput('full', true);
-    fixture.detectChanges();
-    expect(fills()).toEqual([
-      'fill-aurora-pink',
-      'fill-aurora-violet',
-      'fill-aurora-violet',
-      'fill-aurora-blue',
-      'fill-aurora-cyan',
-    ]);
+  it('draws three bands, the mark of the favicon', () => {
+    expect(fills()).toEqual(['fill-brand-top', 'fill-brand', 'fill-brand-bottom']);
   });
 });

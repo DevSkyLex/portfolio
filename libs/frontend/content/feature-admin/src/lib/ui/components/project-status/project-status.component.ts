@@ -23,7 +23,7 @@ import { BadgeDirective, TooltipDirective } from '@vfortin/ui';
         dot
         variant="success"
         appearance="ghost"
-        class="h-auto px-0 ps-0 text-[13px]/5 font-normal"
+        class="h-auto px-0 ps-0 text-sm/5 font-normal"
         i18n="@@admin.projects.status.published"
         >Publié</span
       >
@@ -33,7 +33,7 @@ import { BadgeDirective, TooltipDirective } from '@vfortin/ui';
         dot
         variant="outline"
         appearance="ghost"
-        class="h-auto px-0 ps-0 text-[13px]/5 font-normal"
+        class="h-auto px-0 ps-0 text-sm/5 font-normal"
         i18n="@@admin.projects.status.draft"
         >Brouillon</span
       >
@@ -41,7 +41,7 @@ import { BadgeDirective, TooltipDirective } from '@vfortin/ui';
     @if (missing(); as fields) {
       <span
         data-slot="project-incomplete"
-        class="cursor-help text-[12px]/4 whitespace-nowrap text-warning-ink outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
+        class="cursor-help text-[13px]/5 whitespace-nowrap text-warning-ink outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
         tabindex="0"
         [uiTooltip]="fields"
         i18n="@@admin.projects.completeness.incomplete"

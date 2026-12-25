@@ -36,8 +36,10 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideArrowDown, lucideArrowUp, lucideArrowUpDown, lucideSearch } from '@ng-icons/lucide';
 import { ButtonDirective } from '@internal/ui/lib/button/button.directive';
 import { CheckboxComponent } from '@internal/ui/lib/checkbox/checkbox.component';
+import { KeyComponent } from '@internal/ui/lib/key/key.component';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import { SkeletonDirective } from '@internal/ui/lib/skeleton/skeleton.directive';
+import { TileDirective } from '@internal/ui/lib/tile/tile.directive';
 import { EMPTY_IMPORTS } from '@internal/ui/lib/empty/constants/empty.imports';
 import {
   matchesSearch,
@@ -75,6 +77,7 @@ import { dataTableDensityClasses } from '@internal/ui/lib/data-table/constants/d
 import { DATA_TABLE_INITIAL_STATE } from '@internal/ui/lib/data-table/constants/data-table-initial-state.constants';
 import { DATA_TABLE_LABELS } from '@internal/ui/lib/data-table/constants/data-table-labels.constants';
 import { dataTableInteractiveSelector } from '@internal/ui/lib/data-table/constants/data-table-interactive.constants';
+import { DATA_TABLE_MARK_CLASSES } from '@internal/ui/lib/data-table/constants/data-table-mark.constants';
 import { dataTableSkeletonWidths } from '@internal/ui/lib/data-table/constants/data-table-skeleton-widths.constants';
 import { DataTableCellDirective } from '@internal/ui/lib/data-table/directives/data-table-cell/data-table-cell.directive';
 import { DataTableEmptyDirective } from '@internal/ui/lib/data-table/directives/data-table-empty/data-table-empty.directive';
@@ -147,9 +150,11 @@ interface DataTableResizeHandle<T> {
     DataTableFilterBarComponent,
     DataTablePaginationComponent,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     NgTemplateOutlet,
     SkeletonDirective,
+    TileDirective,
   ],
   templateUrl: './data-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -370,8 +375,8 @@ export class DataTableComponent<T> {
    * @readonly
    *
    * @description
-   * Draws the table in a rounded bordered frame; `false` gives full-bleed hairline rows whose toolbar,
-   * first and last cells and footer take the page gutter (D36 admin lists).
+   * Stands the table on a tile, its rows apart by one hairline; `false` gives rows without a ground, whose
+   * toolbar, first and last cells and footer take the page gutter.
    *
    * @type {InputSignalWithTransform<boolean, unknown>}
    */
@@ -1001,19 +1006,6 @@ export class DataTableComponent<T> {
   );
 
   /**
-   * Property colspan
-   * @readonly
-   *
-   * @description
-   * Number of rendered columns, including the selection column when enabled.
-   *
-   * @type {Signal<number>}
-   */
-  protected readonly colspan: Signal<number> = computed<number>(
-    () => this.visibleColumns().length + (this.selectable() ? 1 : 0),
-  );
-
-  /**
    * Property classes
    * @readonly
    *
@@ -1025,11 +1017,36 @@ export class DataTableComponent<T> {
   protected readonly classes: Signal<string> = computed<string>(() =>
     cn(
       'flex min-w-0 flex-col',
-      this.framed() ? 'gap-2' : 'gap-0',
+      // Twice between the toolbar and the tile: the closed bar of the active filters stands between them.
+      this.framed() ? 'gap-2.5' : 'gap-0',
       this.fillsEmpty() && 'flex-1',
       this.class(),
     ),
   );
+
+  /**
+   * Property tileClasses
+   * @readonly
+   *
+   * @description
+   * Tile of a framed table. Its lit edge passes over the sticky heading, that is opaque.
+   *
+   * @type {Signal<string>}
+   */
+  protected readonly tileClasses: Signal<string> = computed<string>((): string =>
+    cn('w-full min-w-0 after:z-2', this.fillsEmpty() && 'flex flex-1 flex-col'),
+  );
+
+  /**
+   * Property markClasses
+   * @readonly
+   *
+   * @description
+   * Colour of a checked selection box, the mark of a selected row.
+   *
+   * @type {string}
+   */
+  protected readonly markClasses: string = DATA_TABLE_MARK_CLASSES;
 
   /**
    * Property frameClasses
@@ -1039,20 +1056,21 @@ export class DataTableComponent<T> {
    * Table wrapper. A sticky heading needs the page to scroll, so the frame clips sideways while the
    * columns fit; once resizable columns need more room than the frame has, the frame scrolls on both
    * axes within the viewport height below `--data-table-sticky-top`, and the heading sticks to its top.
-   * Without a sticky heading the frame scrolls sideways.
+   * Without a sticky heading the frame scrolls sideways. On a tile it takes its corners, so that a row
+   * under the pointer never squares them: `clip` on both axes, unlike `hidden`, leaves the heading its page.
    *
    * @type {Signal<string>}
    */
   protected readonly frameClasses: Signal<string> = computed<string>(() =>
     cn(
       'relative w-full',
+      this.framed() && 'overflow-y-clip rounded-[inherit]',
       this.stickyHeader() && !this.scrolls()
         ? 'overflow-x-clip'
         : '[scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--ink)_24%,transparent)_transparent] overflow-x-auto',
       this.stickyHeader() &&
         this.scrolls() &&
         'max-h-[calc(100dvh-var(--data-table-sticky-top,0px))] overflow-y-auto overscroll-x-contain',
-      this.framed() && 'rounded-xl border border-border',
       this.fillsEmpty() && 'flex flex-1 flex-col',
     ),
   );
@@ -1571,23 +1589,25 @@ export class DataTableComponent<T> {
    *
    * @description
    * Heading row group, sticky below `--data-table-sticky-top` when asked, or at the top of the frame
-   * while the frame scrolls.
+   * while the frame scrolls. On a tile it takes the ground of the tile, grain included, and its corners.
    *
    * @type {Signal<string>}
    */
-  protected readonly headClasses: Signal<string> = computed<string>(() =>
-    cn(
-      this.stickyHeader() &&
-        (this.scrolls()
-          ? 'sticky top-0 z-1 bg-surface'
-          : 'sticky top-[var(--data-table-sticky-top,0px)] z-1 bg-surface'),
-      // The opaque sticky heading would square the frame's corners: its edge cells follow the frame's
-      // inner radius (12 px less the 1 px border).
-      this.stickyHeader() &&
-        this.framed() &&
-        '[&>tr>th:first-child]:rounded-ss-[11px] [&>tr>th:last-child]:rounded-se-[11px]',
-    ),
-  );
+  protected readonly headClasses: Signal<string> = computed<string>(() => {
+    if (!this.stickyHeader()) return '';
+    const scrolls: boolean = this.scrolls();
+    return cn(
+      'sticky z-1',
+      scrolls ? 'top-0' : 'top-[var(--data-table-sticky-top,0px)]',
+      this.framed()
+        ? 'bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:grain'
+        : 'bg-surface',
+      // The rows pass under the corners once the top of the tile has left: the page colour covers them.
+      this.framed() &&
+        !scrolls &&
+        'after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:h-5 after:bg-[radial-gradient(circle_at_100%_100%,transparent_20px,var(--surface)_20.5px),radial-gradient(circle_at_0_100%,transparent_20px,var(--surface)_20.5px)] after:bg-size-[20px_20px] after:bg-position-[0_0,100%_0] after:bg-no-repeat forced-colors:after:hidden',
+    );
+  });
 
   /**
    * Property rowClasses
@@ -1618,8 +1638,8 @@ export class DataTableComponent<T> {
     cn(
       'border-b border-border align-middle',
       this.framed()
-        ? // Inside the frame, the edge cells keep 16 px from the border so a trailing button never hugs it.
-          'group-last/row:border-b-0 first:ps-4 last:pe-4'
+        ? // The edge cells take the padding of the tile.
+          'group-last/row:border-b-0 first:ps-7 last:pe-7 @max-[640px]:first:ps-5 @max-[640px]:last:pe-5'
         : 'first:ps-6 last:pe-6 @max-[640px]:first:ps-4 @max-[640px]:last:pe-4',
     ),
   );
@@ -2406,14 +2426,14 @@ export class DataTableComponent<T> {
    * @description
    * Heading sort button, in full ink once sorted. Its negative margins cancel its padding, so that the
    * label stands on the edge of the values; an end-aligned one puts the arrow before the label for the
-   * same reason.
+   * same reason. On a touch screen its target is 40 px high, in the height of the heading.
    *
    * @param {DataTableColumn<T>} column - Column of the button.
    * @returns {string} Button class list.
    */
   protected sortButtonClasses(column: DataTableColumn<T>): string {
     return cn(
-      'group/sort -mx-1.5 flex h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1.5 outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none',
+      'group/sort relative -mx-1.5 flex h-6 min-w-0 cursor-pointer items-center gap-1 rounded-sm px-1.5 outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2',
       column.align === 'end' && 'flex-row-reverse',
       this.sortOf(column) && 'text-fg',
     );

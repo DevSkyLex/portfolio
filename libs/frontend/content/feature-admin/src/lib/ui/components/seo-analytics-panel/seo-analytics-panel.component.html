@@ -1,4 +1,10 @@
-<section class="flex flex-col gap-4" aria-labelledby="ga-traffic">
+<!-- The figures and their curve share the first tile, as in the overview. -->
+<section
+  uiTile
+  class="animate-arrive motion-reduce:animate-none"
+  [class]="tile.tile"
+  aria-labelledby="ga-traffic"
+>
   <content-seo-section-header
     headingId="ga-traffic"
     heading="Fréquentation"
@@ -6,46 +12,40 @@
     [description]="comparison()"
   />
   <content-seo-figure-list [figures]="kpis()" [stale]="stale()" />
-
-  <div class="grid">
-    <section
-      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
-      aria-labelledby="ga-daily"
-    >
-      <h3 id="ga-daily" class="text-[13px]/5 font-medium text-fg">
-        <ng-container i18n="@@admin.dashboard.analytics.dailyTraffic"
-          >Visiteurs, sessions et pages vues par jour</ng-container
-        >
-      </h3>
-      <ui-line-chart
-        label="Visiteurs, sessions et pages vues par jour"
-        i18n-label="@@admin.dashboard.analytics.dailyTraffic"
-        [series]="daily()"
-        [formatTick]="format.compact"
-        [stale]="stale()"
-      />
-    </section>
-  </div>
+  <section class="mt-4 flex flex-col gap-5" aria-labelledby="ga-daily">
+    <h3 id="ga-daily" class="text-sm/5 font-medium text-fg">
+      <ng-container i18n="@@admin.dashboard.analytics.dailyTraffic"
+        >Visiteurs, sessions et pages vues par jour</ng-container
+      >
+    </h3>
+    <ui-line-chart
+      size="tall"
+      label="Visiteurs, sessions et pages vues par jour"
+      i18n-label="@@admin.dashboard.analytics.dailyTraffic"
+      [series]="daily()"
+      [formatTick]="format.compact"
+      [stale]="stale()"
+    />
+  </section>
 </section>
 
-<section class="flex flex-col gap-4" aria-labelledby="ga-origin">
-  <content-seo-section-header
-    headingId="ga-origin"
-    heading="Provenance des visites"
-    i18n-heading="@@admin.dashboard.analytics.origin"
-    description="Jours de visite, canaux d’acquisition et pays des sessions."
-    i18n-description="@@admin.dashboard.analytics.originHint"
-  />
-  <!-- Short windows have few weeks: the calendar is a third card; a year takes a row of its own. -->
+<section aria-labelledby="ga-origin">
+  <!-- Each tile names its report: the group is named for assistive technologies only. -->
+  <h2 id="ga-origin" class="sr-only" i18n="@@admin.dashboard.analytics.origin">
+    Provenance des visites
+  </h2>
+  <!-- Short windows have few weeks: the calendar is a third tile; a year takes a row of its own. -->
   <div
-    class="grid gap-4 @min-[40rem]/dashboard:grid-cols-2"
+    class="grid gap-5 @min-[40rem]/dashboard:grid-cols-2"
     [class]="yearly() ? '' : '@min-[60rem]/dashboard:grid-cols-3'"
   >
     <section
-      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      uiTile
+      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
+      [class]="tile.tile"
       aria-labelledby="ga-channels"
     >
-      <h3 id="ga-channels" class="text-[13px]/5 font-medium text-fg">
+      <h3 id="ga-channels" [class]="tile.title">
         <ng-container i18n="@@admin.dashboard.analytics.channels">Sessions par canal</ng-container>
       </h3>
       <ui-bar-list
@@ -56,10 +56,12 @@
       />
     </section>
     <section
-      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      uiTile
+      class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
+      [class]="tile.tile"
       aria-labelledby="ga-countries"
     >
-      <h3 id="ga-countries" class="text-[13px]/5 font-medium text-fg">
+      <h3 id="ga-countries" [class]="tile.title">
         <ng-container i18n="@@admin.dashboard.analytics.countries">Sessions par pays</ng-container>
       </h3>
       <ui-bar-list
@@ -70,11 +72,12 @@
       />
     </section>
     <section
-      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4 @min-[40rem]/dashboard:col-span-2"
-      [class]="yearly() ? '' : '@min-[60rem]/dashboard:col-span-1'"
+      uiTile
+      class="animate-arrive [animation-delay:240ms] motion-reduce:animate-none @min-[40rem]/dashboard:col-span-2"
+      [class]="yearly() ? tile.tile : tile.tile + ' @min-[60rem]/dashboard:col-span-1'"
       aria-labelledby="ga-weekdays"
     >
-      <h3 id="ga-weekdays" class="text-[13px]/5 font-medium text-fg">
+      <h3 id="ga-weekdays" [class]="tile.title">
         <ng-container i18n="@@admin.dashboard.analytics.weekdays"
           >Sessions par jour de la semaine</ng-container
         >
@@ -90,7 +93,7 @@
   </div>
 </section>
 
-<section class="flex flex-col gap-4" aria-labelledby="ga-pages">
+<section uiTile [class]="tile.tile" aria-labelledby="ga-pages">
   <content-seo-section-header
     headingId="ga-pages"
     heading="Pages les plus vues"
@@ -102,10 +105,11 @@
     resizableColumns
     distributeColumns
     columnWidthsKey="portfolio.admin.table.seo-audience-pages"
-    density="compact"
+    density="comfortable"
+    [framed]="false"
     caption="Pages les plus vues"
     i18n-caption="@@admin.dashboard.analytics.topPages"
-    [class]="stale() ? 'opacity-50' : ''"
+    [class]="stale() ? tile.table + ' opacity-50' : tile.table"
     [data]="data().pages"
     [columns]="pageColumns"
     [rowKey]="pageKey"
@@ -116,9 +120,7 @@
     <ng-template uiDataTableEmpty let-layout>
       <div uiEmpty [layout]="layout">
         <div uiEmptyHeader>
-          <div uiEmptyMedia variant="icon">
-            <ng-icon [svg]="icons.page" size="16" />
-          </div>
+          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.page" /></div>
           <p uiEmptyTitle i18n="@@admin.dashboard.analytics.pages.empty.title">
             Aucune page vue sur la période
           </p>

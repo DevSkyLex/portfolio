@@ -85,8 +85,10 @@ npx nx run web-e2e:e2e-stack                      # isolated real-service accept
 (`web:e2e-site`: the production configuration with the placeholder GA4 measurement id of
 `audience-measurement.e2e.ts`, D48). `apps/web-e2e/support/preview/serve-ssr.mjs` supplies an isolated
 public-content fixture API so tests exercise the production rendering engine without services.
-Its dedicated preview port is `E2E_PORT` (default 4200, validated integer 1–65535), shared by the server
-command, readiness and browser URLs. Choose an available port; never stop or reuse an unknown user's
+Its dedicated preview port is `E2E_PORT` (default 4200, validated integer 1–65534), shared by the server
+command, readiness and browser URLs. The next port serves the same build with the settings of an owner who changed
+every one of them (D61: order and visibility of the sections, texts, CV, availability), read by the `owner-*` specs
+through `CUSTOMISED_URL`. Choose two available ports; never stop or reuse an unknown user's
 server. `BASE_URL` deliberately selects an existing endpoint and disables preview startup.
 
 Without services, it covers home/project pages, English/legal pages, FR/EN 404s, contact client

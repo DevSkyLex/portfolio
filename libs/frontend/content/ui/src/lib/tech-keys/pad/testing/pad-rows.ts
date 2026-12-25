@@ -10,7 +10,7 @@ const HUES: readonly [string, string] = ['#3178c6', '#e0234e'];
  * Keys of a pad written as it is seen from above, its first row at the edge of the page.
  *
  * @param {readonly (readonly (string | null)[])[]} rows - Technologies, null for a blank key.
- * @param {readonly string[]} leading - Technologies that light up in turn.
+ * @param {readonly string[]} leading - Main technologies.
  *
  * @returns {PadKey[]} Every key, row after row.
  */

@@ -166,6 +166,7 @@ export class SheetTriggerDirective<R = unknown> extends DialogTriggerBase<R> {
       ariaLabel: content.ariaLabel(),
       closeLabel: content.closeLabel(),
       showClose: content.showClose(),
+      restoreFocus: this.trigger,
       injector: this.injector,
     });
   }

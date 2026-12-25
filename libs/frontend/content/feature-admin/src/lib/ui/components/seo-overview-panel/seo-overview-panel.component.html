@@ -1,158 +1,181 @@
-<div class="flex flex-col gap-4">
-  <!-- The figures choose the chart under them: one card, one chart, one period compared. -->
-  <section
-    class="overflow-hidden rounded-xl border border-border"
-    aria-labelledby="overview-measure"
+<!-- The figures choose the curve under them: one tile, one curve, one period compared (D51, D59). -->
+<section
+  uiTile
+  class="flex min-w-0 animate-arrive flex-col motion-reduce:animate-none"
+  aria-labelledby="overview-measure"
+>
+  <div
+    uiToggleGroup
+    required
+    class="grid grid-cols-2 items-stretch gap-0 p-2 @min-[48rem]/dashboard:grid-cols-4"
+    i18n-aria-label="@@admin.dashboard.overview.measure"
+    aria-label="Chiffre du graphique"
+    [value]="selected()"
+    (valueChange)="select($event)"
   >
-    <div
-      uiToggleGroup
-      required
-      class="grid grid-cols-2 items-stretch gap-0 border-b border-border @min-[48rem]/dashboard:grid-cols-4"
-      i18n-aria-label="@@admin.dashboard.overview.measure"
-      aria-label="Chiffre du graphique"
-      [value]="selected()"
-      (valueChange)="select($event)"
-    >
-      <!-- Static items: the group reads every item's value while the first one renders, which an item
-        still being created by a repeater does not have yet. -->
-      <button uiToggleGroupItem type="button" value="visitors" [class]="measureClasses">
-        <content-seo-kpi-tile [figure]="measures().visitors.figure" [stale]="stale()" />
-      </button>
-      <button uiToggleGroupItem type="button" value="views" [class]="measureClasses">
-        <content-seo-kpi-tile [figure]="measures().views.figure" [stale]="stale()" />
-      </button>
-      <button uiToggleGroupItem type="button" value="clicks" [class]="measureClasses">
-        <content-seo-kpi-tile [figure]="measures().clicks.figure" [stale]="stale()" />
-      </button>
-      <button uiToggleGroupItem type="button" value="position" [class]="measureClasses">
-        <content-seo-kpi-tile [figure]="measures().position.figure" [stale]="stale()" />
-      </button>
-    </div>
+    <!-- Static items: the group reads every item's value while the first one renders, which an item
+      still being created by a repeater does not have yet. -->
+    <button uiToggleGroupItem type="button" value="visitors" [class]="measureClasses">
+      <content-seo-kpi-tile [figure]="measures().visitors.figure" [stale]="stale()" />
+    </button>
+    <button uiToggleGroupItem type="button" value="views" [class]="measureClasses">
+      <content-seo-kpi-tile [figure]="measures().views.figure" [stale]="stale()" />
+    </button>
+    <button uiToggleGroupItem type="button" value="clicks" [class]="measureClasses">
+      <content-seo-kpi-tile [figure]="measures().clicks.figure" [stale]="stale()" />
+    </button>
+    <button uiToggleGroupItem type="button" value="position" [class]="measureClasses">
+      <content-seo-kpi-tile [figure]="measures().position.figure" [stale]="stale()" />
+    </button>
+  </div>
 
-    <div class="flex flex-col gap-5 p-5 @max-[640px]:px-4">
-      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 id="overview-measure" class="text-[14px]/5 font-semibold text-fg">
-            {{ current().title }}
-          </h2>
-          @if (selected() === 'position' && !current().unavailable) {
-            <p
-              class="text-[12px]/4 text-fg-muted"
-              i18n="@@admin.dashboard.searchConsole.positionHint"
-            >
-              Plus haut est meilleur
-            </p>
-          }
-        </div>
-        @if (current().comparison; as comparison) {
-          <p class="text-[12px]/4 text-fg-muted">{{ comparison }}</p>
+  <div class="flex flex-col gap-6 px-7 pt-2 pb-7 @max-[640px]:px-5 @max-[640px]:pb-5">
+    <div
+      class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm/5 text-fg-muted"
+    >
+      <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id="overview-measure" class="font-medium text-fg">{{ current().title }}</h2>
+        @if (selected() === 'position' && !current().unavailable) {
+          <p i18n="@@admin.dashboard.searchConsole.positionHint">Plus haut est meilleur</p>
         }
       </div>
-      @if (current().unavailable; as reason) {
-        <div uiEmpty layout="panel" class="h-54 flex-none">
-          <div uiEmptyHeader>
-            <p uiEmptyTitle>{{ reason }}</p>
-          </div>
-          <div uiEmptyContent>
-            <button
-              uiBtn
-              variant="secondary"
-              size="xs"
-              type="button"
-              class="pointer-coarse:h-10"
-              (click)="tabRequested.emit(current().tab)"
-              i18n="@@admin.dashboard.overview.openSource"
-            >
-              Voir la source
-            </button>
-          </div>
-        </div>
-      } @else if (selected() === 'position') {
-        <ui-line-chart
-          size="tall"
-          invert
-          [label]="current().title"
-          [series]="series()"
-          [formatTick]="format.decimal"
-          [stale]="stale()"
-        />
-      } @else {
-        <ui-column-chart
-          size="tall"
-          [label]="current().title"
-          [valueHeader]="current().figure.label"
-          [points]="current().points"
-          [formatTick]="format.compact"
-          [stale]="stale()"
-        />
+      @if (current().comparison; as comparison) {
+        <p>{{ comparison }}</p>
       }
     </div>
+    @if (current().unavailable; as reason) {
+      <div uiEmpty layout="panel" class="h-71 flex-none">
+        <div uiEmptyHeader>
+          <p uiEmptyTitle>{{ reason }}</p>
+        </div>
+        <div uiEmptyContent>
+          <button
+            uiBtn
+            variant="secondary"
+            size="sm"
+            type="button"
+            class="pointer-coarse:h-10"
+            (click)="tabRequested.emit(current().tab)"
+            i18n="@@admin.dashboard.overview.openSource"
+          >
+            Voir la source
+          </button>
+        </div>
+      </div>
+    } @else if (selected() === 'position') {
+      <ui-line-chart
+        size="tall"
+        invert
+        [label]="current().title"
+        [series]="series()"
+        [formatTick]="format.decimal"
+        [stale]="stale()"
+      />
+    } @else {
+      <ui-area-chart
+        size="tall"
+        tone="brand"
+        [label]="current().title"
+        [valueHeader]="current().figure.label"
+        [points]="current().points"
+        [formatTick]="format.compact"
+        [stale]="stale()"
+      />
+    }
+  </div>
+</section>
+
+<div class="grid gap-5 @min-[40rem]/dashboard:grid-cols-2 @min-[60rem]/dashboard:grid-cols-3">
+  <section
+    uiTile
+    class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none @min-[40rem]/dashboard:col-span-2 @min-[60rem]/dashboard:col-span-1"
+    [class]="tile.tile"
+    aria-labelledby="overview-tasks"
+  >
+    <h2 id="overview-tasks" [class]="tile.title">
+      <ng-container i18n="@@admin.dashboard.tasks.title">À traiter</ng-container>
+      @if (tasks().length) {
+        &ngsp;<span class="text-fg-muted tabular-nums">{{ tasks().length }}</span>
+      }
+    </h2>
+    <content-seo-task-list
+      [tasks]="tasks()"
+      [published]="dashboard().audit.totals.published > 0"
+      (tabRequested)="tabRequested.emit($event)"
+    />
   </section>
 
-  <div class="grid gap-4 @min-[40rem]/dashboard:grid-cols-2 @min-[60rem]/dashboard:grid-cols-3">
-    <section
-      class="@min-[40rem]/dashboard:col-span-2 @min-[60rem]/dashboard:col-span-1"
-      [class]="cardClasses"
-      aria-labelledby="overview-tasks"
-    >
-      <h2 id="overview-tasks" class="text-[14px]/5 font-semibold text-fg">
-        <ng-container i18n="@@admin.dashboard.tasks.title">À traiter</ng-container>
-        @if (tasks().length) {
-          &ngsp;<span class="font-normal text-fg-muted tabular-nums">{{ tasks().length }}</span>
-        }
-      </h2>
-      <content-seo-task-list
-        [tasks]="tasks()"
-        [published]="dashboard().audit.totals.published > 0"
-        (tabRequested)="tabRequested.emit($event)"
+  <section
+    uiTile
+    class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
+    [class]="tile.tile"
+    aria-labelledby="overview-pages"
+  >
+    <h2 id="overview-pages" [class]="tile.title">
+      <ng-container i18n="@@admin.dashboard.analytics.topPages">Pages les plus vues</ng-container>
+    </h2>
+    @if (measures().views.unavailable; as reason) {
+      <p [class]="tile.note">{{ reason }}</p>
+    } @else if (pages().length) {
+      <ui-bar-list
+        label="Pages les plus vues"
+        i18n-label="@@admin.dashboard.analytics.topPages"
+        [items]="pages()"
+        [stale]="stale()"
       />
-    </section>
+    } @else {
+      <p [class]="tile.note" i18n="@@admin.dashboard.overview.noPage">
+        Aucune page vue sur la période.
+      </p>
+    }
+  </section>
 
-    <section [class]="cardClasses" aria-labelledby="overview-pages">
-      <h2 id="overview-pages" class="text-[14px]/5 font-semibold text-fg">
-        <ng-container i18n="@@admin.dashboard.analytics.topPages">Pages les plus vues</ng-container>
-      </h2>
-      @if (measures().views.unavailable; as reason) {
-        <p class="text-[13px]/5 text-fg-muted">{{ reason }}</p>
-      } @else if (pages().length) {
-        <ui-bar-list
-          label="Pages les plus vues"
-          i18n-label="@@admin.dashboard.analytics.topPages"
-          [items]="pages()"
-          [stale]="stale()"
-        />
-      } @else {
-        <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.dashboard.overview.noPage">
-          Aucune page vue sur la période.
-        </p>
-      }
-    </section>
+  <section
+    uiTile
+    class="animate-arrive [animation-delay:240ms] motion-reduce:animate-none"
+    [class]="tile.tile"
+    aria-labelledby="overview-queries"
+  >
+    <h2 id="overview-queries" [class]="tile.title">
+      <ng-container i18n="@@admin.dashboard.overview.queries">Recherches Google</ng-container>
+    </h2>
+    @if (measures().clicks.unavailable; as reason) {
+      <p [class]="tile.note">{{ reason }}</p>
+    } @else if (queries().length) {
+      <ui-bar-list
+        label="Recherches Google"
+        i18n-label="@@admin.dashboard.overview.queries"
+        [items]="queries()"
+        [stale]="stale()"
+      />
+    } @else {
+      <p [class]="tile.note" i18n="@@admin.dashboard.overview.noQuery">
+        Aucune recherche n’a mené au site sur la période.
+      </p>
+    }
+  </section>
 
-    <section [class]="cardClasses" aria-labelledby="overview-queries">
-      <h2 id="overview-queries" class="text-[14px]/5 font-semibold text-fg">
-        <ng-container i18n="@@admin.dashboard.overview.queries">Recherches Google</ng-container>
-      </h2>
-      @if (measures().clicks.unavailable; as reason) {
-        <p class="text-[13px]/5 text-fg-muted">{{ reason }}</p>
-      } @else if (queries().length) {
-        <ui-bar-list
-          label="Recherches Google"
-          i18n-label="@@admin.dashboard.overview.queries"
-          [items]="queries()"
-          [stale]="stale()"
-        />
-      } @else {
-        <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.dashboard.overview.noQuery">
-          Aucune recherche n’a mené au site sur la période.
-        </p>
-      }
-    </section>
-  </div>
+  <section
+    uiTile
+    class="@min-[40rem]/dashboard:col-span-2 @min-[60rem]/dashboard:col-span-1"
+    [class]="tile.tile"
+    aria-labelledby="overview-create"
+  >
+    <h2 id="overview-create" [class]="tile.title">
+      <ng-container i18n="@@admin.dashboard.create.title">Ajouter au site</ng-container>
+    </h2>
+    <content-create-shortcuts />
+  </section>
+
+  <section
+    uiTile
+    class="@min-[40rem]/dashboard:col-span-2"
+    [class]="tile.tile"
+    aria-labelledby="overview-sources"
+  >
+    <h2 id="overview-sources" [class]="tile.title">
+      <ng-container i18n="@@admin.dashboard.sources">Sources</ng-container>
+    </h2>
+    <content-seo-source-list [sources]="sources()" />
+  </section>
 </div>
-
-<section class="flex flex-col gap-4" aria-labelledby="overview-sources">
-  <h2 id="overview-sources" class="text-[14px]/5 font-semibold text-fg">
-    <ng-container i18n="@@admin.dashboard.sources">Sources</ng-container>
-  </h2>
-  <content-seo-source-list [sources]="sources()" />
-</section>

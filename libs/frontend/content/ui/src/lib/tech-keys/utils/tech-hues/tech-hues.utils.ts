@@ -20,6 +20,32 @@ export function techHues(tech: string): readonly [string, string] {
 }
 
 /**
+ * Function hasTechHue
+ *
+ * @description
+ * Whether a technology has a hue of its own; the others are neutral.
+ *
+ * @param {string} tech - Technology key or a spelling of it.
+ *
+ * @returns {boolean} False for a white or black brand, and for an unknown technology.
+ */
+export function hasTechHue(tech: string): boolean {
+  return techHues(tech) !== NEUTRAL_HUES;
+}
+
+/**
+ * Function huedTechs
+ *
+ * @description
+ * Technologies that have a hue of their own.
+ *
+ * @returns {readonly string[]} Catalogue keys.
+ */
+export function huedTechs(): readonly string[] {
+  return Object.keys(TECH_HUES);
+}
+
+/**
  * Function techLight
  *
  * @description
@@ -39,4 +65,18 @@ export function techLight(tech: string): string {
     ),
   );
   return `rgb(${channels.join(' ')})`;
+}
+
+/**
+ * Function techTint
+ *
+ * @description
+ * Hues that a technology lends to the site: a neutral one lends the ink of the theme.
+ *
+ * @param {string} tech - Technology key or a spelling of it.
+ *
+ * @returns {readonly [string, string]} Two CSS colours, the same one twice for a plain hue.
+ */
+export function techTint(tech: string): readonly [string, string] {
+  return hasTechHue(tech) ? techHues(tech) : ['var(--fg)', 'var(--fg)'];
 }

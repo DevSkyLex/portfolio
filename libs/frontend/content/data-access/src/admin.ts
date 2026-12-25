@@ -7,6 +7,7 @@
  */
 export type { AdminMedia } from '@internal/content-web-data-access/lib/admin/models/admin-media/admin-media.interface';
 export type { AdminProject } from '@internal/content-web-data-access/lib/admin/models/admin-project/admin-project.type';
+export type { AdminProjectList } from '@internal/content-web-data-access/lib/admin/models/admin-project-list/admin-project-list.interface';
 export type { ArticleDocumentDraft } from '@internal/content-web-data-access/lib/admin/models/article-document/article-document-draft.interface';
 export type { ArticleFigureAttrs } from '@internal/content-web-data-access/lib/admin/models/article-document/article-figure-attrs.interface';
 export type { ArticleFigureNode } from '@internal/content-web-data-access/lib/admin/models/article-document/article-figure-node.interface';
@@ -68,7 +69,8 @@ export { ADMIN_MEDIA_LIMITS } from '@internal/content-web-data-access/lib/admin/
  * Export AdminProjectsApiService
  *
  * @description
- * Administrator HTTP adapter for listing, loading, revising, publishing, and unpublishing projects.
+ * Administrator HTTP adapter of the publications: reads, revisions, publication, order, copy, deletion
+ * and preview (D62).
  */
 export { AdminProjectsApiService } from '@internal/content-web-data-access/lib/admin/services/admin-projects/admin-projects.service';
 
@@ -76,7 +78,7 @@ export { AdminProjectsApiService } from '@internal/content-web-data-access/lib/a
  * Export AdminMediaApiService
  *
  * @description
- * Administrator HTTP adapter uploading article and cover images.
+ * Administrator HTTP adapter uploading images, videos and the PDF of the CV.
  */
 export { AdminMediaApiService } from '@internal/content-web-data-access/lib/admin/services/admin-media/admin-media.service';
 
@@ -214,6 +216,68 @@ export {
   type AdminMaintenanceStoreType,
 } from '@internal/content-web-data-access/lib/admin/state/admin-maintenance/admin-maintenance.store';
 
+/**
+ * Export site settings administration
+ *
+ * @description
+ * View models, form draft conversion, browser copy of the limits, API service and
+ * `AdminSiteSettingsStore` of the public site's sections, texts, hero technologies, social image, CV and
+ * availability; models are type-only exports (D10).
+ */
+export {
+  SITE_COPY_LIMITS,
+  SITE_SETTINGS_LIMITS,
+} from '@internal/content-web-data-access/lib/admin/constants/site-settings.constants';
+// Display types of the site that these pages name too: a replaceable text, a section, a column of the skills, and an
+// article with its parts, for the preview.
+export type {
+  ArticleArchitecture,
+  ArticleSection,
+  ArticleTerm,
+  EditorialArticle,
+  ProjectSummary,
+  SiteCopyKey,
+  SiteLocale,
+  SiteSectionKey,
+  SkillColumn,
+} from '@vfortin/content-web-model';
+export type { AdminSiteSection } from '@internal/content-web-data-access/lib/admin/models/admin-site-section/admin-site-section.interface';
+export type { AdminSiteSettings } from '@internal/content-web-data-access/lib/admin/models/admin-site-settings/admin-site-settings.interface';
+export type { SiteSectionDraft } from '@internal/content-web-data-access/lib/admin/models/site-section-draft/site-section-draft.interface';
+export type { SiteSettingsDraft } from '@internal/content-web-data-access/lib/admin/models/site-settings-draft/site-settings-draft.interface';
+export {
+  toSiteSettingsDraft,
+  toSiteSettingsRequest,
+} from '@internal/content-web-data-access/lib/admin/utils/site-settings-draft/site-settings-draft.utils';
+export { AdminSiteSettingsApiService } from '@internal/content-web-data-access/lib/admin/services/admin-site-settings/admin-site-settings.service';
+export {
+  AdminSiteSettingsStore,
+  type AdminSiteSettingsStoreType,
+} from '@internal/content-web-data-access/lib/admin/state/admin-site-settings/admin-site-settings.store';
+
+/**
+ * Export skills administration
+ *
+ * @description
+ * View models, form draft conversion, browser copy of the limits, API service and `AdminSkillsStore` of
+ * the skill groups, edited as one document; models are type-only exports (D10).
+ */
+export { SKILL_GROUP_LIMITS } from '@internal/content-web-data-access/lib/admin/constants/skills.constants';
+export type { AdminSkillGroup } from '@internal/content-web-data-access/lib/admin/models/admin-skill-group/admin-skill-group.interface';
+export type { AdminSkills } from '@internal/content-web-data-access/lib/admin/models/admin-skills/admin-skills.interface';
+export type { SkillGroupDraft } from '@internal/content-web-data-access/lib/admin/models/skill-group-draft/skill-group-draft.interface';
+export type { SkillsDraft } from '@internal/content-web-data-access/lib/admin/models/skills-draft/skills-draft.interface';
+export {
+  emptySkillGroupDraft,
+  toSkillsDraft,
+  toSkillsRequest,
+} from '@internal/content-web-data-access/lib/admin/utils/skills-draft/skills-draft.utils';
+export { AdminSkillsApiService } from '@internal/content-web-data-access/lib/admin/services/admin-skills/admin-skills.service';
+export {
+  AdminSkillsStore,
+  type AdminSkillsStoreType,
+} from '@internal/content-web-data-access/lib/admin/state/admin-skills/admin-skills.store';
+
 export type { PublicationTaxonomyDraft } from '@internal/content-web-data-access/lib/admin/models/publication-taxonomy/publication-taxonomy-draft.interface';
 export { PROJECT_ARTICLE_CATEGORY } from '@internal/content-web-data-access/lib/admin/constants/project-article-category.constants';
 export {
@@ -221,3 +285,15 @@ export {
   publicationCategoryKey,
   publicationTagKey,
 } from '@internal/content-web-data-access/lib/admin/utils/project-draft/project-draft.utils';
+
+/**
+ * Export architecture diagram preview
+ *
+ * @description
+ * Preview of an architecture diagram for the article editor (D40): API service, answer turned into the view
+ * model of the public page and browser copy of the limits; models are type-only exports (D10).
+ */
+export { ARCHITECTURE_LIMITS } from '@internal/content-web-data-access/lib/admin/constants/diagram.constants';
+export type { ArchitectureError } from '@internal/content-web-data-access/lib/admin/models/architecture-preview/architecture-error.type';
+export type { ArchitecturePreview } from '@internal/content-web-data-access/lib/admin/models/architecture-preview/architecture-preview.type';
+export { AdminDiagramsApiService } from '@internal/content-web-data-access/lib/admin/services/admin-diagrams/admin-diagrams.service';

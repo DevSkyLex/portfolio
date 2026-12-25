@@ -11,32 +11,18 @@
 
     <div class="wrap">
       <div
-        class="grid gap-12 @min-[1024px]/page:grid-cols-[220px_minmax(0,1fr)] @min-[1024px]/page:gap-16"
+        class="grid gap-12 @min-[64rem]/page:grid-cols-[220px_minmax(0,1fr)] @min-[64rem]/page:gap-16"
       >
         @if (sections().length > 0) {
-          <nav
-            class="sticky top-30 hidden self-start @min-[1024px]/page:block"
-            i18n-aria-label="@@project.toc"
-            aria-label="Sommaire"
-          >
-            <ol class="border-l border-border" role="list">
-              @for (section of sections(); track section.id) {
-                <li>
-                  <a
-                    class="relative block py-2 pl-4 text-[15px]/5 font-medium text-pretty text-fg-muted transition-colors hover:text-fg aria-[current]:text-fg aria-[current]:before:absolute aria-[current]:before:inset-y-1.5 aria-[current]:before:-left-px aria-[current]:before:w-px aria-[current]:before:bg-fg motion-reduce:transition-none"
-                    routerLink="."
-                    [fragment]="section.id"
-                    [attr.aria-current]="active() === section.id ? 'true' : null"
-                    >{{ section.label }}</a
-                  >
-                </li>
-              }
-            </ol>
-          </nav>
+          <content-article-contents
+            class="sticky top-30 hidden self-start @min-[64rem]/page:block"
+            [sections]="sections()"
+            [active]="active()"
+          />
         }
 
         <article
-          class="flex min-w-0 flex-col gap-10 @min-[768px]/page:gap-14 @min-[1024px]/page:col-start-2"
+          class="flex min-w-0 flex-col gap-10 @min-[48rem]/page:gap-14 @min-[64rem]/page:col-start-2"
         >
           @if (p.intro.length > 0) {
             <div class="flex flex-col gap-4">
@@ -57,7 +43,7 @@
                 [id]="'article-heading_' + section.id"
                 uiReveal
               >
-                {{ section.label }}
+                {{ bind(section.label) }}
               </h2>
               <content-article-blocks [blocks]="section.blocks" [reveal]="reveal" />
             </section>
@@ -67,15 +53,16 @@
     </div>
 
     @if (others().length > 0) {
-      <section class="wrap mt-44 @max-[768px]/page:mt-28" aria-labelledby="others-title">
+      <section class="wrap mt-44 @max-[48rem]/page:mt-28" aria-labelledby="others-title">
         <h2
-          class="mb-10 font-display text-d1 text-fg @max-[768px]/page:mb-7 @max-[768px]/page:text-d1-sm"
+          class="mb-10 font-display text-d1 text-fg @max-[48rem]/page:mb-7 @max-[48rem]/page:text-d1-sm"
           id="others-title"
+          uiTextReveal="letters"
         >
           {{ othersLabel() }}
         </h2>
         <div
-          class="grid grid-cols-2 gap-x-8 gap-y-16 @max-[768px]/page:grid-cols-1 @max-[768px]/page:gap-y-12"
+          class="grid grid-cols-2 gap-x-8 gap-y-16 @max-[48rem]/page:grid-cols-1 @max-[48rem]/page:gap-y-12"
         >
           @for (other of others(); track other.slug) {
             <content-project-card

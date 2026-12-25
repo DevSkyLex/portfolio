@@ -183,10 +183,12 @@ describe('MonthCalendarComponent', (): void => {
     expect(root.querySelectorAll('[role="row"]')).toHaveLength(3);
     expect(root.querySelectorAll('[role="row"]')[0]?.querySelectorAll('button')).toHaveLength(4);
     expect(cell(root, '2026-01').textContent?.trim()).toBe('Janv.');
-    expect(cell(root, '2026-01').getAttribute('aria-label')).toBe('janvier 2026');
+    expect(cell(root, '2026-01').getAttribute('aria-label')).toBe('Janv. 2026');
     expect(cell(root, '2026-11').getAttribute('aria-current')).toBe('date');
     expect(cell(root, '2026-11').getAttribute('tabindex')).toBe('0');
     expect(cell(root, '2026-10').getAttribute('tabindex')).toBe('-1');
+    // 36 px high, 40 px on a touch screen.
+    expect(cell(root, '2026-10').classList).toContain('pointer-coarse:after:-inset-0.75');
   });
 
   it('moves the tab stop with the arrows, the row edges and the pages', async (): Promise<void> => {
@@ -197,6 +199,8 @@ describe('MonthCalendarComponent', (): void => {
     press('ArrowRight');
     await fixture.whenStable();
     expect(document.activeElement?.getAttribute('data-cell')).toBe('2026-04');
+    // Firefox does not give `:focus-visible` to a month focused by the arrows after a click.
+    expect(document.activeElement?.classList).toContain('focus:outline-fg/12');
     press('ArrowDown');
     await fixture.whenStable();
     expect(document.activeElement?.getAttribute('data-cell')).toBe('2026-08');

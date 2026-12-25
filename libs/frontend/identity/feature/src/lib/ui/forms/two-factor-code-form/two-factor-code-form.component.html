@@ -1,7 +1,6 @@
-<form class="flex flex-col gap-5" novalidate (submit)="submit($event)">
+<form class="flex flex-col gap-6" novalidate (submit)="submit($event)">
   @let codeError = error();
   <ui-field
-    size="sm"
     label="Code à six chiffres"
     i18n-label="@@admin.identity.code.label"
     controlId="two-factor-enable-totp"
@@ -37,7 +36,7 @@
         uiBtn
         variant="ghost"
         size="sm"
-        class="h-8 gap-2 ps-3.5 pe-2 text-[13px] pointer-coarse:h-10 pointer-coarse:pe-3.5"
+        class="ps-4 pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-4"
         type="button"
         aria-keyshortcuts="Escape"
         (click)="cancelled.emit()"
@@ -45,13 +44,7 @@
         <ng-container i18n="@@admin.security.cancel">Annuler</ng-container>
         <kbd uiKbd class="pointer-coarse:hidden" aria-hidden="true">{{ escapeKey }}</kbd>
       </button>
-      <button
-        uiBtn
-        size="sm"
-        class="h-8 px-3 text-[13px] pointer-coarse:h-10"
-        type="submit"
-        [disabled]="pending()"
-      >
+      <button uiBtn size="sm" class="pointer-coarse:h-10" type="submit" [disabled]="pending()">
         @if (pending()) {
           <ng-container i18n="@@admin.security.enable.submitting">Activation…</ng-container>
         } @else {

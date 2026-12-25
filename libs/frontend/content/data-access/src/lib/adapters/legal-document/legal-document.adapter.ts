@@ -14,7 +14,7 @@ import { CODE_LANGUAGE_LABELS } from '@internal/content-web-data-access/lib/cons
  * Function legalBlocks
  *
  * @description
- * Preserves Mermaid source as code on legal pages, whose renderer has no diagram block.
+ * Preserves the source of a diagram as code on legal pages, whose renderer draws none.
  *
  * @param {readonly ArticleBlock[]} blocks - Article blocks.
  *
@@ -23,10 +23,10 @@ import { CODE_LANGUAGE_LABELS } from '@internal/content-web-data-access/lib/cons
 function legalBlocks(blocks: readonly ArticleBlock[]): LegalBlock[] {
   return blocks.flatMap((block: ArticleBlock): LegalBlock[] => {
     if (block.kind === 'figure' || block.kind === 'video') return [];
-    if (block.kind === 'diagram') {
-      return [
-        { kind: 'code', language: CODE_LANGUAGE_LABELS.mermaid, text: block.source, tokens: [] },
-      ];
+    if (block.kind === 'diagram' || block.kind === 'architecture') {
+      const language: string =
+        CODE_LANGUAGE_LABELS[block.kind === 'diagram' ? 'mermaid' : 'architecture'];
+      return [{ kind: 'code', language, text: block.source, tokens: [] }];
     }
     return [block];
   });

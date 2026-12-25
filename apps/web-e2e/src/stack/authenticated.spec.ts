@@ -162,7 +162,9 @@ test.describe('isolated stack acceptance @stack', (): void => {
       .locator('[data-slot="page-header"]')
       .getByRole('link', { name: 'Articles', exact: true });
     await back.click();
-    const discard: Locator = page.getByRole('alertdialog', { name: 'Quitter sans enregistrer ?' });
+    const discard: Locator = page.getByRole('alertdialog', {
+      name: 'Quitter sans enregistrer\u00a0?',
+    });
     await expect(discard).toBeVisible();
     await discard.getByRole('button', { name: 'Continuer la modification', exact: true }).click();
     await expect(titleField).toHaveValue(`${second.title.fr} draft`);

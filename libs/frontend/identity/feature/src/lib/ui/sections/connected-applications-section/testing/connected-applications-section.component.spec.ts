@@ -140,11 +140,12 @@ describe('ConnectedApplicationsSectionComponent', () => {
       'Aucune application connectée',
       'Une application apparaît ici une fois autorisée depuis son écran de connexion.',
     ]);
-    // No framed empty state, and no list without a row.
+    // On the tile of the section: no framed empty state, and no list without a row.
+    expect(root.querySelector('section')?.getAttribute('data-slot')).toBe('tile');
     expect(root.querySelector('[data-slot="empty"]')).toBeNull();
     expect(root.querySelector('ul')).toBeNull();
     expect(root.querySelector('section')?.className).toContain(
-      '@3xl/settings:grid-cols-[14.5rem_minmax(0,1fr)]',
+      '@4xl/settings:grid-cols-[17rem_minmax(0,1fr)]',
     );
   });
 
@@ -159,8 +160,8 @@ describe('ConnectedApplicationsSectionComponent', () => {
     ]);
     const first: string = (rows[0]?.textContent ?? '').replace(/\s+/g, ' ');
     expect(first).toContain('claude.ai · Lire le contenu, Publier et dépublier');
-    expect(first).toContain('Autorisée le 04/11/2026');
-    expect(first).toMatch(/Dernière utilisation : 04\/11\/2026 \d{2}:\d{2}/);
+    expect(first).toContain('Autorisée le 4 nov. 2026');
+    expect(first).toMatch(/Dernière utilisation : 4 nov. 2026, \d{2}:\d{2}/);
     expect(rows[0]?.querySelector('img')?.getAttribute('src')).toBe('data:image/png;base64,AA==');
     expect(rows[0]?.querySelector('[data-slot="badge"]')).toBeNull();
     expect(rows[1]?.querySelector('[data-slot="badge"]')?.textContent?.trim()).toBe('Non vérifiée');
@@ -201,7 +202,7 @@ describe('ConnectedApplicationsSectionComponent', () => {
     await settle(fixture);
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Révoquer l’accès de Claude ?',
+        title: 'Révoquer l’accès de Claude\u00a0?',
         tone: 'danger',
         confirmLabel: 'Révoquer',
       }),

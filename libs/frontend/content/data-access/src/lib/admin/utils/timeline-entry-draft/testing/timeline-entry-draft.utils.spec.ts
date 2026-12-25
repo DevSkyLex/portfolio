@@ -24,6 +24,8 @@ const ENTRY: AdminTimelineEntry = {
   start: { year: 2023, month: 9 },
   end: null,
   techs: ['angular'],
+  logo: null,
+  media: [],
 };
 
 describe('toTimelineEntryDraft', (): void => {
@@ -61,7 +63,17 @@ describe('toTimelineEntryRequest', (): void => {
       start: { year: 2023, month: 9 },
       end: null,
       techs: ['vue'],
+      logo: null,
     });
+  });
+
+  it('sends the logo of the draft, and null once it is removed', (): void => {
+    const logo: string = '0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f';
+    const draft: TimelineEntryDraft = toTimelineEntryDraft({ ...ENTRY, logo });
+    expect(draft.logo).toBe(logo);
+    expect(toTimelineEntryRequest(draft).logo).toBe(logo);
+    expect(toTimelineEntryRequest({ ...draft, logo: '' }).logo).toBeNull();
+    expect(toTimelineEntryDraft(ENTRY).logo).toBe('');
   });
 
   it('sends the chosen end, and 0 for a month left unchosen', (): void => {

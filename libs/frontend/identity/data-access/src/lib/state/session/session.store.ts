@@ -103,13 +103,14 @@ export const SessionStore = signalStore(
        * Function reset
        *
        * @description
-       * Invalidates outstanding refresh responses and clears both session fields.
+       * Invalidates outstanding refresh responses and clears both session fields. Only a sign-out forbids the
+       * next refresh: a session that the service has ended comes back once the owner signs in from another tab,
+       * which shares the cookie, and the text typed in this one can still be saved.
        *
        * @returns {void} Updates the store state and generation counter.
        */
       const reset = (): void => {
         authority.invalidate();
-        locallySignedOut = true;
         refreshing = null;
         patchState(store, INITIAL_SESSION_STATE);
       };

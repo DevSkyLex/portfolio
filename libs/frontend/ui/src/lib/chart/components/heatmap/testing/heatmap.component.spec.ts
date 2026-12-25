@@ -77,9 +77,9 @@ describe('HeatmapComponent', (): void => {
     expect(grid.style.gridTemplateColumns).toBe('max-content repeat(2, minmax(0, 1fr))');
     const classes: string[] = slots(host).map((slot: HTMLElement) => slot.className);
     // No value and a zero both show the empty surface, like an empty day of a contribution graph.
-    expect(classes[0]).toContain('bg-surface-raised');
+    expect(classes[0]).toContain('bg-surface-hover');
     expect(classes[1]).toContain('bg-chart-1/90');
-    expect(classes[2]).toContain('bg-surface-raised');
+    expect(classes[2]).toContain('bg-surface-hover');
     // The smallest measured value takes the first of the four steps, whatever its share of the largest.
     expect(classes[3]).toContain('bg-chart-1/46');
     // Legend from the empty square to the strongest step.
@@ -87,7 +87,7 @@ describe('HeatmapComponent', (): void => {
       ...host.querySelectorAll<HTMLElement>('[aria-hidden="true"] .size-2\\.5'),
     ].map((swatch: HTMLElement): string => swatch.className);
     expect(legend).toHaveLength(5);
-    expect(legend[0]).toContain('bg-surface-raised');
+    expect(legend[0]).toContain('bg-surface-hover');
     expect(host.textContent).toContain('3 nov.');
     // A table ignores the 1 px height of sr-only: a hidden wrapper keeps a long window off the layout.
     expect(host.querySelector('table')?.parentElement?.className).toBe('sr-only');
@@ -244,7 +244,7 @@ describe('HeatmapComponent', (): void => {
     const { fixture, host, grid } = await setup([
       { key: 'mon', label: 'lun.', cells: [{ label: 'lundi', value: 0, display: '0' }, null] },
     ]);
-    expect(slots(host)[0]?.className).toContain('bg-surface-raised');
+    expect(slots(host)[0]?.className).toContain('bg-surface-hover');
     fixture.componentRef.setInput('rows', [{ key: 'mon', label: 'lun.', cells: [null] }]);
     fixture.componentRef.setInput('stale', true);
     await fixture.whenStable();
@@ -263,7 +263,7 @@ describe('HeatmapComponent', (): void => {
     await fixture.whenStable();
     const note: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
+    expect(note?.className).toContain('bg-surface-hover');
     expect(note?.className).toContain('h-40');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table, ul, [role="group"]'),

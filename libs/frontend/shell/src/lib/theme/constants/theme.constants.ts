@@ -1,3 +1,4 @@
+import type { MenuSelectOption } from '@vfortin/ui';
 import type { ThemeMode } from '@internal/web-shell/lib/theme/models/theme-mode/theme-mode.type';
 
 /**
@@ -19,3 +20,15 @@ export const THEME_STORAGE_KEY = 'theme' as const;
  * @type {readonly ThemeMode[]}
  */
 export const THEME_MODES: readonly ThemeMode[] = ['system', 'dark', 'light'];
+
+/**
+ * Constant THEME_OPTIONS
+ *
+ * @description
+ * The same preferences with their localized names, for the controls that offer them.
+ */
+export const THEME_OPTIONS: readonly MenuSelectOption<ThemeMode>[] = [
+  { value: 'system', label: $localize`:@@layout.themeSystem:Système` },
+  { value: 'dark', label: $localize`:@@layout.themeDark:Sombre` },
+  { value: 'light', label: $localize`:@@layout.themeLight:Clair` },
+];

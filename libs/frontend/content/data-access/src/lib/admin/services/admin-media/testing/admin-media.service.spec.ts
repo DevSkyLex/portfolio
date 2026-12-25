@@ -21,6 +21,7 @@ const MEDIA: AdminMedia = {
   src: '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.webp',
   width: 1600,
   height: 900,
+  bytes: 1000,
 };
 
 /**
@@ -55,6 +56,23 @@ describe('AdminMediaApiService', (): void => {
     expect((body.get('file') as File).name).toBe('ecran.png');
     call.flush({ ...MEDIA, extra: true });
     await expect(uploading).resolves.toEqual(MEDIA);
+  });
+
+  it('sends a PDF the same way and reads it as a document', async (): Promise<void> => {
+    const { api, backend } = setup();
+    const document: AdminMedia = {
+      ...MEDIA,
+      kind: 'document',
+      src: `/media/${MEDIA.id}.pdf`,
+      width: 0,
+      height: 0,
+      bytes: 1000,
+    };
+    const uploading: Promise<AdminMedia> = firstValueFrom(
+      api.upload(new File(['%PDF-'], 'cv.pdf', { type: 'application/pdf' })),
+    );
+    backend.expectOne('/api/content/admin/media').flush(document);
+    await expect(uploading).resolves.toEqual(document);
   });
 
   it('lets a refused upload through untouched', async (): Promise<void> => {

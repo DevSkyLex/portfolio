@@ -1,27 +1,34 @@
 <!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
 <form
   id="edit-faq-form"
-  class="flex flex-1 flex-col gap-6 outline-none"
+  class="flex flex-1 flex-col gap-5 outline-none"
   tabindex="-1"
   novalidate
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div uiAlert variant="danger">
-      <ng-icon [svg]="icons.alert" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5">{{ message }}</p>
+    <div uiTile [class]="settings.notice">
+      <div uiAlert variant="danger" [class]="settings.alert">
+        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <p uiAlertTitle>{{ message }}</p>
+      </div>
     </div>
   }
 
   <div [class]="settings.layout">
-    <section [class]="settings.section" aria-labelledby="edit-faq-content">
+    <section
+      uiTile
+      class="animate-arrive motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-faq-content"
+    >
       <header [class]="settings.header">
         <h2 id="edit-faq-content" [class]="settings.title" i18n="@@admin.faq.form.content">
           Contenu
         </h2>
         <p [class]="settings.description" i18n="@@admin.faq.form.contentNote">
-          Publié tel quel dans la FAQ, en français et en anglais. La réponse est du texte simple ;
-          ses retours à la ligne sont gardés.
+          Publié tel quel dans la FAQ, en français et en anglais. La réponse est du texte
+          simple&nbsp;; ses retours à la ligne sont gardés.
         </p>
       </header>
       <fieldset
@@ -35,14 +42,8 @@
           @let id = 'edit-faq-' + field.key + '-' + lang;
           @let error = textError(field.key, lang);
           @let length = textLength(field.key, lang);
-          <ui-field
-            size="sm"
-            [required]="true"
-            [label]="field.label"
-            [controlId]="id"
-            [error]="error"
-          >
-            <content-locale-switch
+          <ui-field [required]="true" [label]="field.label" [controlId]="id" [error]="error">
+            <ui-locale-switch
               uiFieldLabelAside
               [label]="field.label"
               [states]="localeStates(field.key)"
@@ -52,10 +53,8 @@
             @if (field.multiline) {
               <textarea
                 uiInput
-                size="sm"
                 multiline
                 rows="8"
-                class="text-[14px]/5.5"
                 aria-required="true"
                 [id]="id"
                 [attr.aria-label]="fieldName(field.label, lang)"
@@ -66,8 +65,6 @@
             } @else {
               <input
                 uiInput
-                size="sm"
-                class="text-[14px]"
                 aria-required="true"
                 [id]="id"
                 [attr.aria-label]="fieldName(field.label, lang)"
@@ -78,10 +75,10 @@
             }
             <span
               uiFieldAside
-              class="ms-auto shrink-0 text-[12px]/4 tabular-nums"
+              class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
               [class]="length > field.max ? 'text-danger-ink' : 'text-fg-muted'"
               [id]="id + '-count'"
-              ><span class="sr-only" i18n="@@admin.faq.form.characters">Caractères : </span
+              ><span class="sr-only" i18n="@@admin.faq.form.characters">Caractères&nbsp;: </span
               >{{ length }} / {{ field.max }}</span
             >
           </ui-field>
@@ -90,7 +87,7 @@
     </section>
   </div>
 
-  <content-save-bar
+  <ui-save-bar
     newLabel="Pas encore enregistrée"
     i18n-newLabel="@@admin.faq.form.status.new"
     [dirty]="dirty()"

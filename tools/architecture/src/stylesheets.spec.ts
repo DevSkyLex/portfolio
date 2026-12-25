@@ -276,6 +276,11 @@ describe('the web stylesheets', (): void => {
     );
   });
 
+  it('hide the announcements of the CDK where a list is sorted', (): void => {
+    // `LiveAnnouncer` writes its text in the page and leaves the rule that hides it to the application.
+    expect(admin).toMatch(/@import '@angular\/cdk\/a11y-prebuilt\.css';/);
+  });
+
   it('declare the same layer order, ng-icon first', (): void => {
     for (const css of [styles, admin]) {
       expect(css.indexOf('@layer ng-icon;')).toBeGreaterThanOrEqual(0);

@@ -1,27 +1,47 @@
-<section class="@container scroll-mt-24" id="projects" aria-labelledby="projects-title">
+<section
+  class="@container/page scroll-mt-(--section-anchor) pt-section"
+  id="projects"
+  aria-labelledby="projects-title"
+>
   <div class="wrap">
     <div
-      class="mb-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 @max-[768px]:mb-7"
+      class="mb-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 @max-[48rem]:mb-7"
+      [class]="written() ? tall.row : ''"
     >
-      <ui-section-heading headingId="projects-title" i18n="@@section.projects"
-        >Projets</ui-section-heading
+      <ui-section-heading
+        headingId="projects-title"
+        [class]="written() ? ownerTitle : ''"
+        [intro]="texts().intro"
+        >{{ texts().title ?? title }}</ui-section-heading
       >
       @if (hasMore()) {
-        <a
-          uiBtn
-          variant="secondary"
-          routerLink="/articles"
-          [queryParams]="{ category: content.projectCategory.key }"
+        <div
+          class="rise [--rise-turn:10deg] [--rise-y:150%]"
+          [class]="written() ? tall.aside : ''"
+          uiReveal
         >
-          <ng-container i18n="@@projects.more">Tous les projets</ng-container>
-          <ng-icon [svg]="arrow" size="18" strokeWidth="1.75" aria-hidden="true" />
-        </a>
+          <a
+            uiBtn
+            variant="secondary"
+            routerLink="/articles"
+            [class]="texts().link === null ? '' : ownerLabel"
+            [queryParams]="{ category: content.projectCategory.key }"
+          >
+            <ng-container>{{ texts().link ?? more }}</ng-container>
+            <ng-icon [svg]="arrow" size="18" strokeWidth="1.75" aria-hidden="true" />
+          </a>
+        </div>
       }
     </div>
-    <div class="grid grid-cols-2 gap-x-8 gap-y-16 @max-[768px]:grid-cols-1 @max-[768px]:gap-y-12">
+    <div class="grid grid-cols-2 gap-x-8 gap-y-16 @max-[48rem]:grid-cols-1 @max-[48rem]:gap-y-12">
       @for (project of projects(); track project.slug) {
+        <!-- By two, the first card, alone on its row, moves the others to the other column: their tiles open from there. -->
         <content-project-card
-          [class]="wide($index) ? 'col-span-full' : ''"
+          [class]="
+            wide($index)
+              ? 'col-span-full @min-[48rem]:even:[--side:-1]'
+              : '@min-[48rem]:odd:[--side:1] @min-[48rem]:even:[--side:-1]'
+          "
           [project]="project"
           [link]="['/articles', project.slug]"
           [wide]="wide($index)"

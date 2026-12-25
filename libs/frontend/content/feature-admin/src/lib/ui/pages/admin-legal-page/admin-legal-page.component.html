@@ -18,36 +18,33 @@
     </div>
   </ui-page-header>
 
-  <div
-    class="flex w-full min-w-0 flex-1 flex-col px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-8 @max-[640px]:px-4 @max-[640px]:py-6"
-  >
+  <div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+    <ui-form-alerts
+      failureTitle="Impossible de charger les documents légaux"
+      i18n-failureTitle="@@admin.legal.loadError"
+      loadingLabel="Chargement des documents légaux…"
+      i18n-loadingLabel="@@admin.legal.loading"
+      [sections]="1"
+      [ready]="store.documents() !== null"
+      [failure]="store.loadCallState().error"
+      (reloaded)="retry()"
+    />
+
     @if (store.documents(); as documents) {
       @for (kind of kinds; track kind) {
-        <div class="flex flex-1 flex-col gap-6" [uiTabsContent]="kind">
-          @if (store.conflict() === kind) {
-            <div uiAlert contentConflictAlert variant="warning">
-              <ng-icon [svg]="icons.conflict" size="16" aria-hidden="true" />
-              <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.legal.conflict.title">
-                « {{ texts[kind].tab }} » a été modifié ailleurs depuis son ouverture.
-              </p>
-              <div uiAlertDescription class="gap-2 text-[13px]/5">
-                <p i18n="@@admin.legal.conflict.description">
-                  Recharger remplace vos modifications de ce document.
-                </p>
-                <button
-                  uiBtn
-                  variant="secondary"
-                  size="xs"
-                  class="pointer-coarse:h-10"
-                  type="button"
-                  (click)="reload(kind)"
-                  i18n="@@admin.legal.conflict.reload"
-                >
-                  Recharger
-                </button>
-              </div>
-            </div>
-          }
+        <div class="flex flex-1 flex-col gap-5" [uiTabsContent]="kind">
+          <ui-form-alerts
+            conflictTitle="«&nbsp;{{
+              texts[kind].tab
+            }}&nbsp;» a été modifié ailleurs depuis son ouverture."
+            i18n-conflictTitle="@@admin.legal.conflict.title"
+            conflictHint="Recharger remplace vos modifications de ce document."
+            i18n-conflictHint="@@admin.legal.conflict.description"
+            [ready]="true"
+            [conflict]="store.conflict() === kind"
+            [failure]="store.loadCallState().error"
+            (reloaded)="reload(kind)"
+          />
           <!-- Stretched to the page bottom, so the save bar sticks to the viewport. The store keeps the
             body of a document it did not save: its form, unsaved text included, is not reset. -->
           <content-legal-document-form
@@ -61,35 +58,6 @@
           />
         </div>
       }
-    } @else if (store.loadCallState().error; as failure) {
-      <div uiAlert variant="danger">
-        <ng-icon [svg]="icons.error" size="16" aria-hidden="true" />
-        <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.legal.loadError">
-          Impossible de charger les documents légaux
-        </p>
-        <div uiAlertDescription class="gap-2 text-[13px]/5">
-          <p>{{ failure.message }}</p>
-          <button
-            uiBtn
-            variant="secondary"
-            size="xs"
-            class="pointer-coarse:h-10"
-            type="button"
-            (click)="retry()"
-            i18n="@@admin.legal.retry"
-          >
-            Réessayer
-          </button>
-        </div>
-      </div>
-    } @else {
-      <span class="sr-only" role="status" i18n="@@admin.legal.loading"
-        >Chargement des documents légaux…</span
-      >
-      <div class="flex flex-col gap-6" aria-hidden="true">
-        <span uiSkeleton class="h-10 w-full max-w-160"></span>
-        <span uiSkeleton class="h-96 w-full"></span>
-      </div>
     }
   </div>
 </div>

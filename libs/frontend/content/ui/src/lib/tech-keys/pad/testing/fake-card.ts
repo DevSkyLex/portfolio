@@ -38,6 +38,9 @@ export class FakeCard {
 
   public readonly gl: WebGL2RenderingContext;
 
+  /** Numbers of the keys in the last picture: how deep each one is, and its light. */
+  public keys: readonly number[] = [];
+
   private ordered: number = 0;
 
   private readonly calls: Map<string, number> = new Map<string, number>();
@@ -60,6 +63,9 @@ export class FakeCard {
       getActiveUniform: (_: unknown, index: unknown): { name: string } => ({
         name: index === 0 ? 'uCamera' : 'uLights[0]',
       }),
+      bufferSubData: (_: unknown, __: unknown, numbers: unknown): void => {
+        this.keys = [...(numbers as Float32Array)];
+      },
       fenceSync: (): object => {
         this.ordered = performance.now();
         return {};
@@ -116,7 +122,7 @@ export class FakeCard {
  * @description
  * Stands for the 2D context that the logos are drawn on: every drawing comes out as a plain square.
  *
- * @returns {CanvasRenderingContext2D} Context that knows what the engraving uses.
+ * @returns {CanvasRenderingContext2D} Context that knows what the drawing of the logos uses.
  */
 export function fakePen(): CanvasRenderingContext2D {
   const nothing: Answer = (): void => undefined;

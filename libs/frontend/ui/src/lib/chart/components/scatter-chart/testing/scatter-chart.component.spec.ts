@@ -57,7 +57,7 @@ async function setup(points: readonly ScatterPoint[] = POINTS): Promise<{
  * @returns {HTMLElement[]} Dots.
  */
 const dots = (host: HTMLElement): HTMLElement[] => [
-  ...host.querySelectorAll<HTMLElement>('.rounded-full.ring-surface'),
+  ...host.querySelectorAll<HTMLElement>('.rounded-full.ring-surface-raised'),
 ];
 
 describe('ScatterChartComponent', (): void => {
@@ -73,6 +73,7 @@ describe('ScatterChartComponent', (): void => {
     expect(bottoms[1]).toBeCloseTo(33.333, 2);
     expect(bottoms[2]).toBeCloseTo(3.333, 2);
     expect(dots(host)[0]?.className).toContain('bg-chart-1');
+    expect(dots(host)[0]?.className).toContain('size-2.5');
     expect([...host.querySelectorAll('thead th')].map((th: Element) => th.textContent)).toEqual([
       'Requête',
       'Position',
@@ -169,8 +170,11 @@ describe('ScatterChartComponent', (): void => {
     await fixture.whenStable();
     const note: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
-    expect(note?.className).toContain('h-56');
+    expect(note?.className).toContain('bg-surface-hover');
+    expect(note?.className).toContain('h-66');
+    fixture.componentRef.setInput('size', 'tall');
+    await fixture.whenStable();
+    expect(note?.className).toContain('h-82');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table, ul, [role="group"]'),
     ).toBeNull();

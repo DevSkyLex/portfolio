@@ -13,8 +13,8 @@ describe('site rebuild utils', (): void => {
     expect(withSiteRebuildNotice('')).toBe(
       'Le site sera mis à jour automatiquement après les modifications.',
     );
-    expect(withSiteRebuildNotice('1 échec : La requête a échoué.')).toBe(
-      '1 échec : La requête a échoué. Le site sera mis à jour automatiquement après les modifications.',
+    expect(withSiteRebuildNotice('1 échec\u00a0: La requête a échoué.')).toBe(
+      '1 échec\u00a0: La requête a échoué. Le site sera mis à jour automatiquement après les modifications.',
     );
   });
 

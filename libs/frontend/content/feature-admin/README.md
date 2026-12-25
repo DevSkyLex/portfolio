@@ -12,6 +12,8 @@ The feature also owns the
 « Expériences » and « Formations » lists and editors under `/admin/experiences` and `/admin/education`, and
 the « Informations » (profile texts, facts, public links) and « Légal » (legal notice, privacy policy)
 pages under `/admin/information` and `/admin/legal` (D44), the « FAQ » list and editor under `/admin/faq`,
+the « Site » settings (sections of the home page, texts, search and sharing, CV and availability) and the
+technology groups « Ce que je fais » under `/admin/site` and `/admin/skills` (D61),
 the « Maintenance » page under `/admin/maintenance`, and the « Tableau de bord » SEO dashboard under
 `/admin/dashboard`, the administration's landing page (D47, D51). Pages
 coordinate page-scoped stores, routing and confirmations; dataviews render collections, and forms own
@@ -24,14 +26,15 @@ validated editor values and emit submission intent.
 | `@vfortin/content-web-feature-admin` | `web-shell` |
 
 The root publishes `ADMIN_DASHBOARD_ROUTES`, `ADMIN_CONTENT_ROUTES`, `ADMIN_EXPERIENCE_ROUTES`, `ADMIN_EDUCATION_ROUTES`,
-`ADMIN_INFORMATION_ROUTES`, `ADMIN_LEGAL_ROUTES`, `ADMIN_FAQ_ROUTES` and `ADMIN_MAINTENANCE_ROUTES` only. Pages, forms, dataviews, search, order and
+`ADMIN_INFORMATION_ROUTES`, `ADMIN_LEGAL_ROUTES`, `ADMIN_FAQ_ROUTES`, `ADMIN_SITE_ROUTES`, `ADMIN_SKILLS_ROUTES` and `ADMIN_MAINTENANCE_ROUTES` only. Pages, forms, dataviews, search, order and
 table-query helpers and editor models stay internal. The shell palette consumes the content owner's navigation port.
 
 ## Provider scope
 
 The authenticated shell mounts the owner routes lazily. Each project page provides `AdminProjectsStore`,
 each timeline page `AdminTimelineStore`, the « Informations » page `AdminProfileStore` and the « Légal »
-page `AdminLegalStore`, each FAQ page `AdminFaqStore`, the « Maintenance » page `AdminMaintenanceStore`, the dashboard page `AdminSeoDashboardStore` (its refresh polling stops with the page); the timeline routes pass their kind as route `data`.
+page `AdminLegalStore`, each FAQ page `AdminFaqStore`, the « Site » page `AdminSiteSettingsStore`, « Ce que je fais »
+`AdminSkillsStore` (and `AdminProjectsStore`, read only to take the groups that the site draws), the « Maintenance » page `AdminMaintenanceStore`, the dashboard page `AdminSeoDashboardStore` (its refresh polling stops with the page); the timeline routes pass their kind as route `data`.
 The editor reacts to its bound route ID and invalidates obsolete reads; page scope alone does not
 make a reused route input static.
 
@@ -52,11 +55,17 @@ automatic update without claiming that it has happened.
 - Navigation from A to B clears A's projection and cannot apply an obsolete answer to B.
 - The article list is a `ui-data-table` whose search, facets (`statut`, `categorie`, `tag`, `accueil`,
   `completude`), sort (`tri`, `ordre`) and page live in the query parameters, written with
-  `replaceUrl`; its default order is the public one (position, then title). A row shows the cover
+  `replaceUrl`; its default order is the one of the site: the articles, then the projects, each in the
+  stored order. A row shows the cover
   thumbnail (`projectThumbnail`, the 960 px rendition when there is one), the title with a star when
   featured, its summary, and the status with « À compléter » while fields are missing; « Mis en avant »
   and « Complétude » stay hidden until checked in « Colonnes ». Below 640 px the status replaces the
   summary under the title.
+- « Réorganiser » (`?view=order`, a step of the history) replaces the table by two lists to sort, each move
+  being saved at once. The row menu copies an article into a draft, deletes a draft and puts a project
+  forward on the home page (D62).
+- « Aperçu » (`/admin/articles/:id/preview`) shows the saved version with the parts of the public page, in
+  either language, computer or phone, and publishes it once nothing is missing (D62).
 - Dirty and pending edits have an explicit leave decision for route changes and browser exit.
 - Signal Form rules represent browser-safe contract bounds and map typed server errors to fields.
 - Form values, labels and rules are feature-owned; data access converts them to requests.
@@ -65,7 +74,12 @@ automatic update without claiming that it has happened.
 - The save bar says that a save succeeded, without a toast. The admin layout's single toaster reports
   failures and the actions without a bar (creation, deletion, publication, order). Field errors stay on
   their fields; a version conflict stays an inline alert offering to reload, which takes the focus when it
-  arrives and hands it to the form when it leaves (`contentConflictAlert`).
+  arrives and hands it to the form when it leaves (`uiConflictAlert`), and says there why a reload failed.
+- A field shows its error once it is left, or once a save is refused; the notice above a form waits for the
+  refusal (`refusedSave`), and giving the changes up forgets both.
+- A write that takes the focused element away gives the focus back (`keepRowFocus` in the lists,
+  `restoreFocus` elsewhere), unless the user moved it or left the page. After a bulk action the selection
+  bar gives it back when it closes, and its button takes it again when an entry failed.
 - The editor is one page of sections (presentation, details for a project, category and tags, article,
   search texts and keywords with a search result preview, a link card preview and the « Balises
   générées » list); a field shows one language at a time, switched in its label row. Under the title,
@@ -82,13 +96,17 @@ automatic update without claiming that it has happened.
   previews and the generated tags come from the public `projectPageSeo` and `pageSeoMetaTags`
   (`@vfortin/content-web-data-access/admin`), fed with the form values by `projectSeoSource`.
 - A published project stays complete in both languages: the form flags what the API would refuse
-  (`content.project-incomplete`) before sending; a draft may leave English empty and an image without its
+  (`content.project-incomplete`) before sending, except a diagram without its description, which the editor
+  marks under its code and the refusal names; a draft may leave English empty and an image without its
   alternative text, which the editor marks.
 - Each language's case study is one rich document edited in `ui/components/article-editor/`, a TipTap
   editor (D40) whose nodes carry the public `ARTICLE_TYPOGRAPHY` classes: the editing surface is the
   preview. Its schema produces only what `EditableArticleDocumentSchema` accepts, loading a value never
   marks the form dirty, and images are inserted only after the upload answered. TipTap and ProseMirror
   are imported by this library only, from the lazy editor route.
+- A diagram is a code block: « Schéma » opens an example of the chosen kind in a dialog, its code beside the
+  drawing of the site and its errors in words; the editor draws it under its code. The service draws an
+  architecture, the browser the kinds of Mermaid; a drawing is never stored.
 - The golden fixture `libs/contracts/content/src/lib/testing/article-document.golden.json` is the
   editor's own JSON for every node and mark; the editor spec fails when TipTap changes it.
 - A timeline list is a `ui-data-table` too, its state kept out of the URL, most recent first (start
@@ -98,20 +116,27 @@ automatic update without claiming that it has happened.
   version conflict reloads the list and warns.
 - The FAQ list is one frame of rows in the public order, reordered by their grips; a click on a row
   opens its question.
-- The timeline editor is a plain form of two sections: the texts, both languages required since an
+- The timeline editor is a plain form of three sections: the texts, both languages required since an
   entry is public at once, then the settings they share, the period (`ui-period-picker`, « En cours »
-  for no end) and the technologies (`ui-tags-input`). `TIMELINE_ENTRY_LIMITS` is the browser copy of
-  the contract bounds (D10).
+  for no end) and the technologies (`ui-tags-input`), then the optional logo, without alternative text
+  since the place names it. A running logo upload holds the save back; its answer is dropped once the
+  logo is removed, the changes discarded or the entry left. `TIMELINE_ENTRY_LIMITS` is the browser copy
+  of the contract bounds (D10).
+- `content-image-slot` is the one picture field of the forms (cover, phone capture, logo): the form owns
+  the value, the upload and the errors, the slot shows them in its `shape`. `mediaUploadError` words a
+  refused upload on every page.
 - The facts and links of « Informations » are table-like lists: one row of headings, for the eye only,
   above rows that keep a label on every control; below 36 rem a row stacks its fields and shows them.
-- Forms share three pieces, the FAQ question form being their reference: `content-locale-switch` in the
+- Forms are built from the form editor parts of the catalogue (`@vfortin/ui`), the FAQ question form being their reference: `ui-locale-switch` in the
   `uiFieldLabelAside` slot of every bilingual field (its dots come from `localeFieldStates`),
-  `content-save-bar` as the last child of the form (shown while there is something to save, the form
+  `ui-save-bar` as the last child of the form (shown while there is something to save, the form
   carrying `tabindex="-1"` to take the focus back) and the `SETTINGS_SECTION` classes (title and
-  description on the left from 48 rem of width, fields on the right).
+  description on the left from 56 rem of width, fields on the right). `ui-form-alerts` above the form
+  shows the version conflict, the failed read and the skeleton of the first one.
 - Administration copy is localized (`@@admin.dashboard.*`, `admin.projects.*`, `admin.project.*`,
   `admin.article.*`, `admin.articles.*`, `admin.timeline.*`, `admin.faq.*`, `admin.legal.*`,
-  `admin.profile.*`, `admin.information.*`, `admin.maintenance.*`, `admin.content.*`) and
+  `admin.profile.*`, `admin.information.*`, `admin.site.*`, `admin.skills.*`, `admin.maintenance.*`,
+  `admin.content.*`) and
   client-rendered (D18); the FR/EN content the owner types is data, not translated.
 
 ## Validation

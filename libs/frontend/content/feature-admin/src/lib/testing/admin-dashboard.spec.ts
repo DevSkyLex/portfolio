@@ -460,6 +460,23 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     );
   });
 
+  it('holds the room of the tab opened while it loads', async (): Promise<void> => {
+    const opened: Opened = await open('/admin/dashboard?onglet=audit');
+    const { backend, root, settle } = opened;
+    const tiles = (): number[] =>
+      [...root().querySelectorAll('[data-slot="tile"]')].map(
+        (tile: Element): number => tile.querySelectorAll('[data-slot="skeleton"]').length,
+      );
+    // A heading of two lines and six figures of two, then two reports.
+    expect(tiles()).toEqual([14, 2, 2]);
+    await show(opened, 'Audience');
+    // A heading, five figures and their curve, then three reports.
+    expect(tiles()).toEqual([13, 2, 2, 2]);
+    backend.expectOne(`${URL}?range=28d`).flush(unconfigured());
+    await settle();
+    expect(root().querySelector('[data-slot="skeleton"]')).toBeNull();
+  });
+
   it('names the sources to configure, the first collection to come and the audit findings, one tab each', async (): Promise<void> => {
     const opened: Opened = await open('/admin/dashboard?onglet=search-console');
     const { backend, root, settle } = opened;
@@ -494,9 +511,9 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       'SEO_GOOGLE_CREDENTIALS_PATH',
       'SEO_SEARCH_CONSOLE_PROPERTY',
     ]);
-    // Nothing else is on screen: the message fills the tab, without a frame around it.
+    // Nothing else is on screen: the message fills the tab, without a tile around it.
     expect(search?.querySelector('[data-slot="empty"]')?.getAttribute('data-layout')).toBe('fill');
-    expect(search?.querySelector('.rounded-xl')).toBeNull();
+    expect(search?.querySelector('[data-slot="tile"]')).toBeNull();
     expect(
       text((await show(opened, 'Core Web Vitals'))?.querySelector('[data-slot="empty-title"]')),
     ).toBe('Aucune collecte pour l’instant');
@@ -507,9 +524,9 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect([...(audit?.querySelectorAll('content-seo-section-header h2') ?? [])].map(text)).toEqual(
       ['Synthèse de l’audit', 'Problèmes relevés'],
     );
-    // The totals of the audit, one card, without a period compared.
+    // The totals of the audit, on the tile that opens the tab, without a period compared.
     expect(text(audit?.querySelector('content-seo-figure-list'))).toBe(
-      'Erreurs1Avertissements1Infos0Articles publiés1Brouillons2URL du sitemap10',
+      'Erreurs 1 Avertissements 1 Infos 0 Articles publiés 1 Brouillons 2 URL du sitemap 10',
     );
     // Findings by project, split by severity, and by kind.
     const projects: Element | null | undefined = audit?.querySelector('ui-stacked-bars');
@@ -551,7 +568,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(rows[0]?.querySelector('[data-slot="badge"]')).toBeNull();
   });
 
-  it('shows each report as one card of figures, a chart grid fitting its data and full-width tables', async (): Promise<void> => {
+  it('shows each report on tiles: its figures and curve, its charts, its unframed tables', async (): Promise<void> => {
     const opened: Opened = await open('/admin/dashboard?onglet=search-console');
     const { backend, root, settle } = opened;
     backend.expectOne(`${URL}?range=28d`).flush(reported());
@@ -569,10 +586,18 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       [...(tab?.querySelectorAll('content-seo-section-header h2') ?? [])].map(text);
     expect(sections(search)).toEqual([
       'Performance dans Google',
-      'Requêtes et appareils',
       'Requêtes principales',
       'Pages principales',
     ]);
+    // The figures and the clicks they open on share a tile; no tile holds another.
+    const lead: Element | null | undefined = search?.querySelector('[data-slot="tile"]');
+    expect(lead?.querySelector('content-seo-figure-list')).not.toBeNull();
+    expect(lead?.querySelector('ui-column-chart')).not.toBeNull();
+    expect(search?.querySelectorAll('[data-slot="tile"]')).toHaveLength(8);
+    expect(search?.querySelector('[data-slot="tile"] [data-slot="tile"]')).toBeNull();
+    // Each tile of the group names its own report: the title of the group is only read.
+    expect(search?.querySelector('#sc-reach')?.className).toBe('sr-only');
+    expect(text(search?.querySelector('#sc-reach'))).toBe('Requêtes et appareils');
     expect(
       search?.querySelector('section[aria-labelledby="sc-queries"] content-seo-section-header p'),
     ).not.toBeNull();
@@ -586,17 +611,17 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       [...(queries?.querySelectorAll<HTMLElement>('col') ?? [])].map(
         (col: HTMLElement): string => col.style.width,
       ),
-    ).toEqual(['280px', '96px', '120px', '96px', '104px']);
-    // The key figures share one card and the period they are compared with is written once.
+    ).toEqual(['200px', '80px', '112px', '80px', '96px']);
+    // The key figures share the first tile and the period they are compared with is written once.
     const figures: string[] = [
       ...(search?.querySelectorAll('content-seo-figure-list li') ?? []),
     ].map(text);
     expect(figures).toEqual([
-      'Clics120 +20 % (favorable)',
-      'Impressions4 000 -20 % (défavorable)',
-      'CTR3 % +50 % (favorable)',
+      'Clics 120 +20 % (favorable)',
+      'Impressions 4 000 -20 % (défavorable)',
+      'CTR 3 % +50 % (favorable)',
       // A lower average position is better.
-      'Position moyenne8,4 1,2 place gagnée (favorable)',
+      'Position moyenne 8,4 1,2 place gagnée (favorable)',
     ]);
     expect(
       text(
@@ -635,7 +660,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
         [...row.children].map(text),
       ),
     ).toEqual([['morgan exemple', '1,2', '27 %']]);
-    // Devices in their fixed order, desktop first, their clicks and impressions in one card.
+    // Devices in their fixed order, desktop first, their clicks and impressions on one tile.
     expect(
       [
         ...(search?.querySelectorAll('section[aria-labelledby="sc-devices"] ui-bar-list') ?? []),
@@ -657,11 +682,8 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(text(tables[1]?.tBodies[0]?.rows[0]?.cells[0])).toBe('/articles/library-trails');
 
     const audience: HTMLElement | null = await show(opened, 'Audience');
-    expect(sections(audience)).toEqual([
-      'Fréquentation',
-      'Provenance des visites',
-      'Pages les plus vues',
-    ]);
+    expect(sections(audience)).toEqual(['Fréquentation', 'Pages les plus vues']);
+    expect(text(audience?.querySelector('h2.sr-only'))).toBe('Provenance des visites');
     expect(TestBed.inject<Router>(Router).url).toBe('/admin/dashboard?onglet=audience');
     const alert: Element | null | undefined = audience?.querySelector('[data-slot="alert"]');
     expect(alert?.getAttribute('data-variant')).toBe('warning');
@@ -673,7 +695,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(text(alert)).toContain('Tentative du 4 nov. 2026');
     expect(text(alert)).toContain('Données affichées du 3 nov. 2026');
     expect(text(audience?.querySelector('content-seo-figure-list'))).toContain(
-      'Durée d’engagement moyenne1 min 23 s',
+      'Durée d’engagement moyenne 1 min 23 s',
     );
     // Three counts of one unit on one chart, a legend naming them.
     const daily: Element | null | undefined = audience?.querySelector('ui-line-chart');
@@ -705,7 +727,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       '75e centile des visites réelles de Chrome',
     );
     expect(text(vitals?.querySelector('content-seo-figure-list'))).toBe(
-      'Mesures1Mesures impossibles0Score labo médian, mobile42Score labo médian, ordinateurAucun score',
+      'Mesures 1 Mesures impossibles 0 Score labo médian, mobile 42 Score labo médian, ordinateur Aucun score',
     );
     // Counts of the current state: no period compared.
     expect(text(vitals)).not.toContain('Comparé au');
@@ -757,7 +779,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     await opened.settle();
     const tab: HTMLElement | null = panel(opened.root());
     // Five charts and the two lists of devices, each a note on the empty surface instead of a missing block.
-    const notes: Element[] = [...(tab?.querySelectorAll('p.bg-surface-raised') ?? [])];
+    const notes: Element[] = [...(tab?.querySelectorAll('p.bg-surface-hover') ?? [])];
     expect(notes).toHaveLength(7);
     expect(new Set(notes.map(text))).toEqual(new Set(['Aucune donnée à afficher.']));
     const empties: HTMLElement[] = [
@@ -766,8 +788,10 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(
       empties.map((empty: HTMLElement) => text(empty.querySelector('[data-slot="empty-title"]'))),
     ).toEqual(['Aucune requête sur la période', 'Aucune page sur la période']);
-    // Inside the table's own frame (D36 cards revision), not closed by a hairline of its own.
-    expect(empties[0]?.className).toContain('contents');
+    // On the tile, without a frame of its own.
+    const table: Element | null | undefined = empties[0]?.closest('ui-data-table');
+    expect(table?.querySelector('.rounded-xl')).toBeNull();
+    expect(table?.closest('[data-slot="tile"]')).not.toBeNull();
   });
 
   it('opens the tab named in ?onglet= and falls back to the first one on an unknown name', async (): Promise<void> => {
@@ -796,7 +820,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     await settle();
     expect(TestBed.inject<Router>(Router).url).toBe('/admin/dashboard?periode=7j');
     const request: TestRequest = backend.expectOne(`${URL}?range=7d`);
-    expect(root().querySelector('ui-column-chart')?.hasAttribute('data-stale')).toBe(true);
+    expect(root().querySelector('ui-area-chart')?.hasAttribute('data-stale')).toBe(true);
     expect(root().querySelector('content-seo-kpi-tile')?.hasAttribute('data-stale')).toBe(true);
     request.flush(unconfigured('7d'));
     await settle();
@@ -895,10 +919,10 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     const group: Element | null = root().querySelector('[aria-label="Chiffre du graphique"]');
     expect(group?.getAttribute('role')).toBe('group');
     expect([...(group?.querySelectorAll('button') ?? [])].map(text)).toEqual([
-      'Visiteurs50 +25 % (favorable)',
-      'Pages vues200 +33,3 % (favorable)',
-      'Clics depuis Google120 +20 % (favorable)',
-      'Position moyenne8,4 1,2 place gagnée (favorable)',
+      'Visiteurs 50 +25 % (favorable)',
+      'Pages vues 200 +33,3 % (favorable)',
+      'Clics depuis Google 120 +20 % (favorable)',
+      'Position moyenne 8,4 1,2 place gagnée (favorable)',
     ]);
     const chart = (): HTMLElement | null => card(root(), 'overview-measure');
     const values = (): string[][] =>
@@ -907,7 +931,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       );
     expect(measure(root(), 'Visiteurs')?.getAttribute('aria-pressed')).toBe('true');
     expect(text(chart()?.querySelector('h2'))).toBe('Visiteurs par jour');
-    expect(chart()?.querySelectorAll('ui-column-chart, ui-line-chart')).toHaveLength(1);
+    expect(chart()?.querySelectorAll('ui-area-chart, ui-line-chart')).toHaveLength(1);
     expect(values()).toEqual([['3 nov.', '3']]);
     // The period of the source drawn, once in the whole tab.
     expect(text(chart())).toContain('Comparé au 9 sept. – 6 oct.');
@@ -933,7 +957,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     measure(root(), 'Position moyenne')?.click();
     await settle();
     expect(chart()?.querySelector('ui-line-chart[invert]')).not.toBeNull();
-    expect(chart()?.querySelector('ui-column-chart')).toBeNull();
+    expect(chart()?.querySelector('ui-area-chart')).toBeNull();
     expect(text(chart())).toContain('Plus haut est meilleur');
     // Pressing the chosen figure again keeps it.
     measure(root(), 'Position moyenne')?.click();
@@ -945,6 +969,19 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     const { backend, root, settle } = await open();
     backend.expectOne(`${URL}?range=28d`).flush(reported());
     await settle();
+    // The curve first, then what to do, what is read and searched, what to add and the sources.
+    expect(
+      [...(panel(root())?.querySelectorAll('[data-slot="tile"]') ?? [])].map((tile: Element) =>
+        tile.getAttribute('aria-labelledby'),
+      ),
+    ).toEqual([
+      'overview-measure',
+      'overview-tasks',
+      'overview-pages',
+      'overview-queries',
+      'overview-create',
+      'overview-sources',
+    ]);
     const tasks: HTMLElement | null = card(root(), 'overview-tasks');
     expect(text(tasks?.querySelector('h2'))).toBe('À traiter 3');
     expect([...(tasks?.querySelectorAll('li') ?? [])].map(text)).toEqual([
@@ -988,7 +1025,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     backend.expectOne(`${URL}?range=28d`).flush({ ...report, analytics: unconfigured().analytics });
     await settle();
     // The first figure with a report opens the chart.
-    expect(text(measure(root(), 'Visiteurs'))).toBe('VisiteursNon configuré');
+    expect(text(measure(root(), 'Visiteurs'))).toBe('Visiteurs Non configuré');
     expect(measure(root(), 'Clics depuis Google')?.getAttribute('aria-pressed')).toBe('true');
     expect(text(card(root(), 'overview-pages')?.querySelector('p'))).toBe(
       'Google Analytics n’est pas configuré.',
@@ -998,7 +1035,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     measure(root(), 'Visiteurs')?.click();
     await settle();
     const chart: HTMLElement | null = card(root(), 'overview-measure');
-    expect(chart?.querySelector('ui-column-chart')).toBeNull();
+    expect(chart?.querySelector('ui-area-chart')).toBeNull();
     expect(text(chart?.querySelector('[data-slot="empty-title"]'))).toBe(
       'Google Analytics n’est pas configuré.',
     );
@@ -1074,6 +1111,9 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     await settle();
     const alert: Element | null = root().querySelector('[data-slot="alert"]');
     expect(text(alert)).toContain('Impossible de charger le tableau de bord');
+    // On a tile, like the notices of every other page: the alert draws no box of its own.
+    expect(alert?.parentElement?.hasAttribute('uiTile')).toBe(true);
+    expect(alert?.classList).toContain('border-0');
     alert?.querySelector('button')?.click();
     backend.expectOne(`${URL}?range=28d`).flush(unconfigured());
     await settle();

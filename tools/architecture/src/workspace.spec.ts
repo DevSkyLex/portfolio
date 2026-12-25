@@ -106,11 +106,26 @@ describe('workspace structure', (): void => {
   });
 
   it('the web build keeps /media/ for uploaded images (D40)', (): void => {
-    // Nginx serves only `/media/<uuid>.webp` there; fonts and other CSS resources written to the
+    // Nginx serves only the uploaded `/media/<uuid>` files there; fonts and other CSS resources written to the
     // builder's default `media` folder would answer 404.
     const project: { targets: { build: { options: { outputPath: { media?: string } } } } } =
       JSON.parse(readFileSync(join(WORKSPACE, 'apps/web/project.json'), 'utf8'));
     expect(project.targets.build.options.outputPath.media).toBe('assets');
+  });
+
+  it('Nginx answers an outage with the page of the web service', (): void => {
+    const page: string | undefined = /^ {2}'(<!doctype html>.*)';$/m.exec(
+      readFileSync(join(WORKSPACE, 'apps/web/src/server/outage-page/outage-page.ts'), 'utf8'),
+    )?.[1];
+    expect(page).toBeDefined();
+    // Nginx expands `$` in the text of a `return` and refuses one of 4 kB.
+    expect(page).not.toContain('$');
+    expect(Buffer.byteLength(page ?? '')).toBeLessThan(4000);
+    expect(
+      readFileSync(join(WORKSPACE, 'docker/nginx/snippets/site.conf'), 'utf8').includes(
+        `return 503 '${page}';`,
+      ),
+    ).toBe(true);
   });
 
   it('specs live in testing/ folders', (): void => {

@@ -36,6 +36,8 @@ const dto = (
   start: { year: 2023, month: 3 },
   end,
   techs: ['codeigniter', 'php'],
+  logo: null,
+  media: [],
 });
 
 describe('toAdminTimelineList', (): void => {
@@ -68,5 +70,33 @@ describe('toAdminTimelineEntry', (): void => {
     expect(entry.place).toEqual({ fr: 'Ville-Exemple', en: 'Ville-Exemple' });
     expect(entry.techs).toEqual(['codeigniter', 'php']);
     expect(entry.techs).not.toBe(source.techs);
+  });
+
+  it('keeps the logo with its media', (): void => {
+    const media: AdminTimelineEntryDto['media'][number] = {
+      id: '0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f',
+      kind: 'image',
+      src: '/media/0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f.webp',
+      width: 256,
+      height: 256,
+      bytes: 1000,
+    };
+    const entry: AdminTimelineEntry = toAdminTimelineEntry({
+      ...dto('oaas', 0, null),
+      logo: media.id,
+      media: [media],
+    });
+    expect(entry.logo).toBe(media.id);
+    expect(entry.media).toEqual([media]);
+  });
+
+  it('reads an answer older than the logo as an entry without one', (): void => {
+    const older: Partial<AdminTimelineEntryDto> = dto('oaas', 0, null);
+    delete older.logo;
+    delete older.media;
+    expect(toAdminTimelineEntry(older as AdminTimelineEntryDto)).toMatchObject({
+      logo: null,
+      media: [],
+    });
   });
 });

@@ -21,259 +21,276 @@
   </ui-data-table-filter-bar>
 }
 <p class="sr-only" role="status">{{ status() }}</p>
-<div #frame data-slot="data-table-frame" [class]="frameClasses()">
-  <table
-    #table
-    [id]="tableId"
-    [class]="tableClasses()"
-    [style.min-width.px]="resizableColumns() && absorbs() ? tableMinWidth() : null"
-    [style.width.px]="resizableColumns() && !absorbs() ? requiredWidth() : null"
-    [attr.aria-busy]="loading() || null"
-  >
-    @if (caption(); as label) {
-      <caption class="sr-only">
-        {{
-          label
-        }}
-      </caption>
-    }
-    <!--
+@if (framed()) {
+  <!-- The tile stays outside the frame: its grain and its lit edge must not scroll with the columns. -->
+  <div uiTile [class]="tileClasses()">
+    <ng-container [ngTemplateOutlet]="body" />
+  </div>
+} @else {
+  <ng-container [ngTemplateOutlet]="body" />
+}
+<ng-template #body>
+  <div #frame data-slot="data-table-frame" [class]="frameClasses()">
+    <table
+      #table
+      [id]="tableId"
+      [class]="tableClasses()"
+      [style.min-width.px]="resizableColumns() && absorbs() ? tableMinWidth() : null"
+      [style.width.px]="resizableColumns() && !absorbs() ? requiredWidth() : null"
+      [attr.aria-busy]="loading() || null"
+    >
+      @if (caption(); as label) {
+        <caption class="sr-only">
+          {{
+            label
+          }}
+        </caption>
+      }
+      <!--
       The fixed layout takes each column's width from its col, whatever the column classes (a w-full
       max-w-0 heading included): with resizable columns the model's widths, the fill column left
       without one so that it alone takes the room left; else, without rows, the last measured ones. A
       col takes its column's classes so that a responsive `hidden` drops it with its cells.
     -->
-    @if (colgroup()) {
-      <colgroup>
-        @if (selectable()) {
-          <col class="w-10" [style.width.px]="resizableColumns() ? selectionWidth() : null" />
-        }
-        @for (column of visibleColumns(); track column.id) {
-          <col
-            #col
-            [class]="resizableColumns() ? (column.class ?? '') : ''"
-            [attr.data-column]="column.id"
-            [style.width.px]="colWidth(column)"
-          />
-        }
-        @if (spacer()) {
-          <col data-slot="data-table-spacer" />
-        }
-      </colgroup>
-    }
-    <thead [class]="headClasses()">
-      <tr class="group/head">
-        @if (selectable()) {
-          <th scope="col" [class]="plainHeaderClasses('w-10')">
-            <div class="flex items-center">
-              <ui-checkbox
-                size="sm"
-                [checked]="allSelected()"
-                [indeterminate]="someSelected()"
-                [disabled]="!rows().length"
-                [ariaLabel]="text().selectAll"
-                (checkedChange)="toggleAll()"
-              />
-            </div>
-          </th>
-        }
-        @for (column of visibleColumns(); track column.id) {
-          <th
-            #headerCell
-            scope="col"
-            [class]="headerClasses(column)"
-            [attr.aria-sort]="ariaSort(column)"
-            [attr.data-column]="column.id"
-          >
-            @if (column.headerHidden) {
-              <span class="sr-only">{{ column.header }}</span>
-            } @else {
-              <div [class]="contentClasses(column)" data-slot="data-table-cell-content">
-                @if (column.sortable) {
-                  <button
-                    type="button"
-                    [class]="sortButtonClasses(column)"
-                    (click)="toggleSort(column, $event)"
-                  >
-                    <span class="min-w-0 truncate">{{ column.header }}</span>
-                    <ng-icon
-                      [class]="sortIconClasses(column)"
-                      [svg]="sortIcon(column)"
-                      size="14"
-                      aria-hidden="true"
-                    />
-                    @if (sortPriority(column); as priority) {
-                      <span class="text-[11px]/4 text-fg-faint tabular-nums" aria-hidden="true">{{
-                        priority
-                      }}</span>
-                    }
-                  </button>
-                } @else {
-                  <span class="min-w-0 truncate">{{ column.header }}</span>
-                }
-              </div>
-            }
-            @if (resizeHandles().get(column.id); as handle) {
-              <div
-                role="separator"
-                tabindex="0"
-                aria-orientation="vertical"
-                data-slot="data-table-resize-handle"
-                [attr.data-side]="handle.side"
-                [class]="resizeHandleClasses[handle.edge ? 'edge' : handle.side]"
-                [attr.aria-label]="text().resizeColumn(handle.target.header)"
-                [attr.aria-valuenow]="fixedWidth(handle.target)"
-                [attr.aria-valuemin]="minWidth(handle.target)"
-                [attr.aria-valuemax]="maxWidth(handle.target)"
-                [attr.data-dragging]="resizing() === handle.target.id ? '' : null"
-                (pointerdown)="onResizeStart($event, handle.target, handle.targetSide)"
-                (pointermove)="onResizeMove($event)"
-                (pointerup)="onResizeEnd($event)"
-                (pointercancel)="onResizeEnd($event)"
-                (lostpointercapture)="onResizeEnd($event)"
-                (keydown)="onResizeKey($event, handle.target, handle.targetSide)"
-                (dblclick)="onResizeDoubleClick($event, handle.target)"
-              ></div>
-            }
-          </th>
-        }
-        @if (spacer()) {
-          <th
-            aria-hidden="true"
-            data-slot="data-table-spacer"
-            [class]="plainHeaderClasses('')"
-          ></th>
-        }
-      </tr>
-    </thead>
-    <tbody>
-      @for (placeholder of placeholders(); track placeholder) {
-        <tr data-slot="data-table-skeleton-row">
+      @if (colgroup()) {
+        <colgroup>
           @if (selectable()) {
-            <td [class]="plainCellClasses('w-10')"></td>
+            <col class="w-12" [style.width.px]="resizableColumns() ? selectionWidth() : null" />
           }
-          @for (column of visibleColumns(); track column.id; let col = $index) {
-            <td [class]="cellClasses(column)">
-              <span uiSkeleton shape="text" [class]="skeletonWidth(placeholder, col)"></span>
-            </td>
+          @for (column of visibleColumns(); track column.id) {
+            <col
+              #col
+              [class]="resizableColumns() ? (column.class ?? '') : ''"
+              [attr.data-column]="column.id"
+              [style.width.px]="colWidth(column)"
+            />
           }
           @if (spacer()) {
-            <td aria-hidden="true" [class]="plainCellClasses('')"></td>
+            <col data-slot="data-table-spacer" />
           }
-        </tr>
-      } @empty {
-        @for (row of rows(); track trackKey(row); let index = $index) {
-          <tr
-            [class]="rowClasses()"
-            [attr.data-state]="isSelected(row) ? 'selected' : null"
-            (click)="onRowClick($event, row)"
-          >
-            @if (selectable()) {
-              <!-- A click beside the checkbox misses it: it must not open the row instead. -->
-              <td data-row-activation="ignore" [class]="plainCellClasses('w-10 cursor-default')">
-                <div class="flex items-center">
-                  <ui-checkbox
-                    size="sm"
-                    [checked]="isSelected(row)"
-                    [ariaLabel]="rowCheckboxLabel(row, index)"
-                    (checkedChange)="toggleRow(row)"
-                  />
-                </div>
-              </td>
-            }
-            @for (column of visibleColumns(); track column.id) {
-              <td [class]="cellClasses(column)" [attr.data-column]="column.id">
+        </colgroup>
+      }
+      <thead [class]="headClasses()">
+        <tr class="group/head">
+          @if (selectable()) {
+            <th scope="col" [class]="plainHeaderClasses('w-12 pe-0')">
+              <div class="flex items-center">
+                <ui-checkbox
+                  size="sm"
+                  [class]="markClasses"
+                  [checked]="allSelected()"
+                  [indeterminate]="someSelected()"
+                  [disabled]="!rows().length"
+                  [ariaLabel]="text().selectAll"
+                  (checkedChange)="toggleAll()"
+                />
+              </div>
+            </th>
+          }
+          @for (column of visibleColumns(); track column.id) {
+            <th
+              #headerCell
+              scope="col"
+              [class]="headerClasses(column)"
+              [attr.aria-sort]="ariaSort(column)"
+              [attr.data-column]="column.id"
+            >
+              @if (column.headerHidden) {
+                <span class="sr-only">{{ column.header }}</span>
+              } @else {
                 <div [class]="contentClasses(column)" data-slot="data-table-cell-content">
-                  @if (templates().get(column.id); as template) {
-                    <ng-container
-                      [ngTemplateOutlet]="template"
-                      [ngTemplateOutletContext]="{ $implicit: row, index }"
-                    />
+                  @if (column.sortable) {
+                    <button
+                      type="button"
+                      [class]="sortButtonClasses(column)"
+                      (click)="toggleSort(column, $event)"
+                    >
+                      <span class="min-w-0 truncate">{{ column.header }}</span>
+                      <ng-icon
+                        [class]="sortIconClasses(column)"
+                        [svg]="sortIcon(column)"
+                        size="14"
+                        aria-hidden="true"
+                      />
+                      @if (sortPriority(column); as priority) {
+                        <span
+                          class="text-[0.8125rem]/5 text-fg-faint tabular-nums"
+                          aria-hidden="true"
+                          >{{ priority }}</span
+                        >
+                      }
+                    </button>
                   } @else {
-                    @let value = column.cell?.(row);
-                    @if (value === null || value === undefined || value === '') {
-                      <ui-data-table-empty-cell />
-                    } @else {
-                      <span [class]="valueClasses()">{{ value }}</span>
-                    }
+                    <span class="min-w-0 truncate">{{ column.header }}</span>
                   }
                 </div>
+              }
+              @if (resizeHandles().get(column.id); as handle) {
+                <div
+                  role="separator"
+                  tabindex="0"
+                  aria-orientation="vertical"
+                  data-slot="data-table-resize-handle"
+                  [attr.data-side]="handle.side"
+                  [class]="resizeHandleClasses[handle.edge ? 'edge' : handle.side]"
+                  [attr.aria-label]="text().resizeColumn(handle.target.header)"
+                  [attr.aria-valuenow]="fixedWidth(handle.target)"
+                  [attr.aria-valuemin]="minWidth(handle.target)"
+                  [attr.aria-valuemax]="maxWidth(handle.target)"
+                  [attr.data-dragging]="resizing() === handle.target.id ? '' : null"
+                  (pointerdown)="onResizeStart($event, handle.target, handle.targetSide)"
+                  (pointermove)="onResizeMove($event)"
+                  (pointerup)="onResizeEnd($event)"
+                  (pointercancel)="onResizeEnd($event)"
+                  (lostpointercapture)="onResizeEnd($event)"
+                  (keydown)="onResizeKey($event, handle.target, handle.targetSide)"
+                  (dblclick)="onResizeDoubleClick($event, handle.target)"
+                ></div>
+              }
+            </th>
+          }
+          @if (spacer()) {
+            <th
+              aria-hidden="true"
+              data-slot="data-table-spacer"
+              [class]="plainHeaderClasses('')"
+            ></th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (placeholder of placeholders(); track placeholder) {
+          <tr data-slot="data-table-skeleton-row">
+            @if (selectable()) {
+              <td [class]="plainCellClasses('w-12 pe-0')"></td>
+            }
+            @for (column of visibleColumns(); track column.id; let col = $index) {
+              <td [class]="cellClasses(column)">
+                @if (!column.headerHidden) {
+                  <span uiSkeleton shape="text" [class]="skeletonWidth(placeholder, col)"></span>
+                }
               </td>
             }
             @if (spacer()) {
               <td aria-hidden="true" [class]="plainCellClasses('')"></td>
             }
           </tr>
+        } @empty {
+          @for (row of rows(); track trackKey(row); let index = $index) {
+            <tr
+              [class]="rowClasses()"
+              [attr.data-state]="isSelected(row) ? 'selected' : null"
+              (click)="onRowClick($event, row)"
+            >
+              @if (selectable()) {
+                <!-- A click beside the checkbox misses it: it must not open the row instead. -->
+                <td
+                  data-row-activation="ignore"
+                  [class]="plainCellClasses('w-12 cursor-default pe-0')"
+                >
+                  <div class="flex items-center">
+                    <ui-checkbox
+                      size="sm"
+                      [class]="markClasses"
+                      [checked]="isSelected(row)"
+                      [ariaLabel]="rowCheckboxLabel(row, index)"
+                      (checkedChange)="toggleRow(row)"
+                    />
+                  </div>
+                </td>
+              }
+              @for (column of visibleColumns(); track column.id) {
+                <td [class]="cellClasses(column)" [attr.data-column]="column.id">
+                  <div [class]="contentClasses(column)" data-slot="data-table-cell-content">
+                    @if (templates().get(column.id); as template) {
+                      <ng-container
+                        [ngTemplateOutlet]="template"
+                        [ngTemplateOutletContext]="{ $implicit: row, index }"
+                      />
+                    } @else {
+                      @let value = column.cell?.(row);
+                      @if (value === null || value === undefined || value === '') {
+                        <ui-data-table-empty-cell />
+                      } @else {
+                        <span [class]="valueClasses()">{{ value }}</span>
+                      }
+                    }
+                  </div>
+                </td>
+              }
+              @if (spacer()) {
+                <td aria-hidden="true" [class]="plainCellClasses('')"></td>
+              }
+            </tr>
+          }
         }
-      }
-    </tbody>
-  </table>
-  <!--
+      </tbody>
+    </table>
+    <!--
     Below the heading row rather than in a spanning cell, so that a fill layout can take the rest of
     the column (a table cell cannot grow into it).
   -->
-  @if (emptyShown()) {
-    @if (data().length === 0) {
-      @if (emptyTemplate(); as empty) {
-        <div [class]="emptyFrameClasses()" data-slot="data-table-empty">
-          <ng-container
-            [ngTemplateOutlet]="empty.template"
-            [ngTemplateOutletContext]="emptyContext()"
-          />
-        </div>
+    @if (emptyShown()) {
+      @if (data().length === 0) {
+        @if (emptyTemplate(); as empty) {
+          <div [class]="emptyFrameClasses()" data-slot="data-table-empty">
+            <ng-container
+              [ngTemplateOutlet]="empty.template"
+              [ngTemplateOutletContext]="emptyContext()"
+            />
+          </div>
+        } @else {
+          <div [class]="emptyFrameClasses()" data-slot="data-table-empty">
+            <div uiEmpty [layout]="emptyLayout()" [class]="emptyClasses()">
+              <div uiEmptyHeader>
+                <p uiEmptyTitle>{{ text().empty }}</p>
+              </div>
+            </div>
+          </div>
+        }
       } @else {
-        <div [class]="emptyFrameClasses()" data-slot="data-table-empty">
+        <div [class]="emptyFrameClasses()" data-slot="data-table-no-results">
           <div uiEmpty [layout]="emptyLayout()" [class]="emptyClasses()">
             <div uiEmptyHeader>
-              <p uiEmptyTitle>{{ text().empty }}</p>
+              <div uiEmptyMedia><ui-key size="lg" [icon]="icons.search" /></div>
+              <p uiEmptyTitle>{{ text().noResults }}</p>
+              <p uiEmptyDescription>{{ text().noResultsHint }}</p>
             </div>
+            @if (filtersActive()) {
+              <div uiEmptyContent>
+                <button
+                  uiBtn
+                  variant="secondary"
+                  size="sm"
+                  type="button"
+                  (click)="filterBar()?.focus(); resetFilters()"
+                >
+                  {{ text().resetFilters }}
+                </button>
+              </div>
+            }
           </div>
         </div>
       }
-    } @else {
-      <div [class]="emptyFrameClasses()" data-slot="data-table-no-results">
-        <div uiEmpty [layout]="emptyLayout()" [class]="emptyClasses()">
-          <div uiEmptyHeader>
-            <div uiEmptyMedia variant="icon">
-              <ng-icon [svg]="icons.search" size="16" />
-            </div>
-            <p uiEmptyTitle>{{ text().noResults }}</p>
-            <p uiEmptyDescription>{{ text().noResultsHint }}</p>
-          </div>
-          @if (filtersActive()) {
-            <div uiEmptyContent>
-              <button
-                uiBtn
-                variant="secondary"
-                size="xs"
-                type="button"
-                (click)="filterBar()?.focus(); resetFilters()"
-              >
-                {{ text().resetFilters }}
-              </button>
-            </div>
-          }
-        </div>
-      </div>
     }
-  }
-  @if (resizableColumns()) {
-    <!-- Placed by the drag on each frame, over the whole table height. -->
-    <div
-      #guide
-      aria-hidden="true"
-      data-slot="data-table-resize-guide"
-      class="pointer-events-none absolute top-0 left-0 z-2 hidden w-0 border-l border-dashed border-border-hover data-active:block"
-      [attr.data-active]="resizing() ? '' : null"
-    ></div>
-  }
-</div>
+    @if (resizableColumns()) {
+      <!-- Placed by the drag on each frame, over the whole table height. -->
+      <div
+        #guide
+        aria-hidden="true"
+        data-slot="data-table-resize-guide"
+        class="pointer-events-none absolute top-0 left-0 z-2 hidden w-0 border-l border-dashed border-border-hover data-active:block"
+        [attr.data-active]="resizing() ? '' : null"
+      ></div>
+    }
+  </div>
+</ng-template>
 @if (resizing()) {
   <!-- Keeps the resize cursor and stops hover states wherever the dragging pointer goes. -->
   <div aria-hidden="true" class="fixed inset-0 z-50 cursor-col-resize"></div>
 }
 @if (paginated() && sorted().length > 0) {
-  <div [class]="framed() ? '' : 'px-6 py-2 @max-[640px]:px-4'">
+  <div [class]="framed() ? 'px-7 pt-1.5 @max-[640px]:px-5' : 'px-6 py-2 @max-[640px]:px-4'">
     <ui-data-table-pagination
       [page]="currentPage()"
       [pageCount]="pageTotal()"

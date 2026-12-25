@@ -69,7 +69,7 @@ export interface PageSeo {
    * @readonly
    *
    * @description
-   * Open Graph object type: `website` for the home page, `article` for a case study.
+   * Open Graph object type: `article` for a case study, `website` for every other page.
    *
    * @type {'website' | 'article'}
    */
@@ -102,8 +102,8 @@ export interface PageSeo {
    * @readonly
    *
    * @description
-   * Absolute share image with its intrinsic size and alternative text, or `null` without a cover (the
-   * Twitter card is then `summary`).
+   * Absolute share image with its intrinsic size and alternative text: the cover of a case study, else
+   * the owner's social image. `null` without either (the Twitter card is then `summary`).
    *
    * @type {{ readonly url: string; readonly width: number; readonly height: number; readonly alt: string } | null}
    */

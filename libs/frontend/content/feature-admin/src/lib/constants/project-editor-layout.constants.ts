@@ -30,3 +30,21 @@ export const PROJECT_EDITOR_LAYOUT = {
   ],
   pixels: { index: 1, default: 352 },
 } as const satisfies ResizableLayout;
+
+/**
+ * Constant PROJECT_EDITOR_TILE
+ *
+ * @description
+ * Classes of the tiles of the project editor (`uiTile`, D59), 20 px apart in the form and in its properties: a `section` of
+ * the form with its `header` (`title`, the target of the section links, and `description`), and a `panel` of the
+ * properties, narrower, with its `panelTitle` and `panelNote`.
+ */
+export const PROJECT_EDITOR_TILE = {
+  section: 'flex min-w-0 flex-col gap-7 p-7 @max-[640px]:p-5',
+  header: 'flex min-w-0 flex-col gap-2',
+  title: 'scroll-mt-32 font-display text-d3 text-fg outline-none',
+  description: 'max-w-[68ch] text-[0.9375rem]/6 text-pretty text-fg-muted',
+  panel: 'flex min-w-0 flex-col gap-5 p-5',
+  panelTitle: 'font-display text-lg/6 text-fg',
+  panelNote: 'text-sm/6 text-pretty text-fg-muted',
+} as const satisfies Readonly<Record<string, string>>;

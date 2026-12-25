@@ -37,7 +37,6 @@ function facet(selected: readonly string[]): DataTableFacetView {
   template: `
     <ui-data-table-filter-bar
       controls="articles"
-      [size]="size()"
       [state]="state()"
       [facetViews]="facets()"
       (searchChanged)="searches.push($event)"
@@ -52,7 +51,6 @@ class FilterHostComponent {
   public readonly bar: Signal<DataTableFilterBarComponent> = viewChild.required(
     DataTableFilterBarComponent,
   );
-  public readonly size: WritableSignal<'sm' | 'lg'> = signal<'sm' | 'lg'>('sm');
   public readonly state: WritableSignal<Pick<DataTableState, 'search' | 'facets'>> = signal<
     Pick<DataTableState, 'search' | 'facets'>
   >({ search: '', facets: { category: ['engineering', 'design'] } });
@@ -76,7 +74,7 @@ describe('DataTableFilterBarComponent', (): void => {
     search.value = 'Architecture';
     search.dispatchEvent(new Event('input', { bubbles: true }));
     const remove: HTMLButtonElement | null = root.querySelector(
-      'button[aria-label="Retirer le filtre Catégorie : Ingénierie"]',
+      'button[aria-label="Retirer le filtre Catégorie\u00a0: Ingénierie"]',
     );
     if (!remove) throw new Error('The active category chip is missing.');
     remove.click();
@@ -162,26 +160,25 @@ describe('DataTableFilterBarComponent', (): void => {
     fixture.destroy();
   });
 
-  it('grows its search, filter buttons and chips for a public page', async (): Promise<void> => {
+  it('enlarges its search and its buttons under a finger', async (): Promise<void> => {
     const fixture: ComponentFixture<FilterHostComponent> =
       TestBed.createComponent(FilterHostComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
-    const classes = (selector: string): string => root.querySelector(selector)?.className ?? '';
-    expect(classes('[data-slot="input-group"]')).toContain('h-8');
-    // 16 px on a touch screen, against the zoom of Safari.
-    expect(classes('input[type="search"]').split(' ')).toEqual(
-      expect.arrayContaining(['text-[13px]', 'pointer-coarse:text-base']),
-    );
-    expect(classes('[data-slot="data-table-facet-filter"] button')).toContain('h-8');
-    fixture.componentInstance.size.set('lg');
-    await fixture.whenStable();
+    const classes = (selector: string): string[] =>
+      root.querySelector(selector)?.className.split(' ') ?? [];
+    // The field is 40 px high everywhere, the buttons under a finger only.
     expect(classes('[data-slot="input-group"]')).toContain('h-10');
-    expect(classes('[data-slot="data-table-facet-filter"] button')).toContain('h-10');
-    expect(classes('[data-slot="data-table-filter-chip"]')).toContain('h-8');
-    expect(classes('[data-slot="data-table-reset"]').split(' ')).toEqual(
-      expect.arrayContaining(['h-9', 'pointer-coarse:h-10']),
+    for (const selector of [
+      '[data-slot="data-table-facet-filter"] button',
+      '[data-slot="data-table-reset"]',
+    ])
+      expect(classes(selector)).toEqual(expect.arrayContaining(['h-9', 'pointer-coarse:h-10']));
+    // 16 px on a touch screen, against the zoom of Safari.
+    expect(classes('input[type="search"]')).toEqual(
+      expect.arrayContaining(['text-sm', 'pointer-coarse:text-base']),
     );
+    fixture.destroy();
   });
 
   it('hands the focus on before a pressed chip or the reset button goes away', async (): Promise<void> => {
@@ -200,7 +197,7 @@ describe('DataTableFilterBarComponent', (): void => {
     };
     const pressed = (label: string): void => {
       const button: HTMLButtonElement | null = root.querySelector<HTMLButtonElement>(
-        `button[aria-label="Retirer le filtre Catégorie : ${label}"], [data-slot="${label}"]`,
+        `button[aria-label="Retirer le filtre Catégorie\u00a0: ${label}"], [data-slot="${label}"]`,
       );
       if (!button) throw new Error(`${label} is missing.`);
       button.focus();
@@ -213,11 +210,11 @@ describe('DataTableFilterBarComponent', (): void => {
     // The next chip, else the previous one, still there once the owner has dropped the pressed one.
     pressed('Ingénierie');
     await select(['design']);
-    expect(focused()).toBe('Retirer le filtre Catégorie : Design');
+    expect(focused()).toBe('Retirer le filtre Catégorie\u00a0: Design');
     await select(['engineering', 'design']);
     pressed('Design');
     await select(['engineering']);
-    expect(focused()).toBe('Retirer le filtre Catégorie : Ingénierie');
+    expect(focused()).toBe('Retirer le filtre Catégorie\u00a0: Ingénierie');
     // The last chip hands it to the button of its filter, and so does the reset button.
     pressed('Ingénierie');
     await select([]);
@@ -236,30 +233,29 @@ describe('DataTableFilterBarComponent', (): void => {
     fixture.destroy();
   });
 
-  it('turns a dashed filter button solid with the number of checked values', async (): Promise<void> => {
+  it('lights the pill of a filter that is on, with the number of checked values', async (): Promise<void> => {
     const fixture: ComponentFixture<FilterHostComponent> =
       TestBed.createComponent(FilterHostComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
     const button = (): HTMLButtonElement =>
       root.querySelector('[data-slot="data-table-facet-filter"] button') as HTMLButtonElement;
-    for (const size of ['sm', 'lg'] as const) {
-      fixture.componentInstance.size.set(size);
-      fixture.componentInstance.facets.set([facet(['engineering', 'design'])]);
-      await fixture.whenStable();
-      expect(button().querySelector('[aria-hidden="true"]')?.textContent).toBe('2');
-      expect(button().querySelector('.sr-only')?.textContent).toBe(', 2 valeurs choisies');
-      expect(button().classList).toContain('border-solid');
-      expect(button().classList).toContain('bg-surface-selected');
-      expect(button().classList).not.toContain('border-dashed');
+    fixture.componentInstance.facets.set([facet(['engineering', 'design'])]);
+    await fixture.whenStable();
+    expect(button().querySelector('[aria-hidden="true"]')?.textContent).toBe('2');
+    expect(button().querySelector('.sr-only')?.textContent).toBe(', 2 valeurs choisies');
+    expect(button().classList).toContain('bg-surface-selected');
+    expect(button().classList).toContain('text-fg');
+    expect(button().classList).not.toContain('bg-surface-hover');
+    expect(button().querySelector('[class*="before:bg-brand"]')).not.toBeNull();
 
-      fixture.componentInstance.facets.set([facet([])]);
-      await fixture.whenStable();
-      expect(button().textContent?.trim()).toBe('Catégorie');
-      expect(button().classList).toContain('border-dashed');
-      expect(button().classList).not.toContain('border-solid');
-      expect(button().querySelector('svg')).toBeNull();
-    }
+    fixture.componentInstance.facets.set([facet([])]);
+    await fixture.whenStable();
+    expect(button().textContent?.trim()).toBe('Catégorie');
+    expect(button().classList).toContain('bg-surface-hover');
+    expect(button().classList).not.toContain('bg-surface-selected');
+    expect(button().querySelector('[class*="before:bg-brand"]')).toBeNull();
+    expect(button().querySelector('svg')).toBeNull();
     fixture.destroy();
   });
 

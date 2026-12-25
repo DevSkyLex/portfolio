@@ -1,5 +1,10 @@
 import { LOCALE_ID } from '@angular/core';
-import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import {
+  type ComponentFixture,
+  type DeferBlockFixture,
+  DeferBlockState,
+  TestBed,
+} from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideContentSnapshots } from '@vfortin/content-web-data-access';
 import { AboutSectionComponent } from '@internal/content-web-feature/lib/ui/sections/about-section/about-section.component';
@@ -59,7 +64,7 @@ const SKILLS: readonly unknown[] = [
  * Function render
  *
  * @description
- * Renders the section over the snapshot, with these skills and these fields of the profile.
+ * Renders the section over the snapshot, with these skills and these fields of the profile, its drawing loaded.
  */
 async function render(
   skills: readonly unknown[] = [],
@@ -80,6 +85,8 @@ async function render(
   const fixture: ComponentFixture<AboutSectionComponent> =
     TestBed.createComponent(AboutSectionComponent);
   await fixture.whenStable();
+  const blocks: DeferBlockFixture[] = await fixture.getDeferBlocks();
+  for (const block of blocks) await block.render(DeferBlockState.Complete);
   return fixture.nativeElement;
 }
 
@@ -101,8 +108,8 @@ describe('AboutSectionComponent', (): void => {
     expect(
       [...(root.querySelector('dl')?.children ?? [])].map(
         (fact: Element): (string | undefined)[] => [
-          fact.querySelector('dt')?.textContent,
-          fact.querySelector('dd')?.textContent,
+          fact.querySelector('dt')?.textContent.trim(),
+          fact.querySelector('dd')?.textContent.trim(),
         ],
       ),
     ).toEqual([
@@ -122,9 +129,11 @@ describe('AboutSectionComponent', (): void => {
     const root: HTMLElement = await render(SKILLS);
     const drawing: Element | null = root.querySelector('content-stack-layers');
     expect(drawing?.textContent.trim()).toBe('');
-    const text: Element | null | undefined = drawing?.previousElementSibling;
+    const place: Element | null | undefined =
+      drawing?.closest('content-about-drawing')?.parentElement;
+    const text: Element | null | undefined = place?.previousElementSibling;
     for (const selector of ['h2', 'p', 'dl']) expect(text?.querySelector(selector)).not.toBeNull();
-    expect(drawing?.nextElementSibling).toBeNull();
+    expect(place?.nextElementSibling).toBeNull();
     expect(root.querySelectorAll('dl')).toHaveLength(1);
   });
 
@@ -132,6 +141,8 @@ describe('AboutSectionComponent', (): void => {
     const root: HTMLElement = await render([]);
     expect(root.querySelector('content-stack-layers')).toBeNull();
     expect(root.querySelectorAll('dl')).toHaveLength(1);
-    expect(root.querySelector('h2')?.closest('div')?.nextElementSibling?.tagName).toBe('DL');
+    expect(root.querySelector('h2')?.closest('div')?.nextElementSibling?.tagName).toBe(
+      'CONTENT-ABOUT-FACTS',
+    );
   });
 });

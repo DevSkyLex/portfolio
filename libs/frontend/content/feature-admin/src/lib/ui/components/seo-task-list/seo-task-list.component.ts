@@ -125,6 +125,6 @@ export class SeoTaskListComponent {
    * @type {string}
    */
   protected readonly rowClasses: string =
-    'group flex min-h-11 w-full items-center gap-2.5 rounded-xs text-start text-[13px]/5 outline-2 -outline-offset-2 outline-transparent focus-visible:outline-accent/55';
+    'group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xs text-start text-sm/5 outline-2 -outline-offset-2 outline-transparent focus-visible:outline-accent/55';
   // #endregion
 }

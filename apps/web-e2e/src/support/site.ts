@@ -1,6 +1,17 @@
 import { expect, type Page, type Locator } from '@playwright/test';
 
 /**
+ * Constant CUSTOMISED_URL
+ *
+ * @description
+ * Address of the built site whose owner changed every setting (`owner-settings.mjs`, D61), served beside the one left as
+ * it is; `null` on a deployed preview, whose settings are its own.
+ */
+export const CUSTOMISED_URL: string | null = process.env['BASE_URL']
+  ? null
+  : `http://localhost:${Number(process.env['E2E_PORT'] ?? '4200') + 1}`;
+
+/**
  * Function chooseFooterOption
  *
  * @description

@@ -6,6 +6,7 @@ import type { LegalDocumentSource } from '@internal/legal-web-feature/lib/models
 import { COOKIE_PREFERENCES } from '@internal/legal-web-feature/lib/tokens/cookie-preferences/cookie-preferences.token';
 import { LEGAL_DOCUMENTS } from '@internal/legal-web-feature/lib/tokens/legal-documents/legal-documents.token';
 import { LegalDocumentComponent } from '@internal/legal-web-feature/lib/ui/components/legal-document/legal-document.component';
+import { describePage } from '@internal/legal-web-feature/lib/utils/describe-page/describe-page.utils';
 
 /**
  * Component PrivacyPageComponent
@@ -74,5 +75,16 @@ export class PrivacyPageComponent {
     COOKIE_PREFERENCES,
     { optional: true },
   );
+  // #endregion
+
+  // #region Constructor
+  public constructor() {
+    describePage({
+      kind: 'privacy',
+      title: $localize`:@@route.privacy:Politique de confidentialité — Valentin Fortin`,
+      description: $localize`:@@legal.privacy.description:Données collectées sur le site de Valentin Fortin, leur usage, leur durée de conservation et vos droits.`,
+      path: '/privacy',
+    });
+  }
   // #endregion
 }

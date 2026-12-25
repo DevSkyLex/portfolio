@@ -1,13 +1,13 @@
 <div data-slot="data-table-toolbar" [class]="toolbarClasses()">
   @if (searchable()) {
-    <div uiInputGroup size="sm" [class]="searchClasses()">
+    <div uiInputGroup class="w-72 @max-[40rem]:w-full">
       <div uiInputGroupAddon>
-        <ng-icon [svg]="icons.search" [size]="size() === 'lg' ? '16' : '14'" aria-hidden="true" />
+        <ng-icon [svg]="icons.search" size="16" strokeWidth="2.25" aria-hidden="true" />
       </div>
       <input
         #searchInput
         uiInputGroupInput
-        [class]="searchTextClasses()"
+        class="text-sm pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
         type="search"
         [value]="state().search"
         [placeholder]="labels().searchPlaceholder"
@@ -35,7 +35,6 @@
     <ui-data-table-facet-filter
       [facet]="facet"
       [labels]="labels()"
-      [size]="size()"
       (valuesChanged)="facetChanged.emit({ id: facet.id, values: $event })"
     />
   }
@@ -56,16 +55,19 @@
   <div class="min-h-0 overflow-hidden">
     <div [class]="filterBarClasses()">
       @for (filter of activeFilters(); track filter.facet + ':' + filter.value) {
-        <span [class]="chipClasses()" data-slot="data-table-filter-chip">
-          <span class="text-fg-faint" i18n="@@ui.data-table.filter-label"
-            >{{ filter.facetLabel }} :</span
+        <span
+          class="inline-flex h-7 items-center gap-1 rounded-full bg-surface-hover ps-3 pe-1 text-[0.8125rem]/5 text-fg pointer-coarse:h-9"
+          data-slot="data-table-filter-chip"
+        >
+          <span class="text-fg-muted" i18n="@@ui.data-table.filter-label"
+            >{{ filter.facetLabel }}&nbsp;:</span
           >
           {{ filter.label }}
           <!-- A 20 px button whose ::after widens the pointer target to 24 px (WCAG 2.5.8). -->
           <button
             #removeButton
             type="button"
-            class="relative inline-flex size-5 cursor-pointer items-center justify-center rounded-2xs text-fg-faint outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit after:absolute after:-inset-0.5 hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none"
+            class="relative inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-fg-muted outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit after:absolute after:-inset-0.5 hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none"
             [attr.aria-label]="labels().removeFilter(filter.facetLabel, filter.label)"
             (click)="removeFilter(filter, $index)"
           >
@@ -79,7 +81,7 @@
           variant="ghost"
           size="sm"
           type="button"
-          [class]="resetClasses()"
+          class="pointer-coarse:h-10"
           data-slot="data-table-reset"
           (click)="reset()"
         >

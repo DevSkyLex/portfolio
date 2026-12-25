@@ -1,0 +1,81 @@
+<!-- Rows reorder by dragging their grip, or with its arrow keys. The contact closes the page: it stands still. -->
+<ul
+  class="-my-2 flex flex-col divide-y divide-border"
+  role="list"
+  uiSortableList
+  [disabled]="pending()"
+  (moved)="reorder($event)"
+>
+  @for (row of movable(); track row.key) {
+    <li
+      class="[&.cdk-drag-preview]:h-auto! [&.cdk-drag-preview]:py-0!"
+      [uiSortableItem]="row.index"
+    >
+      <content-fold-row
+        indented
+        [rowId]="row.id"
+        [name]="row.name"
+        [summary]="row.summary"
+        [muted]="!row.visible"
+        [failed]="row.failed"
+        [still]="rows.still()"
+        [open]="rows.opened().has(row.key)"
+        (openChange)="rows.toggle(row.key, $event)"
+      >
+        <button
+          foldRowHandle
+          uiBtn
+          uiSortableHandle
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          class="pointer-coarse:size-10"
+          uiTooltip="Glisser, ou flèches haut et bas"
+          i18n-uiTooltip="@@admin.site.section.moveHint"
+          [id]="row.id + '-handle'"
+          [attr.aria-label]="moveLabel(row.name)"
+          [disabled]="pending()"
+        >
+          <ng-icon [svg]="icons.grip" size="16" aria-hidden="true" />
+        </button>
+        <button
+          foldRowAside
+          uiSwitch
+          uiTooltip="Afficher sur l’accueil"
+          i18n-uiTooltip="@@admin.site.section.visible"
+          [id]="row.id + '-visible'"
+          [attr.aria-label]="visibleLabel(row.name)"
+          [formField]="row.fields.visible"
+        ></button>
+        <content-section-fields
+          [rowId]="row.id"
+          [name]="row.name"
+          [section]="row.fields"
+          [today]="today()"
+        />
+      </content-fold-row>
+    </li>
+  }
+  @if (contact(); as row) {
+    <li>
+      <content-fold-row
+        indented
+        [rowId]="row.id"
+        [name]="row.name"
+        [summary]="row.summary"
+        [failed]="row.failed"
+        [still]="rows.still()"
+        [open]="rows.opened().has(row.key)"
+        (openChange)="rows.toggle(row.key, $event)"
+      >
+        <content-section-fields
+          [rowId]="row.id"
+          [name]="row.name"
+          [section]="row.fields"
+          [today]="today()"
+          (contentRequested)="contactRequested.emit()"
+        />
+      </content-fold-row>
+    </li>
+  }
+</ul>

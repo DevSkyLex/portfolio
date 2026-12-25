@@ -1,0 +1,62 @@
+@let shown = phase();
+<div [class]="shown ? classes.panel : classes.idle">
+  <!-- Always mounted, empty at rest: a live region announces only what changes inside it. -->
+  <p
+    role="status"
+    data-slot="save-status"
+    [class]="shown === 'unsaved' ? classes.unsaved : classes.status"
+  >
+    @if (shown === 'saved') {
+      <ng-icon
+        class="shrink-0 text-success-ink"
+        [svg]="icons.saved"
+        size="16"
+        strokeWidth="2.25"
+        aria-hidden="true"
+      />
+    } @else if (shown === 'saving') {
+      <ui-spinner size="sm" label="" />
+    } @else if (shown) {
+      <span class="size-1.5 shrink-0 rounded-full bg-warning-ink" aria-hidden="true"></span>
+    }
+    <span [class]="shown === 'saving' ? classes.saving : 'truncate'">{{
+      shown ? labels()[shown] : ''
+    }}</span>
+  </p>
+  @if (editing()) {
+    <span class="flex shrink-0 items-center gap-1.5">
+      @if (discardable()) {
+        <button
+          uiBtn
+          variant="ghost"
+          size="sm"
+          class="pointer-coarse:h-10"
+          type="button"
+          aria-label="Abandonner les modifications"
+          i18n-aria-label="@@ui.saveBar.discardLabel"
+          i18n="@@ui.saveBar.discard"
+          [disabled]="pending()"
+          (click)="discarded.emit()"
+        >
+          Abandonner
+        </button>
+      }
+      <button
+        uiBtn
+        size="sm"
+        class="gap-2.5 pe-2.5 @max-[30rem]:pe-4 pointer-coarse:h-10 pointer-coarse:pe-4"
+        type="submit"
+        [attr.aria-keyshortcuts]="modifier.ariaKeys(['Mod', 'S'])"
+        [disabled]="pending() || !canSave()"
+      >
+        <ng-container i18n="@@ui.saveBar.save">Enregistrer</ng-container>
+        <kbd
+          uiKbd
+          class="h-5 min-w-0 rounded-full border-0 bg-current/12 px-2 text-[11px]/4 font-normal text-current @max-[30rem]:hidden pointer-coarse:hidden"
+          aria-hidden="true"
+          >{{ modifier.key }} S</kbd
+        >
+      </button>
+    </span>
+  }
+</div>

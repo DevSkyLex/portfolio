@@ -33,3 +33,14 @@ export const ADMIN_DOCUMENT_ATTRIBUTE = 'data-admin' as const;
  * @type {string}
  */
 export const ADMIN_SCROLLBAR_PROPERTY = '--admin-scrollbar' as const;
+
+/**
+ * Constant ADMIN_SCROLLBAR_LIMIT
+ *
+ * @description
+ * Width in pixels that no classic scrollbar reaches: a window wider than its page by more than that is a
+ * phone counting what overflows the page.
+ *
+ * @type {number}
+ */
+export const ADMIN_SCROLLBAR_LIMIT = 32 as const;

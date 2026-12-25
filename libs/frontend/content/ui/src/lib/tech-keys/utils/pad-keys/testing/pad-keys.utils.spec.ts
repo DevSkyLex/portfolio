@@ -34,8 +34,8 @@ describe('padKeys', (): void => {
     ).toEqual([...LEADING].sort());
   });
 
-  it('engraves a technology once, whatever its spelling, and leaves out the ones without a logo', (): void => {
-    const keys: PadKey[] = padKeys(['postgres', 'playwright'], ['postgresql', 'angular', 'cobol']);
+  it('prints a technology once, whatever its spelling, and leaves out the ones without a logo', (): void => {
+    const keys: PadKey[] = padKeys(['postgres', 'oauth'], ['postgresql', 'angular', 'cobol']);
     expect(
       keys.map((key: PadKey): string | null => key.tech).filter((tech): boolean => tech !== null),
     ).toEqual(['postgresql', 'angular']);

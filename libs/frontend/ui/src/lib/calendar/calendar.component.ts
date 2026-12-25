@@ -523,7 +523,8 @@ export class CalendarComponent implements FormValueControl<Date | null> {
    * @description
    * Builds the cell's base, focus, selection, today, adjacent-month, and unavailable utility classes.
    * A range end squares the corners facing the band when the band goes on in its week row, so that
-   * the end and the band read as one shape.
+   * the end and the band read as one shape. On a touch screen the target grows to 40 px over the room
+   * around the button.
    *
    * @param {CalendarDay} day - Display and interaction state for the grid cell.
    * @param {boolean} first - Whether the cell opens its week row.
@@ -533,9 +534,11 @@ export class CalendarComponent implements FormValueControl<Date | null> {
    */
   protected dayClasses(day: CalendarDay, first: boolean, last: boolean): string {
     return cn(
-      'inline-flex size-9 items-center justify-center rounded-md border border-transparent text-data text-fg tabular-nums',
+      'relative inline-flex size-9 items-center justify-center rounded-md border border-transparent text-data text-fg tabular-nums',
+      'pointer-coarse:after:absolute pointer-coarse:after:-inset-0.75',
       'transition-[background-color,border-color,color] duration-(--dur-pop) ease-orbit hover:bg-surface-hover motion-reduce:transition-none',
-      'outline-4 outline-offset-0 outline-transparent focus-visible:border-fg/55 focus-visible:outline-fg/12',
+      // Not `focus-visible`: Firefox leaves it out of a calendar opened with a click, whose arrows then showed nothing.
+      'outline-4 outline-offset-0 outline-transparent focus:border-fg/55 focus:outline-fg/12',
       day.outside && 'text-fg-faint',
       day.today && !day.selected && 'border-border-strong',
       day.selected && 'bg-fill text-on-fill hover:bg-fg-muted',

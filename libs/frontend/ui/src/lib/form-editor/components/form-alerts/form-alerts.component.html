@@ -1,0 +1,81 @@
+@if (conflict()) {
+  <div uiTile [class]="settings.notice">
+    <div uiAlert uiConflictAlert variant="warning" [class]="settings.alert">
+      <ng-icon [svg]="icons.conflict" size="16" strokeWidth="2.25" aria-hidden="true" />
+      <p uiAlertTitle>{{ conflictTitle() }}</p>
+      <div uiAlertDescription>
+        <p>{{ conflictHint() }}</p>
+        @if (asked() && failure(); as error) {
+          <p class="mt-1 text-fg">{{ error.message }}</p>
+        }
+        <button
+          uiBtn
+          variant="secondary"
+          size="sm"
+          class="mt-3 pointer-coarse:h-10"
+          type="button"
+          i18n="@@ui.formAlerts.reload"
+          (click)="reload()"
+        >
+          Recharger
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (!ready()) {
+  @if (failure(); as error) {
+    <div uiTile [class]="settings.notice">
+      <div uiAlert variant="danger" [class]="settings.alert">
+        <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+        @if (missing()) {
+          <p uiAlertTitle>{{ missingTitle() }}</p>
+          <div uiAlertDescription>
+            <p>{{ missingHint() }}</p>
+            <a
+              uiBtn
+              variant="secondary"
+              size="sm"
+              class="mt-3 pointer-coarse:h-10"
+              routerLink=".."
+              >{{ backLabel() }}</a
+            >
+          </div>
+        } @else {
+          <p uiAlertTitle>{{ failureTitle() }}</p>
+          <div uiAlertDescription>
+            <p>{{ error.message }}</p>
+            <button
+              uiBtn
+              variant="secondary"
+              size="sm"
+              class="mt-3 pointer-coarse:h-10"
+              type="button"
+              i18n="@@ui.formAlerts.retry"
+              (click)="reload()"
+            >
+              Réessayer
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <span class="sr-only" role="status">{{ loadingLabel() }}</span>
+    <div aria-hidden="true" [class]="settings.layout">
+      @for (tile of tiles(); track tile) {
+        <div uiTile [class]="settings.section">
+          <div [class]="settings.header">
+            <span uiSkeleton class="h-6 w-36"></span>
+            <span uiSkeleton class="h-12 w-full"></span>
+          </div>
+          <div [class]="settings.fields">
+            <span uiSkeleton class="h-10 w-full"></span>
+            <span uiSkeleton class="h-24 w-full"></span>
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

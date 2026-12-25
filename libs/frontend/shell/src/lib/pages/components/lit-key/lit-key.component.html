@@ -1,0 +1,107 @@
+<!-- Light of the key on the page, under every key of the group: it stays in place while the key goes down. -->
+<svg
+  class="absolute inset-0 -z-1 size-full overflow-visible opacity-0 transition-opacity duration-300 ease-orbit in-data-down:opacity-100 motion-reduce:transition-none"
+  viewBox="0 0 140 150"
+>
+  <defs>
+    <radialGradient [attr.id]="id + '-pool'">
+      <stop class="[stop-color:var(--light)]" offset="0" stop-opacity="0.5" />
+      <stop class="[stop-color:var(--light)]" offset="0.25" stop-opacity="0.32" />
+      <stop class="[stop-color:var(--light)]" offset="0.5" stop-opacity="0.15" />
+      <stop class="[stop-color:var(--light)]" offset="0.75" stop-opacity="0.04" />
+      <stop class="[stop-color:var(--light)]" offset="1" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <ellipse cx="70" cy="98" rx="330" ry="150" [attr.fill]="paint.pool" />
+</svg>
+<!-- Dark in both themes, like the keys of the first screen; the light comes from the host, in the theme of the page. -->
+<span
+  class="block transition-transform duration-300 ease-orbit in-data-down:translate-y-[7.33%] motion-reduce:transition-none"
+  data-theme="dark"
+>
+  <svg class="block w-full overflow-visible" viewBox="0 0 140 150">
+    <defs>
+      <linearGradient [attr.id]="id + '-body'" x2="0" y2="1">
+        <stop class="[stop-color:color-mix(in_srgb,var(--ink)_18%,var(--surface))]" offset="0" />
+        <stop class="[stop-color:color-mix(in_srgb,var(--ink)_11%,var(--surface))]" offset="0.8" />
+        <stop class="[stop-color:color-mix(in_srgb,var(--ink)_6%,var(--surface))]" offset="1" />
+      </linearGradient>
+      <linearGradient [attr.id]="id + '-face'" x2="0.25" y2="1">
+        <stop class="[stop-color:color-mix(in_srgb,var(--ink)_20%,var(--surface))]" offset="0" />
+        <stop class="[stop-color:color-mix(in_srgb,var(--ink)_11%,var(--surface))]" offset="1" />
+      </linearGradient>
+      <linearGradient [attr.id]="id + '-rim'" x2="0" y2="1">
+        <stop class="[stop-color:var(--ink)]" offset="0" stop-opacity="0.34" />
+        <stop class="[stop-color:var(--ink)]" offset="0.3" stop-opacity="0.07" />
+        <stop class="[stop-color:var(--ink)]" offset="1" stop-opacity="0.1" />
+      </linearGradient>
+      <!-- Light on the side of a key that faces the one that is down, and on its face. -->
+      <linearGradient [attr.id]="id + '-side'">
+        <stop class="[stop-color:var(--light)]" offset="0.3" stop-opacity="0" />
+        <stop class="[stop-color:var(--light)]" offset="0.7" stop-opacity="0.22" />
+        <stop class="[stop-color:var(--light)]" offset="1" stop-opacity="0.85" />
+      </linearGradient>
+      <linearGradient [attr.id]="id + '-sheen'">
+        <stop class="[stop-color:var(--light)]" offset="0.3" stop-opacity="0" />
+        <stop class="[stop-color:var(--light)]" offset="1" stop-opacity="0.16" />
+      </linearGradient>
+      <!-- The key that is down, lit from under it. -->
+      <linearGradient [attr.id]="id + '-down'" x2="0" y2="1">
+        <stop
+          class="[stop-color:color-mix(in_srgb,var(--light)_30%,color-mix(in_srgb,var(--ink)_14%,var(--surface)))]"
+          offset="0.5"
+        />
+        <stop class="[stop-color:var(--light)]" offset="1" />
+      </linearGradient>
+      <filter [attr.id]="id + '-blur'" x="-0.4" y="-0.4" width="1.8" height="1.8">
+        <feGaussianBlur stdDeviation="9" />
+      </filter>
+    </defs>
+    <g
+      class="transition-opacity duration-300 ease-orbit in-data-down:opacity-0 motion-reduce:transition-none"
+    >
+      <path [attr.d]="outlines.body" [attr.fill]="paint.body" />
+      <path [attr.d]="outlines.face" [attr.fill]="paint.face" />
+      <g
+        class="opacity-0 transition-opacity duration-300 ease-orbit in-data-[light=right]:opacity-100 motion-reduce:transition-none"
+      >
+        <path
+          [attr.d]="outlines.body + outlines.face"
+          [attr.fill]="paint.side"
+          fill-rule="evenodd"
+        />
+        <path [attr.d]="outlines.face" [attr.fill]="paint.sheen" />
+      </g>
+      <g
+        class="opacity-0 transition-opacity duration-300 ease-orbit in-data-[light=left]:opacity-100 motion-reduce:transition-none"
+        transform="matrix(-1 0 0 1 140 0)"
+      >
+        <path
+          [attr.d]="outlines.body + outlines.face"
+          [attr.fill]="paint.side"
+          fill-rule="evenodd"
+        />
+        <path [attr.d]="outlines.face" [attr.fill]="paint.sheen" />
+      </g>
+    </g>
+    <g
+      class="opacity-0 transition-opacity duration-300 ease-orbit in-data-down:opacity-100 motion-reduce:transition-none"
+    >
+      <path
+        class="fill-(--light)"
+        [attr.d]="outlines.body"
+        [attr.filter]="paint.blur"
+        transform="matrix(1.08 0 0 1.08 -5.6 -6)"
+      />
+      <!-- Shorter: a part of it is under the plate. -->
+      <path [attr.d]="outlines.body" [attr.fill]="paint.down" transform="scale(1 0.955)" />
+      <path [attr.d]="outlines.face" [attr.fill]="paint.face" />
+      <path class="fill-(--light)" [attr.d]="outlines.face" fill-opacity="0.1" />
+    </g>
+    <path [attr.d]="outlines.face" [attr.stroke]="paint.rim" fill="none" stroke-width="1.4" />
+  </svg>
+  <span
+    class="@container absolute inset-x-0 top-[2.3%] flex h-[83.4%] items-center justify-center text-fg-faint transition-colors duration-300 ease-orbit in-data-down:text-(--light) motion-reduce:transition-none"
+    ><ng-content
+  /></span>
+</span>

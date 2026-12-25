@@ -5,31 +5,20 @@
   }
 </ui-page-header>
 
-<div
-  class="flex w-full min-w-0 flex-1 flex-col gap-6 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-8 @max-[640px]:px-4 @max-[640px]:py-6"
->
-  @if (store.conflict()) {
-    <div uiAlert contentConflictAlert variant="warning">
-      <ng-icon [svg]="icons.conflict" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.information.conflict.title">
-        Les informations ont été modifiées ailleurs depuis leur ouverture.
-      </p>
-      <div uiAlertDescription class="gap-2 text-[13px]/5">
-        <p i18n="@@admin.information.conflict.description">Recharger remplace vos modifications.</p>
-        <button
-          uiBtn
-          variant="secondary"
-          size="xs"
-          class="pointer-coarse:h-10"
-          type="button"
-          (click)="reload()"
-          i18n="@@admin.information.conflict.reload"
-        >
-          Recharger
-        </button>
-      </div>
-    </div>
-  }
+<div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+  <ui-form-alerts
+    conflictTitle="Les informations ont été modifiées ailleurs depuis leur ouverture."
+    i18n-conflictTitle="@@admin.information.conflict.title"
+    failureTitle="Impossible de charger les informations"
+    i18n-failureTitle="@@admin.information.loadError"
+    loadingLabel="Chargement des informations…"
+    i18n-loadingLabel="@@admin.information.loading"
+    [sections]="3"
+    [ready]="values() !== null"
+    [conflict]="store.conflict()"
+    [failure]="store.loadCallState().error"
+    (reloaded)="reload()"
+  />
 
   @if (values(); as initial) {
     <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
@@ -40,54 +29,5 @@
       [serverErrors]="store.writeError()?.fieldErrors ?? []"
       (submitted)="save($event)"
     />
-  } @else if (store.loadCallState().error; as failure) {
-    <div uiAlert variant="danger">
-      <ng-icon [svg]="icons.error" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.information.loadError">
-        Impossible de charger les informations
-      </p>
-      <div uiAlertDescription class="gap-2 text-[13px]/5">
-        <p>{{ failure.message }}</p>
-        <button
-          uiBtn
-          variant="secondary"
-          size="xs"
-          class="pointer-coarse:h-10"
-          type="button"
-          (click)="reload()"
-          i18n="@@admin.information.retry"
-        >
-          Réessayer
-        </button>
-      </div>
-    </div>
-  } @else {
-    <span class="sr-only" role="status" i18n="@@admin.information.loading"
-      >Chargement des informations…</span
-    >
-    <div aria-hidden="true" [class]="settings.layout">
-      <div [class]="settings.section">
-        <div [class]="settings.header">
-          <span uiSkeleton class="h-5 w-24"></span>
-          <span uiSkeleton class="h-10 w-full"></span>
-        </div>
-        <div [class]="settings.fields">
-          <span uiSkeleton class="h-20 w-full"></span>
-          <span uiSkeleton class="h-20 w-full"></span>
-          <span uiSkeleton class="h-32 w-full"></span>
-        </div>
-      </div>
-      <div [class]="settings.section">
-        <div [class]="settings.header">
-          <span uiSkeleton class="h-5 w-16"></span>
-          <span uiSkeleton class="h-15 w-full"></span>
-        </div>
-        <div class="flex min-w-0 flex-col gap-2">
-          <span uiSkeleton class="h-9 w-full"></span>
-          <span uiSkeleton class="h-9 w-full"></span>
-          <span uiSkeleton class="h-9 w-full"></span>
-        </div>
-      </div>
-    </div>
   }
 </div>

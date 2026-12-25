@@ -1,0 +1,46 @@
+<!-- The press of a button leaves the focus, and the keyboard of a phone, to the code. -->
+<div
+  class="flex flex-wrap gap-1.5"
+  role="group"
+  aria-label="Ajouter au schéma"
+  i18n-aria-label="@@admin.article.diagram.pieces"
+  (mousedown)="$event.preventDefault()"
+>
+  @for (item of pieces; track item.piece) {
+    <button
+      uiBtn
+      variant="secondary"
+      size="xs"
+      class="ps-2.5 pointer-coarse:h-10 pointer-coarse:px-3.5 pointer-coarse:text-sm"
+      type="button"
+      [disabled]="item.piece === 'link' && !linkable()"
+      (click)="insert(item.piece)"
+    >
+      <ng-icon
+        class="text-fg-muted"
+        [svg]="item.icon"
+        size="14"
+        strokeWidth="2.25"
+        aria-hidden="true"
+      />
+      {{ item.label }}
+    </button>
+  }
+</div>
+<ui-combobox
+  size="sm"
+  emptyText="Aucun logo trouvé"
+  i18n-emptyText="@@admin.article.diagram.logo.empty"
+  [ariaLabel]="search()"
+  [placeholder]="search()"
+  [clearOnSelect]="true"
+  [entries]="logos"
+  (valueChange)="pick($event)"
+>
+  <ng-template uiComboboxItem [uiComboboxItemOf]="logos" let-entry>
+    <span class="inline-flex min-w-0 items-center gap-2.5">
+      <content-architecture-icon class="size-4" [icon]="entry.value" />
+      <span class="truncate">{{ entry.label }}</span>
+    </span>
+  </ng-template>
+</ui-combobox>

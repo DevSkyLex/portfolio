@@ -11,12 +11,12 @@ const cover: ProjectImage = {
   alt: 'Accueil de Library Trails',
 };
 
-/** Renders a card, with the fields of the project and the inputs that differ. */
-async function render(
+/** A card, with the fields of the project and the inputs that differ. */
+async function create(
   project: Readonly<Record<string, unknown>> = {},
   inputs: Readonly<Record<string, unknown>> = {},
-): Promise<HTMLElement> {
-  TestBed.configureTestingModule({ providers: [provideRouter([])] });
+): Promise<ComponentFixture<ProjectCardComponent>> {
+  TestBed.resetTestingModule().configureTestingModule({ providers: [provideRouter([])] });
   const fixture: ComponentFixture<ProjectCardComponent> =
     TestBed.createComponent(ProjectCardComponent);
   fixture.componentRef.setInput('project', {
@@ -37,7 +37,12 @@ async function render(
   fixture.componentRef.setInput('link', '/articles/library-trails');
   for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
   await fixture.whenStable();
-  return fixture.nativeElement;
+  return fixture;
+}
+
+/** Element of the card that `create` renders. */
+async function render(...card: Parameters<typeof create>): Promise<HTMLElement> {
+  return (await create(...card)).nativeElement;
 }
 
 /** Texts under the tile, in reading order. */
@@ -83,11 +88,14 @@ describe('ProjectCardComponent', (): void => {
   it.each([
     [
       false,
-      '(min-width: 1328px) 990px, (min-width: 1146px) 76vw, (min-width: 786px) 92vw, (min-width: 550px) 160vw, 190vw',
+      '(min-width: 1328px) 990px, (min-width: 1146px) 76vw, (min-width: 786px) 92vw, (min-width: 660px) 132vw, (min-width: 550px) 160vw, 190vw',
     ],
-    [true, '(min-width: 1328px) 1000px, (min-width: 810px) 83vw, (min-width: 550px) 160vw, 190vw'],
+    [
+      true,
+      '(min-width: 1328px) 990px, (min-width: 1146px) 76vw, (min-width: 960px) 92vw, (min-width: 778px) 112vw, (min-width: 660px) 132vw, (min-width: 550px) 160vw, 190vw',
+    ],
   ])(
-    'keeps the picture decorative and sizes it for its column (wide: %s)',
+    'keeps the picture decorative and sizes it for its tile (wide: %s)',
     async (wide: boolean, sizes: string): Promise<void> => {
       const image: HTMLImageElement | null = (await render({ cover }, { wide })).querySelector(
         'img',
@@ -96,4 +104,109 @@ describe('ProjectCardComponent', (): void => {
       expect(image?.getAttribute('sizes')).toBe(sizes);
     },
   );
+
+  describe('light of the edge', (): void => {
+    /** A card of 600 by 500 px whose tile takes the first 338, and what it says of the pointer. */
+    async function lightable(): Promise<{
+      host: HTMLElement;
+      light: () => string[];
+      destroy: () => void;
+    }> {
+      const fixture: ComponentFixture<ProjectCardComponent> = await create({ cover });
+      const host: HTMLElement = fixture.nativeElement;
+      const tile: HTMLElement | null = host.querySelector('content-project-cover');
+      if (!tile) throw new Error('The card has no tile.');
+      vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 600, 500));
+      vi.spyOn(tile, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 600, 338));
+      return {
+        host,
+        destroy: (): void => fixture.destroy(),
+        light: (): string[] =>
+          ['--rim', '--rim-x', '--rim-y'].map((name: string): string =>
+            tile.style.getPropertyValue(name),
+          ),
+      };
+    }
+
+    const move = (clientX: number, clientY: number): boolean =>
+      document.dispatchEvent(new PointerEvent('pointermove', { clientX, clientY }));
+
+    it('is under the pointer, wherever it is on the card', async (): Promise<void> => {
+      const { light } = await lightable();
+      move(140, 60);
+      expect(light()).toEqual(['1.00', '40px', '10px']);
+      move(400.4, 500);
+      expect(light()).toEqual(['1.00', '300px', '450px']);
+    });
+
+    it('grows as the pointer comes near the card, and dies where it was', async (): Promise<void> => {
+      const { light } = await lightable();
+      move(796, 60);
+      expect(light()).toEqual(['', '', '']);
+      move(748, 60);
+      expect(light()).toEqual(['0.50', '648px', '10px']);
+      move(1200, 900);
+      expect(light()).toEqual(['0.00', '648px', '10px']);
+    });
+
+    it('follows the page that scrolls under a pointer at rest', async (): Promise<void> => {
+      const { host, light } = await lightable();
+      move(140, 60);
+      vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 84, 600, 500));
+      document.dispatchEvent(new Event('scroll'));
+      expect(light()[0]).toBe('0.75');
+    });
+
+    /** Another card that comes in the list, and with it a render of the page. */
+    async function add(): Promise<HTMLElement> {
+      const fixture: ComponentFixture<ProjectCardComponent> =
+        TestBed.createComponent(ProjectCardComponent);
+      fixture.componentRef.setInput('project', {
+        title: 'Atlas',
+        summary: '',
+        lead: '',
+        place: '',
+        techs: [],
+        cover: null,
+      });
+      fixture.componentRef.setInput('link', '/projects/atlas');
+      await fixture.whenStable();
+      return fixture.nativeElement;
+    }
+
+    it('goes out when the list takes the card away from a pointer at rest', async (): Promise<void> => {
+      const { host, light } = await lightable();
+      move(140, 60);
+      vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(800, 50, 600, 500));
+      await add();
+      expect(light()[0]).toBe('0.00');
+    });
+
+    it('is there at once on a card that appears near a pointer at rest', async (): Promise<void> => {
+      await lightable();
+      // Without a layout the new card is a point at the corner of the window.
+      move(0, 48);
+      const tile: HTMLElement | null = (await add()).querySelector('content-project-cover');
+      expect(tile?.style.getPropertyValue('--rim')).toBe('0.50');
+    });
+
+    it('stops with the card', async (): Promise<void> => {
+      const { light, destroy } = await lightable();
+      // The card alone: the service that follows the pointer outlives it.
+      destroy();
+      move(140, 60);
+      expect(light()).toEqual(['', '', '']);
+    });
+  });
+
+  it('puts the texts of a wide card beside its tile, in the same reading order', async (): Promise<void> => {
+    const columns = (host: HTMLElement): boolean | undefined =>
+      host
+        .querySelector('content-project-cover')
+        ?.parentElement?.className.includes('/page:grid-cols-');
+    const wide: HTMLElement = await render({ cover }, { wide: true });
+    expect(columns(wide)).toBe(true);
+    expect(texts(wide)).toEqual(texts(await render({ cover })));
+    expect(columns(await render({ cover }))).toBe(false);
+  });
 });

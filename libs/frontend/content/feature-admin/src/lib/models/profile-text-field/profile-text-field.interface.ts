@@ -14,9 +14,9 @@ export interface ProfileTextField {
    * @description
    * Profile field, also its contract path.
    *
-   * @type {'heroIntro' | 'aboutStatement' | 'aboutLead'}
+   * @type {'aboutStatement' | 'aboutLead'}
    */
-  readonly key: 'heroIntro' | 'aboutStatement' | 'aboutLead';
+  readonly key: 'aboutStatement' | 'aboutLead';
 
   /**
    * Property label

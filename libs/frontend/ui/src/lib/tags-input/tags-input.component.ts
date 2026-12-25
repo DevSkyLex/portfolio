@@ -471,16 +471,40 @@ export class TagsInputComponent implements FormValueControl<readonly string[]> {
    *
    * @description
    * Badge overrides: room for the trailing button, the highlight while its button has the keyboard
-   * focus, the mono face, and the D43 nesting radius at `sm` (6 px box, 5 px gap: `2xs`).
+   * focus, the mono face, the pill that fills the height of a `md` box, and at `sm` the D43 nesting
+   * radius (6 px box, 5 px gap: `2xs`).
    *
    * @type {Signal<string>}
    */
   protected readonly tagClasses: Signal<string> = computed<string>(() =>
     cn(
-      'max-w-full bg-surface-hover pe-0.5 has-focus-visible:bg-surface-selected data-invalid:border-danger',
-      this.disabled() && 'pe-2',
+      'max-w-full bg-surface-hover has-focus-visible:bg-surface-selected',
+      this.size() === 'sm'
+        ? 'rounded-xs pe-0.5'
+        : 'h-7.5 gap-1 rounded-full border-transparent ps-3 pe-1 text-sm/5 text-fg pointer-coarse:pe-0',
+      this.disabled() && (this.size() === 'sm' ? 'pe-2' : 'pe-3 pointer-coarse:pe-3'),
       this.mono() && 'font-mono',
-      this.size() === 'sm' && 'rounded-xs',
+      this.mono() && this.size() === 'md' && 'text-[13px]/5',
+      'data-invalid:border-danger',
+    ),
+  );
+
+  /**
+   * Property removeClasses
+   * @readonly
+   *
+   * @description
+   * Remove button of a tag: 16 px at `sm`, 22 px at `md` and the whole height of the pill under a
+   * finger. `::after` widens the pointer target to 24 px (WCAG 2.5.8).
+   *
+   * @type {Signal<string>}
+   */
+  protected readonly removeClasses: Signal<string> = computed<string>(() =>
+    cn(
+      'relative inline-flex shrink-0 cursor-pointer items-center justify-center text-fg-faint outline-none after:absolute hover:bg-surface-hover hover:text-fg focus-visible:bg-surface-hover focus-visible:text-fg',
+      this.size() === 'sm'
+        ? 'size-4 rounded-2xs after:-inset-1'
+        : 'size-5.5 rounded-full after:-inset-0.5 pointer-coarse:size-7.5',
     ),
   );
 
@@ -497,7 +521,9 @@ export class TagsInputComponent implements FormValueControl<readonly string[]> {
   protected readonly inputClasses: Signal<string> = computed<string>(() =>
     cn(
       'h-5 w-20 min-w-0 grow bg-transparent px-1.5 text-fg outline-none placeholder:text-fg-faint disabled:cursor-not-allowed pointer-coarse:h-7 pointer-coarse:text-base',
-      this.mono() && 'font-mono text-[12px]',
+      this.size() === 'md' && 'h-7.5 px-2 pointer-coarse:h-7.5',
+      this.mono() && 'font-mono',
+      this.mono() && (this.size() === 'sm' ? 'text-[12px]' : 'text-sm'),
     ),
   );
 

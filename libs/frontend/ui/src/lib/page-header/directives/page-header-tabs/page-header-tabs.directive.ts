@@ -17,8 +17,8 @@ import { cn } from '@internal/ui/lib/class-names/class-names.utils';
  *
  * @description
  * 40 px row under the title of a `ui-page-header` holding the page's `uiTabsList`, or a list of links
- * marking the current one with `aria-current`. The tabs start on the page gutter and take the compact
- * 13 px size; the list drops its own hairline, so that the selected underline rests on the bar's. On a
+ * marking the current one with `aria-current`. The tabs start on the page gutter, in 14 px; the list drops its own
+ * hairline, so that the selected underline rests on the bar's. On a
  * narrow page the row scrolls sideways, without a scrollbar, instead of widening the page, and centres
  * the selected tab when the page opens and at each change.
  */
@@ -64,9 +64,9 @@ export class PageHeaderTabsDirective {
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'flex h-10 min-w-0 scroll-px-6 [scrollbar-width:none]! overflow-x-auto overflow-y-hidden overscroll-x-contain px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] motion-safe:scroll-smooth @max-[640px]:px-4 [&::-webkit-scrollbar]:hidden',
+      'flex h-10 min-w-0 scroll-px-6 [scrollbar-width:none]! overflow-x-auto overflow-y-hidden overscroll-x-contain gutter motion-safe:scroll-smooth [&::-webkit-scrollbar]:hidden',
       '[&_[data-slot=tabs-list]]:shrink-0 [&_[data-slot=tabs-list]]:gap-5 [&_[data-slot=tabs-list]]:border-b-0',
-      '[&_[data-slot=tabs-trigger]]:mb-0 [&_[data-slot=tabs-trigger]]:h-10 [&_[data-slot=tabs-trigger]]:text-[13px]/5 [&_[data-slot=tabs-trigger]]:after:-bottom-px',
+      '[&_[data-slot=tabs-trigger]]:mb-0 [&_[data-slot=tabs-trigger]]:h-10 [&_[data-slot=tabs-trigger]]:text-sm/5 [&_[data-slot=tabs-trigger]]:after:-bottom-px',
       this.class(),
     ),
   );

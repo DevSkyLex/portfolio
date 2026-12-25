@@ -8,8 +8,6 @@ import {
   viewChild,
   type Signal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   type AdminMaintenance,
   AdminMaintenanceStore,
@@ -17,20 +15,14 @@ import {
   toMaintenanceDraft,
 } from '@vfortin/content-web-data-access/admin';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
-  ButtonDirective,
   ConfirmDialogService,
+  FormAlertsComponent,
+  modalOpen,
   PAGE_HEADER_IMPORTS,
-  SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { MaintenanceFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/maintenance-form/maintenance-form.component';
 import type { MaintenanceFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/maintenance-form/models/maintenance-form-values.model';
-import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
-import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 
 /**
  * Component AdminMaintenancePageComponent
@@ -44,17 +36,7 @@ import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-o
  */
 @Component({
   selector: 'content-admin-maintenance-page',
-  imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
-    ButtonDirective,
-    ConflictAlertDirective,
-    MaintenanceFormComponent,
-    NgIcon,
-    PAGE_HEADER_IMPORTS,
-    SkeletonDirective,
-  ],
+  imports: [FormAlertsComponent, MaintenanceFormComponent, PAGE_HEADER_IMPORTS],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [AdminMaintenanceStore],
   host: {
@@ -93,31 +75,6 @@ export class AdminMaintenancePageComponent {
       const setting: AdminMaintenance | null = this.store.setting();
       return setting ? toMaintenanceDraft(setting) : null;
     });
-
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Icons of the conflict and load error alerts.
-   *
-   * @type {{ readonly conflict: typeof lucideTriangleAlert; readonly error: typeof lucideCircleAlert }}
-   */
-  protected readonly icons: {
-    readonly conflict: typeof lucideTriangleAlert;
-    readonly error: typeof lucideCircleAlert;
-  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes, for the skeleton.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property form
@@ -209,7 +166,7 @@ export class AdminMaintenancePageComponent {
     if (this.store.writing()) return false;
     if (!this.dirty()) return true;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.maintenance.leave.title:Quitter sans enregistrer ?`,
+      title: $localize`:@@admin.maintenance.leave.title:Quitter sans enregistrer\u00a0?`,
       description: $localize`:@@admin.maintenance.leave.description:Les modifications de la maintenance seront perdues.`,
       confirmLabel: $localize`:@@admin.maintenance.leave.confirm:Quitter`,
       cancelLabel: $localize`:@@admin.maintenance.leave.cancel:Continuer la modification`,

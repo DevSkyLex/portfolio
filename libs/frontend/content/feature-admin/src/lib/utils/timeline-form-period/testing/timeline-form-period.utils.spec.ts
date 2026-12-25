@@ -24,6 +24,7 @@ const values = (period: Partial<TimelineEntryFormValues>): TimelineEntryFormValu
   endMonth: null,
   endYear: null,
   techs: ['angular'],
+  logo: '',
   ...period,
 });
 

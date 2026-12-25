@@ -78,9 +78,20 @@ describe('PadQuality', (): void => {
 
   it('gives the slow move back, once, to a machine that was only busy at the start', (): void => {
     const quality: PadQuality = new PadQuality();
-    run(quality, 400, 5);
-    expect(quality.sparse).toBe(true);
+    run(quality, 400, 2);
+    expect([quality.sparse, quality.hopeful]).toEqual([true, true]);
     run(quality, 5, 5);
-    expect(quality.sparse).toBe(false);
+    expect([quality.sparse, quality.hopeful]).toEqual([false, false]);
+  });
+
+  it('loses hope in a machine that stays slow', (): void => {
+    const quality: PadQuality = new PadQuality();
+    run(quality, 400, 60);
+    expect([quality.sparse, quality.hopeful]).toEqual([true, true]);
+    // A late answer may be the one of the browser: it is weighed while there is hope.
+    expect(quality.unsure(46)).toBe(true);
+    for (let index: number = 0; index < 20; index++) quality.hope();
+    expect(quality.hopeful).toBe(false);
+    expect(quality.unsure(46)).toBe(false);
   });
 });

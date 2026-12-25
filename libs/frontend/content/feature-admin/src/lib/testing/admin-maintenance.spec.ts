@@ -4,12 +4,12 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { AdminMaintenance } from '@vfortin/content-web-data-access/admin';
-import { ToastService } from '@vfortin/ui';
+import { ConfirmDialogService, ToastService } from '@vfortin/ui';
 import { ADMIN_MAINTENANCE_ROUTES } from '@internal/content-web-feature-admin/lib/admin-maintenance.routes';
 
 /**
@@ -71,13 +71,18 @@ interface Opened {
  * a 500 when `stored` is `'error'`.
  *
  * @param {AdminMaintenance | 'error'} stored - Setting the API answers, or `'error'`.
+ * @param {Provider[]} providers - Extra providers.
  *
  * @returns {Promise<Opened>} Harness.
  */
-async function open(stored: AdminMaintenance | 'error'): Promise<Opened> {
+async function open(
+  stored: AdminMaintenance | 'error',
+  providers: Provider[] = [],
+): Promise<Opened> {
   TestBed.configureTestingModule({
     providers: [
       { provide: LOCALE_ID, useValue: 'fr' },
+      ...providers,
       provideHttpClient(),
       provideHttpClientTesting(),
       provideRouter([{ path: 'admin/maintenance', children: ADMIN_MAINTENANCE_ROUTES }]),
@@ -213,6 +218,22 @@ describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
     expect(languages()[1]).toContain('à compléter');
   });
 
+  it('says what else the screen shows, with a link to the page that holds it', async (): Promise<void> => {
+    const opened: Opened = await open(setting(false, 2));
+    const links: HTMLAnchorElement[] = [
+      ...opened.root().querySelectorAll<HTMLAnchorElement>('#maintenance-screen ~ p a'),
+    ];
+    expect(
+      links.map((link: HTMLAnchorElement): (string | null | undefined)[] => [
+        link.textContent?.trim(),
+        link.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['Informations', '/admin/information'],
+      ['Site', '/admin/site?tab=texts'],
+    ]);
+  });
+
   it('switches the maintenance on with a message, saving with If-Match', async (): Promise<void> => {
     const opened: Opened = await open(setting(false, 2));
     opened.root().querySelector<HTMLButtonElement>('button[role="switch"]')?.click();
@@ -293,6 +314,35 @@ describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
     await opened.settle();
     expect(TestBed.inject<ToastService>(ToastService).toasts()[0]?.type).toBe('error');
     expect(opened.root().textContent).not.toContain('modifiée ailleurs');
+  });
+
+  it('forgets a refused save once its changes are given up', async (): Promise<void> => {
+    const opened: Opened = await open(setting(true, 4, { fr: 'Retour à 14 h.' }), [
+      {
+        provide: ConfirmDialogService,
+        useValue: { confirm: (): Promise<boolean> => Promise.resolve(true) },
+      },
+    ]);
+    const root: HTMLElement = opened.root();
+    root.querySelector<HTMLButtonElement>('button[role="switch"]')?.click();
+    await opened.settle();
+    await submit(opened);
+    opened.backend.expectOne({ method: 'PUT', url: URL }).flush(
+      {
+        code: 'content.invalid-value',
+        errors: [{ field: 'message.fr', message: 'Texte refusé.' }],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await opened.settle();
+    expect(root.textContent).toContain('Texte refusé.');
+    [...root.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button: HTMLButtonElement): boolean => button.textContent?.trim() === 'Abandonner')
+      ?.click();
+    await opened.settle();
+    expect(saveStatus(root)).toBe('');
+    expect(root.textContent).not.toContain('Texte refusé.');
+    expect(root.querySelector('[aria-invalid="true"]')).toBeNull();
   });
 
   it('offers to retry a failed read', async (): Promise<void> => {

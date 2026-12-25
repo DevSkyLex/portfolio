@@ -7,10 +7,10 @@ import { techDomain } from '@internal/content-web-ui/lib/tech/utils/tech-domain/
  * Function stackLayers
  *
  * @description
- * Technology of each layer that `content-stack-layers` draws: the first of the rows for the interface, the
+ * Technology of each layer that `content-stack-layers` draws: the first of the columns for the interface, the
  * API and the database. The mobile application stands for a missing web interface.
  *
- * @param {readonly SkillColumn[]} rows - Rows of the skills section.
+ * @param {readonly SkillColumn[]} rows - Columns of the skills section.
  *
  * @returns {StackLayers | null} The three technologies, or `null` when a layer has none.
  */

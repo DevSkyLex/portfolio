@@ -1,0 +1,80 @@
+<ui-combobox
+  placeholder="Ajouter une technologie"
+  i18n-placeholder="@@admin.techPicker.placeholder"
+  emptyText="Aucune technologie trouvée"
+  i18n-emptyText="@@admin.techPicker.empty"
+  [inputId]="controlId()"
+  [ariaDescribedby]="describedBy()"
+  [clearOnSelect]="true"
+  [disabled]="disabled() || full()"
+  [entries]="entries()"
+  (valueChange)="add($event)"
+  (touch)="touch.emit()"
+>
+  <!-- Hundreds of technologies: the list is virtualized, and draws its rows here. -->
+  <ng-template uiComboboxItem [uiComboboxItemOf]="entries()" let-entry>
+    <span class="inline-flex items-center gap-2">
+      <content-tech-icon class="size-3.5" [tech]="entry.value" />
+      {{ entry.label }}
+    </span>
+  </ng-template>
+</ui-combobox>
+
+@if (value().length > 0) {
+  <!-- In a narrow field the count goes under the technologies, which keep the whole line. -->
+  <div class="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
+    <ul
+      class="flex min-w-0 flex-1 basis-72 flex-wrap gap-2"
+      role="list"
+      uiSortableList
+      layout="wrap"
+      aria-label="Technologies choisies"
+      i18n-aria-label="@@admin.techPicker.chosen"
+      [disabled]="disabled()"
+      (moved)="move($event)"
+    >
+      @for (key of value(); track key; let index = $index) {
+        @let named = lead();
+        <li
+          class="flex h-8 max-w-full min-w-0 items-center rounded-full border border-transparent p-0.5 text-sm/5 pointer-coarse:h-10"
+          data-slot="tech-picker-item"
+          [class]="
+            named !== null && index < named
+              ? 'bg-surface-selected text-fg'
+              : named !== null
+                ? 'bg-surface-hover text-fg-muted'
+                : 'bg-surface-hover text-fg'
+          "
+          [uiSortableItem]="index"
+        >
+          <button
+            uiSortableHandle
+            type="button"
+            data-slot="tech-picker-move"
+            class="relative inline-flex h-full min-w-0 items-center gap-2 rounded-full ps-2.5 pe-1.5 outline-2 outline-offset-0 outline-transparent hover:bg-surface-hover focus-visible:outline-accent/55 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-0.75"
+            [attr.aria-label]="moveLabel(key)"
+            [attr.aria-disabled]="disabled() ? 'true' : null"
+          >
+            <content-tech-icon class="size-3.5 shrink-0" [tech]="key" />
+            <span class="truncate">{{ techName(key) }}</span>
+          </button>
+          <button
+            type="button"
+            data-slot="tech-picker-remove"
+            class="relative inline-flex size-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-faint outline-2 outline-offset-0 outline-transparent hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-8.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-0.75"
+            [disabled]="disabled()"
+            [attr.aria-label]="removeLabel(key)"
+            (click)="remove(index)"
+          >
+            <ng-icon [svg]="icons.remove" size="14" aria-hidden="true" />
+          </button>
+        </li>
+      }
+    </ul>
+    <span
+      class="ms-auto shrink-0 pt-1.5 text-[13px]/5 text-fg-muted tabular-nums"
+      aria-hidden="true"
+      >{{ value().length }} / {{ limit() }}</span
+    >
+  </div>
+}

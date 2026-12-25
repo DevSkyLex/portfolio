@@ -36,6 +36,22 @@ describe('toStoreError', () => {
     expect(toStoreError(new HttpErrorResponse({ status })).retryable).toBe(retryable);
   });
 
+  it('keeps what the service names beside its code', (): void => {
+    const refused: (error: unknown) => StoreError = (error: unknown): StoreError =>
+      toStoreError(new HttpErrorResponse({ status: 422, error }));
+    expect(refused({ code: 'x', details: ['article.fr.diagrams', 4] }).details).toEqual([
+      'article.fr.diagrams',
+    ]);
+    expect(refused({ code: 'x' })).not.toHaveProperty('details');
+  });
+
+  it('says that the session has ended, and where to open it again without losing the page', (): void => {
+    expect(toStoreError(new HttpErrorResponse({ status: 401 }))).toMatchObject({
+      status: 401,
+      message: 'Votre session a expiré. Reconnectez-vous dans un autre onglet, puis réessayez.',
+    });
+  });
+
   it('normalizes an error that does not come from the network', () => {
     expect(toStoreError(new Error('x'))).toMatchObject({ code: null, status: null });
   });

@@ -12,14 +12,16 @@ import {
 } from '@angular/core';
 import type { SearchConsoleData } from '@vfortin/content-web-data-access/admin';
 import {
-  EMPTY_IMPORTS,
-  DataTableEmptyDirective,
   AreaChartComponent,
   BarListComponent,
   ColumnChartComponent,
   DataTableComponent,
+  DataTableEmptyDirective,
+  EMPTY_IMPORTS,
+  KeyComponent,
   LineChartComponent,
   ScatterChartComponent,
+  TileDirective,
   type BarListItem,
   type ChartPoint,
   type ChartSeries,
@@ -27,11 +29,11 @@ import {
   type ScatterPoint,
 } from '@vfortin/ui';
 import { lucideFileText, lucideSearch } from '@ng-icons/lucide';
-import { NgIcon } from '@ng-icons/core';
 import {
   SEO_DEVICE_LABELS,
   SEO_DEVICE_ORDER,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
@@ -91,18 +93,22 @@ function pagePath(url: string): string {
     DataTableComponent,
     DataTableEmptyDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     LineChartComponent,
-    NgIcon,
     ScatterChartComponent,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-10' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './seo-search-console-panel.component.html',
 })
 export class SeoSearchConsolePanelComponent {
   // #region Properties
+  /** Classes of a tile, of its title and of its table. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
+
   /**
    * Property icons
    * @readonly
@@ -227,7 +233,7 @@ export class SeoSearchConsolePanelComponent {
       {
         key: 'ctr',
         label: $localize`:@@admin.dashboard.searchConsole.ctr:CTR`,
-        tone: 'chart-1',
+        tone: 'brand',
         points: this.data().daily.map((day: SearchConsoleData['daily'][number]): ChartPoint => ({
           label: this.format.day(day.date),
           value: day.ctr,
@@ -252,7 +258,7 @@ export class SeoSearchConsolePanelComponent {
       {
         key: 'position',
         label: $localize`:@@admin.dashboard.searchConsole.position:Position moyenne`,
-        tone: 'chart-1',
+        tone: 'brand',
         points: this.data()
           .daily.filter((day: SearchConsoleData['daily'][number]): boolean => day.position > 0)
           .map((day: SearchConsoleData['daily'][number]): ChartPoint => ({
@@ -414,14 +420,15 @@ export class SeoSearchConsolePanelComponent {
         header,
         cell: name,
         sortable: true,
-        width: 280,
+        width: 200,
         minWidth: 160,
         maxWidth: 1200,
         class: 'truncate',
       },
       {
         id: 'clicks',
-        width: 96,
+        width: 80,
+        maxWidth: 180,
         header: $localize`:@@admin.dashboard.searchConsole.clicks:Clics`,
         cell: (row: SearchRow): string => format.count(row.clicks),
         sortValue: (row: SearchRow): number => row.clicks,
@@ -431,7 +438,8 @@ export class SeoSearchConsolePanelComponent {
       },
       {
         id: 'impressions',
-        width: 120,
+        width: 112,
+        maxWidth: 220,
         header: $localize`:@@admin.dashboard.searchConsole.impressions:Impressions`,
         cell: (row: SearchRow): string => format.count(row.impressions),
         sortValue: (row: SearchRow): number => row.impressions,
@@ -441,7 +449,8 @@ export class SeoSearchConsolePanelComponent {
       },
       {
         id: 'ctr',
-        width: 96,
+        width: 80,
+        maxWidth: 180,
         header: $localize`:@@admin.dashboard.searchConsole.ctr:CTR`,
         cell: (row: SearchRow): string => format.percent(row.ctr),
         sortValue: (row: SearchRow): number => row.ctr,
@@ -451,7 +460,8 @@ export class SeoSearchConsolePanelComponent {
       },
       {
         id: 'position',
-        width: 104,
+        width: 96,
+        maxWidth: 180,
         header: $localize`:@@admin.dashboard.searchConsole.positionShort:Position`,
         cell: (row: SearchRow): string => (row.position > 0 ? format.decimal(row.position) : '—'),
         sortValue: (row: SearchRow): number | null => (row.position > 0 ? row.position : null),

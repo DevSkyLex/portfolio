@@ -299,6 +299,27 @@ describe('SelectComponent', (): void => {
     expect(fixture.componentInstance.model().subject).toBeNull();
   });
 
+  it('takes the focus when pressed, which Safari does not give to a button, and keeps it until it closes', async (): Promise<void> => {
+    const { fixture, trigger, options } = await setup();
+    const press = (): boolean =>
+      trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    // `true`: the browser does what it wants with the focus.
+    expect(press()).toBe(true);
+    trigger.click();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(trigger);
+    key(trigger, 'ArrowDown');
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-activedescendant')).toBe(nth(options(), 2).id);
+
+    // Taken from the trigger, the focus would close the list before the click, which would open it again.
+    expect(press()).toBe(false);
+    trigger.click();
+    await fixture.whenStable();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('marks the field touched on blur', async (): Promise<void> => {
     const { fixture, trigger } = await setup();
     trigger.focus();

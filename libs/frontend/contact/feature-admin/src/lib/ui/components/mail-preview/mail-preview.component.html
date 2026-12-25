@@ -1,0 +1,196 @@
+<!--
+  Beside the form it leaves the save bar its room at the bottom of the window. Under the form, what takes the focus
+  stays clear of that bar and of the header, as the fields do: `admin.css` leaves out what stands in an aside.
+-->
+<aside
+  #region
+  uiTile
+  tabindex="-1"
+  class="flex min-w-0 animate-arrive flex-col gap-5 p-7 outline-none [animation-delay:160ms] motion-reduce:animate-none @max-[1180px]:**:scroll-mt-28 @max-[1180px]:**:scroll-mb-20 @max-[640px]:p-5 @min-[1180px]:sticky @min-[1180px]:top-19 @min-[1180px]:max-h-[calc(100dvh-10.25rem)] @min-[1180px]:min-h-96"
+  aria-labelledby="mail-preview-title"
+>
+  <header [class]="settings.header">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <h2 id="mail-preview-title" [class]="settings.title" i18n="@@admin.mails.preview.title">
+        Aperçu
+      </h2>
+      <div
+        uiToggleGroup
+        required
+        class="-my-0.5 shrink-0 gap-0.5 rounded-full bg-surface-hover p-0.5"
+        aria-label="Affichage de l’aperçu"
+        i18n-aria-label="@@admin.mails.preview.view"
+        [value]="view()"
+        (valueChange)="show($event)"
+      >
+        <button
+          uiToggleGroupItem
+          type="button"
+          value="layout"
+          i18n="@@admin.mails.preview.view.layout"
+          [class]="itemClasses"
+        >
+          Mise en page
+        </button>
+        <button
+          uiToggleGroupItem
+          type="button"
+          value="text"
+          i18n="@@admin.mails.preview.view.text"
+          [class]="itemClasses"
+        >
+          Texte brut
+        </button>
+      </div>
+    </div>
+    <p role="status" [class]="settings.description">
+      @if (failure(); as message) {
+        <span class="text-danger-ink" i18n="@@admin.mails.preview.failure"
+          >L’aperçu n’est pas à jour. {{ message }}</span
+        >
+      } @else if (mail() && stale()) {
+        <ng-container i18n="@@admin.mails.preview.stale"
+          >Le texte a une erreur&nbsp;: voici sa dernière version correcte.</ng-container
+        >
+      } @else {
+        @switch (locale()) {
+          @case ('fr') {
+            <ng-container i18n="@@admin.mails.preview.note.fr"
+              >En français, avec un message d’exemple.</ng-container
+            >
+          }
+          @case ('en') {
+            <ng-container i18n="@@admin.mails.preview.note.en"
+              >En anglais, avec un message d’exemple.</ng-container
+            >
+          }
+          @default {
+            <ng-container i18n="@@admin.mails.preview.note.single"
+              >Avec un message d’exemple.</ng-container
+            >
+          }
+        }
+      }
+    </p>
+    @if (failure()) {
+      <button
+        #retryButton
+        uiBtn
+        variant="secondary"
+        size="sm"
+        class="mt-1 self-start pointer-coarse:h-10"
+        type="button"
+        [attr.aria-disabled]="rendering() ? 'true' : null"
+        [attr.aria-busy]="rendering() ? 'true' : null"
+        (click)="retry()"
+      >
+        @if (rendering()) {
+          <ui-spinner size="sm" label="" />
+        }
+        <ng-container i18n="@@admin.mails.preview.retry">Réessayer</ng-container>
+      </button>
+    }
+  </header>
+
+  @if (mail(); as current) {
+    <div
+      class="flex min-h-0 flex-col overflow-hidden rounded-lg border border-border-field bg-surface-field"
+    >
+      <dl class="flex gap-3 border-b border-border-field px-6 py-3 text-sm/6">
+        <dt class="shrink-0 text-fg-muted" i18n="@@admin.mails.preview.subject">Objet</dt>
+        <dd class="min-w-0 font-medium wrap-anywhere text-fg" data-slot="mail-subject">
+          {{ current.subject }}
+        </dd>
+      </dl>
+      <div
+        class="min-h-0 overflow-y-auto rounded-b-md outline-2 -outline-offset-2 outline-transparent focus-visible:outline-accent/55"
+        tabindex="0"
+        role="group"
+        aria-label="Contenu du mail"
+        i18n-aria-label="@@admin.mails.preview.content"
+      >
+        <div
+          class="transition-opacity duration-(--dur-pop) ease-orbit motion-reduce:transition-none"
+          [class]="stale() ? 'opacity-50' : ''"
+        >
+          @if (view() === 'layout') {
+            <!--
+              Nothing can measure the frame from here: the plain text, set in the measures of the layout, gives it
+              its height.
+            -->
+            <div class="relative">
+              <div
+                class="invisible mx-auto max-w-[40.5rem] px-6 pt-30 pb-16 [font-family:system-ui,-apple-system,'Segoe_UI',Arial,sans-serif] tracking-normal wrap-anywhere whitespace-pre-wrap"
+                aria-hidden="true"
+              >
+                @for (paragraph of measures().paragraphs; track $index) {
+                  <p class="mb-5 text-base/[1.625rem]" [textContent]="paragraph"></p>
+                }
+                <p class="pt-14 text-[0.8125rem]/5" [textContent]="measures().footer"></p>
+              </div>
+              <contact-mail-frame
+                label="Mail mis en page"
+                i18n-label="@@admin.mails.preview.frame"
+                [content]="content()"
+              />
+            </div>
+          } @else {
+            <pre
+              class="px-6 py-5 font-mono text-[0.8125rem]/6 wrap-anywhere whitespace-pre-wrap text-fg"
+              data-slot="mail-text"
+              [textContent]="current.text"
+            ></pre>
+          }
+        </div>
+      </div>
+    </div>
+  } @else if (stale()) {
+    <p
+      class="rounded-lg border border-border-field bg-surface-field px-6 py-10 text-sm/6 text-pretty text-fg-muted"
+      i18n="@@admin.mails.preview.empty"
+    >
+      L’aperçu apparaît dès que l’objet et le message sont écrits, sans erreur.
+    </p>
+  } @else if (!failure()) {
+    <div
+      class="flex flex-col gap-4 rounded-lg border border-border-field bg-surface-field px-6 pt-14 pb-20"
+      aria-hidden="true"
+    >
+      <span uiSkeleton class="h-3 w-28 rounded-full"></span>
+      <span uiSkeleton class="mt-8 h-3 w-40 max-w-full rounded-full"></span>
+      <span uiSkeleton class="h-3 w-full rounded-full"></span>
+      <span uiSkeleton class="h-3 w-3/4 rounded-full"></span>
+    </div>
+  }
+
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+    <button
+      uiBtn
+      variant="secondary"
+      size="sm"
+      class="shrink-0 pointer-coarse:h-10"
+      type="button"
+      aria-describedby="mail-test-note"
+      [attr.aria-disabled]="testing() || !valid() ? 'true' : null"
+      [attr.aria-busy]="testing() ? 'true' : null"
+      (click)="test()"
+    >
+      @if (testing()) {
+        <ui-spinner size="sm" label="" />
+      } @else {
+        <ng-icon [svg]="icons.send" size="16" strokeWidth="2.25" aria-hidden="true" />
+      }
+      <ng-container i18n="@@admin.mails.preview.test">M’envoyer un test</ng-container>
+    </button>
+    <p
+      id="mail-test-note"
+      class="min-w-0 flex-[1_1_12rem] text-sm/5 text-pretty wrap-anywhere text-fg-muted"
+    >
+      @if (notifyTo(); as address) {
+        <ng-container i18n="@@admin.mails.preview.testNote"
+          >À {{ address }}, cinq fois par heure au plus.</ng-container
+        >
+      }
+    </p>
+  </div>
+</aside>

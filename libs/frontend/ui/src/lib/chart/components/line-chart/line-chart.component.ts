@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import {
+  CHART_MORPH_CLASSES,
   CHART_TONE_FILLS,
   CHART_TONE_STROKES,
   CHART_TOOLTIP_CLASSES,
@@ -22,6 +23,10 @@ import {
 import type { ChartPoint } from '@internal/ui/lib/chart/models/chart/chart-point.interface';
 import type { ChartSeries } from '@internal/ui/lib/chart/models/chart/chart-series.interface';
 import type { ChartSize } from '@internal/ui/lib/chart/models/chart/chart-size.type';
+import {
+  chartCurve,
+  type CurvePoint,
+} from '@internal/ui/lib/chart/utils/chart-curve/chart-curve.utils';
 import { chartTicks } from '@internal/ui/lib/chart/utils/chart-ticks/chart-ticks.utils';
 import { RenderIdService } from '@internal/ui/lib/render-id/render-id.service';
 
@@ -67,7 +72,7 @@ interface AxisLabel {
  *
  * @description
  * One to three series of the same unit over a shared x axis, on one y scale (never a second axis:
- * two units are two charts). 2 px lines in their fixed tones, a legend whenever there are two series
+ * two units are two charts). Smooth lines in their fixed tones, that draw themselves once, a legend whenever there are two series
  * or more, a crosshair with one ringed marker per series and a tooltip listing every series at the
  * active x, arrows / Home / End on the focused plot with a polite readout, and a table view.
  * `invert` draws a measure where lower is better (a search position) with zero at the top.
@@ -86,7 +91,7 @@ interface AxisLabel {
     } @else {
       @if (series().length > 1) {
         <ul
-          class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px]/4 text-fg-muted"
+          class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]/5 text-fg-muted"
           data-slot="chart-legend"
         >
           @for (line of lines(); track line.series.key) {
@@ -116,13 +121,13 @@ interface AxisLabel {
             [style.bottom.%]="tick.bottom"
           >
             <span
-              class="absolute end-full top-0 me-2 -translate-y-1/2 text-[11px]/4 whitespace-nowrap text-fg-faint tabular-nums"
+              class="absolute end-full top-0 me-3 -translate-y-1/2 text-xs/4 whitespace-nowrap text-fg-faint tabular-nums"
               >{{ tick.label }}</span
             >
           </div>
         }
         <svg
-          class="pointer-events-none absolute inset-0 size-full overflow-visible"
+          class="pointer-events-none absolute inset-0 size-full animate-draw overflow-visible motion-reduce:animate-none"
           viewBox="0 0 1000 100"
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -132,7 +137,7 @@ interface AxisLabel {
             <path
               [attr.class]="line.stroke"
               fill="none"
-              stroke-width="2"
+              [attr.stroke-width]="size() === 'tall' ? 3 : 2"
               stroke-linejoin="round"
               stroke-linecap="round"
               vector-effect="non-scaling-stroke"
@@ -169,7 +174,7 @@ interface AxisLabel {
         }
       </div>
 
-      <div class="relative ms-10 mt-2 h-4" aria-hidden="true">
+      <div class="relative ms-10 mt-3 h-4" aria-hidden="true">
         @for (axis of axisLabels(); track axis.index) {
           <span [class]="axis.classes" [style.left.%]="axis.left">{{ axis.label }}</span>
         }
@@ -257,13 +262,13 @@ export class LineChartComponent {
   );
 
   protected readonly emptyClasses: Signal<string> = computed<string>((): string =>
-    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-54' : 'h-40'),
+    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-71' : 'h-43'),
   );
 
   protected readonly plotClasses: Signal<string> = computed<string>((): string =>
     cn(
       'relative ms-10 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
-      this.size() === 'tall' ? 'h-48' : 'h-36',
+      this.size() === 'tall' ? 'h-64' : 'h-36',
     ),
   );
 
@@ -315,14 +320,14 @@ export class LineChartComponent {
     (): readonly Line[] =>
       this.series().map((line: ChartSeries): Line => ({
         series: line,
-        path: line.points
-          .map(
-            (point: ChartPoint, index: number): string =>
-              `${index === 0 ? 'M' : 'L'}${this.x(index).toFixed(2)} ${(100 - this.bottom(point.value)).toFixed(2)}`,
-          )
-          .join(' '),
-        stroke: CHART_TONE_STROKES[line.tone],
-        swatch: cn('h-0.5 w-3 shrink-0 rounded-full', CHART_TONE_FILLS[line.tone]),
+        path: chartCurve(
+          line.points.map((point: ChartPoint, index: number): CurvePoint => ({
+            x: this.x(index),
+            y: 100 - this.bottom(point.value),
+          })),
+        ),
+        stroke: cn(CHART_MORPH_CLASSES, CHART_TONE_STROKES[line.tone]),
+        swatch: cn('size-2 shrink-0 rounded-full', CHART_TONE_FILLS[line.tone]),
       })),
   );
 
@@ -337,7 +342,7 @@ export class LineChartComponent {
         label: labels[index] ?? '',
         left: this.left(index),
         classes: cn(
-          'absolute top-0 text-[11px]/4 whitespace-nowrap text-fg-faint',
+          'absolute top-0 text-xs/4 whitespace-nowrap text-fg-faint',
           last === 0
             ? '-translate-x-1/2'
             : index === 0
@@ -378,9 +383,9 @@ export class LineChartComponent {
                   label: line.label,
                   display: point.display,
                   bottom: this.bottom(point.value),
-                  swatch: cn('h-0.5 w-3 shrink-0 rounded-full', CHART_TONE_FILLS[line.tone]),
+                  swatch: cn('size-2 shrink-0 rounded-full', CHART_TONE_FILLS[line.tone]),
                   dot: cn(
-                    'pointer-events-none absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-surface',
+                    'pointer-events-none absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-surface-raised',
                     CHART_TONE_FILLS[line.tone],
                   ),
                 },

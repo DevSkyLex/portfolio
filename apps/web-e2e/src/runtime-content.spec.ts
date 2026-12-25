@@ -12,7 +12,7 @@ interface FlowchartAppearance {
   readonly cardGround: boolean;
   readonly pageNodes: boolean;
   readonly roundedNodes: boolean;
-  readonly subtleBorders: boolean;
+  readonly visibleBorders: boolean;
   readonly shadowless: boolean;
   readonly roundedConnectors: boolean;
   readonly compactArrowheads: boolean;
@@ -27,29 +27,29 @@ function flowchartAppearance(diagram: Locator): Promise<FlowchartAppearance> {
     const probe: HTMLDivElement = document.createElement('div');
     // SVG transforms need layout in Chromium and WebKit even when the probe is off-screen.
     probe.style.cssText =
-      'position:fixed;left:-10000px;visibility:hidden;background:var(--surface-raised);color:var(--surface);border-color:var(--border-control)';
+      'position:fixed;left:-10000px;visibility:hidden;background:var(--surface-raised);color:var(--surface);border-color:var(--border-strong)';
     probe.append(svg);
     document.body.append(probe);
     try {
       const node: Element | null = svg.querySelector('.node rect.label-container');
       const edge: Element | null = svg.querySelector('.flowchart-link');
       const tip: Element | null = svg.querySelector('marker[id$="-pointEnd"] .arrowMarkerPath');
-      const figure: HTMLElement | null = image.closest('figure');
-      if (!node || !edge || !tip || !figure) throw new Error('Missing flowchart shape');
+      const frame: HTMLElement | null = image.closest('[data-slot="diagram-frame"]');
+      if (!node || !edge || !tip || !frame) throw new Error('Missing flowchart shape');
       const nodeStyle: CSSStyleDeclaration = getComputedStyle(node);
       const radius: string = getComputedStyle(document.documentElement)
         .getPropertyValue('--radius-xl')
         .trim();
       return {
         cardGround:
-          getComputedStyle(figure).backgroundColor === getComputedStyle(probe).backgroundColor,
+          getComputedStyle(frame).backgroundColor === getComputedStyle(probe).backgroundColor,
         pageNodes: nodeStyle.fill === getComputedStyle(probe).color,
         roundedNodes: nodeStyle.getPropertyValue('rx') === radius,
-        subtleBorders: nodeStyle.stroke === getComputedStyle(probe).borderTopColor,
+        visibleBorders: nodeStyle.stroke === getComputedStyle(probe).borderTopColor,
         shadowless:
           nodeStyle.filter === 'none' &&
           getComputedStyle(node.parentElement ?? node).filter === 'none' &&
-          getComputedStyle(figure).boxShadow === 'none',
+          getComputedStyle(frame).boxShadow === 'none',
         roundedConnectors: getComputedStyle(edge).strokeLinecap === 'round',
         compactArrowheads: getComputedStyle(tip).transform !== 'none',
       };
@@ -63,15 +63,46 @@ const ORBITE_FLOWCHART: FlowchartAppearance = {
   cardGround: true,
   pageNodes: true,
   roundedNodes: true,
-  subtleBorders: true,
+  visibleBorders: true,
   shadowless: true,
   roundedConnectors: true,
   compactArrowheads: true,
 };
 
+/** Width of the drawing of a figure or a dialog on the screen. */
+function drawnWidth(owner: Locator): Promise<number> {
+  return owner
+    .getByRole('img')
+    .evaluate((image: HTMLElement): number => image.getBoundingClientRect().width);
+}
+
+/** Drags a diagram towards its end and back with the mouse, which leaves the frame on the way. */
+async function dragDiagram(viewport: Locator): Promise<void> {
+  const page: Page = viewport.page();
+  const offsets = (): Promise<number[]> =>
+    viewport.evaluate((element: HTMLElement): number[] =>
+      [element.scrollLeft, element.scrollTop].map(Math.round),
+    );
+  await viewport.scrollIntoViewIfNeeded();
+  const box: { x: number; y: number; width: number; height: number } | null =
+    await viewport.boundingBox();
+  if (!box) throw new Error('Missing diagram frame');
+  const x: number = Math.round(box.x + 20);
+  const y: number = Math.round(box.y + box.height / 2);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 40, y - 15, { steps: 4 });
+  await expect.poll(offsets).toEqual([40, 15]);
+  await page.mouse.move(x, y, { steps: 4 });
+  await expect.poll(offsets).toEqual([0, 0]);
+  await page.mouse.up();
+  await page.mouse.move(x - 40, y - 15, { steps: 4 });
+  expect(await offsets()).toEqual([0, 0]);
+}
+
 /**
- * Pans a diagram that exceeds its frame both ways: with its arrows, or on touch, where a finger scrolls
- * the drawing and the arrows are absent.
+ * Pans a diagram that exceeds its frame both ways: with the mouse that drags it, then its arrows, or on
+ * touch, where a finger scrolls the drawing and the arrows are absent.
  */
 async function panDiagram(viewport: Locator, controls: Locator, touch: boolean): Promise<void> {
   if (touch) {
@@ -87,10 +118,19 @@ async function panDiagram(viewport: Locator, controls: Locator, touch: boolean):
   await expect(up).toBeDisabled();
   await expect(right).toBeEnabled();
   await expect(down).toBeEnabled();
+  await dragDiagram(viewport);
+  await expect(left).toBeDisabled();
+  await expect(up).toBeDisabled();
   await right.press('Enter');
   await expect(left).toBeEnabled();
   await down.click();
   await expect(up).toBeEnabled();
+}
+
+/** Unfolds the filters of the list, which a narrow page keeps behind a button. */
+async function openFilters(page: Page): Promise<void> {
+  const toggle: Locator = page.getByRole('button', { name: /^Filtrer/ });
+  if (await toggle.isVisible()) await toggle.click();
 }
 
 test('serves fresh collections and hydrates project diagrams without rebuilding', async ({
@@ -140,29 +180,22 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     await expect(page).toHaveURL(/\/fr\/articles\?category=projects$/);
     await expect(page.locator('content-project-card')).toHaveCount(8);
     await expect(page.getByRole('link', { name: /Sample project 3/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Retirer le filtre Catégorie : Projets' }).click();
+    const categories: Locator = page.getByRole('group', { name: 'Catégorie' });
+    const projects: Locator = categories.getByRole('checkbox', { name: /^Projets\b/ });
+    await expect(projects).toBeChecked();
+    await projects.uncheck();
     await expect(page).toHaveURL(/\/fr\/articles$/);
     await expect(page.locator('content-project-card')).toHaveCount(13);
     await expect(page.getByRole('link', { name: /Sample article 5/ })).toBeVisible();
-    // Its name gains the number of chosen values once it filters.
-    const category: Locator = page.getByRole('button', { name: /^Catégorie\b/ });
-    await category.click();
-    const categories: Locator = page.getByRole('dialog', { name: 'Filtrer par Catégorie' });
+    await openFilters(page);
     await categories.getByRole('checkbox', { name: /^Ingénierie\b/ }).check();
     await expect(page.locator('content-project-card')).toHaveCount(3);
     await categories.getByRole('checkbox', { name: /^Design\b/ }).check();
     await expect(page.locator('content-project-card')).toHaveCount(5);
-    await page.keyboard.press('Escape');
-    await expect(category).toBeFocused();
-    const tag: Locator = page.getByRole('button', { name: 'Tag', exact: true });
-    await tag.press('Enter');
-    await page
-      .getByRole('dialog', { name: 'Filtrer par Tag' })
-      .getByRole('checkbox', { name: /^Web\b/ })
-      .check();
+    const tags: Locator = page.getByRole('group', { name: 'Technologies et sujets' });
+    await tags.getByRole('checkbox', { name: /^Web\b/ }).press('Space');
     await expect(page.locator('content-project-card')).toHaveCount(3);
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Retirer le filtre Catégorie : Design' }).click();
+    await categories.getByRole('checkbox', { name: /^Design\b/ }).uncheck();
     await expect(page.locator('content-project-card')).toHaveCount(2);
     const search: Locator = page.getByRole('searchbox', { name: 'Rechercher des articles' });
     await search.fill('Sample article 3');
@@ -176,10 +209,8 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     await expect(page.locator('html')).toHaveAttribute('data-app', '');
     await expect(search).toHaveValue('Sample article 3');
     await expect(page.locator('content-project-card')).toHaveCount(1);
-    await expect(
-      page.getByRole('button', { name: 'Retirer le filtre Catégorie : Ingénierie' }),
-    ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Retirer le filtre Tag : Web' })).toBeVisible();
+    await expect(categories.getByRole('checkbox', { name: /^Ingénierie\b/ })).toBeChecked();
+    await expect(tags.getByRole('checkbox', { name: /^Web\b/ })).toBeChecked();
     await search.fill('missing-article-query');
     await expect(page.locator('content-project-card')).toHaveCount(0);
     const empty: Locator = page.locator('#article-results [data-slot="empty"]');
@@ -202,8 +233,8 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     await page.goto('/en/articles?category=projects');
     await expect(page.locator('content-project-card')).toHaveCount(8);
     await expect(
-      page.getByRole('button', { name: 'Remove the filter Category: Projects', exact: true }),
-    ).toBeVisible();
+      page.getByRole('group', { name: 'Category' }).getByRole('checkbox', { name: /^Projects\b/ }),
+    ).toBeChecked();
     await expect(page.getByRole('link', { name: /Sample article 1/ })).toHaveCount(0);
 
     await page.goto('/fr/articles?category=projects&tag=architecture');
@@ -216,11 +247,32 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
 
     await page.goto('/fr/articles?category=engineering&tag=vue');
     await expect(page.locator('#article-results content-project-card')).toHaveCount(3);
-    await expect(
-      page.getByRole('button', { name: 'Retirer le filtre Tag : Vue.js' }),
-    ).toBeVisible();
+    // A choice stands in the list, past the first technologies too.
+    await expect(tags.getByRole('checkbox', { name: 'Vue.js', exact: true })).toBeChecked();
 
     await page.setViewportSize({ width: 1440, height: 900 });
+    // A picture of an article straightens as the reader scrolls to it.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/fr/articles/runtime-publication');
+    const picture: Locator = page
+      .getByRole('article')
+      .getByRole('img', { name: /^Capture d.exemple au format / });
+    await expect(picture).toHaveCSS('transform', /^matrix3d/);
+    // The diagrams above it take their height meanwhile and push it down.
+    await expect
+      .poll((): Promise<string> =>
+        picture.evaluate((image: Element): string => {
+          image.scrollIntoView({ behavior: 'instant' });
+          const { transform, clipPath }: CSSStyleDeclaration = getComputedStyle(image);
+          return `${transform} ${clipPath}`;
+        }),
+      )
+      .toBe('none none');
+    // Once: it does not twist again on the way back.
+    await page.evaluate((): void => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(picture).not.toBeInViewport();
+    await expect(picture).toHaveCSS('transform', 'none');
+
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript((): void => {
       Object.defineProperty(navigator, 'clipboard', {
@@ -261,6 +313,18 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
     await chooseFooterOption(page, 'Thème', 'Clair');
     await expect(diagram).toHaveAttribute('src', /%23f5f5f5/);
     expect(await flowchartAppearance(diagram)).toEqual(ORBITE_FLOWCHART);
+
+    // An architecture diagram comes with the page: no library draws it.
+    const served: APIResponse = await request.get('/fr/articles/runtime-publication');
+    expect(await served.text()).toContain('Site vers API&nbsp;: HTTPS');
+    const architecture: Locator = page
+      .getByRole('figure')
+      .filter({ hasText: 'The site calls its API.' });
+    await expect(architecture.getByRole('listitem')).toHaveText([
+      'Site',
+      'API',
+      'Site vers API : HTTPS',
+    ]);
 
     const heading: string = 'Architecture and responsibilities of the published application';
     const toc: Locator = page.getByRole('navigation', { name: 'Sommaire' });
@@ -348,11 +412,20 @@ test('serves fresh collections and hydrates project diagrams without rebuilding'
       'Start --> Queue --> Check',
     );
     const expand: Locator = largeFigure.getByRole('button', { name: 'Agrandir le schéma' });
+    const widthInArticle: number = await drawnWidth(largeFigure);
     await expand.press('Enter');
     const dialog: Locator = page.getByRole('dialog', {
       name: 'A wide and tall validation pipeline.',
     });
     await expect(dialog).toBeVisible();
+    expect(await drawnWidth(dialog)).toBeGreaterThan(widthInArticle);
+    // It covers the window of a phone, beside the room that a scrollbar keeps in some engines.
+    expect(
+      await dialog.evaluate(
+        (panel: HTMLElement): number =>
+          (panel.offsetWidth * panel.offsetHeight) / (innerWidth * innerHeight),
+      ),
+    ).toBeGreaterThan(0.95);
     await expect(
       dialog.getByRole('group', { name: 'Commandes du schéma' }).getByRole('button'),
     ).toHaveCount(touch ? 3 : 7);

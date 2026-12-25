@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
+import { CV, ownerSettings } from './owner-settings.mjs';
 
 const wideAndTallDiagram = [
   'flowchart LR',
@@ -39,6 +40,18 @@ const COVERS = {
  */
 const ADDED_TECHS = { 'workshop-calendar': ['postgresql'] };
 
+/**
+ * Video that closes the article of one fixture project: a test pattern of twelve seconds with a sound track. The contract
+ * names every video `.mp4`; this one is a WebM, which the browsers of the suite read without a licensed codec.
+ */
+const VIDEO = {
+  slug: 'neighborhood-atlas',
+  src: '/media/0b5c3f9e-1a2b-4c3d-8e9f-000000000003.mp4',
+  file: new URL('sample-video.webm', import.meta.url),
+  alt: { fr: 'Mire de démonstration.', en: 'Demonstration pattern.' },
+  caption: { fr: 'Vidéo d’exemple.', en: 'Sample video.' },
+};
+
 /** Draws a plain screen (a rail, a bar and rows) as the WebP file the media directory would hold. */
 function sampleScreen({ width, height }, renditionWidth) {
   const rows = Array.from(
@@ -61,8 +74,11 @@ async function coverFiles() {
   );
 }
 
-/** Starts a real built Angular handler against mutable, process-owned published fixtures. */
-export async function startSsrPreview(directory, port) {
+/**
+ * Starts a real built Angular handler against mutable, process-owned published fixtures. With `customised`, the owner of
+ * the site changed all its settings (`owner-settings.mjs`).
+ */
+export async function startSsrPreview(directory, port, customised = false) {
   const snapshots = Object.fromEntries(
     await Promise.all(
       ['fr', 'en'].map(async (locale) => [
@@ -102,8 +118,27 @@ export async function startSsrPreview(directory, port) {
           alt: cover.alt[locale],
         };
       project.techs.push(...(ADDED_TECHS[project.slug] ?? []));
+      if (project.slug === VIDEO.slug)
+        project.article.content.push({
+          type: 'figure',
+          attrs: {
+            kind: 'video',
+            src: VIDEO.src,
+            small: null,
+            width: 320,
+            height: 180,
+            alt: VIDEO.alt[locale],
+            caption: VIDEO.caption[locale],
+          },
+        });
+    }
+  if (customised)
+    for (const locale of ['fr', 'en']) {
+      const { cover } = snapshots[locale].projects.find((project) => project.cover);
+      snapshots[locale].site = ownerSettings(locale, cover);
     }
   const media = await coverFiles();
+  const video = await readFile(VIDEO.file);
   const original = structuredClone(snapshots);
   const fixture = createServer((req, res) => {
     const locale =
@@ -162,7 +197,55 @@ export async function startSsrPreview(directory, port) {
               attrs: { language: 'mermaid' },
               content: [{ type: 'text', text: wideAndTallDiagram }],
             },
+            {
+              type: 'architecture',
+              source: 'web: Site {icon: browser}\napi: API\nweb -> api: HTTPS',
+              description: 'The site calls its API.',
+              width: 408,
+              height: 60,
+              groups: [],
+              nodes: [
+                {
+                  label: 'Site',
+                  note: null,
+                  icon: 'browser',
+                  shape: 'card',
+                  x: 2,
+                  y: 2,
+                  width: 128,
+                  height: 56,
+                },
+                {
+                  label: 'API',
+                  note: null,
+                  icon: null,
+                  shape: 'card',
+                  x: 278,
+                  y: 2,
+                  width: 128,
+                  height: 56,
+                },
+              ],
+              links: [
+                {
+                  from: 'Site',
+                  to: 'API',
+                  ends: 'to',
+                  style: 'solid',
+                  label: { text: 'HTTPS', x: 180, y: 34, width: 48 },
+                  points: [
+                    [130, 30],
+                    [278, 30],
+                  ],
+                },
+              ],
+            },
           );
+          const { cover } = snapshots[locale].projects.find((entry) => entry.cover);
+          project.article.content.push({
+            type: 'figure',
+            attrs: { kind: 'image', ...cover, caption: '' },
+          });
           snapshots[locale].projects.push(project);
           const collectionEntry = snapshots[locale].projects[0];
           snapshots[locale].projects.push(
@@ -207,6 +290,25 @@ export async function startSsrPreview(directory, port) {
       res.end(picture);
       return;
     }
+    if (url.pathname === CV.src) {
+      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Cache-Control': 'no-store' });
+      res.end(CV.file);
+      return;
+    }
+    if (url.pathname === VIDEO.src) {
+      // In parts, as Nginx does: a browser moves in a video only with them.
+      const [, from, to] = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '') ?? [];
+      const start = Number(from ?? 0);
+      const end = to ? Math.min(Number(to), video.length - 1) : video.length - 1;
+      res.writeHead(from === undefined ? 200 : 206, {
+        'Content-Type': 'video/webm',
+        'Content-Length': end - start + 1,
+        'Accept-Ranges': 'bytes',
+        ...(from !== undefined && { 'Content-Range': `bytes ${start}-${end}/${video.length}` }),
+      });
+      res.end(video.subarray(start, end + 1));
+      return;
+    }
     if (url.pathname.startsWith('/api/')) {
       res.writeHead(404, { 'Content-Type': 'application/problem+json' });
       res.end(JSON.stringify({ status: 404, code: 'http.404' }));
@@ -225,6 +327,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { server, fixture } = await startSsrPreview(
     process.argv[2] ?? 'dist/apps/web-e2e-site',
     Number(process.argv[3] ?? 4200),
+    process.argv[4] === 'customised',
   );
   console.log(`SSR acceptance served on http://localhost:${process.argv[3] ?? 4200}`);
   const close = () => {

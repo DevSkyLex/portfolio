@@ -6,8 +6,8 @@ import {
   CollapsibleContentComponent,
   CollapsibleDirective,
   CollapsibleTriggerDirective,
+  type ContentLocale,
 } from '@vfortin/ui';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
 import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/models/seo-generated-tag/seo-generated-tag.interface';
 
 /**
@@ -16,7 +16,7 @@ import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/mo
  *
  * @description
  * Read-only « Balises générées » disclosure of the project editor: every head element the public page
- * will emit for one language (D42), closed by default. Names and values are mono 12 px; a long value
+ * will emit for one language (D42), closed by default. Names and values are mono 13 px; a long value
  * is cut on one line and its full text is the row's `title`.
  */
 @Component({
@@ -30,41 +30,42 @@ import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/mo
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div uiCollapsible class="flex flex-col gap-2" data-slot="seo-generated-tags">
+    <div uiCollapsible class="flex flex-col gap-3" data-slot="seo-generated-tags">
       <button
         uiBtn
         uiCollapsibleTrigger
         variant="ghost"
-        size="xs"
-        class="group -ml-2 w-fit gap-1.5 text-[13px] text-fg-muted hover:text-fg pointer-coarse:h-10"
+        size="sm"
+        class="group -ml-3 w-fit gap-2 text-fg-muted hover:text-fg pointer-coarse:h-10"
       >
         <ng-icon
           class="transition-transform duration-(--dur-pop) ease-orbit group-data-[state=open]:rotate-90 motion-reduce:transition-none"
           [svg]="icons.chevron"
-          size="14"
+          size="16"
+          strokeWidth="2.25"
           aria-hidden="true"
         />
         <ng-container i18n="@@admin.project.seo.generatedTags"
           >Balises générées
-          <span class="text-[12px] font-normal text-fg-muted tabular-nums">{{
+          <span class="font-normal text-fg-muted tabular-nums">{{
             tags().length
           }}</span></ng-container
         >
       </button>
       <ui-collapsible-content>
         <dl
-          class="flex flex-col rounded-xl border border-border bg-surface-raised py-2"
+          class="flex flex-col gap-1 rounded-xl border border-border-field bg-surface-field px-5 py-4"
           [attr.lang]="language()"
         >
           @for (tag of tags(); track tag.name) {
             <div
-              class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-baseline gap-x-3 px-4 py-0.5"
+              class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-baseline gap-x-4 @max-[640px]:grid-cols-1"
               data-slot="seo-generated-tag"
             >
-              <dt class="truncate font-mono text-[12px]/5 text-fg-muted" lang="en">
+              <dt class="truncate font-mono text-[13px]/6 text-fg-muted" lang="en">
                 {{ tag.name }}
               </dt>
-              <dd class="truncate font-mono text-[12px]/5 text-fg" [title]="tag.full">
+              <dd class="truncate font-mono text-[13px]/6 text-fg" [title]="tag.full">
                 {{ tag.value }}
               </dd>
             </div>

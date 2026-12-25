@@ -13,21 +13,21 @@ import { TechIconComponent } from '@internal/content-web-ui/lib/tech/components/
  * @class TechIconHostComponent
  *
  * @description
- * Renders one icon per catalogue key, alias, key without logo and unknown key.
+ * Renders one icon per catalogue key, alias, key that no brand pack draws and unknown key.
  */
 @Component({
   imports: [TechIconComponent],
   template: `
     <content-tech-icon id="key" tech="postgresql" />
     <content-tech-icon id="alias" tech="postgres" />
-    <content-tech-icon id="no-logo" tech="riverpod" />
+    <content-tech-icon id="symbol" tech="riverpod" />
     <content-tech-icon id="unknown" tech="cobol" />
   `,
 })
 class TechIconHostComponent {}
 
 describe('TechIconComponent', (): void => {
-  it('draws the deferred logo of a key or alias, nothing without one', async (): Promise<void> => {
+  it('draws the deferred logo of a key or alias, a symbol for the others', async (): Promise<void> => {
     const fixture: ComponentFixture<TechIconHostComponent> =
       TestBed.createComponent(TechIconHostComponent);
     fixture.detectChanges();
@@ -39,12 +39,13 @@ describe('TechIconComponent', (): void => {
     expect(svg('key')).not.toBeNull();
     expect(svg('alias')?.outerHTML).toBe(svg('key')?.outerHTML);
     expect(svg('key')?.querySelector('title')).toBeNull();
-    expect(svg('no-logo')).toBeNull();
-    expect(svg('unknown')).toBeNull();
+    expect(svg('symbol')).not.toBeNull();
+    expect(svg('unknown')).not.toBeNull();
+    expect(svg('unknown')?.outerHTML).not.toBe(svg('symbol')?.outerHTML);
     expect(root.querySelector('#key')?.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('keeps the place of a logo before it loads, and none for a technology without one', (): void => {
+  it('keeps the place of a logo before it loads, and none for an unknown technology', (): void => {
     TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
     const fixture: ComponentFixture<TechIconHostComponent> =
       TestBed.createComponent(TechIconHostComponent);
@@ -53,6 +54,6 @@ describe('TechIconComponent', (): void => {
     expect(root.querySelector('svg')).toBeNull();
     const hidden = (id: string): boolean | undefined =>
       root.querySelector(`#${id}`)?.classList.contains('hidden');
-    expect(['key', 'alias', 'no-logo', 'unknown'].map(hidden)).toEqual([false, false, true, true]);
+    expect(['key', 'alias', 'symbol', 'unknown'].map(hidden)).toEqual([false, false, false, true]);
   });
 });

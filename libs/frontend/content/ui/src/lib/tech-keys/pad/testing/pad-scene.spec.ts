@@ -100,12 +100,47 @@ describe('PadScene', (): void => {
     expect(pad.keys.filter(({ down }: KeyState): boolean => down)).toHaveLength(1);
   });
 
-  it('keeps the key down when the reader lets it go', (): void => {
+  it('keeps the key down when the reader lets it go, until another one', (): void => {
     const pad: PadScene = scene();
-    pad.release();
+    expect(pad.release()).toBe(false);
     pad.lower(keyOf(pad, 'a'), true);
-    pad.release();
+    expect(pad.release()).toBe(false);
     expect(keyOf(pad, 'a')).toMatchObject({ down: true, held: false });
+    pad.lower(keyOf(pad, 'b'), false);
+    expect(keyOf(pad, 'a').down).toBe(false);
+  });
+
+  it('leaves a kept key down while the reader holds others', (): void => {
+    const pad: PadScene = scene();
+    const down = (): (string | null)[] =>
+      pad.keys
+        .filter((key: KeyState): boolean => key.down)
+        .map(({ tech }: KeyState): string | null => tech);
+    pad.keep(keyOf(pad, 'a'));
+    // It is down at once: the pad opens with it.
+    expect(keyOf(pad, 'a')).toMatchObject({ depth: 1, light: 1 });
+    pad.lower(keyOf(pad, 'b'), true);
+    pad.lower(keyOf(pad, 'c'), true);
+    expect(down()).toEqual(['a', 'c']);
+    expect(pad.release()).toBe(true);
+    expect(pad.release()).toBe(false);
+    expect(down()).toEqual(['a']);
+    // The next one goes down like any key.
+    pad.keep(keyOf(pad, 'b'));
+    expect(down()).toEqual(['b']);
+    expect(keyOf(pad, 'b').depth).toBe(0);
+    pad.keep(null);
+    expect(down()).toEqual(['b']);
+    pad.lower(keyOf(pad, 'c'), false);
+    expect(down()).toEqual(['c']);
+  });
+
+  it('lets go of the kept key while another one is held', (): void => {
+    const pad: PadScene = scene();
+    pad.keep(keyOf(pad, 'a'));
+    pad.lower(keyOf(pad, 'b'), true);
+    pad.keep(null);
+    expect([keyOf(pad, 'a').down, keyOf(pad, 'b').down]).toEqual([false, true]);
   });
 
   it('opens with the light of its first key, then follows the others', (): void => {
@@ -115,15 +150,20 @@ describe('PadScene', (): void => {
       { ...red, hues: ['#ff0000', '#ff0000'] },
       { ...blue, hues: ['#0000ff', '#0000ff'] },
     ]);
-    pad.lower(keyOf(pad, 'a'), false);
+    pad.keep(keyOf(pad, 'a'));
     const [first = 0]: Float32Array = pad.room;
     expect(first).toBeGreaterThan(0);
-    pad.lower(keyOf(pad, 'b'), false);
+    pad.keep(keyOf(pad, 'b'));
     pad.advance(FRAME);
     expect(pad.room[0]).toBeLessThan(first);
     expect(pad.room[0]).toBeGreaterThan(first * 0.8);
     pad.settle();
     expect([...pad.room]).toEqual([0, 0, first]);
+    // A kept key lights the pad, whatever the reader holds.
+    pad.keep(keyOf(pad, 'a'));
+    pad.lower(keyOf(pad, 'b'), true);
+    pad.settle();
+    expect([...pad.room]).toEqual([first, 0, 0]);
   });
 
   it('sends one short ring out of a struck key', (): void => {

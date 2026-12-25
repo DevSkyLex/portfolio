@@ -13,8 +13,20 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
-import { CHART_EMPTY_CLASSES } from '@internal/ui/lib/chart/constants/chart-tone.constants';
+import {
+  CHART_EMPTY_CLASSES,
+  CHART_MORPH_CLASSES,
+  CHART_TONE_FILLS,
+  CHART_TONE_STROKES,
+  CHART_TONE_WASHES,
+} from '@internal/ui/lib/chart/constants/chart-tone.constants';
 import type { ChartPoint } from '@internal/ui/lib/chart/models/chart/chart-point.interface';
+import type { ChartSize } from '@internal/ui/lib/chart/models/chart/chart-size.type';
+import type { ChartTone } from '@internal/ui/lib/chart/models/chart/chart-tone.type';
+import {
+  chartCurve,
+  type CurvePoint,
+} from '@internal/ui/lib/chart/utils/chart-curve/chart-curve.utils';
 import { chartTicks } from '@internal/ui/lib/chart/utils/chart-ticks/chart-ticks.utils';
 import { RenderIdService } from '@internal/ui/lib/render-id/render-id.service';
 
@@ -95,9 +107,9 @@ interface ActiveMark {
  * @class AreaChartComponent
  *
  * @description
- * Single-series area chart over an ordered x axis (days), drawn in SVG without a chart library: a
- * 2 px line in `chart-1` over a 10 % wash, recessive hairline gridlines on clean ticks from
- * zero, the first, middle and last x labels. A crosshair snaps to the nearest position under the
+ * Single-series area chart over an ordered x axis (days), drawn in SVG without a chart library: a smooth line in its
+ * `tone` over a light wash, that draws itself once from its first day (D51), recessive hairline gridlines on clean ticks
+ * from zero, the first, middle and last x labels. A crosshair snaps to the nearest position under the
  * pointer with a tooltip giving the value first; the plot is one tab stop whose arrows, Home and End
  * move the same readout, announced politely. A visually hidden table carries every value, so the
  * tooltip never gates one. Two measures of different scales are two charts, never a second axis.
@@ -188,6 +200,12 @@ export class AreaChartComponent {
     ((value: number) => string) | undefined
   >();
 
+  /** Colour of the line and of its wash. */
+  public readonly tone: InputSignal<ChartTone> = input<ChartTone>('chart-1');
+
+  /** Height of the plot. */
+  public readonly size: InputSignal<ChartSize> = input<ChartSize>('default');
+
   /**
    * Property stale
    * @readonly
@@ -212,7 +230,36 @@ export class AreaChartComponent {
     (): boolean => this.points().length === 0,
   );
 
-  protected readonly emptyClasses: string = cn(CHART_EMPTY_CLASSES, 'h-40');
+  protected readonly emptyClasses: Signal<string> = computed<string>((): string =>
+    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-71' : 'h-43'),
+  );
+
+  protected readonly plotClasses: Signal<string> = computed<string>((): string =>
+    cn(
+      'relative ms-10 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
+      this.size() === 'tall' ? 'h-64' : 'h-36',
+    ),
+  );
+
+  protected readonly stroke: Signal<string> = computed<string>((): string =>
+    cn(CHART_MORPH_CLASSES, CHART_TONE_STROKES[this.tone()]),
+  );
+
+  protected readonly wash: Signal<string> = computed<string>((): string =>
+    cn(CHART_MORPH_CLASSES, CHART_TONE_WASHES[this.tone()]),
+  );
+
+  protected readonly swatch: Signal<string> = computed<string>(
+    (): string => CHART_TONE_FILLS[this.tone()],
+  );
+
+  /** Marker of the active day, ringed by the tile that holds the chart. */
+  protected readonly dot: Signal<string> = computed<string>((): string =>
+    cn(
+      'pointer-events-none absolute size-3 -translate-x-1/2 translate-y-1/2 rounded-full ring-3 ring-surface-raised',
+      this.swatch(),
+    ),
+  );
 
   /**
    * Property class
@@ -305,12 +352,12 @@ export class AreaChartComponent {
    * @type {Signal<string>}
    */
   protected readonly linePath: Signal<string> = computed<string>((): string =>
-    this.points()
-      .map(
-        (point: ChartPoint, index: number): string =>
-          `${index === 0 ? 'M' : 'L'}${this.x(index).toFixed(2)} ${this.y(point.value).toFixed(2)}`,
-      )
-      .join(' '),
+    chartCurve(
+      this.points().map((point: ChartPoint, index: number): CurvePoint => ({
+        x: this.x(index),
+        y: this.y(point.value),
+      })),
+    ),
   );
 
   /**
@@ -351,7 +398,7 @@ export class AreaChartComponent {
           label: points[index]?.label ?? '',
           left: this.left(index),
           classes: cn(
-            'absolute top-0 text-[11px]/4 whitespace-nowrap text-fg-faint',
+            'absolute top-0 text-xs/4 whitespace-nowrap text-fg-faint',
             ALIGN_CLASSES[align],
           ),
         };
@@ -380,7 +427,7 @@ export class AreaChartComponent {
         left,
         bottom: (point.value / this.ceiling()) * 100,
         tooltipClasses: cn(
-          'pointer-events-none absolute bottom-full z-10 mb-2 flex items-center gap-2 rounded-sm border border-border bg-surface-float px-2 py-1 text-[12px]/4 whitespace-nowrap text-fg shadow-float',
+          'pointer-events-none absolute bottom-full z-10 mb-2 flex items-center gap-2 rounded-md border border-border-control bg-surface-float px-2.5 py-1.5 text-[0.8125rem]/5 whitespace-nowrap text-fg shadow-float',
           ALIGN_CLASSES[align],
         ),
       };

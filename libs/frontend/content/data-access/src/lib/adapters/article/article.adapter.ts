@@ -19,6 +19,7 @@ import type {
   ArticleSection,
   ProjectArticle,
 } from '@vfortin/content-web-model';
+import { toArchitecture } from '@internal/content-web-data-access/lib/adapters/architecture/architecture.adapter';
 import { CODE_LANGUAGE_LABELS } from '@internal/content-web-data-access/lib/constants/code-language-labels.constants';
 import { sectionIds } from '@internal/content-web-data-access/lib/utils/section-ids/section-ids.utils';
 
@@ -245,6 +246,8 @@ function toBlock(block: PublicArticleBlockDto): ArticleBlock | null {
       return { kind: 'blockquote', blocks: block.content.map(toFlowBlock) };
     case 'codeBlock':
       return toCode(block);
+    case 'architecture':
+      return toArchitecture(block);
     case 'horizontalRule':
       return { kind: 'rule' };
     case 'figure':

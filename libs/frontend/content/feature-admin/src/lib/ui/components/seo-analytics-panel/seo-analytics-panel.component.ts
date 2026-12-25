@@ -12,19 +12,21 @@ import {
 } from '@angular/core';
 import type { AnalyticsData } from '@vfortin/content-web-data-access/admin';
 import {
-  EMPTY_IMPORTS,
-  DataTableEmptyDirective,
   BarListComponent,
   DataTableComponent,
+  DataTableEmptyDirective,
+  EMPTY_IMPORTS,
   HeatmapComponent,
+  KeyComponent,
   LineChartComponent,
+  TileDirective,
   type BarListItem,
   type ChartPoint,
   type ChartSeries,
   type DataTableColumn,
 } from '@vfortin/ui';
 import { lucideFileText } from '@ng-icons/lucide';
-import { NgIcon } from '@ng-icons/core';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
@@ -82,17 +84,21 @@ type AudienceShare = AnalyticsData['channels'][number];
     DataTableEmptyDirective,
     EMPTY_IMPORTS,
     HeatmapComponent,
+    KeyComponent,
     LineChartComponent,
-    NgIcon,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-10' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './seo-analytics-panel.component.html',
 })
 export class SeoAnalyticsPanelComponent {
   // #region Properties
+  /** Classes of a tile, of its title and of its table. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
+
   /**
    * Property icons
    * @readonly
@@ -292,7 +298,7 @@ export class SeoAnalyticsPanelComponent {
       header: $localize`:@@admin.dashboard.searchConsole.page:Page`,
       cell: (page: AudiencePage): string => page.path,
       sortable: true,
-      width: 360,
+      width: 174,
       minWidth: 160,
       maxWidth: 1200,
       class: 'truncate',
@@ -300,6 +306,7 @@ export class SeoAnalyticsPanelComponent {
     {
       id: 'views',
       width: 112,
+      maxWidth: 280,
       header: $localize`:@@admin.dashboard.analytics.pageViews:Pages vues`,
       cell: (page: AudiencePage): string => this.format.count(page.views),
       sortValue: (page: AudiencePage): number => page.views,
@@ -309,7 +316,8 @@ export class SeoAnalyticsPanelComponent {
     },
     {
       id: 'users',
-      width: 112,
+      width: 104,
+      maxWidth: 260,
       header: $localize`:@@admin.dashboard.analytics.visitors:Visiteurs`,
       cell: (page: AudiencePage): string => this.format.count(page.activeUsers),
       sortValue: (page: AudiencePage): number => page.activeUsers,

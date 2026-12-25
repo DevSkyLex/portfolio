@@ -26,7 +26,7 @@ export const TIMELINE_KIND_TEXTS: Readonly<Record<TimelineKind, TimelineKindText
     noResultsHint: $localize`:@@admin.timeline.experience.noResultsHint:Aucune expérience ne correspond à la recherche ou aux filtres.`,
     loadFailed: $localize`:@@admin.timeline.experience.loadFailed:Impossible de charger les expériences`,
     newEntryHint: $localize`:@@admin.timeline.experience.newEntryHint:Ajoutée à la fin de la liste des expériences.`,
-    listConflict: $localize`:@@admin.timeline.experience.listConflict:Une expérience a été modifiée entre-temps : la liste a été rechargée, recommencez.`,
+    listConflict: $localize`:@@admin.timeline.experience.listConflict:Une expérience a été modifiée entre-temps\u00a0: la liste a été rechargée, recommencez.`,
     noneDeleted: (total: number): string =>
       $localize`:@@admin.timeline.experience.noneDeleted:Aucune expérience supprimée sur ${total}:total:.`,
     icon: lucideBriefcase,
@@ -46,7 +46,7 @@ export const TIMELINE_KIND_TEXTS: Readonly<Record<TimelineKind, TimelineKindText
     noResultsHint: $localize`:@@admin.timeline.education.noResultsHint:Aucune formation ne correspond à la recherche ou aux filtres.`,
     loadFailed: $localize`:@@admin.timeline.education.loadFailed:Impossible de charger les formations`,
     newEntryHint: $localize`:@@admin.timeline.education.newEntryHint:Ajoutée à la fin de la liste des formations.`,
-    listConflict: $localize`:@@admin.timeline.education.listConflict:Une formation a été modifiée entre-temps : la liste a été rechargée, recommencez.`,
+    listConflict: $localize`:@@admin.timeline.education.listConflict:Une formation a été modifiée entre-temps\u00a0: la liste a été rechargée, recommencez.`,
     noneDeleted: (total: number): string =>
       $localize`:@@admin.timeline.education.noneDeleted:Aucune formation supprimée sur ${total}:total:.`,
     icon: lucideGraduationCap,

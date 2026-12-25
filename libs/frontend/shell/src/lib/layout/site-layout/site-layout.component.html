@@ -1,16 +1,31 @@
 <a
-  class="sr-only fixed top-2 left-2 z-50 rounded-md bg-fill px-4 py-2 text-on-fill focus:not-sr-only"
-  href="#content"
+  class="sr-only fixed top-2 left-2 z-50 rounded-md bg-fill px-4 py-2 text-on-fill focus:not-sr-only focus:fixed focus:px-4 focus:py-2"
+  [attr.href]="contentLink()"
   tabindex="0"
   i18n="@@layout.skip"
 >
   Aller au contenu
 </a>
+<!-- The movement starts at the top of the page: so does what stops it (WCAG 2.2.2, D60). -->
+<button
+  class="sr-only fixed top-2 left-2 z-50 cursor-pointer rounded-md bg-fill px-4 py-2 text-on-fill focus:not-sr-only focus:fixed focus:px-4 focus:py-2"
+  type="button"
+  aria-haspopup="dialog"
+  (click)="accessibility.open($event.currentTarget)"
+  i18n="@@accessibility.title"
+>
+  Réglages d’accessibilité
+</button>
 
 <!-- Loaded in the browser only, once a cookie choice is needed or asked for (D48): no placeholder,
-     nothing prerendered, first in the tab order after the skip link. -->
+     nothing prerendered, first in the tab order after the skip link and the button above. -->
 @defer (when consent.active()) {
   <app-consent-banner />
+}
+
+<!-- Loaded the first time that the reader asks for it. -->
+@defer (when accessibility.requests() > 0) {
+  <app-accessibility-panel />
 }
 
 <!-- Loaded with the first toast; outside every transformed section so that it stays fixed. -->
@@ -20,104 +35,113 @@
 
 <dialog
   #menu
-  class="fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none flex-col overflow-y-auto bg-surface p-0 text-fg backdrop:bg-transparent open:flex open:animate-fade-up motion-reduce:open:animate-none @min-[1024px]:open:hidden"
+  class="fixed inset-0 m-0 hidden h-dvh max-h-none w-full max-w-none flex-col overflow-y-auto bg-surface p-0 text-fg backdrop:bg-transparent open:flex open:animate-fade-up motion-reduce:open:animate-none @min-[64rem]:open:hidden"
   id="site-menu"
+  [class]="longNames() ? '@min-[64rem]:open:flex! @min-[78rem]:open:hidden!' : ''"
   i18n-aria-label="@@layout.menu"
   aria-label="Menu"
   (close)="menuClosed()"
 >
-  <div class="wrap flex h-16 shrink-0 items-center justify-between">
+  <!-- The height of the header that it covers: the name does not move. -->
+  <div class="wrap flex h-19 shrink-0 items-center justify-between @max-[48rem]:h-16">
     <span class="inline-flex min-h-11 items-center gap-2.5 text-base/5 font-semibold text-fg"
-      ><app-site-logo class="size-7" />Valentin Fortin</span
+      ><app-site-logo class="size-7" /><span
+        class="@max-[20rem]:in-data-[font=legible]:sr-only @max-[20rem]:in-data-[spacing=wide]:sr-only @max-[14rem]:sr-only"
+        >Valentin Fortin</span
+      ></span
     >
     <button
-      class="pointer-coarse:h-10"
+      class="shrink-0 pointer-coarse:h-10"
       uiBtn
       variant="ghost"
       size="sm"
       type="button"
       (click)="closeMenu()"
     >
-      <ng-icon [svg]="icons.close" size="18" strokeWidth="1.75" aria-hidden="true" />
+      <ng-icon
+        class="shrink-0"
+        [svg]="icons.close"
+        size="18"
+        strokeWidth="1.75"
+        aria-hidden="true"
+      />
       <ng-container i18n="@@layout.menuClose">Fermer</ng-container>
     </button>
   </div>
-  <nav class="wrap pt-4" i18n-aria-label="@@layout.nav" aria-label="Navigation principale">
-    <ul role="list">
-      @for (item of homeSections(); track item.fragment) {
+  <!-- One column on a phone; beside each other where the window is wider, so that nothing is left at its foot. -->
+  <div
+    class="wrap flex grow flex-col gap-8 pt-2 pb-6 @min-[48rem]:grid @min-[48rem]:grow-0 @min-[48rem]:grid-cols-2 @min-[48rem]:gap-16"
+  >
+    <nav
+      i18n-aria-label="@@layout.nav"
+      aria-label="Navigation principale"
+      [class]="renamed() ? '[&_a]:py-1.5 ' + ownerName : ''"
+    >
+      <ul role="list">
+        @for (item of homeSections(); track item.fragment) {
+          <li>
+            <a
+              [class]="menuLink"
+              routerLink="/"
+              [fragment]="item.fragment"
+              [attr.aria-current]="active() === item.fragment ? 'true' : null"
+              (click)="closeMenu()"
+              >{{ item.label }}</a
+            >
+          </li>
+        }
+        <li>
+          <a
+            [class]="menuLink"
+            routerLink="/articles"
+            routerLinkActive
+            [ariaCurrentWhenActive]="true"
+            (click)="closeMenu()"
+            >{{ articlesLabel }}</a
+          >
+        </li>
         <li>
           <a
             [class]="menuLink"
             routerLink="/"
-            [fragment]="item.fragment"
-            [attr.aria-current]="active() === item.fragment ? 'true' : null"
+            [fragment]="contact().fragment"
+            [attr.aria-current]="active() === contact().fragment ? 'true' : null"
             (click)="closeMenu()"
-            >{{ item.label }}</a
+            >{{ contact().label }}</a
           >
         </li>
-      }
-      <li>
-        <a
-          [class]="menuLink"
-          routerLink="/articles"
-          routerLinkActive
-          [ariaCurrentWhenActive]="true"
-          (click)="closeMenu()"
-          >{{ articlesLabel }}</a
-        >
-      </li>
-      @if (contact(); as item) {
-        <li>
-          <a
-            [class]="menuLink"
-            routerLink="/"
-            [fragment]="item.fragment"
-            [attr.aria-current]="active() === item.fragment ? 'true' : null"
-            (click)="closeMenu()"
-            >{{ item.label }}</a
-          >
-        </li>
-      }
-    </ul>
-  </nav>
-  <!--
-    A modal dialog sits in the top layer, above the overlays of the footer's menu selects: language and
-    theme are inline toggles here.
-  -->
-  <div class="wrap mt-auto flex flex-col gap-6 pt-10 pb-8">
-    @if (links.email() || links.profiles().length) {
-      <ul class="flex flex-wrap gap-3" role="list">
-        @if (links.email(); as email) {
-          <li>
-            <a
-              class="size-12 px-0"
-              uiBtn
-              variant="secondary"
-              size="lg"
-              [href]="email.href"
-              [attr.aria-label]="email.label"
-              ><ui-profile-icon class="size-5" kind="email"
-            /></a>
-          </li>
-        }
-        @for (profile of links.profiles(); track profile.href) {
-          <li>
-            <a
-              class="size-12 px-0"
-              uiBtn
-              variant="secondary"
-              size="lg"
-              [href]="profile.href"
-              [attr.aria-label]="profile.label"
-              ><ui-profile-icon class="size-5" [kind]="profile.kind"
-            /></a>
-          </li>
-        }
       </ul>
-    }
-    <div class="flex flex-wrap gap-3">
+    </nav>
+    <!--
+      Every line fills the same width. A modal dialog sits in the top layer, above the overlays of the footer's menu
+      selects: language and theme are inline toggles here.
+    -->
+    <div
+      class="mt-auto flex flex-col gap-3 @min-[48rem]:mt-2.5 @min-[48rem]:ml-auto @min-[48rem]:w-full @min-[48rem]:max-w-[24rem]"
+    >
+      @if (links.email() || links.profiles().length) {
+        <ul class="mb-3 flex flex-wrap gap-2" role="list">
+          @if (links.email(); as email) {
+            <li class="min-w-fit flex-1">
+              <a class="w-full px-3" uiBtn variant="secondary" [href]="email.href"
+                ><ui-profile-icon class="size-4.5" kind="email" /><ng-container
+                  i18n="@@layout.menuEmail"
+                  >E-mail</ng-container
+                ></a
+              >
+            </li>
+          }
+          @for (profile of links.profiles(); track profile.href) {
+            <li class="min-w-fit flex-1">
+              <a class="w-full px-3" uiBtn variant="secondary" [href]="profile.href"
+                ><ui-profile-icon class="size-4.5" [kind]="profile.kind" />{{ profile.label }}</a
+              >
+            </li>
+          }
+        </ul>
+      }
       <div
-        class="inline-flex rounded-full border border-border-control p-[3px]"
+        [class]="menuToggles"
         role="group"
         i18n-aria-label="@@layout.language"
         aria-label="Langue"
@@ -134,12 +158,7 @@
           </button>
         }
       </div>
-      <div
-        class="inline-flex rounded-full border border-border-control p-[3px]"
-        role="group"
-        i18n-aria-label="@@layout.theme"
-        aria-label="Thème"
-      >
+      <div [class]="menuToggles" role="group" i18n-aria-label="@@layout.theme" aria-label="Thème">
         @for (option of themes; track option.value) {
           <button
             #themeOption
@@ -152,6 +171,17 @@
           </button>
         }
       </div>
+      <button
+        class="h-11 whitespace-normal"
+        uiBtn
+        variant="secondary"
+        type="button"
+        aria-haspopup="dialog"
+        (click)="openAccessibility()"
+        i18n="@@accessibility.title"
+      >
+        Réglages d’accessibilité
+      </button>
     </div>
   </div>
 </dialog>
@@ -159,7 +189,7 @@
 <!-- The administrator's preview through a maintenance (D56 revision): visitors get the 503 screen. -->
 @if (maintenancePreview.active()) {
   <div
-    class="relative z-30 border-b border-border bg-surface-raised text-[13px]/5 text-fg"
+    class="relative z-30 border-b border-border bg-surface-raised text-[0.8125rem]/5 text-fg"
     data-slot="maintenance-preview"
     role="status"
   >
@@ -173,9 +203,9 @@
       <p class="min-w-0 flex-1">
         <span class="font-semibold" i18n="@@layout.maintenancePreview.title"
           >Mode maintenance actif.</span
-        >&ngsp;<span class="@max-[640px]:hidden" i18n="@@layout.maintenancePreview.body"
-          >Les visiteurs voient l’écran de maintenance ; vous voyez le site car vous êtes connecté
-          en administrateur.</span
+        >&ngsp;<span class="@max-[40rem]:hidden" i18n="@@layout.maintenancePreview.body"
+          >Les visiteurs voient l’écran de maintenance&nbsp;; vous voyez le site car vous êtes
+          connecté en administrateur.</span
         >
       </p>
       <a
@@ -188,62 +218,45 @@
   </div>
 }
 
-<header class="sticky top-0 z-20 bg-surface">
-  <div class="wrap flex h-19 items-center justify-between gap-6 @max-[768px]:h-16">
+<header class="sticky top-0 z-20 bg-surface print:static">
+  <div class="wrap flex h-19 items-center justify-between gap-6 @max-[48rem]:h-16">
     <a
       class="inline-flex min-h-11 items-center gap-2.5 text-base/5 font-semibold whitespace-nowrap text-fg"
       routerLink="/"
-      ><app-site-logo class="size-7" />Valentin Fortin</a
+      ><app-site-logo
+        class="size-7"
+      /><!-- A very large text on a very small phone leaves room for the logo only. --><span
+        class="@max-[20rem]:in-data-[font=legible]:sr-only @max-[20rem]:in-data-[spacing=wide]:sr-only @max-[14rem]:sr-only"
+        >Valentin Fortin</span
+      ></a
     >
-    <div class="flex items-center gap-8 @max-[1024px]:gap-2">
-      <nav
-        class="@max-[1024px]:hidden"
-        i18n-aria-label="@@layout.nav"
-        aria-label="Navigation principale"
+    <div
+      class="flex items-center gap-8 @max-[64rem]:gap-2"
+      [class]="longNames() ? '@max-[78rem]:gap-2' : ''"
+    >
+      <app-site-nav
+        class="@max-[64rem]:hidden"
+        [class]="longNames() ? '@max-[78rem]:hidden' : ''"
+        [sections]="homeSections()"
+        [active]="active()"
+        [articlesLabel]="articlesLabel"
+        [wraps]="renamed()"
+      />
+      <!-- Below 375 px, or with wider letters, the row has no room for it (WCAG 1.4.10): the menu lists the contact too. -->
+      <a
+        class="@max-[30rem]:in-data-[font=legible]:hidden @max-[30rem]:in-data-[spacing=wide]:hidden @max-[23.4375rem]:hidden pointer-coarse:h-10"
+        [class]="longAction() ? 'shrink-0 @max-[48rem]:hidden' : renamed() ? 'shrink-0' : ''"
+        uiBtn
+        size="sm"
+        routerLink="/"
+        [fragment]="contact().fragment"
+        [attr.aria-current]="active() === contact().fragment ? 'true' : null"
+        >{{ contactAction() }}</a
       >
-        <!--
-          The sections of the home page (anchors followed by the scroll spy), then the articles page
-          (current on /articles and its details). The contact stays beside, from 375 px.
-        -->
-        <ul class="flex items-center gap-8" role="list">
-          @for (item of homeSections(); track item.fragment) {
-            <li>
-              <a
-                [class]="navLink"
-                routerLink="/"
-                [fragment]="item.fragment"
-                [attr.aria-current]="active() === item.fragment ? 'true' : null"
-                >{{ item.label }}</a
-              >
-            </li>
-          }
-          <li>
-            <a
-              [class]="navLink"
-              routerLink="/articles"
-              routerLinkActive
-              [ariaCurrentWhenActive]="true"
-              >{{ articlesLabel }}</a
-            >
-          </li>
-        </ul>
-      </nav>
-      @if (contact(); as item) {
-        <!-- Below 375 px the row has no room for it (WCAG 1.4.10): the menu lists the contact too. -->
-        <a
-          class="@max-[375px]:hidden pointer-coarse:h-10"
-          uiBtn
-          size="sm"
-          routerLink="/"
-          [fragment]="item.fragment"
-          [attr.aria-current]="active() === item.fragment ? 'true' : null"
-          i18n="@@hero.contact"
-          >Me contacter</a
-        >
-      }
       <button
         #menuButton
-        class="-mr-3 size-11 px-0 @min-[1024px]:hidden"
+        class="-mr-3 size-11 px-0 @min-[64rem]:hidden"
+        [class]="longNames() ? '@min-[64rem]:inline-flex! @min-[78rem]:hidden!' : ''"
         uiBtn
         variant="ghost"
         type="button"
@@ -261,34 +274,41 @@
 
 <main
   id="content"
-  class="focus:outline-none"
+  class="overflow-x-clip focus:outline-none"
   tabindex="-1"
   [class]="minimal() ? 'flex flex-1 flex-col' : ''"
 >
   <router-outlet />
 </main>
 
-<footer class="pt-44 @max-[768px]:pt-28" [class]="minimal() ? 'pt-0!' : ''">
+<!-- Its lines wait below their place: the page does not grow for them. Without its space above, it would cut its menus. -->
+<footer class="pt-44 @max-[48rem]:pt-28" [class]="minimal() ? 'pt-0!' : 'overflow-y-clip'">
   <div class="wrap">
     <div
-      class="flex items-center justify-between gap-x-8 gap-y-4 border-t border-border py-8 text-[14px]/[22px] text-fg-muted @max-[1024px]:flex-col @max-[1024px]:items-start"
+      class="flex items-center justify-between gap-x-8 gap-y-4 border-t border-border py-8 text-[0.875rem]/[1.375rem] text-fg-muted @max-[64rem]:flex-col @max-[64rem]:items-start"
+      uiReveal
     >
-      <p class="shrink-0">© {{ year }} Valentin Fortin</p>
-      <nav class="mr-auto" i18n-aria-label="@@layout.footerNavLabel" aria-label="Pied de page">
-        <ul class="flex flex-wrap gap-x-7 gap-y-1" role="list" data-slot="footer-links">
+      <div class="shrink-0 rise-mask">
+        <p class="rise-line">© {{ year }} Valentin Fortin</p>
+      </div>
+      <nav
+        class="mr-auto rise-mask"
+        i18n-aria-label="@@layout.footerNavLabel"
+        aria-label="Pied de page"
+      >
+        <ul
+          class="flex rise-line flex-wrap gap-x-7 gap-y-1 [--rise-step:1]"
+          role="list"
+          data-slot="footer-links"
+        >
           <li>
             <a [class]="link" routerLink="/articles">{{ articlesLabel }}</a>
           </li>
           @if (hasFaq()) {
-            <li>
-              <a
-                [class]="link"
-                routerLink="/faq"
-                routerLinkActive
-                ariaCurrentWhenActive="page"
-                i18n="@@nav.faq"
-                >FAQ</a
-              >
+            <li [class]="faqName() === null ? '' : ownerName">
+              <a [class]="link" routerLink="/faq" routerLinkActive ariaCurrentWhenActive="page">{{
+                faqLabel()
+              }}</a>
             </li>
           }
           <li>
@@ -311,6 +331,18 @@
               >Politique de confidentialité</a
             >
           </li>
+          <li>
+            <button
+              class="cursor-pointer"
+              type="button"
+              aria-haspopup="dialog"
+              [class]="link"
+              (click)="accessibility.open($event.currentTarget)"
+              i18n="@@accessibility.title"
+            >
+              Réglages d’accessibilité
+            </button>
+          </li>
           @if (consent.enabled) {
             <li>
               <button
@@ -326,38 +358,40 @@
           }
         </ul>
       </nav>
-      <div class="flex shrink-0 items-center gap-1 @max-[1024px]:-ml-3 @min-[1024px]:-mr-3">
-        <ui-menu-select
-          variant="ghost"
-          size="sm"
-          placement="top"
-          i18n-label="@@layout.language"
-          label="Langue"
-          [options]="languages"
-          [value]="locale"
-          (valueChange)="switchLanguage($event)"
-        />
-        <ui-menu-select
-          #themeMenu
-          variant="ghost"
-          size="sm"
-          placement="top"
-          i18n-label="@@layout.theme"
-          label="Thème"
-          [options]="themes"
-          [value]="theme.mode()"
-          (valueChange)="theme.set($event, themeMenu.trigger)"
-        >
-          <ng-template uiMenuSelectIcon let-option>
-            <ng-icon
-              class="shrink-0"
-              [svg]="themeIcons[option.value]"
-              size="16"
-              strokeWidth="1.75"
-              aria-hidden="true"
-            />
-          </ng-template>
-        </ui-menu-select>
+      <div class="shrink-0 rise-mask @max-[64rem]:-ml-3 @max-[64rem]:shrink @min-[64rem]:-mr-3">
+        <div class="flex rise-line items-center gap-1 [--rise-step:2] @max-[64rem]:flex-wrap">
+          <ui-menu-select
+            variant="ghost"
+            size="sm"
+            placement="top"
+            i18n-label="@@layout.language"
+            label="Langue"
+            [options]="languages"
+            [value]="locale"
+            (valueChange)="switchLanguage($event)"
+          />
+          <ui-menu-select
+            #themeMenu
+            variant="ghost"
+            size="sm"
+            placement="top"
+            i18n-label="@@layout.theme"
+            label="Thème"
+            [options]="themes"
+            [value]="theme.mode()"
+            (valueChange)="theme.set($event, themeMenu.trigger)"
+          >
+            <ng-template uiMenuSelectIcon let-option>
+              <ng-icon
+                class="shrink-0"
+                [svg]="themeIcons[option.value]"
+                size="16"
+                strokeWidth="1.75"
+                aria-hidden="true"
+              />
+            </ng-template>
+          </ui-menu-select>
+        </div>
       </div>
     </div>
   </div>

@@ -1,4 +1,5 @@
 import type {
+  AdminArticleList,
   AdminProjectDto,
   EditableArticleDocumentDto,
   LocalizedTextDto,
@@ -6,6 +7,7 @@ import type {
 } from '@vfortin/content-contracts';
 import { toAdminMedia } from '@internal/content-web-data-access/lib/admin/adapters/admin-media/admin-media.adapter';
 import type { AdminProject } from '@internal/content-web-data-access/lib/admin/models/admin-project/admin-project.type';
+import type { AdminProjectList } from '@internal/content-web-data-access/lib/admin/models/admin-project-list/admin-project-list.interface';
 import type { ArticleDocumentDraft } from '@internal/content-web-data-access/lib/admin/models/article-document/article-document-draft.interface';
 import type { ProjectCover } from '@internal/content-web-data-access/lib/admin/models/project-cover/project-cover.interface';
 import type { ProjectSeo } from '@internal/content-web-data-access/lib/admin/models/project-seo/project-seo.interface';
@@ -119,5 +121,22 @@ export function toAdminProject(dto: AdminProjectDto): AdminProject {
     cover: coverView(dto.cover),
     seo: seoView(dto),
     media: dto.media.map(toAdminMedia),
+  };
+}
+
+/**
+ * Function toAdminProjectList
+ *
+ * @description
+ * Projects the publications with the version of their list. A content service older than the order (D62)
+ * answers without one and reads as 0, which no reorder accepts.
+ *
+ * @param {AdminArticleList} dto - List received from the API.
+ * @returns {AdminProjectList} Isolated list.
+ */
+export function toAdminProjectList(dto: AdminArticleList): AdminProjectList {
+  return {
+    version: (dto as Partial<AdminArticleList>).version ?? 0,
+    projects: dto.member.map(toAdminProject),
   };
 }

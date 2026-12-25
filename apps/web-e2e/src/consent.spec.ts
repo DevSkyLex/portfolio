@@ -287,6 +287,9 @@ test.describe('cookie consent', (): void => {
       name: 'Mesure d’audience (Google Analytics)',
     });
     await expect(purpose).toHaveAttribute('aria-checked', 'false');
+    const essential: Locator = dialog.getByRole('switch', { name: 'Cookies essentiels' });
+    await expect(essential).toHaveAttribute('aria-checked', 'true');
+    await expect(essential).toBeDisabled();
     // The entrance fades the panel and its contents; audit their settled contrast.
     await dialog.evaluate(async (element: HTMLElement): Promise<void> => {
       await Promise.all(element.getAnimations({ subtree: true }).map((motion) => motion.finished));
@@ -334,7 +337,9 @@ test.describe('cookie consent', (): void => {
     await manage.focus();
     await page.keyboard.press('Enter');
     const dialog: Locator = page.getByRole('dialog', { name: 'Préférences de cookies' });
-    await expect(dialog.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
+    await expect(
+      dialog.getByRole('switch', { name: 'Mesure d’audience (Google Analytics)' }),
+    ).toHaveAttribute('aria-checked', 'true');
     await dialog.getByRole('button', { name: 'Tout refuser' }).click();
     await expect(dialog).toBeHidden();
     await expect(manage).toBeFocused();

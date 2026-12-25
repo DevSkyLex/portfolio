@@ -52,7 +52,7 @@ export interface KeyState extends Pick<PadKey, 'tech' | 'column' | 'row' | 'lead
   /** What is left of a strike. */
   kick: number;
 
-  /** Whether it is the one that is down. */
+  /** Whether it is down: the one that went down last, and the kept one. */
   down: boolean;
 
   /** Whether the reader holds it. */
@@ -129,6 +129,9 @@ export class PadScene {
 
   private down: KeyState | null = null;
 
+  /** Key left down: it stays so whatever the reader holds, and the pad keeps its light. */
+  private kept: KeyState | null = null;
+
   private ringAge: number = RING.life;
   // #endregion
 
@@ -153,7 +156,7 @@ export class PadScene {
   // #endregion
 
   // #region Methods
-  /** The key that is down; there is one as soon as the pad is played or pressed. */
+  /** The key that went down last; there is one as soon as the pad is played or pressed. */
   public get current(): KeyState | null {
     return this.down;
   }
@@ -162,7 +165,7 @@ export class PadScene {
    * Method lower
    *
    * @description
-   * Presses a key and lets go of the other one.
+   * Presses a key and lets go of the other one, unless it is kept.
    *
    * @param {KeyState} key - Key of the pad.
    * @param {boolean} held - Whether the reader holds it.
@@ -171,7 +174,10 @@ export class PadScene {
    */
   public lower(key: KeyState, held: boolean): boolean {
     const other: boolean = key !== this.down;
-    if (this.down && other) this.down.down = this.down.held = false;
+    if (this.down && other) {
+      this.down.held = false;
+      this.down.down = this.down === this.kept;
+    }
     // The first light does not come out of the dark: the room around already has it.
     const first: boolean = this.down === null;
     key.down = true;
@@ -181,9 +187,35 @@ export class PadScene {
     return other;
   }
 
-  /** The reader lets go: the key stays down until another one goes. */
-  public release(): void {
+  /**
+   * Method keep
+   *
+   * @description
+   * Leaves a key down until it is told otherwise. The pad opens with the first one already down.
+   *
+   * @param {KeyState | null} key - Null keeps none: the last one stays down until another one goes.
+   */
+  public keep(key: KeyState | null): void {
+    if (this.kept && this.kept !== this.down) this.kept.down = false;
+    this.kept = key;
+    if (!key) return;
+    const first: boolean = this.down === null;
+    this.lower(key, key.held);
+    if (first) restKey(key);
+  }
+
+  /**
+   * Method release
+   *
+   * @description
+   * The reader lets go: the key gives way to the one that is kept, or stays down until another one goes.
+   *
+   * @returns {boolean} Whether it gave way.
+   */
+  public release(): boolean {
+    if (this.kept) return this.lower(this.kept, false);
     if (this.down) this.down.held = false;
+    return false;
   }
 
   /**
@@ -227,11 +259,12 @@ export class PadScene {
     this.spread(RING.life);
   }
 
-  /** Brings the light of the pad closer to the one of the key that is down. */
+  /** Brings the light of the pad closer to the one of the key that is kept, or down. */
   private fill(share: number): boolean {
+    const source: KeyState | null = this.kept ?? this.down;
     let moving: boolean = false;
     for (let part: number = 0; part < 3; part++) {
-      const goal: number = this.down ? mean(this.down.shine, part) : 0;
+      const goal: number = source ? mean(source.shine, part) : 0;
       const now: number = this.room[part] ?? 0;
       const far: boolean = share < 1 && Math.abs(goal - now) > 2e-3;
       this.room[part] = far ? now + (goal - now) * share : goal;

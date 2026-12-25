@@ -35,6 +35,7 @@ const message: AdminMessage = {
   status: 'received',
   receivedAt: '2026-11-02T10:00:00.000Z',
   purgeAt: '2029-11-02T10:00:00.000Z',
+  answeredAt: null,
   version: 1,
 };
 
@@ -286,10 +287,11 @@ function stubNarrow(): FakeMediaQuery {
     media,
     matches: true,
     addEventListener: (_: string, callback: (event: { matches: boolean }) => void): void => {
-      query.listener = callback;
+      // The motion of the site follows a query of its own.
+      if (media.includes('width')) query.listener = callback;
     },
     removeEventListener: (): void => {
-      query.listener = null;
+      if (media.includes('width')) query.listener = null;
     },
   }));
   return query;
@@ -377,11 +379,13 @@ describe('AdminInboxPageComponent', () => {
     expect(readingPane?.querySelector('article')?.getAttribute('aria-label')).toBe(
       'Message de Camille Martin',
     );
-    // Beside the list the reading pane is current, and its action bar sits on the page surface.
+    // Beside the list the message is current and rests on the one tile of the page.
     expect(listPane?.querySelector('li button')?.getAttribute('aria-current')).toBe('true');
-    const actions: Element | null | undefined = readingPane?.querySelector('article > div');
-    expect(actions?.classList).toContain('bg-surface');
-    expect(actions?.classList).not.toContain('bg-surface-raised');
+    expect(root.querySelectorAll('[data-slot="tile"]')).toHaveLength(1);
+    expect(readingPane?.querySelector('[data-slot="tile"] article')).not.toBeNull();
+    // A pane has no padding of its own, which its flex basis would add to the split.
+    for (const pane of [listPane, readingPane])
+      expect(pane?.className).not.toMatch(/(^|\s)p[xytbse]?-/);
     expect(handle?.getAttribute('role')).toBe('separator');
     expect(handle?.getAttribute('aria-label')).toBe('Redimensionner la liste des messages');
     expect(handle?.getAttribute('aria-valuenow')).toBe('28');
@@ -732,8 +736,10 @@ describe('AdminInboxPageComponent', () => {
     dialog.remove();
     backend.expectNone((r) => !count(r));
 
-    // R no longer marks as read: showing the message does.
-    expect(press('r').defaultPrevented).toBe(false);
+    // R answers, and does not mark as read: showing the message does.
+    expect(press('r').defaultPrevented).toBe(true);
+    await fixture.whenStable();
+    expect(document.activeElement?.id).toBe('reply-body');
     backend.expectNone('/api/contact/admin/messages/m1/read');
     press('e');
     const archive: TestRequest = backend.expectOne('/api/contact/admin/messages/m1/archive');
@@ -749,10 +755,11 @@ describe('AdminInboxPageComponent', () => {
     const { backend, fixture, root, settle }: ReturnType<typeof setup> = setup();
     fixture.detectChanges();
     expect(root.querySelector('[role="status"]')?.textContent).toContain('Chargement…');
-    // Three rows of three lines at the width of the list, without a frame around them.
+    // Three rows of three lines at the width of the list, and the tile of the message beside them.
     const loading: HTMLElement | null = root.querySelector('[data-slot="inbox-loading"]');
     expect(loading?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(9);
     expect(loading?.style.maxWidth).toBe('380px');
+    expect(root.querySelectorAll('[data-slot="tile"]')).toHaveLength(1);
     backend
       .expectOne(list(null))
       .flush({ member: [{ ...message, status: 'archived' }], totalItems: 1 });
@@ -943,6 +950,7 @@ describe('AdminInboxPageComponent', () => {
       root.querySelector('[data-slot="alert"]');
     expect(alert()?.getAttribute('data-variant')).toBe('danger');
     expect(alert()?.getAttribute('role')).toBe('alert');
+    expect(alert()?.parentElement?.hasAttribute('uiTile')).toBe(true);
     expect(alert()?.textContent).toContain('Le service ne répond pas.');
     [...(alert()?.querySelectorAll('button') ?? [])]
       .find((b) => b.textContent?.trim() === 'Réessayer')
@@ -972,11 +980,91 @@ describe('AdminInboxPageComponent', () => {
       .flush({ member: [{ ...message, status: 'read' }], totalItems: 1 });
     await settle();
     expect(toasts.warning).toHaveBeenCalledWith(
-      'Ce message a changé entre-temps ; la liste a été rechargée.',
+      'Ce message a changé entre-temps\u00a0; la liste a été rechargée.',
     );
     expect(toasts.success).not.toHaveBeenCalled();
     expect(alert()).toBeNull();
     expect(details()).toContain('Message lu.');
+  });
+
+  it('gives the focus to the new "Réessayer", then to the message on screen once the list is read', async () => {
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    document.body.append(root);
+    const retry: () => HTMLButtonElement | null = (): HTMLButtonElement | null =>
+      root.querySelector<HTMLButtonElement>('[data-slot="alert"] button');
+    const fail: () => Promise<void> = async (): Promise<void> => {
+      backend.expectOne(list(null)).flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+    };
+    await fail();
+    retry()?.focus();
+    retry()?.click();
+    await settle();
+    await fail();
+    expect(document.activeElement).toBe(retry());
+    retry()?.click();
+    await settle();
+    backend.expectOne(list(null)).flush({ member: [message], totalItems: 1 });
+    await settle();
+    expect(document.activeElement?.id).toBe('message-m1');
+  });
+
+  it('gives the focus to the message then shown when the one marked read had left the list', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { backend, root, settle }: Page = await setupAt('/?status=received');
+    document.body.append(root);
+    const second: AdminMessage = { ...message, id: 'm2', name: 'Hugo Lefèvre' };
+    backend.expectOne(count).flush({ member: [message], totalItems: 2 });
+    backend.expectOne(list('received')).flush({ member: [message, second], totalItems: 2 });
+    await settle();
+    root.querySelector<HTMLButtonElement>('#message-m1')?.focus();
+    await vi.advanceTimersByTimeAsync(1000);
+    // Read in another tab meanwhile.
+    backend
+      .expectOne('/api/contact/admin/messages/m1/read')
+      .flush(
+        { code: 'contact.version-mismatch' },
+        { status: 412, statusText: 'Precondition Failed' },
+      );
+    await settle();
+    backend.expectOne(list('received')).flush({ member: [second], totalItems: 1 });
+    await settle();
+    expect(document.activeElement?.id).toBe('message-m2');
+  });
+
+  it('says that a message deleted elsewhere no longer exists, and takes it off the list', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    document.body.append(root);
+    const toasts: ToastSpies = spyToasts();
+    const second: AdminMessage = { ...message, id: 'm2', name: 'Hugo Lefèvre', status: 'read' };
+    const gone: (url: string, left: readonly AdminMessage[]) => Promise<void> = async (
+      url: string,
+      left: readonly AdminMessage[],
+    ): Promise<void> => {
+      backend
+        .expectOne(url)
+        .flush({ code: 'contact.not-found' }, { status: 404, statusText: 'Not Found' });
+      await settle();
+      backend.expectOne(list(null)).flush({ member: left, totalItems: left.length });
+      await settle();
+    };
+    backend.expectOne(list(null)).flush({ member: [message, second], totalItems: 2 });
+    await settle();
+    root.querySelector<HTMLButtonElement>('#message-m1')?.focus();
+    // Read by being shown.
+    await vi.advanceTimersByTimeAsync(1000);
+    await gone('/api/contact/admin/messages/m1/read', [second]);
+    expect(document.activeElement?.id).toBe('message-m2');
+
+    [...root.querySelectorAll('button')].find((b) => b.textContent?.includes('Archiver'))?.click();
+    await gone('/api/contact/admin/messages/m2/archive', []);
+    expect(root.querySelector('[data-slot="empty"]')).not.toBeNull();
+    expect(toasts.warning.mock.calls).toEqual([
+      ['Ce message n’existe plus\u00a0: la liste a été rechargée.'],
+      ['Ce message n’existe plus\u00a0: la liste a été rechargée.'],
+    ]);
+    expect(toasts.error).not.toHaveBeenCalled();
   });
 
   it('reports a failed automatic read in an error toast with its cause, without retrying it', async () => {
@@ -1027,7 +1115,10 @@ describe('AdminInboxPageComponent', () => {
       return result;
     };
     expect(await tip('Archiver')).toEqual({ text: 'Raccourci', keys: ['E'], shortcut: 'E' });
-    expect(root.querySelectorAll('article [aria-keyshortcuts]')).toHaveLength(1);
+    // R stands on its button: a tooltip would open there each time the focus comes back from a reply.
+    expect(await tip('Répondre')).toEqual({ text: '', keys: [], shortcut: 'R' });
+    expect(root.querySelector('[data-slot="message-foot"] kbd')?.textContent).toBe('R');
+    expect(root.querySelectorAll('article [aria-keyshortcuts]')).toHaveLength(2);
     // No bar of key hints under the list: the shortcuts dialog of the layout (?) names J and K.
     expect(root.querySelector('contact-message-list-dataview kbd')).toBeNull();
   });
@@ -1054,11 +1145,12 @@ describe('AdminInboxPageComponent', () => {
     root.querySelectorAll<HTMLButtonElement>('li button')[0]?.click();
     await settle();
     expect(current()).toEqual(['true', 'false']);
-    // One band: the action bar repeats the raised surface of the sheet under its title bar.
-    const actions: Element | null | undefined = sheet()?.querySelector('article > div');
+    // One ground, the raised surface of the sheet: neither a tile in it nor a band behind the actions.
     expect(sheet()?.className).toContain('bg-surface-raised');
-    expect(actions?.classList).toContain('bg-surface-raised');
-    expect(actions?.classList).not.toContain('bg-surface');
+    expect(document.querySelector('[data-slot="tile"]')).toBeNull();
+    expect(sheet()?.querySelector('[data-slot="message-actions"]')?.className).not.toMatch(
+      /(^|\s)(border|bg-)/,
+    );
     expect(sheet()?.getAttribute('role')).toBe('dialog');
     expect(sheet()?.getAttribute('aria-label')).toBe('Lecture du message');
     expect(sheet()?.className).toContain('border-l');
@@ -1187,6 +1279,7 @@ describe('AdminInboxPageComponent', () => {
 
   it('names the empty state after the selected tab and offers the way back to every message', async () => {
     const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    document.body.append(root);
     backend.expectOne(list(null)).flush({ member: [], totalItems: 0 });
     await settle();
     const state = (): HTMLElement | null => root.querySelector<HTMLElement>('[data-slot="empty"]');
@@ -1233,12 +1326,15 @@ describe('AdminInboxPageComponent', () => {
       expect(empty()).toEqual(texts);
       expect(action()?.textContent?.trim()).toBe('Voir tous les messages');
     }
+    action()?.focus();
     action()?.click();
     await settle();
     backend.expectOne(list(null)).flush({ member: [], totalItems: 0 });
     await settle();
     expect(tabs[0]?.getAttribute('aria-selected')).toBe('true');
     expect(empty()).toEqual(['Aucun message', all]);
+    // The button left with the empty state of the filter.
+    expect(document.activeElement).toBe(tabs[0]);
   });
 
   it('shows the load failure without an empty state', async () => {
@@ -1361,8 +1457,8 @@ describe('AdminInboxPageComponent', () => {
       name: string,
     ): Element | null | undefined => row?.querySelector(`[data-slot="${name}"]`);
     for (const row of [current, read, unread]) {
-      expect(row?.className).toContain('grid-cols-[8px_minmax(0,1fr)_auto]');
-      expect(row?.querySelector('time')?.className).toContain('col-start-3 row-start-1');
+      expect(row?.className).toContain('grid-cols-[minmax(0,1fr)_auto]');
+      expect(row?.querySelector('time')?.className).toContain('col-start-2 row-start-1');
       expect(row?.querySelector('time')?.getAttribute('datetime')).toBe(message.receivedAt);
       expect(part(row, 'message-sender')?.textContent?.trim()).toBe('Camille Martin');
       expect(part(row, 'message-subject')?.textContent?.trim()).toBe('Une offre de poste');
@@ -1371,9 +1467,11 @@ describe('AdminInboxPageComponent', () => {
       expect(part(row, 'message-excerpt')?.classList).toContain('truncate');
       expect(row?.querySelector('[data-slot="avatar"]')).toBeNull();
     }
-    // Unread: a dot before the sender in semibold, and the state in words.
+    // Unread: a dot in the colour of the site beside the sender in semibold, and the state in words, read first.
     for (const row of [current, unread]) {
       expect(part(row, 'unread-dot')?.getAttribute('aria-hidden')).toBe('true');
+      expect(part(row, 'unread-dot')?.classList).toContain('bg-brand');
+      expect(part(row, 'unread-dot')?.previousElementSibling).toBe(part(row, 'message-sender'));
       expect(part(row, 'message-sender')?.classList).toContain('font-semibold');
       expect(row?.querySelector('.sr-only')?.textContent).toBe('Non lu');
     }
@@ -1381,11 +1479,36 @@ describe('AdminInboxPageComponent', () => {
     expect(part(read, 'message-sender')?.classList).not.toContain('font-semibold');
     expect(read?.querySelector('.sr-only')).toBeNull();
     expect(current?.getAttribute('aria-current')).toBe('true');
-    expect(current?.className).toContain('aria-[current=true]:bg-surface-selected');
     // The panes let their content shrink instead of overflowing.
     const pane: HTMLElement | null = root.querySelector('[uiResizablePanel]');
     expect(pane?.className).toContain('grid-cols-[minmax(0,1fr)]');
     expect(root.querySelector('contact-message-list-dataview')?.className).toContain('min-w-0');
+  });
+
+  it('slides one selected surface to the open row', async () => {
+    const { backend, root, settle }: ReturnType<typeof setup> = setup();
+    backend.expectOne(list(null)).flush({
+      member: [message, { ...message, id: 'm2' }, { ...message, id: 'm3' }],
+      totalItems: 3,
+    });
+    await settle();
+    const surface: () => HTMLElement | null = (): HTMLElement | null =>
+      root.querySelector<HTMLElement>('[data-slot="current-row"]');
+    const first: HTMLElement | null = surface();
+    expect(first?.classList).toContain('bg-surface-selected');
+    expect(first?.getAttribute('aria-hidden')).toBe('true');
+    expect(first?.style.getPropertyValue('translate')).toContain('calc(0 *');
+    // It has the height of a row, which its distance is counted in.
+    const height: string | undefined = [...(first?.classList ?? [])].find((c) => /^h-/.test(c));
+    expect(height).toBeDefined();
+    for (const row of root.querySelectorAll('li > button')) expect(row.classList).toContain(height);
+
+    press('j');
+    press('j');
+    await settle();
+    // The same element, moved: a new one could not slide.
+    expect(surface()).toBe(first);
+    expect(first?.style.getPropertyValue('translate')).toContain('calc(2 *');
   });
 
   it('separates the two panes by the handle alone, without a frame around them', async () => {
@@ -1401,14 +1524,15 @@ describe('AdminInboxPageComponent', () => {
   });
 
   it('heads the reading pane with the subject and the sender, then the text and its details', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-20T12:00:00.000Z') });
     const { backend, root, settle }: ReturnType<typeof setup> = setup();
     backend.expectOne(list(null)).flush({ member: [message], totalItems: 1 });
     await settle();
     const article: HTMLElement | null = root.querySelector('article');
     const actions: string[] = [
-      ...(article?.querySelectorAll('article > div:first-child > :is(a, button)') ?? []),
-    ].map((action) => action.textContent?.trim() ?? '');
-    expect(actions).toEqual(['Répondre', 'Archiver', 'Supprimer']);
+      ...(article?.querySelectorAll('[data-slot="message-actions"] > :is(a, button)') ?? []),
+    ].map((action) => action.getAttribute('aria-label') ?? action.textContent?.trim() ?? '');
+    expect(actions).toEqual(['Archiver', 'Supprimer', 'Autres actions']);
     const header: HTMLElement | null | undefined = article?.querySelector('header');
     expect(header?.querySelector('h2')?.textContent?.trim()).toBe('Une offre de poste');
     expect(header?.querySelector('p')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
@@ -1416,14 +1540,17 @@ describe('AdminInboxPageComponent', () => {
     );
     expect(header?.querySelector('a')?.textContent).toBe('camille@exemple.fr');
     expect(header?.querySelector('a')?.getAttribute('href')).toBe('mailto:camille@exemple.fr');
-    // The full date is beside the sender, its meaning spoken.
+    // The date is beside the sender, as the list writes it, its meaning spoken.
     const received: HTMLTimeElement | null | undefined = header?.querySelector('time');
     expect(received?.getAttribute('datetime')).toBe(message.receivedAt);
-    expect(received?.textContent?.replace(/\s+/g, ' ')).toMatch(/^2 nov\. 2026 à \d{2}:\d{2}$/);
-    expect(received?.previousElementSibling?.textContent).toBe('Reçu le');
+    expect(received?.textContent).toMatch(/^2 nov\. à \d{2}:\d{2}$/);
+    expect(received?.textContent).toBe(root.querySelector('li time')?.textContent);
+    expect(received?.previousElementSibling?.textContent).toBe('Reçu');
 
     // The text comes right after the header, the details after it, in one line without a list.
-    const body: HTMLElement | null | undefined = article?.querySelector('header + p');
+    const body: HTMLElement | null | undefined = article?.querySelector(
+      'header + div > [data-slot="message-text"]',
+    );
     expect(body?.textContent).toBe('Bonjour,\nnous recrutons.');
     expect(body?.className).toContain('whitespace-pre-line');
     expect(body?.nextElementSibling?.getAttribute('data-slot')).toBe('message-details');
@@ -1431,9 +1558,17 @@ describe('AdminInboxPageComponent', () => {
       'Message non lu. Écrit en français. Suppression automatique le 2 nov. 2029.',
     );
     expect(article?.querySelector('dl')).toBeNull();
-    // The whole message keeps one measure of 70 characters of its 15 px text.
-    expect(body?.parentElement?.className).toContain('max-w-[70ch]');
-    expect(body?.parentElement?.className).toContain('text-[15px]/[26px]');
+    // The text keeps lines of about 68 characters at 16 px, and scrolls without the actions nor the answer.
+    expect(body?.className).toContain('max-w-[54ch]');
+    expect(body?.className).toContain('text-base/7');
+    const scroller: Element | null | undefined = body?.closest('[data-slot="message-scroll"]');
+    expect(scroller?.className).toContain('overflow-y-auto');
+    expect(scroller?.querySelector('[data-slot="message-actions"]')).toBeNull();
+    const foot: HTMLElement | null | undefined = article?.querySelector(
+      '[data-slot="message-foot"]',
+    );
+    expect(foot?.closest('[data-slot="message-scroll"]')).toBeNull();
+    expect(foot?.textContent).toContain('Répondre');
   });
 
   it('takes the singular for zero messages in French', async () => {
@@ -1489,7 +1624,7 @@ describe('AdminInboxPageComponent', () => {
         b.textContent?.includes(label),
       );
     expect(root.querySelector('nav')?.textContent).toContain('1 / 2');
-    expect(button('Précédents')?.disabled).toBe(true);
+    expect(button('Précédents')?.getAttribute('aria-disabled')).toBe('true');
 
     button('Suivants')?.click();
     await settle();
@@ -1498,7 +1633,7 @@ describe('AdminInboxPageComponent', () => {
       .flush({ member: [{ ...message, id: 'last' }], totalItems: 21 });
     await settle();
     expect(root.querySelector('nav')?.textContent).toContain('2 / 2');
-    expect(button('Suivants')?.disabled).toBe(true);
+    expect(button('Suivants')?.getAttribute('aria-disabled')).toBe('true');
 
     button('Précédents')?.click();
     await settle();

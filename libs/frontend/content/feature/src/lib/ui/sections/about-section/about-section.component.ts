@@ -1,11 +1,18 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, type Signal } from '@angular/core';
-import { SiteContentService } from '@vfortin/content-web-data-access';
-import { StackLayersComponent, stackLayers } from '@vfortin/content-web-ui';
-import { SectionHeadingComponent } from '@vfortin/ui';
+import { SiteContentService, SiteCopyService } from '@vfortin/content-web-data-access';
+import { stackLayers } from '@vfortin/content-web-ui';
+import {
+  RevealDirective,
+  SectionHeadingComponent,
+  TextRevealDirective,
+  bindPunctuation,
+} from '@vfortin/ui';
+import { AboutDrawingComponent } from '@internal/content-web-feature/lib/ui/sections/about-section/components/about-drawing/about-drawing.component';
+import { AboutFactsComponent } from '@internal/content-web-feature/lib/ui/sections/about-section/components/about-facts/about-facts.component';
 import { splitLeadSentence } from '@internal/content-web-feature/lib/ui/sections/about-section/utils/lead-sentence/lead-sentence.utils';
+import { OWNER_TITLE } from '@internal/content-web-feature/lib/ui/sections/constants/owner-title.constants';
 import { homeTechnologies } from '@internal/content-web-feature/lib/ui/sections/utils/home-technologies/home-technologies.utils';
-import { bindPunctuation } from '@internal/content-web-feature/lib/ui/utils/bind-punctuation/bind-punctuation.utils';
+import { sectionTexts } from '@internal/content-web-feature/lib/ui/sections/utils/owner-texts/owner-texts.utils';
 
 /**
  * Component AboutSectionComponent
@@ -20,7 +27,13 @@ import { bindPunctuation } from '@internal/content-web-feature/lib/ui/utils/bind
  */
 @Component({
   selector: 'content-about-section',
-  imports: [NgTemplateOutlet, SectionHeadingComponent, StackLayersComponent],
+  imports: [
+    AboutDrawingComponent,
+    AboutFactsComponent,
+    RevealDirective,
+    SectionHeadingComponent,
+    TextRevealDirective,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section
@@ -29,14 +42,19 @@ import { bindPunctuation } from '@internal/content-web-feature/lib/ui/utils/bind
       aria-labelledby="about-title"
     >
       <div
-        class="wrap grid grid-cols-1 gap-x-12 gap-y-10 @min-[700px]:grid-cols-2 @min-[960px]:grid-cols-[5fr_7fr]"
+        class="wrap grid grid-cols-1 gap-x-12 gap-y-10 @min-[43.75rem]:grid-cols-2 @min-[60rem]:grid-cols-[5fr_7fr]"
       >
         <div class="min-w-0">
-          <ui-section-heading class="block" headingId="about-title" i18n="@@section.about"
-            >À propos</ui-section-heading
+          <ui-section-heading
+            class="block"
+            headingId="about-title"
+            [class]="texts().title === null ? '' : ownerTitle"
+            [intro]="texts().intro"
+            >{{ texts().title ?? title }}</ui-section-heading
           >
           <p
-            class="mt-10 font-display text-d2 text-balance wrap-break-word text-fg @max-[1100px]:text-d2-sm @max-[768px]:mt-7"
+            class="mt-10 font-display text-d2 text-balance wrap-break-word text-fg @max-[68.75rem]:text-d2-sm @max-[48rem]:mt-7"
+            uiTextReveal="words"
           >
             {{ statement().lead }}
             @if (statement().rest; as rest) {
@@ -45,41 +63,44 @@ import { bindPunctuation } from '@internal/content-web-feature/lib/ui/utils/bind
           </p>
           <!-- Bound as text: the line breaks the owner typed are kept, those of the template are not. -->
           <p
-            class="mt-6 max-w-[34em] text-body text-pretty wrap-break-word whitespace-pre-line text-fg-muted @max-[768px]:mt-5"
+            class="mt-6 max-w-[34em] rise text-body text-pretty wrap-break-word whitespace-pre-line text-fg-muted @max-[48rem]:mt-5"
+            uiReveal
             [textContent]="lead()"
           ></p>
           @if (drawing()) {
-            <ng-container [ngTemplateOutlet]="factList" />
+            <content-about-facts class="mt-9" [facts]="facts()" />
           }
         </div>
         @if (drawing(); as layers) {
-          <!-- Stays in view beside a longer text. -->
-          <content-stack-layers
-            class="w-full max-w-[560px] self-start @max-[700px]:max-w-[420px] @min-[700px]:sticky @min-[700px]:top-24 @min-[960px]:justify-self-end"
-            [layers]="layers"
-          />
+          <!-- Stays in view beside a longer text, in the proportions of the drawing: it may arrive later. -->
+          <div
+            class="aspect-[1077/1150] w-full max-w-[560px] self-start @max-[43.75rem]:max-w-[420px] @min-[43.75rem]:sticky @min-[43.75rem]:top-24 @min-[60rem]:justify-self-end"
+          >
+            @defer (hydrate on viewport({ rootMargin: '400px 0px' })) {
+              <content-about-drawing [layers]="layers" />
+            }
+          </div>
         } @else {
-          <ng-container [ngTemplateOutlet]="factList" />
+          <content-about-facts class="self-start" [facts]="facts()" />
         }
       </div>
-      <ng-template #factList>
-        <dl class="self-start border-b border-border" [class.mt-8]="drawing()">
-          @for (fact of facts(); track $index) {
-            <div
-              class="grid grid-cols-[130px_minmax(0,1fr)] content-start gap-x-4 border-t border-border py-3 @max-[360px]:grid-cols-1"
-            >
-              <dt class="text-[15px]/7 wrap-break-word text-fg-muted">{{ fact.label }}</dt>
-              <dd class="text-body font-medium wrap-break-word text-fg">{{ fact.value }}</dd>
-            </div>
-          }
-        </dl>
-      </ng-template>
     </section>
   `,
 })
 export class AboutSectionComponent {
   // #region Properties
   private readonly content: SiteContentService = inject<SiteContentService>(SiteContentService);
+
+  private readonly copy: SiteCopyService = inject<SiteCopyService>(SiteCopyService);
+
+  protected readonly texts: Signal<ReturnType<typeof sectionTexts>> = computed<
+    ReturnType<typeof sectionTexts>
+  >((): ReturnType<typeof sectionTexts> => sectionTexts(this.copy, 'about'));
+
+  /** Title of the site, which the one of the owner replaces. */
+  protected readonly title: string = $localize`:@@section.about:À propos`;
+
+  protected readonly ownerTitle: string = OWNER_TITLE;
 
   /** Statement of the profile, its first sentence apart. */
   protected readonly statement: Signal<ReturnType<typeof splitLeadSentence>> = computed<

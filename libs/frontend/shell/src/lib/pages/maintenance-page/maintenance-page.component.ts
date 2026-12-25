@@ -1,17 +1,26 @@
 import {
+  type Signal,
   ChangeDetectionStrategy,
   Component,
   RESPONSE_INIT,
   afterNextRender,
+  computed,
+  effect,
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { NgIcon } from '@ng-icons/core';
 import { lucideMail } from '@ng-icons/lucide';
-import { SiteContentService, SiteLinksService } from '@vfortin/content-web-data-access';
+import {
+  SiteContentService,
+  SiteCopyService,
+  SiteLinksService,
+} from '@vfortin/content-web-data-access';
+import { ButtonDirective, bindPunctuation } from '@vfortin/ui';
 import { MaintenancePreviewService } from '@internal/web-shell/lib/maintenance-preview/maintenance-preview.service';
 import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/components/site-logo/site-logo.component';
+import { LinkKeysComponent } from '@internal/web-shell/lib/pages/maintenance-page/components/link-keys/link-keys.component';
 
 /**
  * Constant RETRY_AFTER_SECONDS
@@ -30,45 +39,62 @@ const RETRY_AFTER_SECONDS: string = '3600';
  *
  * @description
  * Screen every public route renders while the owner has the maintenance mode on, outside the site
- * layout (no header navigation or footer): the site mark, the heading, the owner's message or a
- * default line, and the contact e-mail when the profile publishes one. Text stays left-aligned
- * (design rules); the block sits in the middle of the viewport. On the server it answers 503 with
- * `Retry-After` and `X-Robots-Tag: noindex`, so the outage is neither indexed nor cached as content.
+ * layout: the name of the site where its header has it, then the owner's heading or a default one (D61), the owner's
+ * message or a default line and the address of the owner, beside the links of the profile on keys of the first screen
+ * (D59). Neither navigation nor footer, as every page answers the same. On the server it answers 503 with `Retry-After`
+ * and `X-Robots-Tag: noindex`, so the outage is neither indexed nor cached as content.
  */
 @Component({
   selector: 'app-maintenance-page',
-  imports: [NgIcon, SiteLogoComponent],
+  imports: [ButtonDirective, LinkKeysComponent, NgIcon, SiteLogoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '@container flex min-h-dvh flex-col bg-surface text-fg' },
   template: `
-    <main class="wrap flex flex-1 items-center py-24 @max-[768px]:py-12">
-      <div class="flex max-w-[760px] flex-col items-start gap-8">
-        <app-site-logo class="size-14" full />
-        <div class="flex flex-col gap-7 @max-[768px]:gap-5">
-          <h1
-            class="font-display text-hero text-balance text-fg @max-[768px]:text-hero-sm"
-            i18n="@@maintenance.title"
-          >
-            Site en maintenance
-          </h1>
-          <p class="text-lead text-pretty text-fg-muted @max-[768px]:text-lead-sm">
-            @if (maintenance().message; as message) {
-              {{ message }}
-            } @else {
-              <ng-container i18n="@@maintenance.default">Le site revient très vite.</ng-container>
-            }
-          </p>
-        </div>
-        @if (email(); as email) {
-          <a
-            class="inline-flex min-h-11 items-center gap-2.5 text-[16px]/6 text-fg underline decoration-border-hover underline-offset-4 transition-[text-decoration-color] duration-(--dur-pop) ease-orbit hover:decoration-current focus-visible:decoration-current motion-reduce:transition-none"
-            [href]="email.href"
-          >
-            <ng-icon [svg]="icons.mail" size="18" strokeWidth="1.5" aria-hidden="true" />
+    <header
+      class="wrap flex h-19 shrink-0 items-center gap-2.5 text-base/5 font-semibold text-fg @max-[48rem]:h-16"
+    >
+      <app-site-logo class="size-7" />Valentin Fortin
+    </header>
+    <!-- The longest word of an owner's title stays whole: beside the keys, which leave it room, and on a phone. -->
+    <main
+      class="wrap grid flex-1 grid-cols-[minmax(0,1fr)] content-center items-center gap-x-16 gap-y-14 pt-10 pb-24 @max-[48rem]:pb-16"
+      [class]="
+        ownerTitle() === null
+          ? '@min-[62.5rem]:grid-cols-[minmax(0,1fr)_minmax(0,38cqw)] @min-[80rem]:grid-cols-[minmax(0,1fr)_500px]'
+          : '@min-[62.5rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,38cqw)] @min-[80rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,500px)]'
+      "
+    >
+      <div>
+        <h1
+          class="font-display text-hero text-balance text-fg @max-[48rem]:text-hero-sm"
+          [class]="
+            ownerTitle() === null
+              ? ''
+              : 'wrap-break-word @max-[48rem]:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9)]/[1.15] @min-[62.5rem]:max-w-[60cqw]'
+          "
+        >
+          {{ bind(heading()) }}
+        </h1>
+        <p
+          class="mt-7 max-w-[34em] text-lead text-pretty text-fg-muted @max-[48rem]:mt-5 @max-[48rem]:text-lead-sm"
+          [class.wrap-anywhere]="maintenance().message !== ''"
+        >
+          @if (maintenance().message; as message) {
+            {{ bind(message) }}
+          } @else {
+            <ng-container i18n="@@maintenance.default">Le site revient très vite.</ng-container>
+          }
+        </p>
+        @if (links.email(); as email) {
+          <a class="mt-10 @max-[48rem]:mt-8" uiBtn size="lg" [href]="email.href">
+            <ng-icon [svg]="icons.mail" size="18" strokeWidth="1.75" aria-hidden="true" />
             {{ email.label }}
           </a>
         }
       </div>
+      @if (links.profiles().length > 0) {
+        <app-link-keys [links]="links.links()" />
+      }
     </main>
   `,
 })
@@ -86,27 +112,43 @@ export class MaintenancePageComponent {
   protected readonly maintenance: SiteContentService['maintenance'] =
     inject<SiteContentService>(SiteContentService).maintenance;
 
-  /**
-   * Property email
-   * @readonly
-   *
-   * @description
-   * Public e-mail link of the profile, if any.
-   *
-   * @type {SiteLinksService['email']}
-   */
-  protected readonly email: SiteLinksService['email'] =
-    inject<SiteLinksService>(SiteLinksService).email;
+  /** Texts of the owner, published with the same snapshot. */
+  private readonly copy: SiteCopyService = inject<SiteCopyService>(SiteCopyService);
 
   /**
-   * Property icons
+   * Property ownerTitle
    * @readonly
    *
    * @description
-   * Icon of the contact link.
+   * Title that the owner wrote for this screen, in which a word may be wider than its column; `null` keeps the one of
+   * the site.
    *
-   * @type {{ readonly mail: typeof lucideMail }}
+   * @type {Signal<string | null>}
    */
+  protected readonly ownerTitle: Signal<string | null> = computed<string | null>(
+    (): string | null => this.copy.text('maintenance.title'),
+  );
+
+  /**
+   * Property heading
+   * @readonly
+   *
+   * @description
+   * Heading of the screen. The message of the catalogue has a space at both ends.
+   *
+   * @type {Signal<string>}
+   */
+  protected readonly heading: Signal<string> = computed<string>(
+    (): string => this.ownerTitle() ?? $localize`:@@maintenance.title: Site en maintenance `.trim(),
+  );
+
+  /** Keeps a mark of the owner's texts with its word; those of the site already do. */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
+  /** Public links of the profile. */
+  protected readonly links: SiteLinksService = inject<SiteLinksService>(SiteLinksService);
+
+  /** Icon of the address. */
   protected readonly icons: { readonly mail: typeof lucideMail } = { mail: lucideMail } as const;
   // #endregion
 
@@ -116,13 +158,19 @@ export class MaintenancePageComponent {
    * @constructor
    *
    * @description
-   * Sets the document title and, during SSR, the 503 status and its headers before rendering. In the
-   * browser, after hydration, the administrator's browser leaves for the requested page (preview).
+   * Keeps the document title aligned with the heading and sets, during SSR, the 503 status and its headers before
+   * rendering. In the browser, after hydration, the administrator's browser leaves for the requested page (preview).
    */
   public constructor() {
-    inject<Title>(Title).setTitle(
-      $localize`:@@maintenance.documentTitle:Site en maintenance — Valentin Fortin`,
-    );
+    const title: Title = inject<Title>(Title);
+    effect((): void => {
+      const own: string | null = this.ownerTitle();
+      title.setTitle(
+        own === null
+          ? $localize`:@@maintenance.documentTitle:Site en maintenance — Valentin Fortin`
+          : `${own} — Valentin Fortin`,
+      );
+    });
     const response: ResponseInit | null = inject<ResponseInit | null>(RESPONSE_INIT, {
       optional: true,
     });

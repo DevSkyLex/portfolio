@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -29,9 +30,12 @@ import {
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
-  SORTABLE_IMPORTS,
+  KeyComponent,
   SkeletonDirective,
+  SORTABLE_IMPORTS,
+  TileDirective,
   TooltipDirective,
+  bindPunctuation,
   type SortableMove,
 } from '@vfortin/ui';
 
@@ -40,8 +44,9 @@ import {
  * @class FaqListDataviewComponent
  *
  * @description
- * Questions of the FAQ in their public order, in one frame as the admin's tables: each row of 60 px
- * shows its question (the link to its editor, which covers the row) and the start of its answer, a grip that reorders the rows by dragging or with its arrow keys
+ * Questions of the FAQ in their public order, in one frame as the admin's tables: each row, at least
+ * 72 px high, shows its question (the link to its editor, which covers the row) on three lines at most
+ * and the start of its answer, a grip that reorders the rows by dragging or with its arrow keys
  * (`uiSortableList`, kept focused after a keyboard move), and a row menu « Modifier », « Supprimer ».
  * Without questions, an empty state offers the creation. It renders and reports intents only; the
  * page writes.
@@ -55,10 +60,12 @@ import {
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     RouterLink,
     SORTABLE_IMPORTS,
     SkeletonDirective,
+    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -129,6 +136,17 @@ export class FaqListDataviewComponent {
    * @type {OutputEmitterRef<AdminFaqEntry>}
    */
   public readonly deleteRequested: OutputEmitterRef<AdminFaqEntry> = output<AdminFaqEntry>();
+
+  /**
+   * Property bind
+   * @readonly
+   *
+   * @description
+   * Keeps the French punctuation with its word: a wrapped title never starts a line with its question mark.
+   *
+   * @type {typeof bindPunctuation}
+   */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
 
   /**
    * Property icons
@@ -232,6 +250,8 @@ export class FaqListDataviewComponent {
    * @param {AdminFaqEntry} entry - Question of the row.
    */
   public focusHandle(entry: AdminFaqEntry): void {
+    // A refusal may come after the page is left: the hook refuses a destroyed view with an error.
+    if (this.injector.get<DestroyRef>(DestroyRef).destroyed) return;
     afterNextRender(
       {
         read: (): void => {
@@ -260,7 +280,7 @@ export class FaqListDataviewComponent {
    * @returns {string} Label naming the question in French.
    */
   protected actionsLabel(entry: AdminFaqEntry): string {
-    return $localize`:@@admin.faq.row.actions:Actions pour « ${entry.question.fr}:question: »`;
+    return $localize`:@@admin.faq.row.actions:Actions pour «\u00a0${entry.question.fr}:question:\u00a0»`;
   }
 
   /**
@@ -275,7 +295,7 @@ export class FaqListDataviewComponent {
    * @returns {string} Label naming the question in French.
    */
   protected moveLabel(entry: AdminFaqEntry): string {
-    return $localize`:@@admin.faq.row.move:Déplacer « ${entry.question.fr}:question: »`;
+    return $localize`:@@admin.faq.row.move:Déplacer «\u00a0${entry.question.fr}:question:\u00a0»`;
   }
   // #endregion
 }

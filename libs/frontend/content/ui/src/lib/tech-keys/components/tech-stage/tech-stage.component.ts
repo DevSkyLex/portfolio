@@ -9,15 +9,15 @@ import {
   inject,
   input,
   linkedSignal,
+  model,
   signal,
   viewChild,
   type InputSignal,
+  type ModelSignal,
   type Signal,
   type WritableSignal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucidePause, lucidePlay } from '@ng-icons/lucide';
-import { ButtonDirective } from '@vfortin/ui';
+import { MotionService } from '@vfortin/ui';
 import type { PadKey } from '@internal/content-web-ui/lib/tech-keys/models/pad-key/pad-key.interface';
 import type { PadPlace } from '@internal/content-web-ui/lib/tech-keys/models/pad-place/pad-place.interface';
 import type { PadView } from '@internal/content-web-ui/lib/tech-keys/models/pad-view/pad-view.interface';
@@ -25,19 +25,17 @@ import type { KeyPad } from '@internal/content-web-ui/lib/tech-keys/pad/key-pad'
 import { padKeys } from '@internal/content-web-ui/lib/tech-keys/utils/pad-keys/pad-keys.utils';
 import { techLight } from '@internal/content-web-ui/lib/tech-keys/utils/tech-hues/tech-hues.utils';
 import { TechIconComponent } from '@internal/content-web-ui/lib/tech/components/tech-icon/tech-icon.component';
+import { hasTechLogo } from '@internal/content-web-ui/lib/tech/utils/has-tech-logo/has-tech-logo.utils';
 import { techKey } from '@internal/content-web-ui/lib/tech/utils/tech-key/tech-key.utils';
 
-/** Under this width of the stage the words stand above the pad. */
-const NARROW: number = 768;
+/** Under this width of the stage, in rem like the breakpoints of the page, the words stand above the pad. */
+const NARROW: number = 48;
 
 /** Words and controls: over them the pointer reads or acts, it does not press the keys behind. */
 const WORDS: string = 'a, button, h1, p, li';
 
 /** Drawing of each logo, by technology. */
 type Logos = Record<string, string | undefined>;
-
-/** How long a tap holds its key, in milliseconds. */
-const TAP: number = 1400;
 
 /**
  * Component TechStageComponent
@@ -46,15 +44,19 @@ const TAP: number = 1400;
  * @description
  * First screen of the home page (D59): a dark room in both themes, lit from below, where the words it is
  * given stand beside a pad of large keys that rises behind the edge of the page. Each key carries the logo
- * of a technology; the one that goes down lights up, and the room takes its colour.
+ * of a technology. One is down (`kept`), lit, and the room has its colour; a click, a tap or the button of a name puts
+ * another one down in its place. The same one again lets it come back up: the main technologies then light up in turn,
+ * until the reader leaves one down.
  *
- * The leading technologies light up in turn while the pad is on screen, until the reader stops them (WCAG
- * 2.2.2); nothing moves for a reader who asked for less motion. The pad is a WebGL drawing loaded after the
- * page: without it, the words and the light stay. It is decorative, the words name the technologies.
+ * The pad moves while it is on screen, its camera at least; for a reader who wants less motion, on the device or on the
+ * site (`MotionService`, WCAG 2.2.2), it is a picture that answers. The pad is a WebGL drawing loaded after the page: without
+ * it, the words and the light stay. It is decorative, the words name the technologies.
+ *
+ * `[contentTechStageFoot]` stands at the foot of the room, or of a window that is shorter, on its axis.
  */
 @Component({
   selector: 'content-tech-stage',
-  imports: [ButtonDirective, NgIcon, TechIconComponent],
+  imports: [TechIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tech-stage.component.html',
   /*
@@ -68,13 +70,19 @@ const TAP: number = 1400;
       initial-value: #e9eaec;
     }
     .room {
-      --room: calc(max(100svh, 720px) - 76px - var(--next));
-      --next: 104px;
+      /* The window under the header (4.75 rem, 4 rem on a phone), whose bars do not resize it as they fold. */
+      --room: max(100svh - 4.75rem - var(--margin), 33.75rem);
+      --margin: 0px;
       --power: 0.8;
       --border-control: color-mix(in srgb, var(--ink) 20%, transparent);
     }
+    /* The reader asked for more contrast (D60). */
+    :host-context([data-contrast='more']) .room {
+      --border-control: var(--border);
+    }
+    /* The screen keeps the same margin under it as on its sides. */
     :host-context([data-theme='light']) .room {
-      --next: 116px;
+      --margin: 12px;
     }
 
     .lights {
@@ -87,7 +95,7 @@ const TAP: number = 1400;
       position: absolute;
       inset: 0;
       opacity: 0.07;
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.35'/%3E%3C/filter%3E%3Crect width='192' height='192' filter='url(%23n)'/%3E%3C/svg%3E");
+      background: var(--grain);
       mask-image: radial-gradient(64% 96% at 61% 100%, black 62%, transparent);
     }
     .edge {
@@ -111,26 +119,31 @@ const TAP: number = 1400;
     }
 
     /* The title takes the whole width: the pad stands under it. */
-    @container stage (768px <= width < 1000px) {
+    @container stage (48rem <= width < 62.5rem) {
       .room {
-        --room: calc(max(100svh, 900px) - 76px - var(--next));
-        --next: 96px;
+        --room: max(100svh - 4.75rem - var(--margin), 45.5rem);
       }
     }
     /* The words first, whole; then the pad, that rises from the edge of the page. */
-    @container stage (width < 768px) {
+    @container stage (width < 48rem) {
       .room {
-        --room: calc(100svh - 64px - var(--next));
-        --next: 84px;
+        --room: calc(100svh - 4rem - var(--margin));
       }
       :host-context([data-theme='light']) .room {
-        --next: 92px;
+        --margin: 8px;
       }
       .lights {
         left: 50%;
       }
       .pad {
         mask-image: linear-gradient(transparent, black 110px);
+      }
+    }
+
+    /* The words alone, without the room of a window. */
+    @media print {
+      .room {
+        --room: 0px;
       }
     }
 
@@ -151,17 +164,23 @@ const TAP: number = 1400;
 })
 export class TechStageComponent {
   // #region Properties
-  /** Technologies that light up in turn; the words of the stage name them. */
+  /** Main technologies: their logos are the brightest, and the words of the stage name them. */
   public readonly leading: InputSignal<readonly string[]> = input.required<readonly string[]>();
 
-  /** Technologies engraved around them. */
+  /** Technologies printed around them. */
   public readonly others: InputSignal<readonly string[]> = input<readonly string[]>([]);
 
+  /** Catalogue key of the technology whose key is left down; null lets the pad play. */
+  public readonly kept: ModelSignal<string | null> = model<string | null>(null);
+
   /** Catalogue key of the technology that is lit. */
-  public readonly lit: WritableSignal<string | null> = linkedSignal<string | null>(
-    (): string | null =>
-      this.keys().find((key: PadKey): boolean => key.tech === techKey(this.leading()[0] ?? ''))
-        ?.tech ?? null,
+  public readonly lit: Signal<string | null> = computed<string | null>(
+    (): string | null => this.kept() ?? this.played(),
+  );
+
+  /** The same once the pad is there to put its key down; null without the drawing. */
+  public readonly down: Signal<string | null> = computed<string | null>((): string | null =>
+    this.drawn() ? this.lit() : null,
   );
 
   protected readonly keys: Signal<readonly PadKey[]> = computed<readonly PadKey[]>(
@@ -175,21 +194,14 @@ export class TechStageComponent {
   /** Whether the pad is on the page. */
   protected readonly drawn: WritableSignal<boolean> = signal<boolean>(false);
 
-  /** Whether the reader asked for less motion: the pad is a picture that answers. */
-  protected readonly still: WritableSignal<boolean> = signal<boolean>(false);
-
-  protected readonly paused: WritableSignal<boolean> = signal<boolean>(false);
-
-  /** Whether the pointer is on an engraved key. */
+  /** Whether the pointer is on a printed key. */
   protected readonly over: WritableSignal<boolean> = signal<boolean>(false);
 
   protected readonly place: WritableSignal<PadPlace> = signal<PadPlace>({ foot: 0, unit: 0 });
 
-  protected readonly control: Signal<{ readonly icon: string; readonly label: string }> = computed(
-    (): { icon: string; label: string } =>
-      this.paused()
-        ? { icon: lucidePlay, label: $localize`:@@hero.play:Lire l’animation` }
-        : { icon: lucidePause, label: $localize`:@@hero.pause:Mettre l’animation en pause` },
+  /** Technology that the pad lit last, by itself or under the pointer; the one it starts with before. */
+  private readonly played: WritableSignal<string | null> = linkedSignal<string | null>(
+    (): string | null => this.leading().map(techKey).find(hasTechLogo) ?? null,
   );
 
   private readonly room: Signal<ElementRef<HTMLElement>> =
@@ -209,6 +221,8 @@ export class TechStageComponent {
 
   private readonly pad: WritableSignal<KeyPad | null> = signal<KeyPad | null>(null);
 
+  private readonly motion: MotionService = inject<MotionService>(MotionService);
+
   private readonly destroyed: DestroyRef = inject<DestroyRef>(DestroyRef);
 
   /** Ends every listener of the page with the component. */
@@ -218,43 +232,29 @@ export class TechStageComponent {
   // #region Constructor
   public constructor() {
     this.destroyed.onDestroy((): void => this.listeners.abort());
-    effect((): void => this.pad()?.play(!this.paused()));
+    effect((): void => this.pad()?.play(!this.motion.less()));
+    effect((): void => this.pad()?.keep(this.kept()));
     afterNextRender((): void => {
-      const less: MediaQueryList | undefined = globalThis.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      );
-      this.still.set(less?.matches ?? false);
-      // Asked for while the page is open, it stops the pad where it is.
-      less?.addEventListener(
-        'change',
-        ({ matches }: MediaQueryListEvent): void => {
-          if (matches) this.paused.set(true);
-        },
-        { signal: this.listeners.signal },
-      );
+      this.listen();
       void this.draw();
     });
   }
   // #endregion
 
   // #region Methods
-  protected toggle(): void {
-    this.paused.update((paused: boolean): boolean => !paused);
-  }
-
   /** Loads the drawing once the page is shown, and gives it its keys, its room and the pointer. */
   private async draw(): Promise<void> {
     if (typeof WebGL2RenderingContext === 'undefined') return;
     const [engine, logos] = await Promise.all([
       // Without the drawing the words and the light stay.
       import('@internal/content-web-ui/lib/tech-keys/pad/key-pad').catch((): null => null),
-      this.engravings(),
+      this.drawings(),
     ]);
     if (!engine || this.destroyed.destroyed) return;
     const pad: KeyPad | null = engine.KeyPad.create(this.canvas().nativeElement, this.keys(), {
       logos,
-      still: this.still(),
-      lit: (tech: string): void => this.lit.set(tech),
+      still: this.motion.less(),
+      lit: (tech: string): void => this.played.set(tech),
     });
     if (!pad) return;
     this.destroyed.onDestroy((): void => pad.destroy());
@@ -262,12 +262,11 @@ export class TechStageComponent {
     this.pad.set(pad);
     if (!(await pad.ready)) return;
     this.watch(pad);
-    this.listen(pad);
     this.drawn.set(true);
   }
 
   /** Logos of the keys, once their icons are in the page: at once in a page of the server, soon in the others. */
-  private engravings(): Promise<Logos> {
+  private drawings(): Promise<Logos> {
     const icons: HTMLElement[] = [
       ...this.logos().nativeElement.querySelectorAll<HTMLElement>('[data-tech]'),
     ];
@@ -301,13 +300,16 @@ export class TechStageComponent {
   /** Room of the pad and boxes of the words it must leave alone. */
   private measure(): PadView {
     const view: DOMRect = this.view().nativeElement.getBoundingClientRect();
+    const room: HTMLElement = this.room().nativeElement;
+    const rem: number =
+      Number.parseFloat(getComputedStyle(room.ownerDocument.documentElement).fontSize) || 16;
     const boxes: DOMRect[] = [
       ...this.words().nativeElement.querySelectorAll<HTMLElement>('h1 > *, p, li, a'),
     ].map((word: HTMLElement): DOMRect => word.getBoundingClientRect());
     return {
       width: view.width,
       height: view.height,
-      narrow: this.room().nativeElement.clientWidth < NARROW,
+      narrow: room.clientWidth < NARROW * rem,
       words: boxes.map(({ right, bottom }: DOMRect): { right: number; bottom: number } => ({
         right: right - view.left,
         bottom: bottom - view.top,
@@ -347,60 +349,60 @@ export class TechStageComponent {
   }
 
   /**
-   * Gives the pointer to the pad: a key goes down under it, or under the name of its technology. The listeners
-   * stay out of the template: a move of the pointer must not check the page.
+   * Gives the pointer to the pad: a key goes down under it, or under the name of its technology, and stays down
+   * after a click, until the next one. The listeners stay out of the template: a move of the pointer must not check the page.
    */
-  private listen(pad: KeyPad): void {
+  private listen(): void {
     const room: HTMLElement = this.room().nativeElement;
     const options: AddEventListenerOptions = { passive: true, signal: this.listeners.signal };
+    /** Key that the pointer holds, and whether it was last pushed on a key of the drawing. */
     let held: string | null = null;
-    let tap: ReturnType<typeof setTimeout> | undefined;
-    const word = (event: PointerEvent): HTMLElement | null =>
+    let aimed: boolean = false;
+    const pad = (): KeyPad | null => (this.drawn() ? this.pad() : null);
+    const word = (event: MouseEvent): HTMLElement | null =>
       event.target instanceof Element ? event.target.closest<HTMLElement>(WORDS) : null;
-    const under = (event: PointerEvent): string | null => {
+    const under = (event: MouseEvent): string | null => {
       const on: HTMLElement | null = word(event);
-      if (!on) return pad.at(event.clientX, event.clientY);
-      const named: string | undefined = on.closest<HTMLElement>('[data-tech]')?.dataset['tech'];
-      return named === undefined ? null : techKey(named);
+      if (!on) return pad()?.at(event.clientX, event.clientY) ?? null;
+      const named: string = techKey(on.closest<HTMLElement>('[data-tech]')?.dataset['tech'] ?? '');
+      // A technology without a logo has no key.
+      return this.keys().some(({ tech }: PadKey): boolean => tech === named) ? named : null;
     };
     const hold = (tech: string | null): void => {
-      if (tech === held) return;
+      const drawn: KeyPad | null = pad();
+      if (!drawn || tech === held) return;
       held = tech;
-      pad.press(tech);
+      drawn.press(tech);
     };
-    const strike = (event: PointerEvent): void => {
-      const tech: string | null = under(event);
-      if (tech === null) return;
-      held = tech;
-      pad.press(tech, true);
-    };
+    room.addEventListener(
+      'pointerdown',
+      (event: PointerEvent): void => void (aimed = !word(event) && under(event) !== null),
+      options,
+    );
     room.addEventListener(
       'pointermove',
       (event: PointerEvent): void => {
         if (event.pointerType === 'touch') return;
         const { left, top, width, height }: DOMRect = room.getBoundingClientRect();
-        pad.lean((event.clientX - left) / width - 0.5, (event.clientY - top) / height - 0.5);
+        pad()?.lean((event.clientX - left) / width - 0.5, (event.clientY - top) / height - 0.5);
         const tech: string | null = under(event);
         this.over.set(tech !== null && !word(event));
         hold(tech);
       },
       options,
     );
+    // A click also comes from a tap, not from a finger that scrolls, and from the keyboard on the button of a name. A
+    // selection of the words that ends on a key of the drawing gives one too: it is not for the key.
     room.addEventListener(
-      'pointerdown',
-      (event: PointerEvent): void => {
-        if (event.pointerType !== 'touch') strike(event);
-      },
-      options,
-    );
-    // A finger that scrolls the page never comes up on it: the browser cancels its pointer.
-    room.addEventListener(
-      'pointerup',
-      (event: PointerEvent): void => {
-        if (event.pointerType !== 'touch') return;
-        strike(event);
-        clearTimeout(tap);
-        tap = setTimeout((): void => hold(null), TAP);
+      'click',
+      (event: MouseEvent): void => {
+        const tech: string | null = under(event);
+        if (tech === null || (!aimed && !word(event))) return;
+        pad()?.press(tech, true);
+        held = tech;
+        // Let go, it stays the lit one until the pad says another.
+        this.played.set(tech);
+        this.kept.update((kept: string | null): string | null => (kept === tech ? null : tech));
       },
       options,
     );
@@ -408,13 +410,12 @@ export class TechStageComponent {
       'pointerleave',
       (event: PointerEvent): void => {
         if (event.pointerType === 'touch') return;
-        pad.lean(0, 0);
+        pad()?.lean(0, 0);
         this.over.set(false);
         hold(null);
       },
       options,
     );
-    this.destroyed.onDestroy((): void => clearTimeout(tap));
   }
   // #endregion
 }

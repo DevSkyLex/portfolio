@@ -68,6 +68,19 @@ function button(root: ParentNode, name: string): HTMLButtonElement {
 }
 
 /**
+ * Function measurement
+ *
+ * @description
+ * Finds the switch of the audience measurement, the one that the visitor can change.
+ *
+ * @param {ParentNode | null} root - Where to look.
+ * @returns {HTMLButtonElement | null} Switch.
+ */
+function measurement(root: ParentNode | null): HTMLButtonElement | null {
+  return root?.querySelector<HTMLButtonElement>('[role="switch"]:not([disabled])') ?? null;
+}
+
+/**
  * Function dialog
  *
  * @description
@@ -137,9 +150,8 @@ describe('ConsentBannerComponent', (): void => {
     await fixture.whenStable();
     const opened: HTMLElement | null = dialog();
     expect(opened?.getAttribute('aria-modal')).toBe('true');
-    expect(opened?.textContent).toContain('Préférences de cookies');
-    const purpose: HTMLButtonElement | null =
-      opened?.querySelector<HTMLButtonElement>('[role="switch"]') ?? null;
+    expect(document.activeElement?.textContent?.trim()).toBe('Préférences de cookies');
+    const purpose: HTMLButtonElement | null = measurement(opened);
     expect(purpose?.getAttribute('aria-checked')).toBe('false');
     expect(purpose?.getAttribute('aria-label')).toBe('Mesure d’audience (Google Analytics)');
     expect(
@@ -155,6 +167,30 @@ describe('ConsentBannerComponent', (): void => {
     expect(fixture.nativeElement.querySelector('section')).toBeNull();
   });
 
+  it('shows the essential storage first, on for good, with what it keeps', async (): Promise<void> => {
+    const { fixture, consent } = await render();
+    button(fixture.nativeElement, 'Personnaliser').click();
+    await fixture.whenStable();
+    const essential: HTMLButtonElement | null | undefined =
+      dialog()?.querySelector<HTMLButtonElement>('[role="switch"]');
+    expect(essential?.getAttribute('aria-label')).toBe('Cookies essentiels');
+    expect(essential?.disabled).toBe(true);
+    essential?.click();
+    await fixture.whenStable();
+    expect(essential?.getAttribute('aria-checked')).toBe('true');
+    const kept: HTMLElement | null = document.getElementById(
+      essential?.getAttribute('aria-describedby') ?? '',
+    );
+    expect(
+      [...(kept?.querySelectorAll('li > span') ?? [])].map(
+        (name: Element): string | null => name.textContent,
+      ),
+    ).toEqual(['Thème', 'Accessibilité', 'Choix des cookies', 'Position dans la page']);
+    // It is no consent: nothing is stored, nor asked of the visitor.
+    expect(consent.analyticsGranted()).toBe(false);
+    expect(localStorage.getItem(CONSENT_STORAGE_KEY)).toBeNull();
+  });
+
   it('reopens on request with the current choice, and refuses from the dialog', async (): Promise<void> => {
     const { fixture, consent, disable } = await render();
     consent.acceptAll();
@@ -162,7 +198,7 @@ describe('ConsentBannerComponent', (): void => {
     consent.openPreferences();
     await fixture.whenStable();
     const opened: HTMLElement | null = dialog();
-    expect(opened?.querySelector('[role="switch"]')?.getAttribute('aria-checked')).toBe('true');
+    expect(measurement(opened)?.getAttribute('aria-checked')).toBe('true');
     // A second request while it is open opens nothing more.
     consent.openPreferences();
     await fixture.whenStable();

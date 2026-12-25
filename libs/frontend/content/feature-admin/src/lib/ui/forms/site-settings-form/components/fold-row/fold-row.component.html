@@ -1,0 +1,64 @@
+<div
+  class="group/fold"
+  uiCollapsible
+  [class]="still() ? '[&_[data-slot=collapsible-content]]:transition-none' : ''"
+  [(open)]="open"
+>
+  <div class="group/line relative flex min-h-14 items-center gap-3">
+    @if (indented()) {
+      <!-- Kept, empty, in a row that does not move: its name stays level with the others. -->
+      <span
+        class="relative z-1 -ms-2 -me-1 flex w-8 shrink-0 justify-center pointer-coarse:-ms-3 pointer-coarse:w-10"
+      >
+        <ng-content select="[foldRowHandle]" />
+      </span>
+    }
+    <!-- Its area covers the row, under the grip and the switch. -->
+    <button
+      uiCollapsibleTrigger
+      class="flex min-w-0 flex-1 cursor-pointer flex-col items-start py-1.5 text-start outline-none after:absolute after:inset-x-0 after:inset-y-1 after:rounded-md after:outline-2 after:outline-transparent focus-visible:after:outline-accent/55"
+      [id]="rowId() + '-toggle'"
+    >
+      <span
+        class="max-w-full truncate text-[0.9375rem]/6 font-medium"
+        [class]="muted() ? 'text-fg-muted' : 'text-fg'"
+        [id]="rowId() + '-name'"
+        >{{ name() }}</span
+      >&ngsp;
+      @if (toFix()) {
+        <span
+          class="flex max-w-full items-center gap-1.5 text-sm/5 text-danger-ink"
+          data-slot="fold-row-summary"
+        >
+          <ng-icon [svg]="icons.alert" size="14" strokeWidth="2.25" aria-hidden="true" />
+          <ng-container i18n="@@admin.site.row.toFix">À corriger</ng-container>
+        </span>
+      } @else if (summary(); as text) {
+        <span class="max-w-full truncate text-sm/5 text-fg-muted" data-slot="fold-row-summary">{{
+          text
+        }}</span>
+      }
+    </button>
+    <span class="relative z-1 flex shrink-0 items-center empty:hidden">
+      <ng-content select="[foldRowAside]" />
+    </span>
+    <ng-icon
+      class="shrink-0 text-fg-faint transition-[rotate,color] duration-(--dur-roll) ease-orbit group-hover/line:text-fg group-data-[state=open]/fold:rotate-180 motion-reduce:transition-none [.cdk-drag-placeholder_&]:rotate-0! [.cdk-drag-preview_&]:rotate-0!"
+      size="16"
+      strokeWidth="2.25"
+      aria-hidden="true"
+      [svg]="icons.unfold"
+    />
+  </div>
+  <!-- Wider than its fields by the ring of their focus, which the closed row would clip. A dragged row and
+    the place it leaves show their first line only. -->
+  <div class="-mx-1 [.cdk-drag-placeholder_&]:hidden [.cdk-drag-preview_&]:hidden">
+    <ui-collapsible-content
+      role="group"
+      [class]="indented() ? 'px-1 pt-2 pb-7 @xl/fold:ps-9' : 'px-1 pt-2 pb-7'"
+      [attr.aria-labelledby]="rowId() + '-name'"
+    >
+      <ng-content />
+    </ui-collapsible-content>
+  </div>
+</div>

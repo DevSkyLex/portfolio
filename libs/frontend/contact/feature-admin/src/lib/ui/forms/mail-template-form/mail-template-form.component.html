@@ -1,0 +1,345 @@
+<!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
+<form
+  id="mail-template-form"
+  class="flex flex-1 flex-col gap-5 outline-none"
+  tabindex="-1"
+  novalidate
+  (submit)="onSubmit($event)"
+>
+  @if (summary(); as message) {
+    <div uiTile [class]="settings.notice">
+      <div uiAlert variant="danger" [class]="settings.alert">
+        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <p uiAlertTitle>{{ message }}</p>
+      </div>
+    </div>
+  }
+
+  <div [class]="columns">
+    <!-- Not the container of `settings.layout`: the padding of a tile follows the page, not this column. -->
+    <div class="flex min-w-0 flex-col gap-5">
+      @switch (kind()) {
+        @case ('reply') {
+          <section
+            uiTile
+            class="animate-arrive motion-reduce:animate-none"
+            [class]="settings.section"
+            aria-labelledby="mail-template-model"
+          >
+            <header [class]="settings.header">
+              <h2
+                id="mail-template-model"
+                [class]="settings.title"
+                i18n="@@admin.mails.form.model.title"
+              >
+                Modèle
+              </h2>
+              <p [class]="settings.description" i18n="@@admin.mails.form.model.note">
+                Point de départ d’une réponse&nbsp;: vous modifiez le texte avant de l’envoyer.
+              </p>
+            </header>
+            <fieldset
+              uiFieldSet
+              aria-labelledby="mail-template-model"
+              [class]="settings.fields"
+              [disabled]="pending()"
+            >
+              @let problem = nameError();
+              <ui-field
+                controlId="mail-template-name"
+                label="Nom"
+                i18n-label="@@admin.mails.form.name"
+                hint="Visible de vous seul."
+                i18n-hint="@@admin.mails.form.name.hint"
+                [required]="true"
+                [error]="problem"
+              >
+                <input
+                  id="mail-template-name"
+                  uiInput
+                  aria-required="true"
+                  autocomplete="off"
+                  [attr.aria-describedby]="
+                    problem ? 'mail-template-name-error' : 'mail-template-name-hint'
+                  "
+                  [formField]="mailForm.name"
+                />
+              </ui-field>
+              @if (!creating()) {
+                <div class="flex min-w-0 items-start gap-4">
+                  <button
+                    id="mail-template-enabled"
+                    uiSwitch
+                    aria-label="Proposer dans les réponses"
+                    i18n-aria-label="@@admin.mails.form.offered"
+                    aria-describedby="mail-template-enabled-note"
+                    [formField]="mailForm.enabled"
+                  ></button>
+                  <div class="flex min-w-0 flex-col gap-1">
+                    <label
+                      class="text-[0.9375rem]/6 font-medium text-fg"
+                      for="mail-template-enabled"
+                      i18n="@@admin.mails.form.offered"
+                      >Proposer dans les réponses</label
+                    >
+                    <p
+                      id="mail-template-enabled-note"
+                      class="max-w-[70ch] text-sm/6 text-pretty text-fg-muted"
+                      i18n="@@admin.mails.form.offered.note"
+                    >
+                      Désactivé, il reste ici mais n’est plus proposé.
+                    </p>
+                  </div>
+                </div>
+              }
+            </fieldset>
+          </section>
+        }
+        @case ('acknowledgement') {
+          <section
+            uiTile
+            class="animate-arrive motion-reduce:animate-none"
+            [class]="settings.section"
+            aria-labelledby="mail-template-sending"
+          >
+            <div class="flex items-center justify-between gap-4">
+              <h2
+                id="mail-template-sending"
+                [class]="settings.title"
+                i18n="@@admin.mails.form.sending.title"
+              >
+                Envoi
+              </h2>
+              <!-- The stored state: the switch only changes what the visitors get once saved. -->
+              @if (values().enabled) {
+                <span
+                  uiBadge
+                  dot
+                  appearance="ghost"
+                  variant="success"
+                  class="-me-2"
+                  id="mail-template-enabled-state"
+                  i18n="@@admin.mails.acknowledgement.on"
+                  >Activé</span
+                >
+              } @else {
+                <span
+                  uiBadge
+                  dot
+                  appearance="ghost"
+                  class="-me-2"
+                  id="mail-template-enabled-state"
+                  i18n="@@admin.mails.acknowledgement.off"
+                  >Désactivé</span
+                >
+              }
+            </div>
+            <fieldset
+              uiFieldSet
+              aria-labelledby="mail-template-sending"
+              [class]="settings.fields"
+              [disabled]="pending()"
+            >
+              <div class="flex min-w-0 items-start gap-4">
+                <button
+                  id="mail-template-enabled"
+                  uiSwitch
+                  aria-label="Envoyer cet accusé de réception"
+                  i18n-aria-label="@@admin.mails.form.sent"
+                  aria-describedby="mail-template-enabled-state mail-template-enabled-note mail-template-privacy"
+                  [formField]="mailForm.enabled"
+                ></button>
+                <div class="flex min-w-0 flex-col gap-1">
+                  <label
+                    class="text-[0.9375rem]/6 font-medium text-fg"
+                    for="mail-template-enabled"
+                    i18n="@@admin.mails.form.sent"
+                    >Envoyer cet accusé de réception</label
+                  >
+                  <p
+                    id="mail-template-enabled-note"
+                    class="max-w-[70ch] text-sm/6 text-pretty text-fg-muted"
+                    i18n="@@admin.mails.form.sent.note"
+                  >
+                    Le visiteur reçoit ce mail dès que son message est envoyé, dans la langue où il
+                    lit le site, une fois par jour au plus.
+                  </p>
+                  <p
+                    id="mail-template-privacy"
+                    class="max-w-[70ch] text-sm/6 text-pretty text-fg-muted"
+                    i18n="@@admin.mails.form.sent.privacy"
+                  >
+                    Votre
+                    <a
+                      class="text-fg underline decoration-border-hover underline-offset-4 outline-2 outline-offset-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:decoration-fg focus-visible:rounded-xs focus-visible:outline-accent/55 motion-reduce:transition-none"
+                      [routerLink]="legalPath"
+                      >politique de confidentialité</a
+                    >
+                    doit mentionner cet envoi.
+                  </p>
+                </div>
+              </div>
+            </fieldset>
+          </section>
+        }
+      }
+
+      <section
+        uiTile
+        class="animate-arrive motion-reduce:animate-none"
+        [class]="
+          kind() === 'notification'
+            ? settings.section
+            : settings.section + ' [animation-delay:80ms]'
+        "
+        aria-labelledby="mail-template-text"
+      >
+        <header [class]="settings.header">
+          <div class="flex items-center justify-between gap-4">
+            <h2 id="mail-template-text" [class]="settings.title">{{ textTitle }}</h2>
+            @if (translated()) {
+              <ui-locale-switch
+                [label]="textTitle"
+                [states]="localeStates()"
+                [value]="shown()"
+                (valueChange)="shown.set($event)"
+              />
+            }
+          </div>
+          @if (translated()) {
+            <p [class]="settings.description" i18n="@@admin.mails.form.text.note">
+              Texte simple&nbsp;: une ligne vide sépare deux paragraphes, une adresse https devient
+              un lien.
+            </p>
+          } @else {
+            <p [class]="settings.description" i18n="@@admin.mails.form.text.notification">
+              Vous recevez ce mail à chaque message, en français. Texte simple&nbsp;: une ligne vide
+              sépare deux paragraphes.
+            </p>
+          }
+        </header>
+        <fieldset
+          uiFieldSet
+          aria-labelledby="mail-template-text"
+          [class]="settings.fields"
+          [disabled]="pending()"
+        >
+          @let lang = shown();
+          @let subjectId = 'mail-template-subject-' + lang;
+          @let subjectError = textError('subject', lang);
+          @let subjectLength = textLength('subject', lang);
+          <ui-field
+            [required]="true"
+            [label]="textLabels.subject"
+            [controlId]="subjectId"
+            [error]="subjectError"
+          >
+            <input
+              #subjectField
+              uiInput
+              aria-required="true"
+              autocomplete="off"
+              [id]="subjectId"
+              [attr.aria-label]="fieldName('subject')"
+              [attr.lang]="lang"
+              [attr.aria-describedby]="describedBy(subjectId, subjectError)"
+              [formField]="mailForm.subject[lang]"
+              (focus)="entered('subject')"
+            />
+            <span
+              uiFieldAside
+              class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
+              [class]="subjectLength > limits.subject ? 'text-danger-ink' : 'text-fg-muted'"
+              [id]="subjectId + '-count'"
+              ><span class="sr-only" i18n="@@admin.mails.form.characters">Caractères&nbsp;: </span
+              >{{ subjectLength }} / {{ limits.subject }}</span
+            >
+          </ui-field>
+
+          @let bodyId = 'mail-template-body-' + lang;
+          @let bodyError = textError('body', lang);
+          @let bodyLength = textLength('body', lang);
+          <ui-field
+            [required]="true"
+            [label]="textLabels.body"
+            [controlId]="bodyId"
+            [error]="bodyError"
+          >
+            <textarea
+              #bodyField
+              uiInput
+              multiline
+              rows="14"
+              aria-required="true"
+              [id]="bodyId"
+              [attr.aria-label]="fieldName('body')"
+              [attr.lang]="lang"
+              [attr.aria-describedby]="describedBy(bodyId, bodyError)"
+              [formField]="mailForm.body[lang]"
+              (focus)="entered('body')"
+            ></textarea>
+            <span
+              uiFieldAside
+              class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
+              [class]="bodyLength > limits.body ? 'text-danger-ink' : 'text-fg-muted'"
+              [id]="bodyId + '-count'"
+              ><span class="sr-only" i18n="@@admin.mails.form.characters">Caractères&nbsp;: </span
+              >{{ bodyLength }} / {{ limits.body }}</span
+            >
+          </ui-field>
+
+          <div
+            class="flex min-w-0 flex-col gap-2.5"
+            role="group"
+            aria-labelledby="mail-template-variables"
+            aria-describedby="mail-template-variables-note"
+          >
+            <p
+              id="mail-template-variables"
+              class="text-[0.875rem]/5 font-medium text-fg"
+              i18n="@@admin.mails.form.variables"
+            >
+              Insérer une variable
+            </p>
+            <div class="flex flex-wrap gap-2">
+              @for (variable of variables(); track variable) {
+                <!-- The press leaves the focus, and the keyboard of a phone, to the text. -->
+                <button
+                  uiBtn
+                  variant="secondary"
+                  size="xs"
+                  class="pointer-coarse:h-10 pointer-coarse:px-4"
+                  type="button"
+                  [uiTooltip]="code(variable)"
+                  (mousedown)="$event.preventDefault()"
+                  (click)="insert(variable)"
+                >
+                  {{ labels.get(variable) ?? variable }}
+                </button>
+              }
+            </div>
+            <p
+              id="mail-template-variables-note"
+              class="text-sm/6 text-pretty text-fg-muted"
+              i18n="@@admin.mails.form.variables.note"
+            >
+              À l’envoi, chaque variable prend la valeur du message reçu. Une ligne dont toutes les
+              variables sont vides disparaît.
+            </p>
+          </div>
+        </fieldset>
+      </section>
+    </div>
+
+    <ng-content />
+  </div>
+
+  <ui-save-bar
+    newLabel="Pas encore enregistré"
+    i18n-newLabel="@@admin.mails.form.status.new"
+    [dirty]="dirty()"
+    [creating]="creating()"
+    [pending]="pending()"
+    (discarded)="discard()"
+  />
+</form>

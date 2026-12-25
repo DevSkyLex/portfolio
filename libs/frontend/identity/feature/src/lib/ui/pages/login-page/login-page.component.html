@@ -1,22 +1,14 @@
-<main class="relative flex min-h-dvh flex-col items-center justify-center px-6 py-20">
-  <a
-    class="absolute top-5 right-4 inline-flex h-8 items-center gap-1.5 rounded-sm px-2 text-[13px] text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55"
-    routerLink="/"
-  >
-    <ng-icon [svg]="icons.back" size="14" aria-hidden="true" />
-    <ng-container i18n="@@admin.login.backToSite">Retour au site</ng-container>
-  </a>
-
-  <div class="flex w-full max-w-[360px] flex-col gap-8">
+<main class="flex w-[min(26rem,100vw_-_2rem)] flex-col gap-3">
+  <div uiTile class="flex animate-arrive flex-col gap-7 p-7 motion-reduce:animate-none max-sm:p-5">
     @if (step() === 'credentials') {
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-2">
         <h1
-          class="text-[22px]/7 font-semibold tracking-[-0.01em] text-fg"
+          class="font-display text-[22px]/7 font-semibold tracking-[-0.02em] text-fg"
           i18n="@@admin.login.title"
         >
           Administration
         </h1>
-        <p class="text-[14px]/5 text-fg-muted" i18n="@@admin.login.intro">
+        <p class="text-[0.9375rem]/6 text-pretty text-fg-muted" i18n="@@admin.login.intro">
           Connexion réservée au propriétaire du site.
         </p>
       </div>
@@ -28,14 +20,17 @@
         (submitted)="signIn($event)"
       />
     } @else {
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-2">
         <h1
-          class="text-[22px]/7 font-semibold tracking-[-0.01em] text-fg"
+          class="font-display text-[22px]/7 font-semibold tracking-[-0.02em] text-fg"
           i18n="@@admin.login.code.title"
         >
           Code de vérification
         </h1>
-        <p class="text-[14px]/5 text-fg-muted" i18n="@@admin.login.code.intro">
+        <p
+          class="text-[0.9375rem]/6 text-pretty wrap-anywhere text-fg-muted"
+          i18n="@@admin.login.code.intro"
+        >
           Saisissez le code à six chiffres de votre application d’authentification pour
           <span class="text-fg">{{ credentials()?.email }}</span
           >.
@@ -47,13 +42,23 @@
         [failure]="failure()"
         (submitted)="verify($event)"
       />
+    }
+  </div>
 
+  <div class="flex flex-wrap items-center justify-between gap-x-2">
+    <a
+      class="-ms-3 inline-flex h-10 items-center gap-2 rounded-full px-3 text-sm/5 text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55"
+      routerLink="/"
+    >
+      <ng-icon [svg]="icons.back" size="16" strokeWidth="2.25" aria-hidden="true" />
+      <ng-container i18n="@@admin.login.backToSite">Retour au site</ng-container>
+    </a>
+    @if (step() === 'code') {
       <button
-        class="-ml-2 inline-flex h-8 cursor-pointer items-center gap-1.5 self-start rounded-sm px-2 text-[13px] text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55"
+        class="-me-3 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-3 text-sm/5 text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55"
         type="button"
         (click)="back()"
       >
-        <ng-icon [svg]="icons.back" size="14" aria-hidden="true" />
         <ng-container i18n="@@admin.login.changeAccount">Changer de compte</ng-container>
       </button>
     }

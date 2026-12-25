@@ -20,6 +20,7 @@ const TYPES = {
   '.jpeg': 'image/jpeg',
   '.webp': 'image/webp',
   '.mp4': 'video/mp4',
+  '.pdf': 'application/pdf',
   '.avif': 'image/avif',
   '.txt': 'text/plain; charset=utf-8',
   // Nginx mime.types and `charset utf-8` (docker/nginx/snippets/site.conf): sitemap.xml (D42).
@@ -27,8 +28,8 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
-/** Uploaded image and video names (D40, D57), the only files served under `/media/`. */
-const MEDIA_NAME = /^\/media\/[0-9a-f-]{36}(?:(?:-960)?\.webp|\.mp4)$/;
+/** Uploaded image, video and document names (D40, D57, D62), the only files served under `/media/`. */
+const MEDIA_NAME = /^\/media\/[0-9a-f-]{36}(?:(?:-960)?\.webp|\.mp4|\.pdf)$/;
 
 /**
  * Resolves regular files within the root, including after symlink resolution, so adjacent files
@@ -97,7 +98,7 @@ function sendNotFound(request, response, root, pathname) {
  * Creates an unbound preview server. Callers own its lifecycle. It models static/admin/media routes
  * and caching, not Nginx TLS, rate limits, compression, maintenance mode or API proxying.
  * @param {string} directory - Browser output containing the CSR shell and prerendered pages.
- * @param {{ mediaDirectory?: string }} [options] - Directory of uploaded images served at `/media/`;
+ * @param {{ mediaDirectory?: string }} [options] - Directory of uploaded media served at `/media/`;
  *   without it (or when it does not exist) every `/media/` path answers 404.
  * @returns {import('node:http').Server} Server ready to bind to a caller-selected port.
  */
@@ -129,14 +130,20 @@ export function createSiteServer(directory, { mediaDirectory } = {}) {
       return;
     }
     if (pathname.startsWith('/media/')) {
-      const image =
+      const file =
         media && MEDIA_NAME.test(pathname)
           ? siteFile(media, pathname.slice('/media/'.length))
           : null;
-      if (image)
-        send(request, response, image, 200, {
+      if (file)
+        send(request, response, file, 200, {
           'cache-control': 'public, max-age=31536000, immutable',
           'x-content-type-options': 'nosniff',
+          ...(extname(file) === '.pdf'
+            ? {
+                'content-disposition': 'inline; filename="cv.pdf"',
+                'x-robots-tag': 'noindex',
+              }
+            : {}),
         });
       else sendNotFound(request, response, root, pathname);
       return;
@@ -219,7 +226,7 @@ export function createSiteServer(directory, { mediaDirectory } = {}) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const directory = process.argv[2] ?? 'dist/apps/web/browser';
   const port = Number(process.argv[3] ?? 4200);
-  // Uploaded images, for instance the content service's CONTENT_MEDIA_DIR (optional).
+  // Uploaded media, for instance the content service's CONTENT_MEDIA_DIR (optional).
   const mediaDirectory = process.env['MEDIA_DIR'] || undefined;
   const served = mediaDirectory ? `${directory}, media ${mediaDirectory}` : directory;
   createSiteServer(directory, { mediaDirectory }).listen(port, '127.0.0.1', () =>

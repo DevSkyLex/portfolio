@@ -8,8 +8,6 @@ import {
   viewChild,
   type Signal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   type AdminProfile,
   AdminProfileStore,
@@ -17,45 +15,29 @@ import {
   toProfileDraft,
 } from '@vfortin/content-web-data-access/admin';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
-  ButtonDirective,
   ConfirmDialogService,
+  FormAlertsComponent,
+  modalOpen,
   PAGE_HEADER_IMPORTS,
-  SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import type { ProfileFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/profile-form/models/profile-form-values.model';
 import { ProfileFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/profile-form/profile-form.component';
-import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
-import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 
 /**
  * Component AdminInformationPageComponent
  * @class AdminInformationPageComponent
  *
  * @description
- * « Informations » page: the presentation texts and their facts (published with the content, not shown
- * by the home) and the public links (contact section, footer), in setting sections under the page
- * header. Saves with `If-Match` (Ctrl/Cmd+S, the save bar): the save bar says that a save succeeded, a
+ * « Informations » page: the « À propos » texts and their facts, and the public links (contact section,
+ * footer, maintenance screen), in setting sections under the page header. Saves with `If-Match`
+ * (Ctrl/Cmd+S, the save bar): the save bar says that a save succeeded, a
  * toast that it failed; a version conflict stays an inline alert offering to reload; leaving a dirty
  * form asks first.
  */
 @Component({
   selector: 'content-admin-information-page',
-  imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
-    ButtonDirective,
-    ConflictAlertDirective,
-    NgIcon,
-    PAGE_HEADER_IMPORTS,
-    ProfileFormComponent,
-    SkeletonDirective,
-  ],
+  imports: [FormAlertsComponent, PAGE_HEADER_IMPORTS, ProfileFormComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [AdminProfileStore],
   host: {
@@ -95,29 +77,6 @@ export class AdminInformationPageComponent {
       return profile ? toProfileDraft(profile) : null;
     },
   );
-
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Lucide icons of the alerts.
-   */
-  protected readonly icons: {
-    readonly conflict: typeof lucideTriangleAlert;
-    readonly error: typeof lucideCircleAlert;
-  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes, for the skeleton.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property form
@@ -207,7 +166,7 @@ export class AdminInformationPageComponent {
     if (this.store.writing()) return false;
     if (!this.dirty()) return true;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.information.leave.title:Quitter sans enregistrer ?`,
+      title: $localize`:@@admin.information.leave.title:Quitter sans enregistrer\u00a0?`,
       description: $localize`:@@admin.information.leave.description:Les modifications des informations seront perdues.`,
       confirmLabel: $localize`:@@admin.information.leave.confirm:Quitter`,
       cancelLabel: $localize`:@@admin.information.leave.cancel:Continuer la modification`,

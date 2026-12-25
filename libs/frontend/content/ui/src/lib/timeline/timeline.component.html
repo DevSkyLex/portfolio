@@ -1,0 +1,70 @@
+@if (groups().length > 0) {
+  <content-timeline-end
+    side="open"
+    [class]="today() === null ? '' : 'wrap-anywhere'"
+    [label]="today() ?? todayLabel()"
+  />
+}
+@for (group of groups(); track group.id) {
+  @let forked = group.branch.length > 0;
+  <div class="relative @min-[72.5rem]:grid @min-[72.5rem]:grid-cols-2 @min-[72.5rem]:gap-x-16">
+    <ol
+      class="flex flex-col print:block"
+      role="list"
+      [class]="group.trunk[0]?.kind === 'education' ? trunkOfTrainings() : ''"
+    >
+      @for (step of group.trunk; track step.id) {
+        <li class="relative flex flex-1 print:break-inside-avoid">
+          <content-timeline-entry
+            [step]="step"
+            [kind]="kind(step)"
+            [side]="step.kind === 'education' ? 'end' : 'start'"
+            [head]="$first && forked ? 'split' : 'rest'"
+            [tail]="$last && forked ? 'through' : 'rest'"
+          />
+          <!-- On a phone the branch leaves here, beside the words, to reach the trainings under them. -->
+          @if ($last && forked) {
+            <div
+              class="absolute bottom-0 left-[3px] w-[22px] @min-[72.5rem]:hidden"
+              [class]="step.logo ? 'top-[92px]' : 'top-[68px]'"
+            >
+              <content-timeline-curve class="top-0 left-0" shape="shift" />
+              <content-timeline-rail class="top-[63px] bottom-0 left-[19px]" />
+            </div>
+          }
+        </li>
+      }
+    </ol>
+    @if (forked) {
+      <div class="relative flex flex-col print:block">
+        <content-timeline-rail class="-top-px bottom-0 left-0 @min-[72.5rem]:hidden" />
+        <div class="relative hidden h-49 @min-[72.5rem]:block">
+          <content-timeline-curve class="top-0 left-[calc(var(--key)/-2-64px)]" shape="fork" />
+        </div>
+        <ol class="flex flex-1 flex-col print:block" role="list">
+          @for (step of group.branch; track step.id) {
+            <li class="flex flex-1 print:break-inside-avoid">
+              <content-timeline-entry
+                line="branch"
+                side="end"
+                [step]="step"
+                [kind]="kind(step)"
+                [head]="$first ? 'fork' : 'rest'"
+                [tail]="$last ? 'join' : 'rest'"
+              />
+            </li>
+          }
+        </ol>
+        <div
+          class="absolute bottom-[14px] left-[3px] h-16 @min-[72.5rem]:relative @min-[72.5rem]:bottom-auto @min-[72.5rem]:left-[calc(var(--key)/-2-64px)] @min-[72.5rem]:h-49"
+        >
+          <content-timeline-curve class="top-0 left-0 @min-[72.5rem]:hidden" shape="unshift" />
+          <content-timeline-curve class="top-0 left-0 hidden @min-[72.5rem]:block" shape="join" />
+        </div>
+      </div>
+    }
+  </div>
+}
+@if (groups().length > 0) {
+  <content-timeline-end side="close" [label]="firstYear()" />
+}

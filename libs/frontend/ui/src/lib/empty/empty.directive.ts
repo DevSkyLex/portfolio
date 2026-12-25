@@ -1,10 +1,6 @@
 import { Directive, computed, input, type InputSignal, type Signal } from '@angular/core';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import {
-  type EmptyMediaVariant,
-  emptyMediaVariants,
-} from '@internal/ui/lib/empty/constants/empty-media.variants';
-import {
   type EmptyAppearance,
   type EmptyLayout,
   emptyVariants,
@@ -124,13 +120,12 @@ export class EmptyHeaderDirective {
  * @class EmptyMediaDirective
  *
  * @description
- * Styles an icon or illustration as decorative media within an empty-state header.
+ * Decorative media over the title of an empty state: its icon on a large key (`ui-key size="lg"`, D59).
  */
 @Directive({
   selector: '[uiEmptyMedia]',
   host: {
     '[class]': 'classes()',
-    '[attr.data-variant]': 'variant()',
     'aria-hidden': 'true',
     'data-slot': 'empty-media',
   },
@@ -138,22 +133,11 @@ export class EmptyHeaderDirective {
 export class EmptyMediaDirective {
   // #region Properties
   /**
-   * Property variant
-   * @readonly
-   *
-   * @description
-   * Media style variant, defaulting to the neutral presentation.
-   *
-   * @type {InputSignal<EmptyMediaVariant>}
-   */
-  public readonly variant: InputSignal<EmptyMediaVariant> = input<EmptyMediaVariant>('default');
-
-  /**
    * Property class
    * @readonly
    *
    * @description
-   * Additional classes merged with the selected media variant.
+   * Additional classes merged with the media layout.
    *
    * @type {InputSignal<string>}
    */
@@ -164,12 +148,12 @@ export class EmptyMediaDirective {
    * @readonly
    *
    * @description
-   * Base media treatment and configured variant combined with caller classes.
+   * Media layout combined with caller classes.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
-    cn(emptyMediaVariants({ variant: this.variant() }), this.class()),
+    cn('mb-4 flex shrink-0 items-center justify-center', this.class()),
   );
   // #endregion
 }
@@ -179,7 +163,7 @@ export class EmptyMediaDirective {
  * @class EmptyTitleDirective
  *
  * @description
- * Applies the dense title type (14 px, medium) to the element chosen by the consumer: a heading when
+ * Applies the title type (16 px, medium) to the element chosen by the consumer: a heading when
  * the empty state stands for a page section, a paragraph inside a list or a table.
  */
 @Directive({
@@ -209,7 +193,7 @@ export class EmptyTitleDirective {
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
-    cn('text-[14px]/5 font-medium text-fg', this.class()),
+    cn('text-base/6 font-medium text-fg', this.class()),
   );
   // #endregion
 }
@@ -250,7 +234,7 @@ export class EmptyDescriptionDirective {
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
     cn(
-      'mx-auto max-w-[60ch] text-[13px]/5 text-fg-muted [&>a]:text-fg [&>a]:underline [&>a]:decoration-border-strong [&>a]:underline-offset-4 [&>a:hover]:decoration-fg',
+      'mx-auto max-w-[60ch] text-[0.9375rem]/6 text-pretty text-fg-muted [&>a]:text-fg [&>a]:underline [&>a]:decoration-border-strong [&>a]:underline-offset-4 [&>a:hover]:decoration-fg',
       this.class(),
     ),
   );

@@ -289,7 +289,7 @@ async function languageMenu(
 ): Promise<{ trigger: HTMLButtonElement | undefined; items: HTMLElement[] }> {
   const trigger: HTMLButtonElement | undefined = [
     ...root.querySelectorAll<HTMLButtonElement>('aside button'),
-  ].find((button) => button.getAttribute('aria-label')?.includes('Langue : '));
+  ].find((button) => button.getAttribute('aria-label')?.includes('Langue\u00a0: '));
   trigger?.click();
   await fixture.whenStable();
   return { trigger, items: [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')] };
@@ -335,7 +335,10 @@ describe('AdminLayoutComponent', () => {
     expect(handle?.getAttribute('aria-valuenow')).toBe('18');
     expect(handle?.getAttribute('aria-valuemin')).toBe('14');
     expect(handle?.getAttribute('aria-valuemax')).toBe('25');
-    expect(handle?.className).toContain('bg-border');
+    // No line at rest between the sidebar and the page (D59).
+    expect(handle?.classList).toContain('bg-transparent');
+    expect(handle?.classList).toContain('hover:bg-border-hover');
+    expect(handle?.classList).toContain('focus-visible:bg-fg');
     expect(handle?.className).toContain('focus-visible:outline-accent/55');
     expect(handle?.className).not.toContain('outline-fg');
     // The page keeps the document scroll, so its sticky title bars still stick.
@@ -393,6 +396,15 @@ describe('AdminLayoutComponent', () => {
     expect(html.style.getPropertyValue('--admin-scrollbar')).toBe('');
   });
 
+  it('takes for no scrollbar what overflows the page of a phone', async () => {
+    // A phone counts in its window the 54 px that a long word adds to the page.
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(
+      window.innerWidth - 54,
+    );
+    await setup();
+    expect(document.documentElement.style.getPropertyValue('--admin-scrollbar')).toBe('0px');
+  });
+
   it('retries a failed unread count from its toast and restores the badge', async () => {
     const { backend, fixture, root } = await setup();
     const messages = (): HTMLAnchorElement | undefined =>
@@ -407,13 +419,14 @@ describe('AdminLayoutComponent', () => {
     await flush();
     await fixture.whenStable();
     expect(messages()?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Messages 1 non lu');
-    // A plain figure at the end of the row, capped at 99+.
+    // A plain figure at the end of the row, after a dot, capped at 99+.
     const count: Element | null | undefined = messages()?.querySelector(
       '[data-slot="count-badge"]',
     );
     expect(count?.classList).toContain('bg-transparent');
     expect(count?.classList).toContain('tabular-nums');
-    expect(count?.classList).toContain('ml-auto');
+    expect(count?.previousElementSibling?.classList).toContain('ms-auto');
+    expect(count?.previousElementSibling?.classList).toContain('bg-brand');
 
     await TestBed.inject(Router).navigateByUrl('/admin/login?again');
     await fixture.whenStable();
@@ -559,6 +572,7 @@ describe('AdminLayoutComponent', () => {
       'Annuler',
       'Rétablir',
       'Naviguer entre les messages',
+      'Répondre',
       'Archiver',
     ]);
     // One tab per context, opening on the shell-wide keys; only the editor tab, with two groups,
@@ -599,7 +613,7 @@ describe('AdminLayoutComponent', () => {
       [...(footer?.querySelectorAll('[data-slot="kbd-hint"] .sr-only') ?? [])].map(
         (hint) => hint.textContent,
       ),
-    ).toEqual(['Échap : Fermer']);
+    ).toEqual(['Échap\u00a0: Fermer']);
     expect(panel?.className).toContain('[--dialog-inset:--spacing(6)]');
     expect(panel?.className).toContain('max-w-lg');
     const header: Element | null | undefined = panel?.querySelector(
@@ -632,10 +646,13 @@ describe('AdminLayoutComponent', () => {
       'Tableau de bord',
       'Messages',
       'Articles',
+      'Ce que je fais',
       'Expériences',
       'Formations',
       'FAQ',
+      'Site',
       'Informations',
+      'Mails',
       'Légal',
       'Maintenance',
       'Sécurité',
@@ -644,10 +661,13 @@ describe('AdminLayoutComponent', () => {
       '/admin/dashboard',
       '/admin/messages',
       '/admin/articles',
+      '/admin/skills',
       '/admin/experiences',
       '/admin/education',
       '/admin/faq',
+      '/admin/site',
       '/admin/information',
+      '/admin/mails',
       '/admin/legal',
       '/admin/maintenance',
       '/admin/security',
@@ -663,7 +683,7 @@ describe('AdminLayoutComponent', () => {
         return title && document.getElementById(title)?.textContent?.trim();
       }),
     ).toEqual([null, 'Contenu', 'Réglages']);
-    expect(lists.map((list) => list.querySelectorAll('li > a').length)).toEqual([2, 4, 4]);
+    expect(lists.map((list) => list.querySelectorAll('li > a').length)).toEqual([2, 5, 6]);
     // The sections scroll inside the sidebar; the head and the footer stay in place.
     const nav: HTMLElement | null = root.querySelector('nav[aria-label="Administration"]');
     for (const scrolling of ['min-h-0', 'flex-1', 'overflow-y-auto']) {
@@ -749,10 +769,10 @@ describe('AdminLayoutComponent', () => {
       ...(footer?.querySelectorAll<HTMLElement>('[data-slot="kbd-hint"]') ?? []),
     ];
     expect(hints.map((hint) => hint.querySelector('.sr-only')?.textContent)).toEqual([
-      'Flèches haut et bas : Naviguer',
-      'Entrée : Ouvrir',
-      'Échap : Fermer',
-      'Point d’interrogation : Raccourcis',
+      'Flèches haut et bas\u00a0: Naviguer',
+      'Entrée\u00a0: Ouvrir',
+      'Échap\u00a0: Fermer',
+      'Point d’interrogation\u00a0: Raccourcis',
     ]);
     expect(
       [...(hints[0]?.querySelectorAll('kbd[data-slot="kbd"]') ?? [])].map((kbd) => kbd.textContent),
@@ -822,8 +842,8 @@ describe('AdminLayoutComponent', () => {
     expect(await tip(entry('Rechercher'))).toBeNull();
     expect(await tip(entry('Voir le site'))).toBeNull();
     // In the sidebar the three actions are icon buttons, their label left to assistive technology.
-    expect(await tip(entry('Thème'))).toMatch(/^Thème : /);
-    expect(await tip(entry('Langue'))).toMatch(/^Langue : /);
+    expect(await tip(entry('Thème'))).toMatch(/^Thème\u00a0: /);
+    expect(await tip(entry('Langue'))).toMatch(/^Langue\u00a0: /);
     expect(await tip(entry('Se déconnecter'))).toBe('Se déconnecter');
     for (const name of ['Thème', 'Langue', 'Se déconnecter']) {
       const label: HTMLElement | undefined = [
@@ -862,11 +882,6 @@ describe('AdminLayoutComponent', () => {
     expect(trigger()?.getAttribute('aria-label')).toBe('Réduire la barre latérale');
     expect(trigger()?.getAttribute('aria-expanded')).toBe('true');
     expect(trigger()?.getAttribute('aria-controls')).toBe(aside.id);
-    // Expanded, the separator draws the same hairline the rail keeps.
-    const handle: Element | null = root.querySelector('ui-resizable-handle');
-    for (const hairline of ['absolute', 'inset-y-0', 'end-0', 'w-px', 'bg-border']) {
-      expect(handle?.classList).toContain(hairline);
-    }
     expect(trigger()?.getAttribute('aria-keyshortcuts')).toBe('[');
     expect(aside.hasAttribute('data-collapsed')).toBe(false);
     // The width animates with the duration tokens, never under reduced motion.
@@ -879,16 +894,6 @@ describe('AdminLayoutComponent', () => {
     expect(aside.hasAttribute('data-collapsed')).toBe(true);
     expect(aside.hasAttribute('data-transitioning')).toBe(true);
     expect(root.querySelector('ui-resizable-handle')).toBeNull();
-    // The rail keeps the separator's hairline: 1 px of border colour on the end edge, inside.
-    for (const hairline of [
-      'data-collapsed:after:absolute',
-      'data-collapsed:after:inset-y-0',
-      'data-collapsed:after:end-0',
-      'data-collapsed:after:w-px',
-      'data-collapsed:after:bg-border',
-    ]) {
-      expect(aside.classList).toContain(hairline);
-    }
     expect(localStorage.getItem('portfolio.admin.layout.sidebar-collapsed')).toBe('true');
     expect(trigger()?.getAttribute('aria-label')).toBe('Déployer la barre latérale');
     expect(trigger()?.getAttribute('aria-expanded')).toBe('false');
@@ -993,14 +998,10 @@ describe('AdminLayoutComponent', () => {
       const bubble: Element | null = await tip(entry(name));
       expect(bubble?.firstChild?.textContent?.trim()).toBe(name);
     }
-    // A hairline replaces each group title, which stays the name of its list.
+    // Each group title stays the name of its list.
     const title: HTMLElement | null = root.querySelector('#admin-nav-content');
     expect(title?.textContent?.trim()).toBe('Contenu');
     expect(title?.classList).toContain('group-data-collapsed/sidebar:sr-only');
-    expect(title?.previousElementSibling?.classList).toContain(
-      'group-data-collapsed/sidebar:block',
-    );
-    expect(title?.previousElementSibling?.getAttribute('aria-hidden')).toBe('true');
     // The footer actions stack.
     expect(entry('Se déconnecter')?.parentElement?.classList).toContain(
       'group-data-collapsed/sidebar:flex-col',
@@ -1008,8 +1009,11 @@ describe('AdminLayoutComponent', () => {
     const messages: HTMLElement | undefined = entry('Messages');
     expect(messages?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Messages 3 non lus');
     const badge: Element | null | undefined = messages?.querySelector('[data-slot="count-badge"]');
-    expect(badge?.className).toContain('group-data-collapsed/sidebar:absolute');
-    expect(badge?.className).toContain('group-data-collapsed/sidebar:bg-accent');
+    // The figure is read, the dot moves to the corner of the icon.
+    expect(badge?.classList).toContain('group-data-collapsed/sidebar:sr-only');
+    const dot: Element | null | undefined = badge?.previousElementSibling;
+    expect(dot?.classList).toContain('group-data-collapsed/sidebar:absolute');
+    expect(dot?.getAttribute('aria-hidden')).toBe('true');
 
     // Expanded, the entries keep their visible labels and no tooltip.
     press('[');
@@ -1058,14 +1062,14 @@ describe('AdminLayoutComponent', () => {
     const { fixture, root } = await setup([], [{ provide: LOCALE_ID, useValue: 'fr' }]);
     const { trigger, items } = await languageMenu(fixture, root);
     // The name starts with what the trigger shows, for voice control (WCAG 2.5.3).
-    expect(trigger?.getAttribute('aria-label')).toBe('FR Langue : Français');
+    expect(trigger?.getAttribute('aria-label')).toBe('FR Langue\u00a0: Français');
     // The code on the trigger, the menu's name beside it only when the menu has room for it.
     expect(
       [...(trigger?.querySelectorAll('span') ?? [])].map((span) => span.textContent?.trim()),
     ).toEqual(['FR', 'Langue']);
     // Apart, so that the text on screen is the start of the name word for word.
     expect(trigger?.textContent?.trim()).toBe('FR Langue');
-    expect(trigger?.previousElementSibling?.getAttribute('aria-label')).toMatch(/^Thème : /);
+    expect(trigger?.previousElementSibling?.getAttribute('aria-label')).toMatch(/^Thème\u00a0: /);
     expect(trigger?.querySelector('ng-icon')).toBeNull();
     expect(items.map((item) => item.textContent?.trim())).toEqual(['Français', 'English']);
     expect(items.map((item) => item.getAttribute('lang'))).toEqual(['fr', 'en']);
@@ -1112,7 +1116,7 @@ describe('AdminLayoutComponent', () => {
     expect(siteLink(root)?.getAttribute('href')).toBe('/en/');
     const { trigger, items } = await languageMenu(fixture, root);
     // Source copy in tests; the English build reads "EN Language: English".
-    expect(trigger?.getAttribute('aria-label')).toBe('EN Langue : English');
+    expect(trigger?.getAttribute('aria-label')).toBe('EN Langue\u00a0: English');
     expect(trigger?.querySelector('span')?.textContent?.trim()).toBe('EN');
     expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'true']);
     items[0]?.click();

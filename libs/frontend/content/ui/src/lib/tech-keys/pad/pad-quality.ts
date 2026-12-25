@@ -28,6 +28,9 @@ const TRIALS: number = 3;
 /** Quick pictures in a row that give its slow move back to a pad that had given it up, once. */
 const RECOVERY: number = 8;
 
+/** Pictures drawn for nothing else than this recovery: a machine that is really slow is then left alone. */
+const HOPES: number = 20;
+
 /**
  * Class PadQuality
  * @class PadQuality
@@ -69,12 +72,24 @@ export class PadQuality {
   private accused: boolean = false;
 
   private recovered: boolean = false;
+
+  private hopes: number = HOPES;
   // #endregion
 
   // #region Methods
   /** Share of the pixels of a side that is drawn. */
   public get scale(): number {
     return SCALES[this.level] ?? 1;
+  }
+
+  /** Whether a pad that gave up its slow move is worth a few more pictures, to know if the machine was only busy. */
+  public get hopeful(): boolean {
+    return this.sparse && !this.recovered && this.hopes > 0;
+  }
+
+  /** Takes one of these pictures off. */
+  public hope(): void {
+    this.hopes--;
   }
 
   /**
@@ -121,14 +136,15 @@ export class PadQuality {
    * Method unsure
    *
    * @description
-   * Whether a time may be the one of the browser and not the one of the picture, and matters.
+   * Whether a time may be the one of the browser and not the one of the picture, and matters: for a decision, or to
+   * know if a machine that was busy is free again.
    *
    * @param {number} milliseconds - Time before the browser told the end of the drawing.
    *
    * @returns {boolean} Whether the picture must be weighed another way.
    */
   public unsure(milliseconds: number): boolean {
-    return this.doubt && milliseconds > BUDGET && milliseconds < CERTAIN;
+    return (this.doubt || this.hopeful) && milliseconds > BUDGET && milliseconds < CERTAIN;
   }
 
   /**

@@ -19,18 +19,18 @@ import {
   type McpScopeName,
 } from '@vfortin/identity-web-data-access';
 import {
-  AlertDirective,
+  ALERT_IMPORTS,
   BadgeDirective,
   ButtonDirective,
   ConfirmDialogService,
+  KeyComponent,
+  SETTINGS_SECTION,
   SkeletonDirective,
+  TileDirective,
   ToastService,
 } from '@vfortin/ui';
 import { OAUTH_SCOPE_TEXTS } from '@internal/identity-web-feature/lib/constants/oauth-scopes.constants';
-import {
-  SETTINGS_SECTION,
-  SETTING_ROW,
-} from '@internal/identity-web-feature/lib/constants/settings-section.constants';
+import { SETTING_ROW } from '@internal/identity-web-feature/lib/constants/setting-row.constants';
 import { knownClientLogo } from '@internal/identity-web-feature/lib/utils/known-client-logo/known-client-logo.utils';
 
 /**
@@ -46,12 +46,19 @@ import { knownClientLogo } from '@internal/identity-web-feature/lib/utils/known-
  */
 @Component({
   selector: 'identity-connected-applications-section',
-  imports: [AlertDirective, BadgeDirective, ButtonDirective, DatePipe, NgIcon, SkeletonDirective],
+  imports: [
+    ALERT_IMPORTS,
+    BadgeDirective,
+    ButtonDirective,
+    DatePipe,
+    KeyComponent,
+    NgIcon,
+    SkeletonDirective,
+    TileDirective,
+  ],
   providers: [ConnectedApplicationsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // Last child of the settings layout, whose hairline stands above it: the section inside is the only
-  // child of this host, so it adds no space of its own around itself.
-  host: { class: 'block pt-8' },
+  host: { class: 'block' },
   templateUrl: './connected-applications-section.component.html',
 })
 export class ConnectedApplicationsSectionComponent {
@@ -264,8 +271,8 @@ export class ConnectedApplicationsSectionComponent {
   protected async revoke(application: ConnectedApplication): Promise<void> {
     const name: string = this.nameOf(application);
     const confirmed: boolean = await this.confirmDialog.confirm({
-      title: $localize`:@@admin.apps.confirm.title:Révoquer l’accès de ${name}:name: ?`,
-      description: $localize`:@@admin.apps.confirm.description:L’application ne pourra plus renouveler ses accès ni agir sur le contenu du site ; elle devra demander une nouvelle autorisation. Un jeton déjà délivré expire au plus tard dans cinq minutes.`,
+      title: $localize`:@@admin.apps.confirm.title:Révoquer l’accès de ${name}:name:\u00a0?`,
+      description: $localize`:@@admin.apps.confirm.description:L’application ne pourra plus renouveler ses accès ni agir sur le contenu du site\u00a0; elle devra demander une nouvelle autorisation. Un jeton déjà délivré expire au plus tard dans cinq minutes.`,
       confirmLabel: $localize`:@@admin.apps.confirm.revoke:Révoquer`,
       tone: 'danger',
     });

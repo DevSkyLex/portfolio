@@ -79,6 +79,8 @@ describe('FaqSectionComponent', (): void => {
         question.textContent.trim(),
       ),
     ).toEqual(['Question un\u00a0?', 'Question deux\u00a0?', 'Question trois\u00a0?']);
+    // The tile stands outside the deferred list, so that it does not change with it.
+    expect(root.querySelector('p')?.closest('[data-slot="tile"]')).not.toBeNull();
     // Replaced under a reader brought to the contact: a scroll anchor in it would be lost with it.
     expect(root.querySelector('p')?.parentElement?.className).toContain('[overflow-anchor:none]');
   });
@@ -102,6 +104,7 @@ describe('FaqSectionComponent', (): void => {
         trigger.textContent.trim(),
       ),
     ).toEqual(['Question un\u00a0?', 'Question deux\u00a0?', 'Question trois\u00a0?']);
+    expect(root.querySelector('[data-slot="tile"] content-faq-list')).not.toBeNull();
     expect(root.textContent).toContain('Réponse trois.');
     // Kept as a scroll anchor once loaded: an answer opens under its question, which stays in place.
     expect(root.innerHTML).not.toContain('overflow-anchor');

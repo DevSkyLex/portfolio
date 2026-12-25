@@ -8,7 +8,11 @@ import { cva, type VariantProps } from 'class-variance-authority';
  */
 export const checkboxVariants = cva('relative inline-flex shrink-0 items-center justify-center', {
   variants: {
-    size: { sm: 'size-4', md: 'size-5' },
+    // The box is alone to answer beside its label: 40 px on a touch screen.
+    size: {
+      sm: 'size-4 pointer-coarse:[&>input]:after:-inset-3',
+      md: 'size-5 pointer-coarse:[&>input]:after:-inset-2.5',
+    },
   },
   defaultVariants: { size: 'md' },
 });

@@ -37,20 +37,54 @@ const snapshot: {
 };
 
 /**
+ * Function siteWith
+ *
+ * @description
+ * Settings of a site whose owner wrote only the given title of the section and texts.
+ *
+ * @param {string | null} title - Title of the section of the questions.
+ * @param {Readonly<Record<string, string>>} copy - Texts by key.
+ */
+const siteWith = (
+  title: string | null,
+  copy: Readonly<Record<string, string>>,
+): Readonly<Record<string, unknown>> => ({
+  sections: [{ key: 'faq', visible: true, title, menu: 'Aide', intro: null, link: null }],
+  copy,
+  heroTechs: [],
+  socialImage: null,
+  cv: null,
+  availability: null,
+});
+
+/**
+ * Function description
+ *
+ * @description
+ * Reads the description that the page gives to the search engines.
+ */
+const description = (): string | null =>
+  document.head.querySelector('meta[name="description"]')?.getAttribute('content') ?? null;
+
+/**
  * Function render
  *
  * @description
  * Renders the page over a French snapshot holding two questions.
  *
+ * @param {Readonly<Record<string, unknown>>} [site] - Settings of the owner; none leaves the site as it is.
+ *
  * @returns {Promise<ComponentFixture<FaqPageComponent>>} Stable fixture.
  */
-async function render(): Promise<ComponentFixture<FaqPageComponent>> {
+async function render(
+  site?: Readonly<Record<string, unknown>>,
+): Promise<ComponentFixture<FaqPageComponent>> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       provideSiteOrigin(),
       { provide: LOCALE_ID, useValue: 'fr' },
-      provideContentSnapshots({ fr: snapshot, en: { ...snapshot, locale: 'en' } }),
+      provideContentSnapshots({ fr: { ...snapshot, site }, en: { ...snapshot, locale: 'en' } }),
     ],
   });
   const fixture: ComponentFixture<FaqPageComponent> = TestBed.createComponent(FaqPageComponent);
@@ -63,6 +97,9 @@ describe('FaqPageComponent', (): void => {
     const root: HTMLElement = (await render()).nativeElement;
     expect(root.querySelector('h1')?.textContent.trim()).toBe('Questions fréquentes');
     expect(document.title).toBe('Questions fréquentes — Valentin Fortin');
+    expect(description()).toBe(
+      'Réponses de Valentin Fortin, développeur web fullstack, aux questions les plus fréquentes sur son travail.',
+    );
     expect(
       [
         ...root.querySelectorAll<HTMLButtonElement>('h2 > button[data-slot="accordion-trigger"]'),
@@ -72,5 +109,28 @@ describe('FaqPageComponent', (): void => {
       'Êtes-\u2060vous disponible\u00a0?',
       'Travaillez-\u2060vous à distance\u00a0?',
     ]);
+  });
+
+  it('takes the title that the owner gave to the section, and only its heading', async (): Promise<void> => {
+    const root: HTMLElement = (await render(siteWith('Vos questions', {}))).nativeElement;
+    expect(root.querySelector('h1')?.textContent.trim()).toBe('Vos questions');
+    expect(document.title).toBe('Questions fréquentes — Valentin Fortin');
+  });
+
+  it('writes the title and the description of the owner for the search engines', async (): Promise<void> => {
+    const root: HTMLElement = (
+      await render(
+        siteWith(null, {
+          'seo.faq.title': 'Vos questions, mes réponses',
+          'seo.faq.description': 'Tout ce que l’on me demande.',
+        }),
+      )
+    ).nativeElement;
+    expect(document.title).toBe('Vos questions, mes réponses');
+    expect(description()).toBe('Tout ce que l’on me demande.');
+    expect(document.head.querySelector('meta[property="og:title"]')?.getAttribute('content')).toBe(
+      'Vos questions, mes réponses',
+    );
+    expect(root.querySelector('h1')?.textContent.trim()).toBe('Questions fréquentes');
   });
 });

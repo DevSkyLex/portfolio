@@ -22,7 +22,7 @@ import {
  * @description
  * Media answered by the fake upload.
  */
-const MEDIA: AdminMedia = { ...GOLDEN_MEDIA, kind: 'image', width: 1600, height: 900 };
+const MEDIA: AdminMedia = { ...GOLDEN_MEDIA, kind: 'image', width: 1600, height: 900, bytes: 1000 };
 
 /**
  * Constant DOCUMENT
@@ -316,7 +316,7 @@ describe('ArticleEditorComponent', (): void => {
     const { root, settle } = await mount();
     const bar: HTMLElement | null = root.querySelector('[role="toolbar"]');
     const sentinel: Element | null | undefined = bar?.previousElementSibling;
-    expect(bar?.className).toContain('rounded-t-lg');
+    expect(bar?.className).toContain('rounded-t-xl');
     expect(bar?.className).toContain('data-stuck:rounded-t-none');
     // At rest the sentinel sits below the page header (jsdom lays nothing out: its position is stubbed).
     const top: { value: number } = { value: 200 };
@@ -438,9 +438,9 @@ describe('ArticleEditorComponent', (): void => {
     expect(toasts.toasts().map((toast): [string, string] => [toast.type, toast.message])).toEqual([
       [
         'error',
-        '« logo.svg » n’est ni une image ni une vidéo acceptée : JPEG, PNG, WebP, AVIF, GIF ou MP4.',
+        '«\u00a0logo.svg\u00a0» n’est ni une image ni une vidéo acceptée\u00a0: JPEG, PNG, WebP, AVIF, GIF ou MP4.',
       ],
-      ['error', '« big.png » dépasse 10 Mo.'],
+      ['error', '«\u00a0big.png\u00a0» dépasse 10 Mo.'],
       ['error', 'Le fichier n’a pas été envoyé.'],
     ]);
     expect(toasts.toasts()[2]?.description).toBe('L’image dépasse 10 Mo.');
@@ -486,11 +486,6 @@ describe('ArticleEditorComponent', (): void => {
     await settle();
     // Enter adds a line in the alternative text, so the bar recalls Escape only.
     expectEscapeInCancel();
-    expect(
-      document
-        .querySelector('[data-slot="dialog-content"] form > [data-slot="dialog-header"]')
-        ?.getAttribute('data-variant'),
-    ).toBe('bar');
     fill('figure-alt', '  Écran du calendrier  ');
     fill('figure-caption', 'Le calendrier.');
     submitDialog();
@@ -564,11 +559,6 @@ describe('ArticleEditorComponent', (): void => {
     );
     // A short form dialog: its buttons say how to validate, the key cap only names Escape.
     expectEscapeInCancel();
-    expect(
-      document
-        .querySelector('[data-slot="dialog-content"] form > [data-slot="dialog-header"]')
-        ?.getAttribute('data-variant'),
-    ).toBe('bar');
     expect(
       [
         ...document.querySelectorAll<HTMLButtonElement>(
@@ -703,12 +693,10 @@ describe('ArticleEditorComponent', (): void => {
     bold.click();
     await settle();
     expect(bold.getAttribute('aria-pressed')).toBe('true');
-    // A pressed toggle, the current block type included, takes a rim, which the pointer does not give.
-    expect(bold.classList).toContain('aria-pressed:border-border-hover');
+    // A pressed toggle, the current block type included, takes the current hue, which the pointer does not give.
+    expect(bold.classList).toContain('aria-pressed:text-brand');
     expect(toolbarButton(root, 'Paragraphe').getAttribute('aria-pressed')).toBe('true');
-    expect(toolbarButton(root, 'Paragraphe').classList).toContain(
-      'aria-pressed:border-border-hover',
-    );
+    expect(toolbarButton(root, 'Paragraphe').classList).toContain('aria-pressed:text-brand');
     for (const label of ['Italique', 'Code']) toolbarButton(root, label).click();
     await settle();
     expect(JSON.stringify(editor.getJSON())).toContain('"type":"code"');
@@ -779,7 +767,7 @@ describe('ArticleEditorComponent', (): void => {
       .run();
     await settle();
     // Plain text: named so, and never guessed.
-    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code : Texte brut');
+    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code\u00a0: Texte brut');
     expect(picker()?.textContent?.trim()).toBe('Texte brut');
     expect(picker()?.closest('[role="toolbar"]')).not.toBeNull();
     expect(highlighted()).toEqual([]);
@@ -808,6 +796,7 @@ describe('ArticleEditorComponent', (): void => {
       'Dockerfile',
       'Nginx',
       'Mermaid',
+      'Architecture',
     ]);
     expect(items()[0]?.getAttribute('aria-checked')).toBe('true');
     items()[1]?.click();
@@ -818,7 +807,7 @@ describe('ArticleEditorComponent', (): void => {
         (node: JSONContent): boolean => node.type === 'codeBlock',
       )?.attrs,
     ).toEqual({ language: 'typescript' });
-    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code : TypeScript');
+    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code\u00a0: TypeScript');
     expect(highlighted()).toEqual(
       expect.arrayContaining([
         'hljs-keyword:const',
@@ -834,12 +823,18 @@ describe('ArticleEditorComponent', (): void => {
     expect(surface).toContain('.hljs-built\\_in)]:text-aurora-blue');
     expect(surface).toContain(':is(.hljs-comment,.hljs-quote)]:italic');
 
+    // The box names its language above the code, as the public page does; plain text has no name.
+    const named = (): string | null | undefined =>
+      root.querySelector('pre')?.getAttribute('data-language');
+    expect(named()).toBe('TypeScript');
     await choose('Mermaid');
     expect(block()?.attrs).toEqual({ language: 'mermaid' });
+    expect(named()).toBe('Mermaid');
     expect(highlighted()).toEqual([]);
     await choose('Texte brut');
     expect(block()?.attrs).toEqual({ language: null });
     expect(highlighted()).toEqual([]);
+    expect(named()).toBeNull();
     await choose('HTML');
     expect(block()?.attrs).toEqual({ language: 'html' });
 
@@ -863,15 +858,16 @@ describe('ArticleEditorComponent', (): void => {
       .run();
     await settle();
     expect(root.querySelectorAll('pre [class*="hljs-"]')).toHaveLength(0);
+    expect(root.querySelector('pre[data-language]')).toBeNull();
     const picker: HTMLButtonElement | null = root.querySelector<HTMLButtonElement>(
       'button[aria-label^="Langage du bloc de code"]',
     );
     expect(picker?.textContent?.trim()).toBe('Texte brut');
-    // One more stop of the toolbar's arrow keys: End reaches it, the last enabled control (the marks
-    // are disabled in a code block).
+    // It stands for the marks, which do nothing in a code: Home reaches it, the block kinds being disabled there.
+    expect(root.querySelector('button[aria-label="Gras"]')).toBeNull();
     toolbarButton(root, 'Annuler la modification').focus();
     document.activeElement?.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }),
     );
     await settle();
     expect(document.activeElement).toBe(picker);

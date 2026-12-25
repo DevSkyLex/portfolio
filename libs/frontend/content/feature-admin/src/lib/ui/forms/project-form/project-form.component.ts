@@ -55,30 +55,40 @@ import {
   ComboboxComponent,
   ComboboxItemTemplateDirective,
   ConfirmDialogService,
-  type ComboboxEntry,
   FieldComponent,
   FieldErrorDirective,
   FieldSetDirective,
+  firstError,
+  focusError,
   InputDirective,
+  localeFieldStates,
+  LocaleSwitchComponent,
+  localizedFieldName,
   PeriodPickerComponent,
+  refusedSave,
+  SaveBarComponent,
   SelectComponent,
   SelectOptionComponent,
+  SETTINGS_SECTION,
   TagsInputComponent,
+  TileDirective,
   ToastService,
+  type ComboboxEntry,
+  type ContentLocale,
+  type LocaleFieldReading,
+  type LocaleFieldState,
   type PeriodBound,
 } from '@vfortin/ui';
 import { TechIconComponent } from '@vfortin/content-web-ui';
 import { EMPTY_PROJECT_DRAFT } from '@internal/content-web-feature-admin/lib/constants/empty-project-draft.constants';
 import { INCOMPLETE_ERROR } from '@internal/content-web-feature-admin/lib/constants/incomplete-error.constants';
+import { PROJECT_EDITOR_TILE } from '@internal/content-web-feature-admin/lib/constants/project-editor-layout.constants';
 import { PROJECT_FORM_MESSAGES } from '@internal/content-web-feature-admin/lib/constants/project-form-messages.constants';
 import { PROJECT_SEO_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-seo-limits.constants';
 import { PROJECT_PERIOD_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-period-limits.constants';
 import { PROJECT_SHORT_FIELDS } from '@internal/content-web-feature-admin/lib/constants/project-short-fields.constants';
 import { PROJECT_TEXT_SECTIONS } from '@internal/content-web-feature-admin/lib/constants/project-text-sections.constants';
 import { SEO_PREVIEW_SITE } from '@internal/content-web-feature-admin/lib/constants/seo-preview-site.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
-import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
-import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import type { ProjectShortFieldKey } from '@internal/content-web-feature-admin/lib/models/project-short-field/project-short-field-key.type';
 import type { ProjectTextSection } from '@internal/content-web-feature-admin/lib/models/project-text-section/project-text-section.interface';
 import type { SectionLink } from '@internal/content-web-feature-admin/lib/models/section-link/section-link.interface';
@@ -87,22 +97,14 @@ import type { SeoPreview } from '@internal/content-web-feature-admin/lib/models/
 import type { SocialPreview } from '@internal/content-web-feature-admin/lib/models/social-preview/social-preview.interface';
 import { ArticleEditorComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/article-editor.component';
 import type { ArticleImageUpload } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-image-upload.type';
-import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
-import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import { SeoGeneratedTagsComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-generated-tags/seo-generated-tags.component';
 import { SocialPreviewComponent } from '@internal/content-web-feature-admin/lib/ui/components/social-preview/social-preview.component';
-import { ProjectImageSlotComponent } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/components/project-image-slot/project-image-slot.component';
+import { ImageSlotComponent } from '@internal/content-web-feature-admin/lib/ui/components/image-slot/image-slot.component';
 import type { ProjectCoverImageFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-cover-image-form-values.interface';
 import type { ProjectFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-form-values.model';
 import { exceedsArticleLimits } from '@internal/content-web-feature-admin/lib/utils/article-limits/article-limits.utils';
-import {
-  firstError,
-  focusError,
-} from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
 import { imageFileError } from '@internal/content-web-feature-admin/lib/utils/image-file/image-file.utils';
 import { incompleteFields } from '@internal/content-web-feature-admin/lib/utils/incomplete-fields/incomplete-fields.utils';
-import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
-import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 import { projectSeoSource } from '@internal/content-web-feature-admin/lib/utils/project-seo-source/project-seo-source.utils';
 import { seoGeneratedTags } from '@internal/content-web-feature-admin/lib/utils/seo-generated-tags/seo-generated-tags.utils';
 import {
@@ -168,7 +170,7 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
  * Bilingual project editor: the presentation and information sections, the category and the tags, the
  * case-study article edited in the WYSIWYG editor (D40), and the search texts and keywords with their
  * counters, search result and link card previews and the list of the tags the public page will emit
- * (D42). `sections` lists them for the in-page links of the page header; a `content-save-bar` closes
+ * (D42). `sections` lists them for the in-page links of the page header; a `ui-save-bar` closes
  * the form. Each bilingual field shows one language at a time, switched by the language toggle at the
  * end of its label row, which marks a language still to complete or in error (the owner's choice over
  * page-level language tabs); the row of the article title holds the one of the editor, where both
@@ -198,7 +200,7 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
     LocaleSwitchComponent,
     NgIcon,
     PeriodPickerComponent,
-    ProjectImageSlotComponent,
+    ImageSlotComponent,
     SaveBarComponent,
     SelectComponent,
     SelectOptionComponent,
@@ -206,12 +208,26 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
     SocialPreviewComponent,
     TagsInputComponent,
     TechIconComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-form.component.html',
 })
 export class ProjectFormComponent {
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Classes of the tiles of the form and of its shared settings. */
+  protected readonly tile: typeof PROJECT_EDITOR_TILE = PROJECT_EDITOR_TILE;
+
+  /**
+   * Property noticeTile
+   * @readonly
+   *
+   * @description
+   * Classes of the notice above the sections, which every form of the administration shares.
+   *
+   * @type {typeof SETTINGS_SECTION}
+   */
+  protected readonly noticeTile: typeof SETTINGS_SECTION = SETTINGS_SECTION;
   protected readonly editingTag: WritableSignal<number | null> = signal<number | null>(null);
   private readonly taxonomyLocale: ContentLocale = inject<string>(LOCALE_ID).startsWith('en')
     ? 'en'
@@ -389,6 +405,22 @@ export class ProjectFormComponent {
   public readonly settingsLeft: OutputEmitterRef<void> = output<void>();
 
   /**
+   * Property isProject
+   * @readonly
+   *
+   * @description
+   * Whether the site shows the publication among its projects: its category decides (D58).
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly isProject: Signal<boolean> = computed<boolean>((): boolean => {
+    const category: PublicationTaxonomyDraft['category'] = this.taxonomyValues().category;
+    return (
+      (category.key || publicationCategoryKey(category.label.fr)) === PROJECT_ARTICLE_CATEGORY.key
+    );
+  });
+
+  /**
    * Property textSections
    * @readonly
    *
@@ -397,13 +429,11 @@ export class ProjectFormComponent {
    *
    * @type {readonly ProjectTextSection[]}
    */
-  protected readonly textSections: Signal<readonly ProjectTextSection[]> = computed(() => {
-    const category: PublicationTaxonomyDraft['category'] = this.taxonomyValues().category;
-    return (category.key || publicationCategoryKey(category.label.fr)) ===
-      PROJECT_ARTICLE_CATEGORY.key
+  protected readonly textSections: Signal<readonly ProjectTextSection[]> = computed(() =>
+    this.isProject()
       ? PROJECT_TEXT_SECTIONS
-      : PROJECT_TEXT_SECTIONS.filter((section) => section.key !== 'details');
-  });
+      : PROJECT_TEXT_SECTIONS.filter((section) => section.key !== 'details'),
+  );
 
   /**
    * Property titles
@@ -842,7 +872,7 @@ export class ProjectFormComponent {
         this.serverError('cover.phone.media', value()),
       );
       required(path.period, {
-        message: $localize`:@@admin.project.form.periodRequired:Choisissez le début, puis la fin ou « En cours ».`,
+        message: $localize`:@@admin.project.form.periodRequired:Choisissez le début, puis la fin ou «\u00a0En cours\u00a0».`,
       });
       // The picker keeps the end after the start; the API's start and end errors land here.
       validate(path.period, ({ value }): { kind: string; message: string } | null =>
@@ -939,22 +969,31 @@ export class ProjectFormComponent {
   };
 
   /**
+   * Property refused
+   * @readonly
+   *
+   * @description
+   * Whether a save met errors that are not all corrected yet.
+   *
+   * @type {WritableSignal<boolean>}
+   */
+  private readonly refused: WritableSignal<boolean> = refusedSave((): boolean =>
+    this.projectForm().invalid(),
+  );
+
+  /**
    * Property summary
    * @readonly
    *
    * @description
-   * Validation message above the fields once the form is touched: missing French texts first, then the
-   * completeness of a published project, then the first article error, then a pointer to the
-   * properties panel when a shared setting is wrong, then a generic message; `null` while valid or
-   * untouched.
+   * Message above the fields once a save was refused, until the errors are corrected: missing French
+   * texts first, then the completeness of a published project, then the first article error, then a
+   * pointer to the properties panel when a shared setting is wrong, then a generic message.
    *
    * @type {Signal<string | null>}
    */
   protected readonly summary: Signal<string | null> = computed<string | null>((): string | null => {
-    const state: FieldState<ProjectFormValues, string | number> = this.projectForm();
-    if (!state.touched()) {
-      return null;
-    }
+    if (!this.refused()) return null;
     const frenchErrors: ValidationError.WithFieldTree[] = [
       ...PROJECT_SHORT_FIELDS.flatMap((field): ValidationError.WithFieldTree[] =>
         this.projectForm[field.key].fr().errors(),
@@ -969,7 +1008,7 @@ export class ProjectFormComponent {
       return $localize`:@@admin.project.form.summary.frenchRequired:Les textes français marqués d’une erreur sont obligatoires.`;
     }
     if (this.gaps().size > 0) {
-      return $localize`:@@admin.project.form.summary.incomplete:Un article publié doit rester complet en français et en anglais : complétez les champs signalés ou dépubliez-le.`;
+      return $localize`:@@admin.project.form.summary.incomplete:Un article publié doit rester complet en français et en anglais\u00a0: complétez les champs signalés ou dépubliez-le.`;
     }
     const first: string | undefined =
       frenchErrors[0]?.message ?? this.projectForm.article.en().errors()[0]?.message;
@@ -981,9 +1020,7 @@ export class ProjectFormComponent {
       this.projectForm.cover().invalid()
     )
       return $localize`:@@admin.project.form.summary.properties:Corrigez les champs signalés dans le panneau Propriétés.`;
-    return state.invalid()
-      ? $localize`:@@admin.project.form.summary.invalid:Corrigez les champs signalés avant d’enregistrer.`
-      : null;
+    return $localize`:@@admin.project.form.summary.invalid:Corrigez les champs signalés avant d’enregistrer.`;
   });
 
   /**
@@ -1098,6 +1135,7 @@ export class ProjectFormComponent {
       const values: ProjectFormValues = this.values();
       untracked((): void => {
         this.projectForm().reset(structuredClone(values));
+        this.refused.set(false);
         this.editingTag.set(null);
         this.sentValues.set(null);
       });
@@ -1257,7 +1295,7 @@ export class ProjectFormComponent {
   protected async discard(): Promise<void> {
     if (this.pending() || !this.dirty()) return;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.project.form.discard.confirmTitle:Abandonner les modifications ?`,
+      title: $localize`:@@admin.project.form.discard.confirmTitle:Abandonner les modifications\u00a0?`,
       description: $localize`:@@admin.project.unsaved.lost:Les modifications de cet article seront perdues.`,
       confirmLabel: $localize`:@@admin.project.form.discard:Abandonner`,
       cancelLabel: $localize`:@@admin.project.unsaved.keepEditing:Continuer la modification`,
@@ -1265,6 +1303,7 @@ export class ProjectFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.projectForm().reset(structuredClone(this.values()));
+    this.refused.set(false);
     this.editingTag.set(null);
     this.cancelled.emit();
   }
@@ -1299,7 +1338,7 @@ export class ProjectFormComponent {
     if (
       !isArticleEmpty(english.value()) &&
       !(await this.confirmations.confirm({
-        title: $localize`:@@admin.project.form.copyFrench.confirmTitle:Remplacer l’article anglais ?`,
+        title: $localize`:@@admin.project.form.copyFrench.confirmTitle:Remplacer l’article anglais\u00a0?`,
         description: $localize`:@@admin.project.form.copyFrench.confirmDescription:Il sera remplacé par une copie de l’article français, à traduire ensuite.`,
         confirmLabel: $localize`:@@admin.project.form.replace:Remplacer`,
         tone: 'danger',
@@ -1565,16 +1604,14 @@ export class ProjectFormComponent {
    * Method visibleError
    *
    * @description
-   * First message of a field once it is touched or the last submission returned field errors.
+   * First message of a field once it is touched.
    *
    * @param {FieldState<unknown, string | number>} state - Field inspected.
    *
    * @returns {string | null} The message, or `null`.
    */
   private visibleError(state: FieldState<unknown, string | number>): string | null {
-    return state.touched() || this.serverErrors().length > 0
-      ? (state.errors()[0]?.message ?? null)
-      : null;
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
   }
 
   /**
@@ -1706,6 +1743,7 @@ export class ProjectFormComponent {
    */
   private revealErrors(): void {
     this.projectForm().markAsTouched();
+    this.refused.set(this.projectForm().invalid());
     const shown: Record<LocalizedField, ContentLocale> = { ...this.shown() };
     for (const key of LOCALIZED_FIELDS) {
       const current: ContentLocale = shown[key];

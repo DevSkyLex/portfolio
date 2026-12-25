@@ -1,9 +1,7 @@
-import { LOGO_SPAN } from '@internal/content-web-ui/lib/tech-keys/pad/pad-shape';
-
 /** Side of the view box of a logo. */
 export const LOGO_BOX: number = 24;
 
-/** Share of its engraved square that a full square takes, and how much smaller drawings catch up. */
+/** Share of its square that a full square takes, and how much smaller drawings catch up. */
 const SQUARE_SHARE: number = 0.68;
 const CATCH_UP: number = 0.34;
 
@@ -13,15 +11,8 @@ const THIN_GAIN: number = 0.15;
 /** Largest share of the square for the long side of a logo: its glow needs the rest. */
 const LONGEST: number = 0.88;
 
-/** Thinnest stroke that reads once it is engraved, in units of the view box. */
+/** Thinnest stroke that reads on a key, in units of the view box. */
 const THINNEST: number = 1.25;
-
-/** Cuts, in sides of a key: a stroke is never much deeper than wide, or its lit floor would hide. */
-const CUT: { readonly shallow: number; readonly deep: number; readonly ratio: number } = {
-  shallow: 0.014,
-  deep: 0.05,
-  ratio: 0.85,
-};
 
 /**
  * Interface LogoMeasure
@@ -50,22 +41,19 @@ export interface LogoMeasure {
 }
 
 /**
- * Interface LogoCut
- * @interface LogoCut
+ * Interface LogoFit
+ * @interface LogoFit
  *
  * @description
- * How a logo is engraved.
+ * How a logo is drawn on its key.
  */
-export interface LogoCut {
+export interface LogoFit {
   // #region Properties
-  /** Share of the engraved square for a unit of the view box. */
+  /** Share of the square for a unit of the view box. */
   readonly scale: number;
 
   /** What is added to its strokes, in units of the view box. */
   readonly bolder: number;
-
-  /** Depth, in sides of a key. */
-  readonly depth: number;
   // #endregion
 }
 
@@ -134,30 +122,22 @@ function extent(lines: readonly Span[]): Span {
 }
 
 /**
- * Function cutLogo
+ * Function fitLogo
  *
  * @description
- * Chooses the size, the weight and the depth of an engraving, so that it looks as large and as readable as
- * the ones beside it: a small or an open outline is drawn larger, a thin line is drawn bolder and less deep.
+ * Chooses the size and the weight of a logo, so that it looks as large and as readable as the ones beside it: a
+ * small or an open outline is drawn larger, a thin line bolder.
  *
  * @param {LogoMeasure} measure - What the drawing looks like.
  *
- * @returns {LogoCut} How to engrave it.
+ * @returns {LogoFit} How to draw it.
  */
-export function cutLogo({ width, height, outline, stroke }: LogoMeasure): LogoCut {
+export function fitLogo({ width, height, outline, stroke }: LogoMeasure): LogoFit {
   const bolder: number = Math.max(0, THINNEST - stroke);
   const longest: number = Math.max(width, height) + bolder;
   // Between its outline and its box: a slanted drawing leaves corners empty, but still reaches them.
   const seen: number = Math.sqrt(Math.max(outline, 1) * width * height);
   const share: number =
     SQUARE_SHARE * (LOGO_BOX ** 2 / seen) ** CATCH_UP * (1 + bolder * THIN_GAIN);
-  const scale: number = Math.min(share / LOGO_BOX, LONGEST / longest);
-  return {
-    scale,
-    bolder,
-    depth: Math.min(
-      CUT.deep,
-      Math.max(CUT.shallow, (stroke + bolder) * scale * LOGO_SPAN * CUT.ratio),
-    ),
-  };
+  return { scale: Math.min(share / LOGO_BOX, LONGEST / longest), bolder };
 }

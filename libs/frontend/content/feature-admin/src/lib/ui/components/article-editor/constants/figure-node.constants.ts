@@ -72,7 +72,7 @@ function figureView(node: ProseMirrorNode): HTMLElement {
     figure.dataset['missingAlt'] = '';
     const badge: HTMLElement = document.createElement('span');
     // Its own surface: the label lies over any image.
-    badge.className = `${badgeVariants({ variant: 'warning', dot: true })} absolute top-3 left-3 bg-surface-float`;
+    badge.className = `${badgeVariants({ variant: 'warning', dot: true })} absolute top-5 left-3 bg-surface-float`;
     badge.dataset['slot'] = 'missing-alt';
     badge.textContent = $localize`:@@admin.article.figure.missingAlt:Texte alternatif manquant`;
     figure.append(badge);

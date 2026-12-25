@@ -14,8 +14,8 @@ import type { AdminMedia } from '@internal/content-web-data-access/lib/admin/mod
  * @class AdminMediaApiService
  *
  * @description
- * Uploads images to the same-origin administrator media API (D40); the identity interceptor supplies
- * the access token and the server re-encodes the file to WebP.
+ * Uploads images, videos and PDF documents to the same-origin administrator media API (D40, D57, D62);
+ * the identity interceptor supplies the access token and the server recognises the kind of the file.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminMediaApiService {
@@ -38,10 +38,10 @@ export class AdminMediaApiService {
    * @method upload
    *
    * @description
-   * Sends one image as `multipart/form-data` in the `file` field. No `Content-Type` is set: the browser
+   * Sends one file as `multipart/form-data` in the `file` field. No `Content-Type` is set: the browser
    * writes it with the multipart boundary.
    *
-   * @param {File} file - Image chosen, dropped or pasted by the administrator.
+   * @param {File} file - File chosen, dropped or pasted by the administrator.
    *
    * @returns {Observable<AdminMedia>} Stored media, or the HTTP error (413, 415, 400) untouched.
    */

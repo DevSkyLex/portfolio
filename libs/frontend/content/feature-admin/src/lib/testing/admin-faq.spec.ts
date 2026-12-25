@@ -405,11 +405,11 @@ describe('AdminFaqPageComponent', (): void => {
     // The page header holds the layout's sidebar toggle: no second bar above it.
     expect(root.querySelector('header')).toBeNull();
     expect(root.querySelectorAll('ui-sidebar-trigger')).toHaveLength(1);
-    // One frame around the rows, none around each.
-    expect(root.querySelector('[data-slot="sortable-list"]')?.classList).toContain('rounded-xl');
+    // The rows stand on one tile, without a frame around each.
+    expect(root.querySelector('[data-slot="tile"] > [data-slot="sortable-list"]')).not.toBeNull();
     expect(root.querySelector('[data-slot="faq-row"]')?.className).not.toMatch(/\bborder\b/);
     const grip: HTMLButtonElement | null = root.querySelector('button[uiSortableHandle]');
-    expect(grip?.getAttribute('aria-label')).toBe('Déplacer « Question a »');
+    expect(grip?.getAttribute('aria-label')).toBe('Déplacer «\u00a0Question a\u00a0»');
   });
 
   it('says when the FAQ is empty and offers the creation', async (): Promise<void> => {
@@ -490,7 +490,7 @@ describe('AdminFaqPageComponent', (): void => {
       );
     await opened.settle();
     expect(toasts()).toEqual([
-      ['warning', 'La liste a été modifiée entre-temps : elle a été rechargée, recommencez.'],
+      ['warning', 'La liste a été modifiée entre-temps\u00a0: elle a été rechargée, recommencez.'],
     ]);
     opened.backend.expectOne(`${API}/entries`).flush(listOf(6, [entry('c', 0), entry('a', 1)]));
     await opened.settle();
@@ -524,6 +524,20 @@ describe('AdminFaqPageComponent', (): void => {
     },
   );
 
+  it('still says why a move was refused once the list is left', async (): Promise<void> => {
+    const opened: Opened = await list([entry('a', 0), entry('b', 1)]);
+    opened
+      .root()
+      .querySelector<HTMLButtonElement>('button[data-entry-handle="a"]')
+      ?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await opened.settle();
+    const call: TestRequest = opened.backend.expectOne(`${API}/order`);
+    await opened.harness.navigateByUrl('/admin/faq/new');
+    call.flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await opened.settle();
+    expect(toasts()).toEqual([['error', 'Le service ne répond pas. Réessayez dans un moment.']]);
+  });
+
   it('deletes a row only once confirmed, with the entry version', async (): Promise<void> => {
     const asked: ConfirmDialogOptions[] = [];
     const opened: Opened = await list(
@@ -533,7 +547,10 @@ describe('AdminFaqPageComponent', (): void => {
     (await menuItem(opened, 0, 'Supprimer')).click();
     await opened.settle();
     opened.backend.expectNone(`${API}/entries/a`);
-    expect(asked[0]).toMatchObject({ title: 'Supprimer « Question a » ?', tone: 'danger' });
+    expect(asked[0]).toMatchObject({
+      title: 'Supprimer «\u00a0Question a\u00a0»\u00a0?',
+      tone: 'danger',
+    });
 
     (await menuItem(opened, 0, 'Supprimer')).click();
     await opened.settle();
@@ -543,14 +560,26 @@ describe('AdminFaqPageComponent', (): void => {
     call.flush(listOf(5, [entry('b', 0)]));
     await opened.settle();
     expect(questions(opened.root())).toEqual(['Question b']);
-    expect(toasts()).toEqual([['success', '« Question a » supprimée.']]);
+    expect(toasts()).toEqual([['success', '«\u00a0Question a\u00a0» supprimée.']]);
     expect(descriptions()).toEqual([REBUILD]);
   });
 
-  it('gives the focus to the next question after a deletion, then to the creation link', async (): Promise<void> => {
-    const opened: Opened = await list([entry('a', 0), entry('b', 1)], [confirming([true, true])]);
+  it('gives the focus back after a refused deletion, else to the next question, then to the creation link', async (): Promise<void> => {
+    const opened: Opened = await list(
+      [entry('a', 0), entry('b', 1)],
+      [confirming([true, true, true])],
+    );
     const actions = (id: string): HTMLButtonElement | null =>
       opened.root().querySelector<HTMLButtonElement>(`button[data-entry-actions="${id}"]`);
+    (await menuItem(opened, 1, 'Supprimer')).click();
+    await opened.settle();
+    // A browser drops the focus of a button that is disabled under it.
+    (document.activeElement as HTMLElement | null)?.blur();
+    opened.backend
+      .expectOne(`${API}/entries/b`)
+      .flush(null, { status: 503, statusText: 'Service Unavailable' });
+    await opened.settle();
+    expect(document.activeElement).toBe(actions('b'));
     const item: HTMLButtonElement = await menuItem(opened, 0, 'Supprimer');
     item.click();
     // The confirmation returns the focus to the row's menu button.
@@ -576,6 +605,7 @@ describe('AdminFaqPageComponent', (): void => {
       .flush(null, { status: 500, statusText: 'Server Error' });
     await opened.settle();
     expect(opened.root().textContent).toContain('Impossible de charger les questions');
+    expect(opened.root().querySelector('[uiTile] > [data-slot="alert"]')).not.toBeNull();
     // The count stays out of the title while it is unknown: no false zero.
     expect(opened.root().querySelector('[data-slot="faq-count"]')).toBeNull();
     button(opened.root(), 'Réessayer').click();
@@ -583,6 +613,8 @@ describe('AdminFaqPageComponent', (): void => {
     opened.backend.expectOne(`${API}/entries`).flush(listOf(4, [entry('a', 0)]));
     await opened.settle();
     expect(questions(opened.root())).toEqual(['Question a']);
+    // The button left with its alert: the list takes its focus.
+    expect(document.activeElement?.closest('content-faq-list-dataview')).not.toBeNull();
   });
 });
 
@@ -600,11 +632,9 @@ describe('AdminFaqEditPageComponent', (): void => {
         (group: Element): string | null => group.getAttribute('aria-label'),
       ),
     ).toEqual(['Langue du champ Question', 'Langue du champ Réponse']);
-    expect(
-      root.querySelectorAll('[data-slot="field-label-row"] content-locale-switch'),
-    ).toHaveLength(2);
+    expect(root.querySelectorAll('[data-slot="field-label-row"] ui-locale-switch')).toHaveLength(2);
     expect(root.querySelector('#edit-faq-question-fr-count')?.textContent).toBe(
-      'Caractères : 10 / 200',
+      'Caractères\u00a0: 10 / 200',
     );
     expect(saveStatus(root)).toBe('');
     expect(root.querySelector('button[type="submit"]')).toBeNull();
@@ -648,8 +678,56 @@ describe('AdminFaqEditPageComponent', (): void => {
       'true',
     );
     expect(opened.root().textContent).toContain(
-      'Le texte anglais est obligatoire : la question est publiée dès son enregistrement.',
+      'Le texte anglais est obligatoire\u00a0: la question est publiée dès son enregistrement.',
     );
+  });
+
+  it('puts a notice above the form once a save is refused, until the errors are corrected', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('a', 0));
+    const root: HTMLElement = opened.root();
+    const notice = (): Element | null => root.querySelector('form [data-slot="alert"]');
+    await type(opened, 'edit-faq-question-fr', '');
+    root.querySelector('#edit-faq-question-fr')?.dispatchEvent(new Event('blur'));
+    await opened.settle();
+    // Under the field alone: a notice would push the form down under the pointer.
+    expect(root.querySelector('#edit-faq-question-fr-error')).not.toBeNull();
+    expect(notice()).toBeNull();
+    await submit(opened);
+    expect(notice()?.textContent).toContain('Corrigez les champs signalés');
+    await type(opened, 'edit-faq-question-fr', 'Question');
+    expect(notice()).toBeNull();
+  });
+
+  it('forgets a refused save once its changes are given up', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('a', 0), [
+      {
+        provide: ConfirmDialogService,
+        useValue: { confirm: (): Promise<boolean> => Promise.resolve(true) },
+      },
+    ]);
+    const root: HTMLElement = opened.root();
+    await type(opened, 'edit-faq-answer-fr', 'Oui.');
+    await submit(opened);
+    opened.backend.expectOne(`${API}/entries/a`).flush(
+      {
+        code: 'content.faq-entry-incomplete',
+        errors: [
+          { field: 'answer.fr', message: 'Texte refusé.' },
+          // This one had not changed: giving up the changes does not correct it.
+          { field: 'question.en', message: 'Question refusée.' },
+        ],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await opened.settle();
+    expect(root.textContent).toContain('Texte refusé.');
+    button(root, 'Abandonner').click();
+    await opened.settle();
+    expect(root.querySelector('form [data-slot="alert"]')).toBeNull();
+    await type(opened, 'edit-faq-question-fr', '');
+    // The field is being typed in: its error waits until it is left.
+    expect(root.querySelector('[aria-invalid="true"]')).toBeNull();
+    expect(root.querySelector('form [data-slot="alert"]')).toBeNull();
   });
 
   it('explains an English text refused by the API and keeps its error until it changes', async (): Promise<void> => {
@@ -712,12 +790,12 @@ describe('AdminFaqEditPageComponent', (): void => {
     await TestBed.inject(Router).navigateByUrl('/admin/faq');
     await opened.settle();
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Quitter sans enregistrer ?' }),
+      expect.objectContaining({ title: 'Quitter sans enregistrer\u00a0?' }),
     );
     expect(TestBed.inject(Router).url).toBe('/admin/faq/a');
   });
 
-  it('creates a question, then opens its address', async (): Promise<void> => {
+  it('creates a question and gives the page its address, the focus still in its field', async (): Promise<void> => {
     const opened: Opened = await open('/admin/faq/new');
     expect(opened.root().querySelector('h1')?.textContent?.trim()).toBe('Nouvelle question');
     expect(TestBed.inject(Title).getTitle()).toBe('Nouvelle question — FAQ — Administration');
@@ -726,6 +804,9 @@ describe('AdminFaqEditPageComponent', (): void => {
     await type(opened, 'edit-faq-question-en', 'Available?');
     await type(opened, 'edit-faq-answer-fr', 'Oui.');
     await type(opened, 'edit-faq-answer-en', 'Yes.');
+    document.body.append(opened.harness.fixture.nativeElement);
+    const field: HTMLElement | null = opened.root().querySelector('#edit-faq-question-en');
+    field?.focus();
     await submit(opened);
     const call: TestRequest = opened.backend.expectOne(`${API}/entries`);
     expect(call.request.method).toBe('POST');
@@ -741,12 +822,13 @@ describe('AdminFaqEditPageComponent', (): void => {
       }),
     );
     await opened.settle();
-    opened.backend
-      .expectOne(`${API}/entries/n`)
-      .flush(entry('n', 3, { version: 1, question: { fr: 'Disponible ?', en: 'Available?' } }));
-    await opened.settle();
+    opened.backend.expectNone(`${API}/entries/n`);
     expect(TestBed.inject(Router).url).toBe('/admin/faq/n');
-    expect(toasts()).toEqual([['success', '« Disponible ? » ajoutée.']]);
+    expect(document.activeElement).toBe(field);
+    expect(opened.root().querySelector('h1')?.textContent?.trim()).toBe('Disponible ?');
+    expect(TestBed.inject(Title).getTitle()).toBe('Disponible ? — FAQ — Administration');
+    expect(saveStatus(opened.root())).toBe('Enregistré');
+    expect(toasts()).toEqual([['success', '«\u00a0Disponible ?\u00a0» ajoutée.']]);
   });
 
   it('deletes the question once confirmed, then returns to the list', async (): Promise<void> => {
@@ -759,7 +841,7 @@ describe('AdminFaqEditPageComponent', (): void => {
     await opened.settle();
     expect(TestBed.inject(Router).url).toBe('/admin/faq');
     opened.backend.expectOne(`${API}/entries`).flush(listOf(5, []));
-    expect(toasts()).toEqual([['success', '« Question a » supprimée.']]);
+    expect(toasts()).toEqual([['success', '«\u00a0Question a\u00a0» supprimée.']]);
   });
 
   it('discards the changes once confirmed, then gives the focus to the form', async (): Promise<void> => {

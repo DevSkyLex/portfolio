@@ -75,13 +75,6 @@ export class DataTableFilterBarComponent {
   );
   public readonly controls: InputSignal<string | undefined> = input<string>();
 
-  /**
-   * Size of the controls: `sm` (32 px search and filters, 24 px chips) for the admin tables, `lg`
-   * (40 px search and filters, 32 px chips) for a public collection page. A touch screen gets 40 px
-   * controls at both sizes.
-   */
-  public readonly size: InputSignal<'sm' | 'lg'> = input<'sm' | 'lg'>('sm');
-
   public readonly searchChanged: OutputEmitterRef<string> = output<string>();
   public readonly facetChanged: OutputEmitterRef<DataTableFacetChange> =
     output<DataTableFacetChange>();
@@ -97,35 +90,6 @@ export class DataTableFilterBarComponent {
       })),
     ),
   );
-  protected readonly searchClasses: Signal<string> = computed<string>((): string =>
-    this.size() === 'lg'
-      ? 'h-10 w-80 rounded-md @max-[640px]:w-full'
-      : 'h-8 w-64 rounded-sm @max-[640px]:w-full pointer-coarse:h-10',
-  );
-  /**
-   * Text of the search field, 16 px on a touch screen, where Safari zooms into a smaller one, without
-   * the browser's own clear button.
-   */
-  protected readonly searchTextClasses: Signal<string> = computed<string>((): string =>
-    cn(
-      'pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden',
-      this.size() === 'lg' ? 'text-[15px]' : 'text-[13px]',
-    ),
-  );
-  protected readonly chipClasses: Signal<string> = computed<string>((): string =>
-    cn(
-      'inline-flex items-center gap-1 border border-border bg-surface-raised text-fg',
-      this.size() === 'lg'
-        ? 'h-8 rounded-sm ps-3 pe-1 text-[14px]'
-        : 'h-6 rounded-xs ps-2 pe-0.5 text-[12px]',
-    ),
-  );
-  protected readonly resetClasses: Signal<string> = computed<string>((): string =>
-    cn(
-      'pointer-coarse:h-10',
-      this.size() === 'lg' ? 'h-9 px-4 text-[14px]' : 'h-8 px-3 text-[13px]',
-    ),
-  );
   protected readonly chipsShown: Signal<boolean> = computed<boolean>(
     (): boolean => this.activeFilters().length > 0,
   );
@@ -138,13 +102,13 @@ export class DataTableFilterBarComponent {
   protected readonly filterBarClasses: Signal<string> = computed(() =>
     cn(
       'flex flex-wrap items-center gap-2',
-      !this.framed() && 'min-h-11 border-t border-border px-6 py-1.5 @max-[640px]:px-4',
+      !this.framed() && 'min-h-11 border-t border-border px-6 py-1.5 @max-[40rem]:px-4',
     ),
   );
   protected readonly toolbarClasses: Signal<string> = computed(() =>
     cn(
       'flex flex-wrap items-center gap-2',
-      !this.framed() && 'min-h-11 px-6 py-1.5 @max-[640px]:px-4',
+      !this.framed() && 'min-h-11 px-6 py-1.5 @max-[40rem]:px-4',
     ),
   );
   protected readonly icons: {

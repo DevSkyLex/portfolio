@@ -1,12 +1,9 @@
 <form class="flex flex-col gap-5" novalidate (submit)="onSubmit($event)">
-  <div uiDialogHeader variant="bar">
-    <h2 uiDialogTitle class="font-sans text-[16px]/6 font-semibold">
-      {{ title }}
-    </h2>
+  <div uiDialogHeader>
+    <h2 uiDialogTitle>{{ title }}</h2>
   </div>
   @let hrefError = error();
   <ui-field
-    size="sm"
     i18n-label="@@admin.article.linkDialog.href"
     label="Adresse"
     controlId="link-href"
@@ -17,8 +14,7 @@
   >
     <input
       uiInput
-      size="sm"
-      class="font-mono text-[13px]"
+      class="font-mono text-sm"
       id="link-href"
       type="url"
       placeholder="https://"
@@ -35,7 +31,7 @@
           uiBtn
           variant="ghost"
           size="sm"
-          class="h-8 px-3 text-[13px] pointer-coarse:h-10"
+          class="pointer-coarse:h-10"
           type="button"
           i18n="@@admin.article.linkDialog.remove"
           (click)="remove()"
@@ -48,7 +44,7 @@
         uiDialogClose
         variant="ghost"
         size="sm"
-        class="h-8 gap-2 ps-3.5 pe-2 text-[13px] pointer-coarse:h-10 pointer-coarse:pe-3.5"
+        class="gap-2 pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-3"
         aria-keyshortcuts="Escape"
       >
         <ng-container i18n="@@admin.article.dialog.cancel">Annuler</ng-container>
@@ -57,7 +53,7 @@
       <button
         uiBtn
         size="sm"
-        class="h-8 px-3 text-[13px] pointer-coarse:h-10"
+        class="pointer-coarse:h-10"
         type="submit"
         i18n="@@admin.article.dialog.apply"
       >

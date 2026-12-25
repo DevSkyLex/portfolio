@@ -45,28 +45,31 @@ import {
   EMPTY_IMPORTS,
   FieldComponent,
   FieldSetDirective,
+  focusFirstError,
   InputDirective,
-  SORTABLE_IMPORTS,
+  KeyComponent,
+  localeFieldStates,
+  LocaleSwitchComponent,
+  localizedFieldName,
+  refusedSave,
+  SaveBarComponent,
   SelectComponent,
   SelectOptionComponent,
+  SETTINGS_SECTION,
+  SORTABLE_IMPORTS,
+  TileDirective,
   TooltipDirective,
+  type ContentLocale,
+  type LocaleFieldReading,
+  type LocaleFieldState,
   type SortableMove,
 } from '@vfortin/ui';
 import { PROFILE_LIMITS } from '@internal/content-web-feature-admin/lib/constants/profile-limits.constants';
 import { PROFILE_LINK_KINDS } from '@internal/content-web-feature-admin/lib/constants/profile-link-kinds.constants';
 import { PROFILE_TEXT_FIELDS } from '@internal/content-web-feature-admin/lib/constants/profile-text-fields.constants';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
-import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
-import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import type { ProfileLinkKindOption } from '@internal/content-web-feature-admin/lib/models/profile-link-kind-option/profile-link-kind-option.interface';
 import type { ProfileTextField } from '@internal/content-web-feature-admin/lib/models/profile-text-field/profile-text-field.interface';
-import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
-import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { ProfileFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/profile-form/models/profile-form-values.model';
-import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
-import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
-import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 
 /**
  * Type FormError
@@ -97,8 +100,9 @@ const EMPTY_VALUES: ProfileFormValues = {
  *
  * @description
  * Profile form of the « Informations » page, in `SETTINGS_SECTION` sections: « Présentation » (the
- * introduction and the « À propos » texts), « Repères » (up to 8 label/value facts) and « Liens » (up
- * to 8 public links, for both languages), then the `content-save-bar`. Facts and links are table-like
+ * « À propos » texts), « Repères » (up to 8 label/value facts) and « Liens » (up to 8 public links, for
+ * both languages), then the `ui-save-bar`. The stored introduction (`heroIntro`) shows nowhere on the
+ * site: it has no field and goes back as it came. Facts and links are table-like
  * lists: the column headings appear once above the rows where a row fits on one line, and each row
  * stacks its labelled fields under its grip and remove button below; rows reorder by dragging the grip
  * or with its arrow keys (`uiSortableList`). Each text has its own language toggle, one for the pair of
@@ -119,12 +123,14 @@ const EMPTY_VALUES: ProfileFormValues = {
     FieldSetDirective,
     FormField,
     InputDirective,
+    KeyComponent,
     LocaleSwitchComponent,
     NgIcon,
-    SORTABLE_IMPORTS,
     SaveBarComponent,
     SelectComponent,
     SelectOptionComponent,
+    SORTABLE_IMPORTS,
+    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -186,7 +192,7 @@ export class ProfileFormComponent {
    * @readonly
    *
    * @description
-   * Language each bilingual field shows, by contract path (`heroIntro`, `facts.0` for both texts of
+   * Language each bilingual field shows, by contract path (`aboutLead`, `facts.0` for both texts of
    * a fact); a field absent from the map shows French.
    *
    * @type {WritableSignal<Readonly<Record<string, ContentLocale>>>}
@@ -269,8 +275,9 @@ export class ProfileFormComponent {
    * @description
    * Grid of the fact and link rows, shared with their headings, and place of each control in it. Below
    * 36 rem of row width the grip, the first control and the remove button share the first line and the
-   * fields follow, labelled, under that control; from there a row is one line and its labels, given by
-   * the headings, stay for assistive technology only.
+   * fields follow, labelled, on the whole width; from there a row is one line and its labels, given by
+   * the headings, stay for assistive technology only. The glyphs of the grip and of the remove button,
+   * not their targets, stand on the two edges of the tile's content.
    */
   protected readonly columns: {
     readonly facts: string;
@@ -283,24 +290,25 @@ export class ProfileFormComponent {
     readonly linkLabel: string;
     readonly remove: string;
     readonly add: string;
+    readonly addFirst: string;
   } = {
     facts:
-      'grid-cols-[1.5rem_minmax(0,1fr)_2rem] gap-x-2 pointer-coarse:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] @xl/rows:grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,3fr)_4rem_2rem] @xl/rows:pointer-coarse:grid-cols-[2.5rem_minmax(0,2fr)_minmax(0,3fr)_5rem_2.5rem]',
+      'grid-cols-[1.5rem_minmax(0,1fr)_2.5rem] gap-x-3 pointer-coarse:grid-cols-[1.75rem_minmax(0,1fr)_2.5rem] @xl/rows:grid-cols-[1.25rem_minmax(0,2fr)_minmax(0,3fr)_4rem_2rem] @xl/rows:pointer-coarse:grid-cols-[1.75rem_minmax(0,2fr)_minmax(0,3fr)_5rem_2rem]',
     links:
-      'grid-cols-[1.5rem_minmax(0,1fr)_2rem] gap-x-2 pointer-coarse:grid-cols-[2.5rem_minmax(0,1fr)_2.5rem] @xl/rows:grid-cols-[1.5rem_9rem_minmax(0,5fr)_minmax(0,3fr)_2rem] @xl/rows:pointer-coarse:grid-cols-[2.5rem_9rem_minmax(0,5fr)_minmax(0,3fr)_2.5rem]',
+      'grid-cols-[1.5rem_minmax(0,1fr)_2.5rem] gap-x-3 pointer-coarse:grid-cols-[1.75rem_minmax(0,1fr)_2.5rem] @xl/rows:grid-cols-[1.25rem_9rem_minmax(0,5fr)_minmax(0,3fr)_2rem] @xl/rows:pointer-coarse:grid-cols-[1.75rem_9rem_minmax(0,5fr)_minmax(0,3fr)_2rem]',
     factLabel:
-      'relative col-span-2 col-start-2 row-start-2 @xl/rows:col-span-1 @xl/rows:col-start-2 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+      'relative col-span-3 col-start-1 row-start-2 @xl/rows:col-span-1 @xl/rows:col-start-2 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
     factValue:
-      'relative col-span-2 col-start-2 row-start-3 @xl/rows:col-span-1 @xl/rows:col-start-3 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
-    factLanguage:
-      'col-start-2 row-start-1 h-9 items-center pointer-coarse:h-10 @xl/rows:col-start-4',
+      'relative col-span-3 col-start-1 row-start-3 @xl/rows:col-span-1 @xl/rows:col-start-3 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+    factLanguage: 'relative top-0.5 col-start-2 row-start-1 h-10 items-center @xl/rows:col-start-4',
     linkKind: 'relative col-start-2 row-start-1 [&>[data-slot=field-label-row]]:sr-only',
     linkUrl:
-      'relative col-span-2 col-start-2 row-start-2 @xl/rows:col-span-1 @xl/rows:col-start-3 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+      'relative col-span-3 col-start-1 row-start-2 @xl/rows:col-span-1 @xl/rows:col-start-3 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
     linkLabel:
-      'relative col-span-2 col-start-2 row-start-3 @xl/rows:col-span-1 @xl/rows:col-start-4 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
-    remove: 'col-start-3 row-start-1 h-9 pointer-coarse:size-10 @xl/rows:col-start-5',
-    add: 'ps-8 pointer-coarse:ps-12',
+      'relative col-span-3 col-start-1 row-start-3 @xl/rows:col-span-1 @xl/rows:col-start-4 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
+    remove: '-me-3 size-10 justify-self-end col-start-3 row-start-1 @xl/rows:col-start-5',
+    add: 'pt-5 @xl/rows:ps-8 @xl/rows:pointer-coarse:ps-10',
+    addFirst: 'flex justify-center pb-6',
   } as const;
 
   /**
@@ -308,7 +316,7 @@ export class ProfileFormComponent {
    * @readonly
    *
    * @description
-   * Accessible name of a localized control (« Introduction en français »).
+   * Accessible name of a localized control (« Texte du À propos en français »).
    *
    * @type {typeof localizedFieldName}
    */
@@ -424,7 +432,7 @@ export class ProfileFormComponent {
           )
             return {
               kind: 'unique',
-              message: $localize`:@@admin.profile.link.kindTaken:Un seul lien de ce type : retirez le doublon.`,
+              message: $localize`:@@admin.profile.link.kindTaken:Un seul lien de ce type\u00a0: retirez le doublon.`,
             };
           return this.serverError(pathKeys().join('.'), kind);
         });
@@ -482,17 +490,29 @@ export class ProfileFormComponent {
   );
 
   /**
+   * Property refused
+   * @readonly
+   *
+   * @description
+   * Whether a save met errors that are not all corrected yet.
+   *
+   * @type {WritableSignal<boolean>}
+   */
+  private readonly refused: WritableSignal<boolean> = refusedSave((): boolean =>
+    this.profileForm().invalid(),
+  );
+
+  /**
    * Property summary
    * @readonly
    *
    * @description
-   * Message of the alert above the form once a submission failed validation.
+   * Message above the form once a save was refused.
    *
    * @type {Signal<string | null>}
    */
   protected readonly summary: Signal<string | null> = computed<string | null>((): string | null => {
-    const state: FieldState<ProfileFormValues, string | number> = this.profileForm();
-    if (!state.touched() || !state.invalid()) return null;
+    if (!this.refused()) return null;
     const textsInvalid: boolean = this.textKeys().some(
       (key: string): boolean => this.invalidIn(key, 'fr') || this.invalidIn(key, 'en'),
     );
@@ -516,6 +536,7 @@ export class ProfileFormComponent {
       const values: ProfileFormValues = this.values();
       untracked((): void => {
         this.profileForm().reset(structuredClone(values));
+        this.refused.set(false);
         this.sentValues.set(null);
       });
     });
@@ -723,7 +744,7 @@ export class ProfileFormComponent {
   protected async discard(): Promise<void> {
     if (this.pending() || !this.dirty()) return;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.profile.discard.title:Abandonner les modifications ?`,
+      title: $localize`:@@admin.profile.discard.title:Abandonner les modifications\u00a0?`,
       description: $localize`:@@admin.profile.discard.description:Les modifications des informations seront perdues.`,
       confirmLabel: $localize`:@@admin.profile.form.discard:Abandonner`,
       cancelLabel: $localize`:@@admin.profile.keepEditing:Continuer la modification`,
@@ -731,6 +752,7 @@ export class ProfileFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.profileForm().reset(structuredClone(this.values()));
+    this.refused.set(false);
   }
 
   /**
@@ -738,16 +760,14 @@ export class ProfileFormComponent {
    * @method error
    *
    * @description
-   * Message to show under a field: once touched, or once the server answered errors.
+   * Message to show under a field once touched.
    *
    * @param {FieldState<unknown, string | number>} state - Field state.
    *
    * @returns {string | null} Message, or `null`.
    */
   protected error(state: FieldState<unknown, string | number>): string | null {
-    return state.touched() || this.serverErrors().length > 0
-      ? (state.errors()[0]?.message ?? null)
-      : null;
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
   }
 
   /**
@@ -940,7 +960,7 @@ export class ProfileFormComponent {
         message:
           locale === 'fr'
             ? $localize`:@@admin.profile.text.required.fr:Le texte français est obligatoire.`
-            : $localize`:@@admin.profile.text.required.en:Le texte anglais est obligatoire : le profil est publié dès son enregistrement.`,
+            : $localize`:@@admin.profile.text.required.en:Le texte anglais est obligatoire\u00a0: le profil est publié dès son enregistrement.`,
       };
     if (text.length > max) return this.tooLong(max);
     return this.serverError(path, value);
@@ -988,6 +1008,7 @@ export class ProfileFormComponent {
    */
   private revealErrors(): void {
     this.profileForm().markAsTouched();
+    this.refused.set(this.profileForm().invalid());
     const shown: Record<string, ContentLocale> = { ...this.shown() };
     for (const key of this.textKeys()) {
       const current: ContentLocale = shown[key] ?? 'fr';

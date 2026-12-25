@@ -226,7 +226,6 @@ async function showLanguage(opened: Opened, label: string, locale: 'fr' | 'en'):
  * Selector label of each « Présentation » text.
  */
 const TEXT_LABELS: Readonly<Record<string, string>> = {
-  heroIntro: 'Introduction',
   aboutStatement: 'Phrase du À propos',
   aboutLead: 'Texte du À propos',
 };
@@ -244,8 +243,7 @@ const TEXT_LABELS: Readonly<Record<string, string>> = {
  * @returns {Promise<void>} Completion.
  */
 async function type(opened: Opened, id: string, value: string): Promise<void> {
-  const text: RegExpExecArray | null =
-    /^edit-profile-(heroIntro|aboutStatement|aboutLead)-(fr|en)$/.exec(id);
+  const text: RegExpExecArray | null = /^edit-profile-(aboutStatement|aboutLead)-(fr|en)$/.exec(id);
   const fact: RegExpExecArray | null = /^edit-profile-fact-(\d+)-(label|value)-(fr|en)$/.exec(id);
   if (!opened.root().querySelector(`#${id}`)) {
     if (text)
@@ -334,16 +332,16 @@ describe('AdminInformationPageComponent', (): void => {
     ).toEqual(['Présentation', 'Repères', 'Liens']);
     // No page tabs: each bilingual field shows French, with its toggle in the label row.
     expect(root.querySelector('[role="tab"]')).toBeNull();
-    expect(root.querySelector<HTMLTextAreaElement>('#edit-profile-heroIntro-fr')?.value).toBe(
-      'Designer fictif à Ville-Exemple.',
+    expect(root.querySelector<HTMLTextAreaElement>('#edit-profile-aboutLead-fr')?.value).toBe(
+      'Après une formation fictive en design.',
     );
-    expect(root.querySelector('#edit-profile-heroIntro-en')).toBeNull();
-    expect(root.querySelector('#edit-profile-heroIntro-fr')?.getAttribute('aria-label')).toBe(
-      'Introduction en français',
+    expect(root.querySelector('#edit-profile-aboutLead-en')).toBeNull();
+    expect(root.querySelector('#edit-profile-aboutLead-fr')?.getAttribute('aria-label')).toBe(
+      'Texte du À propos en français',
     );
-    await showLanguage(opened, 'Introduction', 'en');
-    const english: HTMLTextAreaElement | null = root.querySelector('#edit-profile-heroIntro-en');
-    expect(english?.value).toBe('Fictional designer in Example Town.');
+    await showLanguage(opened, 'Texte du À propos', 'en');
+    const english: HTMLTextAreaElement | null = root.querySelector('#edit-profile-aboutLead-en');
+    expect(english?.value).toBe('After a fictional design course.');
     expect(english?.getAttribute('lang')).toBe('en');
     // The e-mail is edited without mailto:.
     expect(root.querySelector<HTMLInputElement>('#edit-profile-link-0-url')?.value).toBe(
@@ -379,6 +377,21 @@ describe('AdminInformationPageComponent', (): void => {
     // The save bar says it: no toast repeats it.
     expect(saveStatus(root)).toBe('Enregistré');
     expect(toasts()).toEqual([]);
+  });
+
+  it('has no field for the introduction, which the site no longer shows, and sends it back as stored', async (): Promise<void> => {
+    const opened: Opened = await information();
+    const root: HTMLElement = opened.root();
+    expect(root.querySelector('[id^="edit-profile-heroIntro"]')).toBeNull();
+    expect(root.textContent).not.toContain('Introduction');
+    await type(opened, 'edit-profile-aboutStatement-fr', 'J’aime lire.');
+    await submit(opened);
+    const { body }: { body: AdminProfileDto } = opened.backend.expectOne({
+      method: 'PUT',
+      url: '/api/content/admin/profile',
+    }).request;
+    expect(body.heroIntro).toEqual(PROFILE.heroIntro);
+    expect(body.aboutStatement).toEqual({ fr: 'J’aime lire.', en: 'I like code.' });
   });
 
   it('heads the links once, and keeps a label on every control of every row', async (): Promise<void> => {
@@ -433,14 +446,14 @@ describe('AdminInformationPageComponent', (): void => {
       },
     ]);
     const root: HTMLElement = opened.root();
-    await type(opened, 'edit-profile-heroIntro-fr', 'Autre');
+    await type(opened, 'edit-profile-aboutStatement-fr', 'Autre');
     expect(saveStatus(root)).toBe('Modifications non enregistrées');
     const discard: HTMLButtonElement = button(root, 'Abandonner');
     discard.focus();
     discard.click();
     await opened.settle();
-    expect(root.querySelector<HTMLTextAreaElement>('#edit-profile-heroIntro-fr')?.value).toBe(
-      'Designer fictif à Ville-Exemple.',
+    expect(root.querySelector<HTMLTextAreaElement>('#edit-profile-aboutStatement-fr')?.value).toBe(
+      'J’aime le code.',
     );
     expect(saveStatus(root)).toBe('');
     expect(document.activeElement?.id).toBe('edit-profile-form');
@@ -449,12 +462,16 @@ describe('AdminInformationPageComponent', (): void => {
   it('refuses a missing English text, an insecure address and a second GitHub link before sending', async (): Promise<void> => {
     const opened: Opened = await information();
     const root: HTMLElement = opened.root();
+    const notice = (): Element | null => root.querySelector('form [data-slot="alert"]');
     await type(opened, 'edit-profile-aboutLead-en', ' ');
+    root.querySelector('#edit-profile-aboutLead-en')?.dispatchEvent(new Event('blur'));
     await type(opened, 'edit-profile-link-1-url', 'http://example.com/demo/code');
+    expect(notice()).toBeNull();
     button(root, 'Ajouter un lien').click();
     await opened.settle();
     await submit(opened);
     opened.backend.expectNone('/api/content/admin/profile');
+    expect(notice()?.textContent).toContain('Corrigez les champs signalés');
     expect(root.querySelector('#edit-profile-aboutLead-en')?.getAttribute('aria-invalid')).toBe(
       'true',
     );
@@ -466,7 +483,7 @@ describe('AdminInformationPageComponent', (): void => {
     expect(document.activeElement).toBe(root.querySelector('#edit-profile-aboutLead-en'));
     expect(document.activeElement).not.toBeNull();
     expect(root.textContent).toContain(
-      'Le texte anglais est obligatoire : le profil est publié dès son enregistrement.',
+      'Le texte anglais est obligatoire\u00a0: le profil est publié dès son enregistrement.',
     );
   });
 
@@ -530,7 +547,7 @@ describe('AdminInformationPageComponent', (): void => {
   it('keeps a refused field error on its field, and offers to reload after a conflict', async (): Promise<void> => {
     const opened: Opened = await information();
     const root: HTMLElement = opened.root();
-    await type(opened, 'edit-profile-heroIntro-fr', 'Nouvelle intro');
+    await type(opened, 'edit-profile-aboutStatement-fr', 'Nouvelle phrase');
     await submit(opened);
     opened.backend.expectOne({ method: 'PUT', url: '/api/content/admin/profile' }).flush(
       {
@@ -569,21 +586,49 @@ describe('AdminInformationPageComponent', (): void => {
     expect(root.textContent).not.toContain('modifiées ailleurs');
   });
 
+  it('forgets a refused save once its changes are given up', async (): Promise<void> => {
+    const opened: Opened = await information([
+      {
+        provide: ConfirmDialogService,
+        useValue: { confirm: (): Promise<boolean> => Promise.resolve(true) },
+      },
+    ]);
+    const root: HTMLElement = opened.root();
+    const notice = (): Element | null => root.querySelector('form [data-slot="alert"]');
+    await type(opened, 'edit-profile-aboutStatement-fr', 'Nouvelle phrase');
+    await submit(opened);
+    // The refused link had not changed: giving up the changes does not correct it.
+    opened.backend.expectOne({ method: 'PUT', url: '/api/content/admin/profile' }).flush(
+      {
+        code: 'content.invalid-value',
+        errors: [{ field: 'links.1.kind', message: 'Un seul lien GitHub.' }],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await opened.settle();
+    expect(root.textContent).toContain('Un seul lien GitHub.');
+    expect(notice()).not.toBeNull();
+    button(root, 'Abandonner').click();
+    await opened.settle();
+    expect(root.textContent).not.toContain('Un seul lien GitHub.');
+    expect(notice()).toBeNull();
+  });
+
   it('says which texts the home page shows, and that a fact is what shows them', async (): Promise<void> => {
     const opened: Opened = await information();
     const note = (id: string): string | undefined =>
       opened.root().querySelector(`#${id} + p`)?.textContent?.replace(/\s+/g, ' ').trim();
     expect(note('edit-profile-intro')).toBe(
-      'Textes en français et en anglais. La phrase et le texte du À propos s’affichent sur l’accueil dès qu’un repère est rempli. L’introduction n’est affichée nulle part.',
+      'Textes en français et en anglais. La phrase et le texte du À propos s’affichent sur l’accueil dès qu’un repère est rempli.',
     );
     expect(note('edit-profile-facts')).toBe(
-      'Libellés et valeurs, dans cet ordre (8 au plus). La section « À propos » de l’accueil les affiche ; sans repère, elle n’apparaît pas.',
+      'Libellés et valeurs, dans cet ordre (8 au plus). La section « À propos » de l’accueil les affiche ; sans repère, elle n’apparaît pas. Le libellé donne son icône à chacun, comme Recherche, Expérience, Formation, Langues ou Lieu.',
     );
   });
 
   it('toasts an incomplete profile refused by the service', async (): Promise<void> => {
     const opened: Opened = await information();
-    await type(opened, 'edit-profile-heroIntro-fr', 'Nouvelle intro');
+    await type(opened, 'edit-profile-aboutStatement-fr', 'Nouvelle phrase');
     await submit(opened);
     opened.backend
       .expectOne({ method: 'PUT', url: '/api/content/admin/profile' })
@@ -602,11 +647,11 @@ describe('AdminInformationPageComponent', (): void => {
     const opened: Opened = await information([
       { provide: ConfirmDialogService, useValue: { confirm } },
     ]);
-    await type(opened, 'edit-profile-heroIntro-fr', 'Autre');
+    await type(opened, 'edit-profile-aboutStatement-fr', 'Autre');
     await TestBed.inject(Router).navigateByUrl('/admin/articles');
     await opened.settle();
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Quitter sans enregistrer ?' }),
+      expect.objectContaining({ title: 'Quitter sans enregistrer\u00a0?' }),
     );
     expect(TestBed.inject(Router).url).toBe('/admin/information');
   });
@@ -741,12 +786,23 @@ describe('AdminLegalPageComponent', (): void => {
         { status: 412, statusText: 'Precondition Failed' },
       );
     await opened.settle();
-    expect(root.textContent).toContain('« Mentions légales » a été modifié ailleurs');
+    expect(root.textContent).toContain('«\u00a0Mentions légales\u00a0» a été modifié ailleurs');
     // The alert sits above a long text: the focus brings it into view, then goes to the form.
     expect(document.activeElement).toBe(
       root.querySelector('[data-slot="alert"][data-variant="warning"]'),
     );
     button(root, 'Recharger').focus();
+    button(root, 'Recharger').click();
+    await opened.settle();
+    opened.backend
+      .expectOne('/api/content/admin/legal/notice')
+      .flush(null, { status: 503, statusText: 'Unavailable' });
+    await opened.settle();
+    // The text is still in conflict: the alert stays, and says why nothing came.
+    expect(document.activeElement?.textContent?.trim()).toBe('Recharger');
+    expect(document.activeElement?.closest('[data-slot="alert"]')?.textContent).toContain(
+      'Le service ne répond pas.',
+    );
     button(root, 'Recharger').click();
     await opened.settle();
     opened.backend.expectOne('/api/content/admin/legal/notice').flush(legal('notice', 7));
@@ -843,6 +899,30 @@ describe('AdminLegalPageComponent', (): void => {
     await opened.settle();
     expect(document.activeElement?.id).toBe('edit-legal-notice-fr');
     expect(document.activeElement?.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('forgets a refused save once its changes are given up', async (): Promise<void> => {
+    const opened: Opened = await legalPage([
+      {
+        provide: ConfirmDialogService,
+        useValue: { confirm: (): Promise<boolean> => Promise.resolve(true) },
+      },
+    ]);
+    const root: HTMLElement = opened.root();
+    await write(opened, 1, 'New text');
+    await submit(opened);
+    opened.backend
+      .expectOne({ method: 'PUT', url: '/api/content/admin/legal/notice' })
+      .flush(
+        { code: 'content.invalid-value', errors: [{ field: 'body.fr', message: 'Refusé.' }] },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+    await opened.settle();
+    expect(root.textContent).toContain('Refusé.');
+    button(root, 'Abandonner').click();
+    await opened.settle();
+    expect(root.textContent).not.toContain('Refusé.');
+    expect(root.querySelector('[aria-invalid="true"]')).toBeNull();
   });
 
   it('offers to reload the document of a conflict, and shows a failed read', async (): Promise<void> => {

@@ -180,7 +180,7 @@ describe('StackedBarsComponent', (): void => {
     await fixture.whenStable();
     const note: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
+    expect(note?.className).toContain('bg-surface-hover');
     expect(note?.className).toContain('h-20');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table, ul, [role="group"]'),

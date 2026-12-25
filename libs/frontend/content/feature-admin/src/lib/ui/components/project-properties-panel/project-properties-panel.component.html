@@ -2,10 +2,7 @@
   <ng-container [ngTemplateOutlet]="fields" />
 }
 @if (project(); as current) {
-  <dl
-    class="grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-[13px]/5"
-    [class]="settings() ? 'border-t border-border pt-6' : ''"
-  >
+  <dl uiTile class="grid grid-cols-[88px_minmax(0,1fr)] gap-x-4 gap-y-3 p-5 text-sm/6">
     <dt class="text-fg-muted" i18n="@@admin.project.properties.address">Adresse</dt>
     <!-- One item per segment: the address wraps before a slash, never inside a segment. -->
     <dd class="flex min-w-0 flex-wrap text-fg">
@@ -23,11 +20,11 @@
           variant="warning"
           dot
           appearance="ghost"
-          class="h-auto px-0 ps-0 text-[13px]/5 font-normal text-fg"
+          class="h-auto px-0 ps-0 text-sm/6 font-normal text-fg"
           i18n="@@admin.projects.completeness.missingCount"
           >{{ missing().length }} à compléter</span
         >
-        <ul class="flex flex-col gap-1 text-[12px]/4.5 text-fg-muted" role="list">
+        <ul class="flex flex-col gap-1 text-sm/5 text-fg-muted" role="list">
           @for (label of missing(); track label) {
             <li>{{ label }}</li>
           }

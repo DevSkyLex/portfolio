@@ -10,7 +10,7 @@ import { TestBed } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import type { AdminTimelineEntry } from '@vfortin/content-web-data-access/admin';
+import type { AdminMedia, AdminTimelineEntry } from '@vfortin/content-web-data-access/admin';
 import { type ConfirmDialogOptions, ConfirmDialogService, ToastService } from '@vfortin/ui';
 import {
   ADMIN_EDUCATION_ROUTES,
@@ -47,6 +47,29 @@ interface AdminTimelineListDto {
 const API: string = '/api/content/admin/timeline';
 
 /**
+ * Constant MEDIA_API
+ *
+ * @description
+ * Media upload endpoint.
+ */
+const MEDIA_API: string = '/api/content/admin/media';
+
+/**
+ * Constant LOGO
+ *
+ * @description
+ * Uploaded logo.
+ */
+const LOGO: AdminMedia = {
+  id: '0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f',
+  kind: 'image',
+  src: '/media/0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f.webp',
+  width: 256,
+  height: 256,
+  bytes: 1000,
+};
+
+/**
  * Function entry
  *
  * @description
@@ -73,6 +96,8 @@ const entry = (
   start: { year: 2022, month: 1 },
   end: null,
   techs: ['angular', 'django', 'php', 'vue'],
+  logo: null,
+  media: [],
   ...overrides,
 });
 
@@ -648,6 +673,53 @@ async function submit(opened: Opened): Promise<void> {
   await opened.settle();
 }
 
+/**
+ * Function logo
+ *
+ * @description
+ * « Logo » section of the editor.
+ *
+ * @param {Opened} opened - Harness.
+ *
+ * @returns {HTMLElement} Section.
+ */
+function logo(opened: Opened): HTMLElement {
+  const found: HTMLElement | null = opened
+    .root()
+    .querySelector<HTMLElement>('section[aria-labelledby="edit-timeline-logo-label"]');
+  if (!found) throw new Error('logo section missing');
+  return found;
+}
+
+/**
+ * Function chooseLogo
+ *
+ * @description
+ * Chooses a file in the picker of the logo.
+ *
+ * @param {Opened} opened - Harness.
+ * @param {string} file - File name.
+ * @param {string} mime - File type.
+ *
+ * @returns {Promise<void>} Completion.
+ */
+async function chooseLogo(
+  opened: Opened,
+  file: string = 'logo.png',
+  mime: string = 'image/png',
+): Promise<void> {
+  const picker: HTMLInputElement | null = logo(opened).querySelector<HTMLInputElement>(
+    '#edit-timeline-logo-file',
+  );
+  if (!picker) throw new Error('logo picker missing');
+  Object.defineProperty(picker, 'files', {
+    value: [new File(['logo'], file, { type: mime })],
+    configurable: true,
+  });
+  picker.dispatchEvent(new Event('change'));
+  await opened.settle();
+}
+
 describe('AdminTimelinePageComponent', (): void => {
   it('titles the page with its count and lists period, title, place and technologies', async (): Promise<void> => {
     const opened: Opened = await list([
@@ -684,7 +756,7 @@ describe('AdminTimelinePageComponent', (): void => {
     const narrow: Element | null | undefined = root.querySelector(
       'td[data-column="intitule"] a + span',
     );
-    expect(narrow?.classList).toContain('@min-[641px]:hidden');
+    expect(narrow?.classList).toContain('@min-[640px]:hidden');
     expect(narrow?.textContent?.trim()).toBe('mars 2023 – avr. 2023');
     // Search and footer name the entries of the kind.
     expect(root.querySelector<HTMLInputElement>('input[type="search"]')?.placeholder).toBe(
@@ -702,6 +774,40 @@ describe('AdminTimelinePageComponent', (): void => {
     expect(root.querySelector('header')).toBeNull();
     expect(root.querySelectorAll('ui-sidebar-trigger')).toHaveLength(1);
     opened.backend.verify();
+  });
+
+  it('shows the logo of an entry on a key, and keeps its room in the rows without one', async (): Promise<void> => {
+    const opened: Opened = await list([
+      entry('oaas', 0, { logo: LOGO.id, media: [LOGO] }),
+      entry('open-reading-collective', 1),
+    ]);
+    const cells: HTMLElement[] = [
+      ...opened.root().querySelectorAll<HTMLElement>('tbody td[data-column="intitule"]'),
+    ];
+    const room = (cell: HTMLElement | undefined): Element | null | undefined =>
+      cell?.querySelector('a')?.parentElement?.previousElementSibling;
+    const illustrated: HTMLElement | undefined = cells.find(
+      (cell: HTMLElement): boolean => cell.textContent?.includes('Poste oaas') ?? false,
+    );
+    const plain: HTMLElement | undefined = cells.find(
+      (cell: HTMLElement): boolean => cell !== illustrated,
+    );
+    // Decorative: the title beside it already names the place of the entry.
+    expect(room(illustrated)?.getAttribute('aria-hidden')).toBe('true');
+    expect(illustrated?.querySelector('[data-slot="timeline-logo"]')).not.toBeNull();
+    expect(illustrated?.querySelector('img')?.getAttribute('src')).toBe(LOGO.src);
+    expect(illustrated?.querySelector('img')?.getAttribute('alt')).toBe('');
+    expect(room(plain)).not.toBeNull();
+    expect(room(plain)?.childElementCount).toBe(0);
+  });
+
+  it('keeps no room for logos in a list where no entry has one', async (): Promise<void> => {
+    const opened: Opened = await list([entry('oaas', 0)]);
+    expect(opened.root().querySelector('[data-slot="timeline-logo"]')).toBeNull();
+    expect(
+      opened.root().querySelector('tbody td[data-column="intitule"] a')?.parentElement
+        ?.previousElementSibling,
+    ).toBeNull();
   });
 
   it('says when the list is empty, in the singular for zero, and offers the creation', async (): Promise<void> => {
@@ -787,7 +893,7 @@ describe('AdminTimelinePageComponent', (): void => {
     root.querySelector<HTMLButtonElement>('[data-bulk-action="delete"]')?.click();
     await opened.settle();
     expect(asked[0]).toMatchObject({
-      title: 'Supprimer 2 expériences ?',
+      title: 'Supprimer 2 expériences\u00a0?',
       confirmLabel: 'Supprimer',
       tone: 'danger',
     });
@@ -824,7 +930,7 @@ describe('AdminTimelinePageComponent', (): void => {
     await opened.settle();
     opened.root().querySelector<HTMLButtonElement>('[data-bulk-action="delete"]')?.click();
     await opened.settle();
-    expect(asked[0]?.title).toBe('Supprimer « Poste bts » ?');
+    expect(asked[0]?.title).toBe('Supprimer «\u00a0Poste bts\u00a0»\u00a0?');
     expect(asked[0]?.description).toContain('Elle disparaîtra du site public');
     opened.backend
       .expectOne(`${API}/education/entries/bts`)
@@ -865,7 +971,7 @@ describe('AdminTimelinePageComponent', (): void => {
     await opened.settle();
     expect(toasts()).toEqual([['warning', '1 expérience supprimée sur 2.']]);
     expect(descriptions()).toEqual([
-      `1 échec : Une expérience a été modifiée entre-temps : la liste a été rechargée, recommencez. ${REBUILD}`,
+      `1 échec\u00a0: Une expérience a été modifiée entre-temps\u00a0: la liste a été rechargée, recommencez. ${REBUILD}`,
     ]);
     expect(root.querySelector('[data-slot="selection-bar-count"]')?.textContent?.trim()).toBe(
       '1 sélectionnée',
@@ -879,13 +985,16 @@ describe('AdminTimelinePageComponent', (): void => {
     await opened.settle();
     opened.root().querySelector<HTMLButtonElement>('[data-bulk-action="delete"]')?.click();
     await opened.settle();
+    // A browser drops the focus of a button that is disabled under it.
+    (document.activeElement as HTMLElement | null)?.blur();
     opened.backend
       .expectOne(`${API}/experience/entries/a`)
       .flush(null, { status: 500, statusText: 'Server Error' });
     await opened.settle();
+    expect(document.activeElement?.getAttribute('data-bulk-action')).toBe('delete');
     expect(toasts()).toEqual([['error', 'Aucune expérience supprimée sur 1.']]);
     expect(descriptions()).toEqual([
-      '1 échec : Le service ne répond pas. Réessayez dans un moment.',
+      '1 échec\u00a0: Le service ne répond pas. Réessayez dans un moment.',
     ]);
     opened.backend.expectNone(`${API}/experience/entries`);
   });
@@ -932,7 +1041,10 @@ describe('AdminTimelinePageComponent', (): void => {
     (await menuItem(opened, 0, 'Supprimer')).click();
     await opened.settle();
     opened.backend.expectNone(`${API}/experience/entries/a`);
-    expect(asked[0]).toMatchObject({ title: 'Supprimer « Poste a » ?', tone: 'danger' });
+    expect(asked[0]).toMatchObject({
+      title: 'Supprimer «\u00a0Poste a\u00a0»\u00a0?',
+      tone: 'danger',
+    });
 
     (await menuItem(opened, 0, 'Supprimer')).click();
     await opened.settle();
@@ -944,7 +1056,7 @@ describe('AdminTimelinePageComponent', (): void => {
     await opened.settle();
     expect(rows(opened.root())).toHaveLength(1);
     expect(document.activeElement?.getAttribute('data-entry-actions')).toBe('b');
-    expect(toasts()).toEqual([['success', '« Poste a » supprimée.']]);
+    expect(toasts()).toEqual([['success', '«\u00a0Poste a\u00a0» supprimée.']]);
     expect(descriptions()).toEqual([REBUILD]);
   });
 
@@ -960,6 +1072,7 @@ describe('AdminTimelinePageComponent', (): void => {
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
     await opened.settle();
     expect(opened.root().textContent).toContain('Impossible de charger les expériences');
+    expect(opened.root().querySelector('[uiTile] > [data-slot="alert"]')).not.toBeNull();
     // The count stays out of the title while it is unknown: no false zero.
     expect(opened.root().querySelector('[data-slot="timeline-count"]')).toBeNull();
     button(opened.root(), 'Réessayer').click();
@@ -967,13 +1080,18 @@ describe('AdminTimelinePageComponent', (): void => {
     opened.backend.expectOne(`${API}/experience/entries`).flush(listOf(4, [entry('a', 0)]));
     await opened.settle();
     expect(rows(opened.root())).toHaveLength(1);
+    // The button left with its alert: the list takes its focus.
+    expect(document.activeElement?.closest('content-timeline-list-dataview')).not.toBeNull();
 
     (await menuItem(opened, 0, 'Supprimer')).click();
     await opened.settle();
+    // A browser drops the focus of a button that is disabled under it.
+    (document.activeElement as HTMLElement | null)?.blur();
     opened.backend
       .expectOne(`${API}/experience/entries/a`)
       .flush(null, { status: 500, statusText: 'Server Error' });
     await opened.settle();
+    expect(document.activeElement?.getAttribute('data-entry-actions')).toBe('a');
     expect(toasts()).toEqual([['error', 'Le service ne répond pas. Réessayez dans un moment.']]);
     opened.backend.expectNone(`${API}/experience/entries`);
   });
@@ -1063,12 +1181,14 @@ describe('AdminTimelinePageComponent', (): void => {
     // Several technologies: a row matches when it has one of them.
     root
       .querySelector<HTMLButtonElement>(
-        'button[aria-label="Retirer le filtre Lieu : Ville-Exemple"]',
+        'button[aria-label="Retirer le filtre Lieu\u00a0: Ville-Exemple"]',
       )
       ?.click();
     await opened.settle();
     root
-      .querySelector<HTMLButtonElement>('button[aria-label="Retirer le filtre État : Terminée"]')
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="Retirer le filtre État\u00a0: Terminée"]',
+      )
       ?.click();
     await opened.settle();
     expect(titles(root)).toEqual(['Poste oaas', 'Poste open-reading-collective', 'Poste bts']);
@@ -1107,7 +1227,7 @@ const saveStatus = (root: HTMLElement): string | undefined =>
   root.querySelector('[role="status"][data-slot="save-status"]')?.textContent?.trim();
 
 describe('AdminTimelineEditPageComponent', (): void => {
-  it('shows the entry with its two sections, then saves it with If-Match', async (): Promise<void> => {
+  it('shows the entry with its three sections, then saves it with If-Match', async (): Promise<void> => {
     const opened: Opened = await edit(entry('oaas', 0));
     const root: HTMLElement = opened.root();
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Poste oaas');
@@ -1144,7 +1264,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
       [...root.querySelectorAll('h2')].map((title: Element): string | undefined =>
         title.textContent?.trim(),
       ),
-    ).toEqual(['Contenu', 'Période et technos']);
+    ).toEqual(['Contenu', 'Période et technos', 'Logo']);
     const shared: HTMLElement | null = root.querySelector(
       'fieldset[aria-labelledby="edit-timeline-shared"]',
     );
@@ -1186,9 +1306,13 @@ describe('AdminTimelineEditPageComponent', (): void => {
 
   it('refuses an empty English text before sending, and shows the field in English', async (): Promise<void> => {
     const opened: Opened = await edit(entry('oaas', 0));
+    const notice = (): Element | null => opened.root().querySelector('form [data-slot="alert"]');
     await type(opened, 'edit-timeline-title-en', '  ');
+    opened.root().querySelector('#edit-timeline-title-en')?.dispatchEvent(new Event('blur'));
     await showLanguage(opened, 'title', 'fr');
+    expect(notice()).toBeNull();
     await submit(opened);
+    expect(notice()?.textContent).toContain('Corrigez les champs signalés');
     opened.backend.expectNone(`${API}/experience/entries/oaas`);
     const field: HTMLInputElement | null = opened
       .root()
@@ -1196,7 +1320,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
     expect(field?.getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(field);
     expect(opened.root().textContent).toContain(
-      'Le texte anglais est obligatoire : l’entrée est publiée dès son enregistrement.',
+      'Le texte anglais est obligatoire\u00a0: l’entrée est publiée dès son enregistrement.',
     );
     expect(
       opened
@@ -1258,12 +1382,12 @@ describe('AdminTimelineEditPageComponent', (): void => {
     await TestBed.inject(Router).navigateByUrl('/admin/experiences');
     await opened.settle();
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Quitter sans enregistrer ?' }),
+      expect.objectContaining({ title: 'Quitter sans enregistrer\u00a0?' }),
     );
     expect(TestBed.inject(Router).url).toBe('/admin/experiences/oaas');
   });
 
-  it('creates an ongoing education entry, then opens its address', async (): Promise<void> => {
+  it('creates an ongoing education entry and gives the page its address, the focus still in its field', async (): Promise<void> => {
     const opened: Opened = await open('/admin/education/new');
     await places(opened);
     const root: HTMLElement = opened.root();
@@ -1282,8 +1406,13 @@ describe('AdminTimelineEditPageComponent', (): void => {
     await submit(opened);
     // The months are still to choose: nothing is sent.
     opened.backend.expectNone(`${API}/education/entries`);
-    expect(root.textContent).toContain('Choisissez le début, puis la fin ou « En cours ».');
+    expect(root.textContent).toContain(
+      'Choisissez le début, puis la fin ou «\u00a0En cours\u00a0».',
+    );
     await pickPeriod(opened, ['2024-09'], true);
+    document.body.append(opened.harness.fixture.nativeElement);
+    const field: HTMLElement | null = root.querySelector('#edit-timeline-title-en');
+    field?.focus();
     await submit(opened);
     const call: TestRequest = opened.backend.expectOne(`${API}/education/entries`);
     expect(call.request.method).toBe('POST');
@@ -1294,6 +1423,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
       start: { year: 2024, month: 9 },
       end: null,
       techs: [],
+      logo: null,
     });
     call.flush(
       entry('new-id', 3, {
@@ -1305,8 +1435,11 @@ describe('AdminTimelineEditPageComponent', (): void => {
     );
     await opened.settle();
     expect(TestBed.inject(Router).url).toBe('/admin/education/new-id');
-    opened.backend.expectOne(`${API}/education/entries/new-id`);
-    expect(toasts()).toEqual([['success', '« Licence » ajoutée.']]);
+    opened.backend.expectNone(`${API}/education/entries/new-id`);
+    expect(document.activeElement).toBe(field);
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Licence');
+    expect(TestBed.inject(Title).getTitle()).toBe('Licence — Formations — Administration');
+    expect(toasts()).toEqual([['success', '«\u00a0Licence\u00a0» ajoutée.']]);
     expect(descriptions()).toEqual([REBUILD]);
   });
 
@@ -1382,6 +1515,126 @@ describe('AdminTimelineEditPageComponent', (): void => {
     expect(opened.root().querySelector('#edit-timeline-period-error')).toBeNull();
   });
 
+  it('uploads a logo, shows it before saving, then removes it', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('oaas', 0));
+    expect(button(logo(opened), 'Choisir une image').dataset['slot']).toBe(
+      'timeline-logo-placeholder',
+    );
+    await chooseLogo(opened);
+    expect(button(logo(opened), 'Envoi…').getAttribute('aria-disabled')).toBe('true');
+    opened.backend.expectOne(MEDIA_API).flush(LOGO);
+    await opened.settle();
+    expect(logo(opened).querySelector('img')?.getAttribute('src')).toBe(LOGO.src);
+    // The place names the logo: no alternative text to write.
+    expect(logo(opened).querySelector('textarea')).toBeNull();
+    expect(saveStatus(opened.root())).toBe('Modifications non enregistrées');
+    await submit(opened);
+    const save: TestRequest = opened.backend.expectOne(`${API}/experience/entries/oaas`);
+    expect(save.request.body.logo).toBe(LOGO.id);
+    save.flush(entry('oaas', 0, { version: 3, logo: LOGO.id, media: [LOGO] }));
+    await opened.settle();
+    expect(logo(opened).querySelector('img')?.getAttribute('src')).toBe(LOGO.src);
+    button(logo(opened), 'Retirer').click();
+    await opened.settle();
+    expect(logo(opened).querySelector('img')).toBeNull();
+    await submit(opened);
+    expect(opened.backend.expectOne(`${API}/experience/entries/oaas`).request.body.logo).toBeNull();
+  });
+
+  it('holds the save back while the logo is being sent', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('oaas', 0));
+    await type(opened, 'edit-timeline-title-fr', 'Autre');
+    const save = (): HTMLButtonElement | null =>
+      opened.root().querySelector<HTMLButtonElement>('button[type="submit"]');
+    expect(save()?.disabled).toBe(false);
+    await chooseLogo(opened);
+    expect(save()?.disabled).toBe(true);
+    await submit(opened);
+    opened.backend.expectNone(`${API}/experience/entries/oaas`);
+    opened.backend.expectOne(MEDIA_API).flush(LOGO);
+    await opened.settle();
+    expect(save()?.disabled).toBe(false);
+    await submit(opened);
+    expect(opened.backend.expectOne(`${API}/experience/entries/oaas`).request.body.logo).toBe(
+      LOGO.id,
+    );
+  });
+
+  it('keeps the current logo after a refused file or a failed upload', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('oaas', 0, { logo: LOGO.id, media: [LOGO] }));
+    await chooseLogo(opened, 'logo.svg', 'image/svg+xml');
+    opened.backend.expectNone(MEDIA_API);
+    await chooseLogo(opened);
+    opened.backend
+      .expectOne(MEDIA_API)
+      .flush({ code: 'content.media-too-large' }, { status: 413, statusText: 'Too Large' });
+    await opened.settle();
+    expect(toasts()).toEqual([
+      [
+        'error',
+        '«\u00a0logo.svg\u00a0» n’est pas une image acceptée\u00a0: JPEG, PNG, WebP, AVIF ou GIF.',
+      ],
+      ['error', 'L’image n’a pas été envoyée.'],
+    ]);
+    expect(descriptions().at(-1)).toBe('L’image dépasse 10 Mo.');
+    expect(logo(opened).querySelector('img')?.getAttribute('src')).toBe(LOGO.src);
+    expect(saveStatus(opened.root())).toBe('');
+  });
+
+  it('drops the answer of an upload whose logo was removed meanwhile', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('oaas', 0, { logo: LOGO.id, media: [LOGO] }));
+    await chooseLogo(opened);
+    const upload: TestRequest = opened.backend.expectOne(MEDIA_API);
+    button(logo(opened), 'Retirer').click();
+    await opened.settle();
+    upload.flush({ ...LOGO, id: 'a1d0c1b2-0000-4000-8000-000000000001' });
+    await opened.settle();
+    expect(logo(opened).querySelector('img')).toBeNull();
+    await submit(opened);
+    expect(opened.backend.expectOne(`${API}/experience/entries/oaas`).request.body.logo).toBeNull();
+  });
+
+  it('drops the answer of an upload once another entry is open', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('oaas', 0));
+    await chooseLogo(opened);
+    const upload: TestRequest = opened.backend.expectOne(MEDIA_API);
+    await TestBed.inject(Router).navigateByUrl('/admin/experiences/stage');
+    await opened.settle();
+    opened.backend.expectOne(`${API}/experience/entries/stage`).flush(entry('stage', 1));
+    await opened.settle();
+    upload.flush(null, { status: 500, statusText: 'Server Error' });
+    await opened.settle();
+    expect(toasts()).toEqual([]);
+    expect(button(logo(opened), 'Choisir une image')).toBeDefined();
+    expect(saveStatus(opened.root())).toBe('');
+  });
+
+  it('keeps a logo refused by the API on its field until it changes', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('oaas', 0, { logo: LOGO.id, media: [LOGO] }));
+    await type(opened, 'edit-timeline-title-fr', 'Autre');
+    await submit(opened);
+    opened.backend
+      .expectOne(`${API}/experience/entries/oaas`)
+      .flush(
+        { code: 'content.media-not-found', details: [LOGO.id] },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
+    await opened.settle();
+    expect(logo(opened).querySelector('#edit-timeline-logo-error')?.textContent?.trim()).toBe(
+      'Cette image n’est plus utilisable. Envoyez-la de nouveau.',
+    );
+    expect(opened.root().textContent).toContain(
+      'Remplacez ou retirez le logo avant d’enregistrer.',
+    );
+    expect(document.activeElement).toBe(button(logo(opened), 'Remplacer'));
+    expect(document.activeElement?.getAttribute('aria-describedby')).toBe(
+      'edit-timeline-logo-label edit-timeline-logo-error',
+    );
+    button(logo(opened), 'Retirer').click();
+    await opened.settle();
+    expect(opened.root().textContent).not.toContain('n’est plus utilisable');
+  });
+
   it('deletes the entry once confirmed, then returns to the list', async (): Promise<void> => {
     const opened: Opened = await edit(entry('oaas', 0), [
       {
@@ -1396,7 +1649,7 @@ describe('AdminTimelineEditPageComponent', (): void => {
     call.flush(listOf(5, []));
     await opened.settle();
     expect(TestBed.inject(Router).url).toBe('/admin/experiences');
-    expect(toasts()).toEqual([['success', '« Poste oaas » supprimée.']]);
+    expect(toasts()).toEqual([['success', '«\u00a0Poste oaas\u00a0» supprimée.']]);
     expect(descriptions()).toEqual([REBUILD]);
     opened.backend.expectOne(`${API}/experience/entries`);
   });
@@ -1464,6 +1717,29 @@ describe('AdminTimelineEditPageComponent', (): void => {
     await opened.settle();
     expect(toasts()).toEqual([['error', 'Complétez les deux langues.']]);
     expect(opened.root().textContent).toContain('English required.');
+  });
+
+  it('forgets a refused save once its changes are given up', async (): Promise<void> => {
+    const opened: Opened = await edit(entry('oaas', 0), [confirming([], [true])]);
+    const root: HTMLElement = opened.root();
+    const notice = (): Element | null => root.querySelector('form [data-slot="alert"]');
+    await type(opened, 'edit-timeline-title-fr', 'Autre');
+    await submit(opened);
+    // The refused text had not changed: giving up the changes does not correct it.
+    opened.backend.expectOne(`${API}/experience/entries/oaas`).flush(
+      {
+        code: 'content.timeline-entry-incomplete',
+        errors: [{ field: 'title.en', message: 'Titre refusé.' }],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await opened.settle();
+    expect(root.textContent).toContain('Titre refusé.');
+    expect(notice()).not.toBeNull();
+    button(root, 'Abandonner').click();
+    await opened.settle();
+    expect(root.textContent).not.toContain('Titre refusé.');
+    expect(notice()).toBeNull();
   });
 
   it('offers to retry an entry that failed to load', async (): Promise<void> => {

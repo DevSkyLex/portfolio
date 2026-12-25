@@ -1,3 +1,4 @@
+import type { VitestUtils } from 'vitest';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { ProjectImage } from '@vfortin/content-web-model';
 import { ProjectCoverComponent } from '@internal/content-web-ui/lib/project-cover/project-cover.component';
@@ -51,6 +52,8 @@ function sources(host: HTMLElement): (string | null)[] {
 }
 
 describe('ProjectCoverComponent', (): void => {
+  afterEach((): VitestUtils => vi.restoreAllMocks());
+
   it('shows the cover as a decorative, lazy picture with its renditions', async (): Promise<void> => {
     const image: HTMLImageElement | null = (await render(cover, { sizes: '50vw' })).querySelector(
       'img',
@@ -73,12 +76,12 @@ describe('ProjectCoverComponent', (): void => {
     expect(image?.hasAttribute('sizes')).toBe(false);
   });
 
-  it('owns its 16:9 shape, lower for words alone on the whole column', async (): Promise<void> => {
+  it('owns its 16:9 shape in every layout', async (): Promise<void> => {
     for (const image of [cover, portrait, null]) {
-      expect((await render(image)).classList).toContain('aspect-video');
+      for (const wide of [false, true]) {
+        expect((await render(image, { wide })).classList).toContain('aspect-video');
+      }
     }
-    expect((await render(cover, { wide: true })).className).not.toContain('aspect-[30/11]');
-    expect((await render(null, { wide: true })).className).toContain('aspect-[30/11]');
   });
 
   it('lays the cover on the tile as a window, from its top left corner', async (): Promise<void> => {
@@ -102,7 +105,7 @@ describe('ProjectCoverComponent', (): void => {
     expect(await sizes({ ...cover, small: null })).toBeNull();
   });
 
-  it('puts the phone capture in front on a wide tile only', async (): Promise<void> => {
+  it('puts the phone capture in front on a wide card only', async (): Promise<void> => {
     expect(sources(await render(cover))).toEqual([cover.src]);
     const paired: HTMLElement = await render(cover, { wide: true });
     expect(sources(paired)).toEqual([cover.src, phone.src]);
@@ -114,10 +117,30 @@ describe('ProjectCoverComponent', (): void => {
     expect(sources(await render(portrait, { wide: true }))).toEqual([portrait.src]);
   });
 
-  it('straightens the picture on scroll on a wide tile only', async (): Promise<void> => {
-    const tilted = (host: HTMLElement): boolean => host.querySelector('.scroll-tilt') !== null;
-    expect(tilted(await render(cover, { wide: true }))).toBe(true);
-    expect(tilted(await render(cover))).toBe(false);
+  it('lights the tile under the pointer only: a glow and embers behind its content, its edge in front', async (): Promise<void> => {
+    const glows: (string | undefined)[] = [];
+    for (const image of [cover, portrait, null]) {
+      const [glow, grain, embers, content, edge, ...others]: Element[] = [
+        ...((await render(image)).querySelector('.tile-outline > *')?.children ?? []),
+      ];
+      expect(others).toEqual([]);
+      expect(glow?.classList).toContain('bg-brand');
+      // The grain stays at rest, over the glow and behind the content.
+      expect(grain?.classList).toContain('grain');
+      expect(grain?.className).not.toContain('group-hover');
+      for (const light of [glow, embers]) expect(light?.classList).toContain('opacity-0');
+      expect(content?.matches('.tile-picture:has(img, p)')).toBe(true);
+      expect(edge?.classList).toContain('edge-light');
+      // Neither at rest nor with reduced motion.
+      expect(embers?.classList).toContain('hidden');
+      expect(embers?.classList).toContain('motion-safe:group-hover:block');
+      expect(embers?.querySelectorAll('.animate-ember').length).toBeGreaterThan(9);
+      expect(embers?.querySelector<HTMLElement>('span')?.style.getPropertyValue('--rise')).toMatch(
+        /^-\d+cqw$/,
+      );
+      glows.push([...(glow?.classList ?? [])].find((name) => name.startsWith('mask-')));
+    }
+    expect(new Set(glows).size).toBe(3);
   });
 
   it('shows the lead in place of a missing cover, its first sentence in full ink', async (): Promise<void> => {
@@ -127,5 +150,23 @@ describe('ProjectCoverComponent', (): void => {
       'Je lis des séries. Cette application les suit.',
     );
     expect(host.querySelector('p > span')?.textContent).toBe('Je lis des séries.');
+  });
+
+  it('opens from its side when it is seen: its place stays still, its frame moves in it', async (): Promise<void> => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(700, 0, 200, 100),
+    );
+    const host: HTMLElement = await render(cover);
+    expect(host.classList).toContain('tile-motion');
+    expect(host.style.getPropertyValue('--side')).toBe('1');
+    // Without an observer, as here, the tile counts as seen.
+    expect(host.hasAttribute('data-in')).toBe(true);
+    const [frame, ...others]: Element[] = [...host.children];
+    expect(others).toEqual([]);
+    expect(frame?.classList).toContain('tile-frame');
+    // The ring of the link stays with the place, straight and out of what is cut.
+    expect(host.classList).toContain('group-has-[a:focus-visible]:outline-2');
+    expect(frame?.querySelector(':scope > .tile-outline .tile-picture img')).not.toBeNull();
   });
 });

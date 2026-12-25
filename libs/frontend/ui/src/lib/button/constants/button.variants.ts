@@ -33,7 +33,7 @@ export const buttonVariants = cva(
       },
       // Fully rounded at every size (D59); the tools of a toolbar and the rows of a list pass a radius.
       size: {
-        xs: 'h-7 gap-1.5 px-3 text-[13px]',
+        xs: 'h-7 gap-1.5 px-3 text-[0.8125rem]',
         'icon-xs': 'size-7 px-0',
         'icon-sm': 'size-8 px-0',
         sm: 'h-9 px-4 text-sm/5',

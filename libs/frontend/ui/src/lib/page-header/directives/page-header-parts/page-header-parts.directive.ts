@@ -31,13 +31,14 @@ export class PageHeaderTitleDirective {
    * @readonly
    *
    * @description
-   * 17 px semibold title that keeps its width while the meta has room to give, then ends in an ellipsis.
+   * 22 px title in the display type of the public site, 18 px on a narrow page, ending in an ellipsis when it is longer
+   * than the bar has room for. Its 26 px line leaves the height of the meta under it. The count after it is quiet.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'max-w-full shrink-0 truncate text-[17px]/6 font-semibold tracking-[-0.01em] text-fg [&>span]:ms-2',
+      'max-w-full shrink-0 truncate font-display text-d3 leading-6.5 text-fg @max-[640px]:text-lg/6 [&>span]:ms-2 [&>span]:font-normal [&>span]:text-fg-muted',
       this.class(),
     ),
   );
@@ -74,14 +75,14 @@ export class PageHeaderMetaDirective {
    * @readonly
    *
    * @description
-   * Muted 13 px line. Its items flow as text, so that the whole line ends in one ellipsis: each takes
+   * Muted 14 px line. Its items flow as text, so that the whole line ends in one ellipsis: each takes
    * the 20 px line box (`align-top`), which puts a badge and a text on the same centre line, and a 6 px
    * start margin stands for the spaces Angular drops between them.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
-    cn('min-w-0 truncate text-[13px]/5 text-fg-muted [&>*]:align-top [&>*+*]:ms-1.5', this.class()),
+    cn('min-w-0 truncate text-sm/5 text-fg-muted [&>*]:align-top [&>*+*]:ms-1.5', this.class()),
   );
   // #endregion
 }
@@ -91,8 +92,8 @@ export class PageHeaderMetaDirective {
  * @class PageHeaderActionsDirective
  *
  * @description
- * Group of the page's actions (buttons, menus, sheet triggers) at the end of the row, in the `xs` size,
- * the primary one last.
+ * Group of the page's actions (buttons, menus, sheet triggers) at the end of the row, in the `sm` size, the primary one
+ * last.
  */
 @Directive({
   selector: '[uiPageHeaderActions]',

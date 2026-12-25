@@ -74,6 +74,8 @@ export class PageHeaderBackComponent {
       'relative -mx-1.5 inline-flex h-7 max-w-48 shrink-0 items-center rounded-sm px-1.5 text-[13px]/5 font-medium text-fg-muted',
       'outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 motion-reduce:transition-none',
       '@max-[640px]:-mx-2 @max-[640px]:size-8 @max-[640px]:justify-center @max-[640px]:px-0 @max-[640px]:pointer-coarse:-mx-3 @max-[640px]:pointer-coarse:size-10',
+      // The square of a touch screen reaches the title and the edge of the window: its ring stays inside.
+      '@max-[640px]:pointer-coarse:rounded-lg @max-[640px]:pointer-coarse:-outline-offset-4',
       this.class(),
     ),
   );

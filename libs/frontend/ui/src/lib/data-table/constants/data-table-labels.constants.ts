@@ -15,7 +15,7 @@ export const DATA_TABLE_LABELS: DataTableLabels = {
   reset: $localize`:@@ui.data-table.reset:Réinitialiser`,
   resetFilters: $localize`:@@ui.data-table.reset-filters:Réinitialiser les filtres`,
   removeFilter: (facet: string, value: string): string =>
-    $localize`:@@ui.data-table.remove-filter:Retirer le filtre ${facet}:FACET: : ${value}:VALUE:`,
+    $localize`:@@ui.data-table.remove-filter:Retirer le filtre ${facet}:FACET:\u00a0: ${value}:VALUE:`,
   columns: $localize`:@@ui.data-table.columns:Colonnes`,
   columnsMenu: $localize`:@@ui.data-table.columns-menu:Colonnes affichées`,
   empty: $localize`:@@ui.data-table.empty:Aucune donnée.`,

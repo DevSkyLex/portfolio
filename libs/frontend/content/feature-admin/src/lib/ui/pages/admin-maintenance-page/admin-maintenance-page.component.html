@@ -5,31 +5,19 @@
   }
 </ui-page-header>
 
-<div
-  class="flex w-full min-w-0 flex-1 flex-col gap-6 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-8 @max-[640px]:px-4 @max-[640px]:py-6"
->
-  @if (store.conflict()) {
-    <div uiAlert contentConflictAlert variant="warning">
-      <ng-icon [svg]="icons.conflict" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.maintenance.conflict.title">
-        La maintenance a été modifiée ailleurs depuis son ouverture.
-      </p>
-      <div uiAlertDescription class="gap-2 text-[13px]/5">
-        <p i18n="@@admin.maintenance.conflict.description">Recharger remplace vos modifications.</p>
-        <button
-          uiBtn
-          variant="secondary"
-          size="xs"
-          class="pointer-coarse:h-10"
-          type="button"
-          (click)="reload()"
-          i18n="@@admin.maintenance.conflict.reload"
-        >
-          Recharger
-        </button>
-      </div>
-    </div>
-  }
+<div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+  <ui-form-alerts
+    conflictTitle="La maintenance a été modifiée ailleurs depuis son ouverture."
+    i18n-conflictTitle="@@admin.maintenance.conflict.title"
+    failureTitle="Impossible de charger la maintenance"
+    i18n-failureTitle="@@admin.maintenance.loadError"
+    loadingLabel="Chargement de la maintenance…"
+    i18n-loadingLabel="@@admin.maintenance.loading"
+    [ready]="values() !== null"
+    [conflict]="store.conflict()"
+    [failure]="store.loadCallState().error"
+    (reloaded)="reload()"
+  />
 
   @if (values(); as initial) {
     <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
@@ -40,46 +28,5 @@
       [serverErrors]="store.writeError()?.fieldErrors ?? []"
       (submitted)="save($event)"
     />
-  } @else if (store.loadCallState().error; as failure) {
-    <div uiAlert variant="danger">
-      <ng-icon [svg]="icons.error" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.maintenance.loadError">
-        Impossible de charger la maintenance
-      </p>
-      <div uiAlertDescription class="gap-2 text-[13px]/5">
-        <p>{{ failure.message }}</p>
-        <button
-          uiBtn
-          variant="secondary"
-          size="xs"
-          class="pointer-coarse:h-10"
-          type="button"
-          (click)="reload()"
-          i18n="@@admin.maintenance.retry"
-        >
-          Réessayer
-        </button>
-      </div>
-    </div>
-  } @else {
-    <span class="sr-only" role="status" i18n="@@admin.maintenance.loading"
-      >Chargement de la maintenance…</span
-    >
-    <div aria-hidden="true" [class]="settings.layout">
-      <div [class]="settings.section">
-        <div [class]="settings.header">
-          <span uiSkeleton class="h-5 w-24"></span>
-          <span uiSkeleton class="h-10 w-full"></span>
-        </div>
-        <span uiSkeleton class="h-14 w-full"></span>
-      </div>
-      <div [class]="settings.section">
-        <div [class]="settings.header">
-          <span uiSkeleton class="h-5 w-40"></span>
-          <span uiSkeleton class="h-20 w-full"></span>
-        </div>
-        <span uiSkeleton class="h-32 w-full"></span>
-      </div>
-    </div>
   }
 </div>

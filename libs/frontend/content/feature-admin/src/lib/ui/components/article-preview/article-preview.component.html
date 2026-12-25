@@ -1,0 +1,69 @@
+@let item = article();
+@let language = locale();
+
+<!-- Same markup as `content-article-header` and `content-project-page` of the site, without the ways out of the page. -->
+<header
+  class="pt-2 pb-14 @min-[40rem]/page:pt-4 @min-[40rem]/page:pb-18 @min-[64rem]/page:pb-22"
+  [class]="room"
+>
+  <content-article-panel
+    [article]="item"
+    [lead]="lead()"
+    [facts]="facts()"
+    [visitLabel]="texts.visit[language]"
+    [techsLabel]="texts.techs[language]"
+  />
+</header>
+
+<div class="pb-22" [class]="room">
+  <div
+    class="grid gap-12 @min-[64rem]/page:grid-cols-[220px_minmax(0,1fr)] @min-[64rem]/page:gap-16"
+  >
+    @if (item.sections.length > 0) {
+      <nav
+        class="sticky top-24 hidden self-start @min-[64rem]/page:block"
+        [attr.aria-label]="texts.contents[language]"
+      >
+        <ol class="border-l border-border" role="list">
+          @for (section of item.sections; track section.id) {
+            <li>
+              <a
+                class="relative block py-2 pl-4 text-[0.9375rem]/5 font-medium text-pretty text-fg-muted transition-colors before:absolute before:inset-y-1.5 before:-left-px before:w-px before:scale-y-0 before:bg-brand before:transition-transform before:duration-(--dur-roll) before:ease-orbit hover:text-fg aria-[current]:text-fg aria-[current]:before:scale-y-100 motion-reduce:transition-none motion-reduce:before:transition-none"
+                [attr.href]="href(section.id)"
+                [attr.aria-current]="active() === section.id ? 'location' : null"
+                (click)="show($event, section.id)"
+                >{{ section.label }}</a
+              >
+            </li>
+          }
+        </ol>
+      </nav>
+    }
+
+    <article
+      class="flex min-w-0 flex-col gap-10 @min-[48rem]/page:gap-14 @min-[64rem]/page:col-start-2"
+    >
+      @if (item.intro.length > 0) {
+        <div class="flex flex-col gap-4"><content-article-blocks [blocks]="item.intro" /></div>
+      }
+      @for (section of item.sections; track section.id) {
+        <section
+          class="group/article-section flex scroll-mt-20 flex-col gap-4 focus-visible:outline-none"
+          data-section
+          tabindex="-1"
+          [id]="section.id"
+          [attr.aria-labelledby]="'article-heading_' + section.id"
+        >
+          <h2
+            class="group-focus-visible/article-section:outline-2 group-focus-visible/article-section:outline-offset-3 group-focus-visible/article-section:outline-accent"
+            [class]="typography.h2"
+            [id]="'article-heading_' + section.id"
+          >
+            {{ bind(section.label) }}
+          </h2>
+          <content-article-blocks [blocks]="section.blocks" />
+        </section>
+      }
+    </article>
+  </div>
+</div>

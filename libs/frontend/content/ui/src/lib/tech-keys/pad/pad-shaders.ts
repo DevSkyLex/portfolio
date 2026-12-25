@@ -52,7 +52,7 @@ layout(location = 1) in vec3 aNormal;
 layout(location = 2) in vec2 aPlace;
 layout(location = 3) in vec3 aFrom;
 layout(location = 4) in vec3 aTo;
-layout(location = 5) in vec4 aLogo;
+layout(location = 5) in vec3 aLogo;
 layout(location = 6) in vec2 aState;
 uniform mat4 uCamera;
 out vec3 vWorld;
@@ -62,7 +62,7 @@ flat out vec2 vPlace;
 flat out vec2 vState;
 flat out vec3 vFrom;
 flat out vec3 vTo;
-flat out vec4 vLogo;
+flat out vec3 vLogo;
 void main() {
   vWorld = aPoint + vec3(aPlace, -aState.x * ${float(KEY.travel)});
   vNormal = aNormal;
@@ -101,35 +101,19 @@ vec3 under(vec2 p) {
 }`;
 
 /**
- * The engraving: the eye goes down into the cut along eight steps, and meets a wall or the floor. The floor
- * carries the light. Around the cut, the edge catches a little of the lamp, and the light bleeds. The sizes of
- * the texture are given by hand: a branch has none of its own.
+ * The logo, printed flat on the key: a cut with walls looked blurred (owner review, D59). It lets the light of its key
+ * through, and a little of it falls around. The sizes of the textures are given by hand: a branch has none
+ * of its own. A little under the real ones, they keep the edges sharp.
  */
-const ENGRAVING: string = `
-vec2 acrossPixel;
-vec2 downPixel;
-float cut(vec2 uv) {
-  return textureGrad(uLogos, vec3(uv, vLogo.x), acrossPixel, downPixel).r;
-}
-vec2 soft(vec2 uv) {
-  return textureGrad(uHalos, vec3(uv, vLogo.x), acrossPixel, downPixel).rg;
-}
-float engrave(vec2 uv, vec3 eye, inout vec3 normal, out vec3 light) {
-  float inside = cut(uv);
-  float open = inside;
-  vec2 stride = -(eye.xy / max(eye.z, 0.2)) * vLogo.w * ${float(1 / LOGO_SPAN)} / 8.0;
-  for (int i = 1; i <= 8; i++) open = min(open, cut(uv + stride * float(i)));
-  const float near = 0.007;
-  vec2 slope = vec2(
-    soft(uv + vec2(near, 0.0)).r - soft(uv - vec2(near, 0.0)).r,
-    soft(uv + vec2(0.0, near)).r - soft(uv - vec2(0.0, near)).r);
-  normal = normalize(normal + vec3(slope * 0.9 * (1.0 - inside), 0.0));
+const LEGEND: string = `
+float legend(vec2 uv, vec2 across, vec2 down, out vec3 light) {
+  vec3 place = vec3(uv, vLogo.x);
+  float inside = textureGrad(uLogos, place, across * 0.6, down * 0.6).r;
+  float around = textureGrad(uHalos, place, across, down).r;
   vec3 hue = mix(vFrom, vTo, smoothstep(0.12, 0.88, (uv.x - uv.y) * 0.5 + 0.5)) * vState.y;
-  vec3 idle = vec3(0.165, 0.168, 0.175) * vLogo.y;
-  vec3 ground = mix(idle, vec3(0.03), min(vState.y, 1.0)) + hue * vLogo.z;
-  vec3 wall = idle * 0.22 + hue * vLogo.z * 0.42;
-  light = mix(wall, ground, open / max(inside, 0.001)) * inside;
-  light += hue * pow(soft(uv).g, 1.1) * 0.42 * (1.0 - inside);
+  vec3 idle = vec3(0.21, 0.214, 0.222) * vLogo.y;
+  light = (mix(idle, vec3(0.03), min(vState.y, 1.0)) + hue * vLogo.z) * inside;
+  light += hue * pow(around, 1.1) * 0.2 * (1.0 - inside);
   return inside;
 }`;
 
@@ -148,7 +132,7 @@ flat in vec2 vPlace;
 flat in vec2 vState;
 flat in vec3 vFrom;
 flat in vec3 vTo;
-flat in vec4 vLogo;
+flat in vec3 vLogo;
 out vec4 color;
 uniform int uPart;
 uniform vec3 uEye;
@@ -168,7 +152,7 @@ const vec3 BACK_LAMP = vec3(-0.42067, 0.88808, 0.18697);
 const vec3 SIDE_LAMP = vec3(-0.94888, 0.09988, 0.29965);
 ${NOISE}
 ${UNDER}
-${ENGRAVING}
+${LEGEND}
 void main() {
   bool key = uPart == ${PART.keys};
   float end = 1.0 - smoothstep(uDark - 0.7, uDark + 0.4, vWorld.y);
@@ -185,15 +169,15 @@ void main() {
   vec3 light = vec3(0.0);
   float rim = smoothstep(0.0, 0.5, normal.z);
   vec2 logo = 0.5 + vLocal.xy * ${float(1 / LOGO_SPAN)};
-  acrossPixel = dFdx(logo);
-  downPixel = dFdy(logo);
+  vec2 across = dFdx(logo);
+  vec2 down = dFdy(logo);
   if (key) {
     vec2 flatSide = vLocal.xy / ${float(FLAT)};
     float side = max(abs(flatSide.x), abs(flatSide.y));
     if (vLogo.x >= 0.0 && side <= 1.02 && normal.z > 0.93) {
       vec3 hollow = normalize(vec3(-vLocal.xy * 0.2, 1.0));
       normal = normalize(mix(normal, hollow, 1.0 - smoothstep(0.9, 1.0, side)));
-      inside = engrave(logo, eye, normal, light);
+      inside = legend(logo, across, down, light);
     }
     float edge = max(abs(vLocal.x), abs(vLocal.y)) / ${float(KEY.foot)};
     shade -= vState.x * 0.55 * smoothstep(0.45, 1.0, edge);

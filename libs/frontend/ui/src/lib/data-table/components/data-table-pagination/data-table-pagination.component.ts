@@ -39,7 +39,7 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
   imports: [ButtonDirective, NgIcon, SelectComponent, SelectOptionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex min-h-8 flex-wrap items-center gap-x-6 gap-y-2 text-[13px]/5 text-fg-muted',
+    class: 'flex min-h-9 flex-wrap items-center gap-x-6 gap-y-2 text-[13px]/5 text-fg-muted',
     'data-slot': 'data-table-pagination',
   },
   template: `
@@ -49,7 +49,7 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
         <span [id]="labelId">{{ labels().rowsPerPage }}</span>
         <ui-select
           size="sm"
-          [class]="'h-8 w-20 rounded-sm ps-2.5 pe-2 text-[13px] pointer-coarse:text-[13px]/5'"
+          [class]="'w-20 ps-3 pe-2 text-[13px]/5 pointer-coarse:text-[13px]/5'"
           data-slot="data-table-page-size"
           [ariaLabelledby]="labelId"
           [value]="pageSize()"

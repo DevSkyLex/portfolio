@@ -53,12 +53,12 @@ function spread(lists: readonly (readonly string[])[], count: number): string[] 
  * Function technologyRows
  *
  * @description
- * Rows of the skills section when the administration holds no skill: the technologies of the projects,
+ * Columns of the skills section when the administration holds no skill: the technologies of the projects,
  * grouped by what the owner does with them, the most used first.
  *
  * @param {readonly ProjectSummary[]} projects - Published projects.
  *
- * @returns {SkillColumn[]} Rows that hold at least one technology.
+ * @returns {SkillColumn[]} Columns that hold at least one technology.
  */
 export function technologyRows(projects: readonly ProjectSummary[]): SkillColumn[] {
   const uses: Map<string, number> = new Map<string, number>();
@@ -85,25 +85,23 @@ export function technologyRows(projects: readonly ProjectSummary[]): SkillColumn
  * Function leadingTechs
  *
  * @description
- * Technologies that sum up the rows in one line, from the interface to the mobile application: the first
- * of each domain, then the second ones while there is room. The rows of the administration may mix
- * domains, so their technologies are sorted again. The derived `tools` row is left out.
+ * Technologies that sum up the columns in one line, from the interface to the mobile application: the first
+ * of each domain, then the second ones while there is room. The columns of the administration may mix
+ * domains, so their technologies are sorted again. The tools are left out, whichever column holds them.
  *
- * @param {readonly SkillColumn[]} rows - Rows of the skills section.
+ * @param {readonly SkillColumn[]} rows - Columns of the skills section.
  * @param {number} count - Most technologies returned.
  *
  * @returns {string[]} Technology keys.
  */
 export function leadingTechs(rows: readonly SkillColumn[], count: number): string[] {
-  const keys: string[] = rows
-    .filter((row: SkillColumn): boolean => row.id !== 'tools')
-    .flatMap((row: SkillColumn): string[] => row.techs.map((tech): string => tech.key));
+  const keys: string[] = rows.flatMap((row: SkillColumn): string[] =>
+    row.techs.map((tech): string => tech.key),
+  );
   return spread(
-    (['interface', 'api', 'database', 'mobile', 'tools'] as const).map(
-      (domain: TechDomain): string[] => [
-        ...new Set<string>(keys.filter((key: string): boolean => techDomain(key) === domain)),
-      ],
-    ),
+    (['interface', 'api', 'database', 'mobile'] as const).map((domain: TechDomain): string[] => [
+      ...new Set<string>(keys.filter((key: string): boolean => techDomain(key) === domain)),
+    ]),
     count,
   );
 }

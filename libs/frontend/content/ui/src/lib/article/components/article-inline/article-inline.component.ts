@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import type { ArticleInline } from '@vfortin/content-web-model';
 import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constants/article-typography.constants';
+import { bindPunctuation } from '@vfortin/ui';
 
 /**
  * Component ArticleInlineComponent
@@ -15,7 +16,8 @@ import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constan
  * @description
  * Renders the inline tree of a paragraph or subheading, each mark as its own element nested in the
  * order of the tree (D40). Text is interpolated, never parsed as HTML; the template stays on tight
- * lines because any whitespace between the nodes would show up as text.
+ * lines because any whitespace between the nodes would show up as text. The punctuation of a sentence stays with its
+ * word; that of a code is copied as typed.
  */
 @Component({
   selector: 'content-article-inline',
@@ -25,7 +27,7 @@ import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constan
   template: `@for (node of nodes(); track $index) {
     @switch (node.kind) {
       @case ('text') {
-        <ng-container>{{ node.text }}</ng-container>
+        <ng-container>{{ verbatim() ? node.text : bind(node.text) }}</ng-container>
       }
       @case ('break') {
         <br />
@@ -38,7 +40,7 @@ import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constan
       }
       @case ('code') {
         <code [class]="typography.inlineCode"
-          ><content-article-inline [nodes]="node.content"
+          ><content-article-inline [nodes]="node.content" [verbatim]="true"
         /></code>
       }
       @case ('link') {
@@ -65,6 +67,11 @@ export class ArticleInlineComponent {
    */
   public readonly nodes: InputSignal<readonly ArticleInline[]> =
     input.required<readonly ArticleInline[]>();
+
+  /** Text of a code, whose spaces stay plain. */
+  public readonly verbatim: InputSignal<boolean> = input<boolean>(false);
+
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
 
   /**
    * Property typography

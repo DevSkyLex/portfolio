@@ -90,7 +90,7 @@ interface AxisLabel {
             [style.bottom.%]="tick.bottom"
           >
             <span
-              class="absolute end-full top-0 me-2 -translate-y-1/2 text-[11px]/4 whitespace-nowrap text-fg-faint tabular-nums"
+              class="absolute end-full top-0 me-3 -translate-y-1/2 text-xs/4 whitespace-nowrap text-fg-faint tabular-nums"
               >{{ tick.label }}</span
             >
           </div>
@@ -117,7 +117,7 @@ interface AxisLabel {
         }
       </div>
 
-      <div class="relative ms-10 mt-2 h-4" aria-hidden="true">
+      <div class="relative ms-10 mt-3 h-4" aria-hidden="true">
         @for (axis of axisLabels(); track axis.index) {
           <span [class]="axis.classes" [style.left.%]="axis.left">{{ axis.label }}</span>
         }
@@ -203,13 +203,13 @@ export class ColumnChartComponent {
   );
 
   protected readonly emptyClasses: Signal<string> = computed<string>((): string =>
-    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-54' : 'h-40'),
+    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-71' : 'h-43'),
   );
 
   protected readonly plotClasses: Signal<string> = computed<string>((): string =>
     cn(
       'relative ms-10 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
-      this.size() === 'tall' ? 'h-48' : 'h-36',
+      this.size() === 'tall' ? 'h-64' : 'h-36',
     ),
   );
 
@@ -242,11 +242,12 @@ export class ColumnChartComponent {
     },
   );
 
-  // Past 45 columns a 2 px gap would leave the columns thinner than their gaps.
+  // Past 45 columns a 2 px gap would leave the columns thinner than their gaps; a year touches, since
+  // its gaps alone are wider than a phone.
   protected readonly trackClasses: Signal<string> = computed<string>((): string =>
     cn(
       'pointer-events-none absolute inset-0 flex items-end',
-      this.points().length > 45 ? 'gap-px' : 'gap-0.5',
+      this.points().length > 120 ? 'gap-0' : this.points().length > 45 ? 'gap-px' : 'gap-0.5',
     ),
   );
 
@@ -273,19 +274,20 @@ export class ColumnChartComponent {
       const last: number = points.length - 1;
       if (last < 0) return [];
       const indexes: number[] = [...new Set<number>([0, Math.round(last / 2), last])];
+      // Up to a week, each label stands under its column; past it, the first and the last ones stand on
+      // the ends of the axis, as under a curve.
+      const centred: boolean = last < 7;
       return indexes.map((index: number): AxisLabel => ({
         index,
         label: points[index]?.label ?? '',
-        left: this.center(index),
+        left: centred || (index > 0 && index < last) ? this.center(index) : index === 0 ? 0 : 100,
         classes: cn(
-          'absolute top-0 text-[11px]/4 whitespace-nowrap text-fg-faint',
-          last === 0
+          'absolute top-0 text-xs/4 whitespace-nowrap text-fg-faint',
+          centred || (index > 0 && index < last)
             ? '-translate-x-1/2'
             : index === 0
               ? 'translate-x-0'
-              : index === last
-                ? '-translate-x-full'
-                : '-translate-x-1/2',
+              : '-translate-x-full',
         ),
       }));
     },

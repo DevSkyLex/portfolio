@@ -92,7 +92,7 @@ interface Line {
       <!-- The positioning box of the bubble: the cells' offsets are measured from it. -->
       <div #frame class="relative">
         <div
-          class="grid gap-0.75 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+          [class]="gridClasses()"
           tabindex="0"
           role="group"
           [attr.aria-label]="label()"
@@ -105,7 +105,7 @@ interface Line {
         >
           @for (line of lines(); track line.row.key) {
             <span
-              class="flex items-center pe-2 text-[11px]/4 whitespace-nowrap text-fg-faint"
+              class="flex items-center pe-2 text-xs/4 whitespace-nowrap text-fg-faint"
               aria-hidden="true"
               >{{ line.row.label }}</span
             >
@@ -126,7 +126,7 @@ interface Line {
           -->
           @for (column of axisLabels(); track column.index) {
             <span
-              class="pointer-events-none flex min-w-0 flex-row-reverse pt-1 text-[11px]/4 whitespace-nowrap text-fg-faint"
+              class="pointer-events-none flex min-w-0 flex-row-reverse pt-1 text-xs/4 whitespace-nowrap text-fg-faint"
               data-slot="heatmap-column-label"
               aria-hidden="true"
               [class.invisible]="column.skipped"
@@ -153,7 +153,7 @@ interface Line {
             >
               <span
                 data-slot="heatmap-tooltip"
-                class="mx-auto max-w-xs shrink-0 rounded-sm border border-border bg-surface-float px-2 py-1 text-[12px]/4 whitespace-nowrap text-fg-muted shadow-float"
+                class="mx-auto max-w-xs shrink-0 rounded-md border border-border-control bg-surface-float px-2.5 py-1.5 text-[0.8125rem]/5 whitespace-nowrap text-fg-muted shadow-float"
                 aria-hidden="true"
               >
                 <span class="font-medium text-fg tabular-nums">{{ cell.display }}</span>
@@ -170,7 +170,7 @@ interface Line {
             {{ cell.display }} {{ cell.label }}
           }
         </p>
-        <span class="flex items-center gap-1.5 text-[11px]/4 text-fg-faint" aria-hidden="true">
+        <span class="flex items-center gap-1.5 text-xs/4 text-fg-faint" aria-hidden="true">
           {{ lessLabel() }}
           @for (step of steps; track step) {
             <span [class]="step"></span>
@@ -306,16 +306,24 @@ export class HeatmapComponent {
             column,
             cell,
             classes: cn(
-              // Square once the columns are narrower than 16 px (a year on a phone), 16 px tall otherwise.
-              'aspect-square max-h-4 w-full min-w-0 self-center rounded-2xs',
+              // Square between 12 and 20 px, the height it keeps when its column is narrower or wider.
+              'aspect-square max-h-5 min-h-3 w-full min-w-0 self-center rounded-2xs',
               cell === null ? CHART_EMPTY_FILL : this.step(cell.value),
               // Raised above the following cells, which would otherwise paint over its ring.
-              current && 'relative z-1 ring-2 ring-fg ring-offset-1 ring-offset-surface',
+              current && 'relative z-1 ring-2 ring-fg ring-offset-1 ring-offset-surface-raised',
             ),
           };
         }),
       }));
     },
+  );
+
+  /** A year of weeks draws closer on a phone, where the gaps would take most of the width. */
+  protected readonly gridClasses: Signal<string> = computed<string>((): string =>
+    cn(
+      'grid gap-0.75 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
+      this.width() > 26 && '@max-[640px]:gap-x-px',
+    ),
   );
 
   /** One named column in how many keeps its label, for want of room (`measureLabels`). */

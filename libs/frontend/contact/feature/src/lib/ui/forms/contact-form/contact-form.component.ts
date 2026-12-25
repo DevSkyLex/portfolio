@@ -33,7 +33,7 @@ import {
   type ValidationError,
 } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { CONTACT_FORM_LIMITS } from '@internal/contact-web-feature/lib/ui/forms/contact-form/constants/contact-form-limits.constants';
+import { CONTACT_FORM_LIMITS } from '@vfortin/contact-web-data-access';
 import type { ContactFormServerError } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-server-error.interface';
 import {
   ButtonDirective,
@@ -49,11 +49,24 @@ import { CONTACT_FORM_MESSAGES } from '@internal/contact-web-feature/lib/ui/form
 import { EMPTY_CONTACT_FORM } from '@internal/contact-web-feature/lib/ui/forms/contact-form/constants/empty-contact-form.constants';
 import type { ContactFormFieldName } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-field-name.type';
 import type { ContactFormSubject } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-subject.type';
+import type { ContactFormTexts } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-texts.interface';
 import type {
   ContactFormDraft,
   ContactFormValues,
 } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
+import type { ContactSubjectOption } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-subject-option.interface';
 import { CONTACT_SUBJECT_OPTIONS } from '@internal/contact-web-feature/lib/ui/forms/contact-form/options/contact-subject-options.constants';
+
+/**
+ * Constant FAILED_TOAST
+ * @const FAILED_TOAST
+ *
+ * @description
+ * Id of the toast of a refused submission: there is one at a time.
+ *
+ * @type {string}
+ */
+const FAILED_TOAST: string = 'contact-form';
 
 /**
  * Function CONTACT_FAILED_TITLE
@@ -138,6 +151,19 @@ export class ContactFormComponent {
   >([]);
 
   /**
+   * Property texts
+   * @readonly
+   *
+   * @description
+   * Texts of the owner, `null` when they gave none.
+   *
+   * @type {InputSignal<ContactFormTexts | null>}
+   */
+  public readonly texts: InputSignal<ContactFormTexts | null> = input<ContactFormTexts | null>(
+    null,
+  );
+
+  /**
    * Property submitted
    * @readonly
    *
@@ -186,11 +212,28 @@ export class ContactFormComponent {
    * @readonly
    *
    * @description
-   * Localized subject choices offered in the select.
+   * Subject choices offered in the select, under the names of the owner; what the form sends does not change.
    *
-   * @type {typeof CONTACT_SUBJECT_OPTIONS}
+   * @type {Signal<readonly ContactSubjectOption[]>}
    */
-  protected readonly subjects: typeof CONTACT_SUBJECT_OPTIONS = CONTACT_SUBJECT_OPTIONS;
+  protected readonly subjects: Signal<readonly ContactSubjectOption[]> = computed<
+    readonly ContactSubjectOption[]
+  >((): readonly ContactSubjectOption[] => {
+    const texts: ContactFormTexts | null = this.texts();
+    if (texts === null) return CONTACT_SUBJECT_OPTIONS;
+    const labels: Readonly<Record<ContactFormSubject, string | null>> = {
+      job: texts.subjectJob,
+      project: texts.subjectProject,
+      other: texts.subjectOther,
+    };
+    return CONTACT_SUBJECT_OPTIONS.map(({ value, label }: ContactSubjectOption) => ({
+      value,
+      label: labels[value] ?? label,
+    }));
+  });
+
+  /** Label of the button of the site, which the one of the owner replaces. */
+  protected readonly sendLabel: string = $localize`:@@contact.send:Envoyer le message`;
 
   /**
    * Property toasts
@@ -342,7 +385,9 @@ export class ContactFormComponent {
     effect(() => {
       const failure: string | null = this.failure();
       if (failure && !this.serverErrors().some((error) => this.isField(error.field))) {
-        untracked(() => this.toasts.error(CONTACT_FAILED_TITLE(), { description: failure }));
+        untracked(() =>
+          this.toasts.error(CONTACT_FAILED_TITLE(), { id: FAILED_TOAST, description: failure }),
+        );
       }
     });
   }
@@ -421,6 +466,8 @@ export class ContactFormComponent {
       action: async () => {
         const { subject, ...values }: ContactFormDraft = this.model();
         if (subject === null) return;
+        // A new attempt: the report of the previous one would stay beside its result.
+        this.toasts.dismiss(FAILED_TOAST);
         this.sentValues.set({ ...values, subject });
         this.submitted.emit({ ...values, subject });
       },
@@ -468,7 +515,7 @@ export class ContactFormComponent {
    */
   private reportInvalid(count: number): void {
     this.toasts.error(CONTACT_FAILED_TITLE(), {
-      id: 'contact-form',
+      id: FAILED_TOAST,
       description:
         count === 1
           ? $localize`:@@contact.invalid.one:Un champ est à corriger dans le formulaire.`

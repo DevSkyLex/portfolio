@@ -5,7 +5,10 @@ import {
   lucideGraduationCap,
   lucideInbox,
   lucideInfo,
+  lucideLayers,
   lucideLayoutDashboard,
+  lucideLayoutTemplate,
+  lucideMail,
   lucideMessageCircleQuestionMark,
   lucideScale,
   lucideShield,
@@ -49,6 +52,11 @@ export const ADMIN_LINK_GROUPS: readonly AdminLinkGroup[] = [
         icon: lucideBookOpen,
       },
       {
+        path: '/admin/skills',
+        label: $localize`:@@admin.shell.nav.skills:Ce que je fais`,
+        icon: lucideLayers,
+      },
+      {
         path: '/admin/experiences',
         label: $localize`:@@admin.shell.nav.experiences:Expériences`,
         icon: lucideBriefcase,
@@ -70,9 +78,19 @@ export const ADMIN_LINK_GROUPS: readonly AdminLinkGroup[] = [
     label: $localize`:@@admin.shell.nav.group.settings:Réglages`,
     links: [
       {
+        path: '/admin/site',
+        label: $localize`:@@admin.shell.nav.site:Site`,
+        icon: lucideLayoutTemplate,
+      },
+      {
         path: '/admin/information',
         label: $localize`:@@admin.shell.nav.information:Informations`,
         icon: lucideInfo,
+      },
+      {
+        path: '/admin/mails',
+        label: $localize`:@@admin.shell.nav.mails:Mails`,
+        icon: lucideMail,
       },
       {
         path: '/admin/legal',

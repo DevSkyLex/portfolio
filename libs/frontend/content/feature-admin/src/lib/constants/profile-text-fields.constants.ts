@@ -9,12 +9,6 @@ import type { ProfileTextField } from '@internal/content-web-feature-admin/lib/m
  */
 export const PROFILE_TEXT_FIELDS: readonly ProfileTextField[] = [
   {
-    key: 'heroIntro',
-    label: $localize`:@@admin.profile.text.heroIntro:Introduction`,
-    max: PROFILE_LIMITS.heroIntro,
-    rows: 2,
-  },
-  {
     key: 'aboutStatement',
     label: $localize`:@@admin.profile.text.aboutStatement:Phrase du À propos`,
     max: PROFILE_LIMITS.aboutStatement,

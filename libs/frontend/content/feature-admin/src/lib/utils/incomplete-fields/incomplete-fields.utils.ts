@@ -1,6 +1,6 @@
 import { figuresMissingAlt, isArticleEmpty } from '@vfortin/content-web-data-access/admin';
+import type { ContentLocale } from '@vfortin/ui';
 import { PROJECT_SHORT_FIELDS } from '@internal/content-web-feature-admin/lib/constants/project-short-fields.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
 import type { ProjectFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-form-values.model';
 
 /**

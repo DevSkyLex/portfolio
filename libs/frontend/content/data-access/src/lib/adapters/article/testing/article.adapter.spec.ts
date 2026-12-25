@@ -1,5 +1,10 @@
-import type { ArticleParagraphDto, PublicArticleDocumentDto } from '@vfortin/content-contracts';
+import type {
+  ArchitectureBlockDto,
+  ArticleParagraphDto,
+  PublicArticleDocumentDto,
+} from '@vfortin/content-contracts';
 import type { ProjectArticle } from '@vfortin/content-web-model';
+import { toArchitecture } from '@internal/content-web-data-access/lib/adapters/architecture/architecture.adapter';
 import { toArticle } from '@internal/content-web-data-access/lib/adapters/article/article.adapter';
 
 /**
@@ -25,6 +30,25 @@ const h2 = (value: string): PublicArticleDocumentDto['content'][number] => ({
   content: [{ type: 'text', text: value }],
 });
 
+/**
+ * Constant ARCHITECTURE
+ *
+ * @description
+ * Architecture diagram of one card, as the service lays it out.
+ */
+const ARCHITECTURE: ArchitectureBlockDto = {
+  type: 'architecture',
+  source: 'api: API',
+  description: 'Un service.',
+  width: 148,
+  height: 60,
+  groups: [],
+  nodes: [
+    { label: 'API', note: null, icon: null, shape: 'card', x: 2, y: 2, width: 144, height: 56 },
+  ],
+  links: [],
+};
+
 describe('toArticle', (): void => {
   it('projects a Mermaid code block as a diagram without changing its source', (): void => {
     const source: string = 'flowchart LR\n  A --> B';
@@ -39,6 +63,14 @@ describe('toArticle', (): void => {
       ],
     });
     expect(article.intro).toEqual([{ kind: 'diagram', source }]);
+  });
+
+  it('keeps an architecture diagram with its geometry (D40)', (): void => {
+    const article: Pick<ProjectArticle, 'intro' | 'sections'> = toArticle({
+      type: 'doc',
+      content: [ARCHITECTURE],
+    });
+    expect(article.intro).toEqual([toArchitecture(ARCHITECTURE)]);
   });
 
   it('puts the blocks before the first level-2 heading in the introduction', (): void => {

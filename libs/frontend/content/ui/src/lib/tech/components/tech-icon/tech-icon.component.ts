@@ -7,7 +7,8 @@ import {
   type Signal,
 } from '@angular/core';
 import { TechLogoComponent } from '@internal/content-web-ui/lib/tech/components/tech-logo/tech-logo.component';
-import { hasTechLogo } from '@internal/content-web-ui/lib/tech/utils/has-tech-logo/has-tech-logo.utils';
+import { TECHS } from '@internal/content-web-ui/lib/tech/constants/techs.constants';
+import { techKey } from '@internal/content-web-ui/lib/tech/utils/tech-key/tech-key.utils';
 
 /**
  * Class TechIconComponent
@@ -46,7 +47,7 @@ export class TechIconComponent {
 
   /** Known without the logos, which load apart. */
   protected readonly display: Signal<string> = computed<string>((): string =>
-    hasTechLogo(this.tech()) ? 'inline-flex' : 'hidden',
+    Object.hasOwn(TECHS, techKey(this.tech())) ? 'inline-flex' : 'hidden',
   );
   // #endregion
 }

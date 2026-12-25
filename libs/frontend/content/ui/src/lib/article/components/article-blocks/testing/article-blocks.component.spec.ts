@@ -1,5 +1,8 @@
+import type { DebugElement } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import type { ArticleBlock } from '@vfortin/content-web-model';
+import { StraightenDirective } from '@vfortin/ui';
 import { ArticleBlocksComponent } from '@internal/content-web-ui/lib/article/components/article-blocks/article-blocks.component';
 import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constants/article-typography.constants';
 
@@ -113,12 +116,25 @@ function classes(value: Element | string | null | undefined): string[] {
  * Renders the blocks with the given reveal classes and returns the component host.
  */
 async function render(reveal?: string): Promise<HTMLElement> {
+  return (await create(reveal)).nativeElement;
+}
+
+async function create(reveal?: string): Promise<ComponentFixture<ArticleBlocksComponent>> {
   const fixture: ComponentFixture<ArticleBlocksComponent> =
     TestBed.createComponent(ArticleBlocksComponent);
   fixture.componentRef.setInput('blocks', blocks);
   if (reveal !== undefined) fixture.componentRef.setInput('reveal', reveal);
   await fixture.whenStable();
-  return fixture.nativeElement;
+  return fixture;
+}
+
+/** Name of each picture that straightens, null for one that stays still. */
+async function moving(reveal: string): Promise<(string | null)[]> {
+  return (await create(reveal)).debugElement
+    .queryAll(By.directive(StraightenDirective))
+    .map((media: DebugElement): string | null =>
+      media.injector.get<StraightenDirective>(StraightenDirective).uiStraighten(),
+    );
 }
 
 describe('ArticleBlocksComponent', (): void => {
@@ -217,7 +233,7 @@ describe('ArticleBlocksComponent', (): void => {
     expect(image?.getAttribute('alt')).toBe('Écran du calendrier');
     expect(image?.getAttribute('loading')).toBe('lazy');
     expect(image?.getAttribute('decoding')).toBe('async');
-    expect(classes(image)).toEqual(classes(ARTICLE_TYPOGRAPHY.image));
+    expect(classes(image)).toEqual(classes(`${ARTICLE_TYPOGRAPHY.image} straighten`));
     expect(figures[0]?.querySelector('figcaption')?.textContent).toBe('Capture 1.');
     const plain: HTMLImageElement | null | undefined = figures[1]?.querySelector('img');
     expect(plain?.hasAttribute('srcset')).toBe(false);
@@ -226,74 +242,86 @@ describe('ArticleBlocksComponent', (): void => {
     expect(figures[1]?.querySelector('figcaption')).toBeNull();
   });
 
-  it('plays a video figure on demand, muted, with its reserved size and label (D57)', async (): Promise<void> => {
+  it('gives each picture an element of its own, also at the same place of the next article', async (): Promise<void> => {
     const fixture: ComponentFixture<ArticleBlocksComponent> =
       TestBed.createComponent(ArticleBlocksComponent);
-    fixture.componentRef.setInput('blocks', [
-      {
-        kind: 'video',
-        video: {
-          src: '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.mp4',
-          width: 1280,
-          height: 720,
-          label: 'Démonstration du filtre',
+    const show = async (src: string): Promise<Element | null> => {
+      fixture.componentRef.setInput('blocks', [
+        {
+          kind: 'figure',
+          image: { src, small: null, width: 640, height: 480, alt: '' },
+          caption: '',
         },
-        caption: 'Le filtre en action.',
-      },
-    ] satisfies ArticleBlock[]);
-    await fixture.whenStable();
-    const root: HTMLElement = fixture.nativeElement;
-    const video: HTMLVideoElement | null = root.querySelector('figure > video');
-    expect(video?.getAttribute('src')).toBe('/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.mp4#t=3');
-    expect([video?.getAttribute('width'), video?.getAttribute('height')]).toEqual(['1280', '720']);
-    expect(video?.getAttribute('aria-label')).toBe('Démonstration du filtre');
-    expect(video?.hasAttribute('controls')).toBe(true);
-    expect(video?.hasAttribute('autoplay')).toBe(false);
-    expect(video?.getAttribute('preload')).toBe('metadata');
-    expect(video?.muted).toBe(true);
-    expect(root.querySelector('figcaption')?.textContent).toBe('Le filtre en action.');
+      ] satisfies ArticleBlock[]);
+      await fixture.whenStable();
+      return (fixture.nativeElement as HTMLElement).querySelector('figure > img');
+    };
+    const image: Element | null = await show('/media/a.webp');
+    expect(image?.getAttribute('src')).toBe('/media/a.webp');
+    expect(await show('/media/b.webp')).not.toBe(image);
   });
 
-  it('starts a video from its beginning once, whatever the frame shown before', async (): Promise<void> => {
+  it('shows a video figure in its player, with its caption (D57)', async (): Promise<void> => {
     const fixture: ComponentFixture<ArticleBlocksComponent> =
       TestBed.createComponent(ArticleBlocksComponent);
-    const video: Omit<Extract<ArticleBlock, { kind: 'video' }>['video'], 'src'> = {
-      width: 1280,
-      height: 720,
-      label: '',
+    const show = async (src: string): Promise<Element | null> => {
+      fixture.componentRef.setInput('blocks', [
+        {
+          kind: 'video',
+          video: { src, width: 1280, height: 720, label: 'Démonstration du filtre' },
+          caption: 'Le filtre en action.',
+        },
+      ] satisfies ArticleBlock[]);
+      await fixture.whenStable();
+      return root.querySelector('figure > content-article-video');
     };
-    fixture.componentRef.setInput('blocks', [
-      { kind: 'video', video: { ...video, src: '/media/a.mp4' }, caption: '' },
-      { kind: 'video', video: { ...video, src: '/media/b.mp4' }, caption: '' },
-    ] satisfies ArticleBlock[]);
-    await fixture.whenStable();
-    const [first, second]: HTMLVideoElement[] = [
-      ...fixture.nativeElement.querySelectorAll('video'),
-    ];
-    if (!first || !second) throw new Error('Missing videos');
-    const playAt = (target: HTMLVideoElement, time: number): number => {
-      Object.defineProperty(target, 'currentTime', {
-        configurable: true,
-        writable: true,
-        value: time,
-      });
-      target.dispatchEvent(new Event('play'));
-      return target.currentTime;
-    };
-    expect(playAt(first, 3.02)).toBe(0);
-    // Resumed after a pause at the same time.
-    expect(playAt(first, 3.02)).toBe(3.02);
-    // The reader moved before playing.
-    expect(playAt(second, 20)).toBe(20);
-    expect(playAt(second, 3)).toBe(3);
+    const root: HTMLElement = fixture.nativeElement;
+    const player: Element | null = await show('/media/a.mp4');
+    expect(player?.querySelector('source')?.getAttribute('src')).toBe('/media/a.mp4#t=3');
+    expect(root.querySelector('figcaption')?.textContent).toBe('Le filtre en action.');
+    // The next article does not get the player that the reader left playing.
+    expect(await show('/media/b.mp4')).not.toBe(player);
   });
 
-  it('lets the page reveal each top-level block', async (): Promise<void> => {
+  it('draws an architecture diagram without a library (D40)', async (): Promise<void> => {
+    const fixture: ComponentFixture<ArticleBlocksComponent> =
+      TestBed.createComponent(ArticleBlocksComponent);
+    const architecture: ArticleBlock = {
+      kind: 'architecture',
+      source: 'api: API',
+      description: 'Un service.',
+      width: 160,
+      height: 64,
+      groups: [],
+      nodes: [
+        { label: 'API', note: null, icon: null, shape: 'card', x: 0, y: 0, width: 160, height: 64 },
+      ],
+      links: [],
+    };
+    fixture.componentRef.setInput('blocks', [architecture]);
+    await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement;
+    expect(host.querySelector('content-article-architecture figcaption')?.textContent).toBe(
+      'Un service.',
+    );
+  });
+
+  it('lets the page reveal each top-level block, and straightens the pictures in place of it', async (): Promise<void> => {
     const root: HTMLElement = await render('reveal-me');
     for (const block of root.children) {
-      expect(block.classList.contains('reveal-me')).toBe(true);
-      expect(block.hasAttribute('data-in')).toBe(true);
+      const figure: boolean = block.tagName === 'FIGURE';
+      expect(block.classList.contains('reveal-me')).toBe(!figure);
+      expect(block.querySelector('.straighten') !== null).toBe(figure);
+      expect(block.hasAttribute('data-in')).toBe(!figure);
     }
     expect(root.querySelector('li')?.classList.contains('reveal-me')).toBe(false);
+    // Without the reveal, as in the preview of the admin, nothing moves.
+    expect([await moving('reveal-me'), await moving('')]).toEqual([
+      [
+        '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.webp',
+        '/media/8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f.webp',
+      ],
+      [null, null],
+    ]);
   });
 });

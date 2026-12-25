@@ -3,7 +3,7 @@ import type { PadPlace } from '@internal/content-web-ui/lib/tech-keys/models/pad
 import type { PadView } from '@internal/content-web-ui/lib/tech-keys/models/pad-view/pad-view.interface';
 import { CAMERA, PadCamera } from '@internal/content-web-ui/lib/tech-keys/pad/pad-camera';
 import { readCard, type PadCard } from '@internal/content-web-ui/lib/tech-keys/pad/pad-card';
-import { sharpenPen } from '@internal/content-web-ui/lib/tech-keys/pad/pad-engraving';
+import { sharpenPen } from '@internal/content-web-ui/lib/tech-keys/pad/pad-legends';
 import { keyUnder } from '@internal/content-web-ui/lib/tech-keys/pad/pad-pick';
 import {
   padPlacement,
@@ -15,10 +15,6 @@ import { PadRenderer } from '@internal/content-web-ui/lib/tech-keys/pad/pad-rend
 import { PadScene, type KeyState } from '@internal/content-web-ui/lib/tech-keys/pad/pad-scene';
 import { padGrid, type PadGrid } from '@internal/content-web-ui/lib/tech-keys/pad/pad-shape';
 
-/** Seconds a technology stays lit in the sequence, and the pause that the reader leaves behind. */
-const TURN: number = 2.7;
-const AFTER_READER: number = 1.6;
-
 /** Milliseconds of each slice of the preparation, and between two of them. */
 const SLICE: number = 5;
 const BETWEEN: number = 4;
@@ -29,6 +25,10 @@ const LONGEST_STEP: number = 0.05;
 /** The same for a slow machine, that shows a press in a few pictures. */
 const LONGEST_SPARSE_STEP: number = 0.25;
 
+/** Seconds a technology stays lit in the sequence, and the pause that the reader leaves behind. */
+const TURN: number = 2.7;
+const AFTER_READER: number = 1.6;
+
 /** Pixels of the drawing for a CSS pixel, and pixels of the whole drawing: more would not be seen. */
 const DENSITY: { readonly least: number; readonly most: number } = { least: 1.5, most: 2 };
 const MOST_PIXELS: number = 2.6e6;
@@ -38,6 +38,9 @@ const LEAN_TIME: number = 0.6;
 
 /** Longest time a frame counts for the sequence, in seconds. */
 const LONGEST_WAIT: number = 1;
+
+/** Seconds between two pictures of a slow machine at rest, timed to know whether it was only busy. */
+const NEXT_TRY: number = 1;
 
 /** How much larger a picture must be to be timed again. */
 const LARGER: number = 1.2;
@@ -61,7 +64,7 @@ export interface KeyPadOptions {
   /** SVG markup (24x24 viewBox, currentColor) of each technology, by catalogue key; a key without one stays blank. */
   readonly logos: Readonly<Record<string, string | undefined>>;
 
-  /** Draws still pictures only: nothing plays, the camera does not move, a press shows its result at once. */
+  /** Starts with still pictures (`play`). */
   readonly still: boolean;
 
   /** Called when another technology lights up (by itself or by the reader). */
@@ -74,12 +77,12 @@ export interface KeyPadOptions {
  * @class KeyPad
  *
  * @description
- * A pad of matte black keys, each engraved with the logo of a technology and lit from below, drawn with
+ * A pad of matte black keys, each printed with the logo of a technology and lit from below, drawn with
  * WebGL2 in a canvas (D59). It owns nothing but this canvas: its owner tells it its room, whether it is seen,
  * and what the pointer does.
  *
- * It plays by itself until told otherwise. A picture is drawn only when something moved: paused and at rest,
- * hidden, or still, the pad costs nothing.
+ * While the reader leaves no key down, the main technologies light up in turn; the camera sways by itself. Told not to
+ * play, it only draws still pictures. A picture is drawn only when something moved: hidden or still, the pad costs nothing.
  */
 export class KeyPad {
   // #region Properties
@@ -115,7 +118,8 @@ export class KeyPad {
 
   private destroyed: boolean = false;
 
-  private playing: boolean = true;
+  /** False for a reader who wants less motion: still pictures only. */
+  private playing: boolean;
 
   private visible: boolean = true;
 
@@ -124,13 +128,16 @@ export class KeyPad {
   /** Key the reader holds. */
   private hand: KeyState | null = null;
 
+  /** Key the reader left down. */
+  private kept: KeyState | null = null;
+
   /** Whether something moved since the last picture, or its canvas changed. */
   private moving: boolean = true;
 
-  /** Seconds before the next turn of the sequence, and the turn. */
+  /** Seconds before the next turn of the sequence, and the last turn. */
   private wait: number = 0;
 
-  private turn: number = 0;
+  private turn: number = -1;
 
   /** Seconds the camera has been moving by itself. */
   private drift: number = 0;
@@ -167,6 +174,7 @@ export class KeyPad {
     this.ready = new Promise<boolean>((resolve: (drawn: boolean) => void): void => {
       this.settleReady = resolve;
     });
+    this.playing = !options.still;
     this.grid = padGrid(keys);
     this.scene = new PadScene(keys);
     this.sequence = this.scene.keys
@@ -241,14 +249,16 @@ export class KeyPad {
    * Method play
    *
    * @description
-   * Whether the pad plays by itself (sequence and camera). Paused, it still answers the pointer and draws only
-   * what changes.
+   * Whether the pad moves. Otherwise it is a picture: nothing plays, the camera stands where it is, and a press shows its
+   * result at once.
    *
-   * @param {boolean} playing - True at the start.
+   * @param {boolean} playing - At the start, what its options say (`still`).
    */
   public play(playing: boolean): void {
+    if (playing === this.playing || this.destroyed) return;
     this.playing = playing;
-    this.wake();
+    if (!playing) this.stop();
+    this.redraw();
   }
 
   /**
@@ -289,7 +299,8 @@ export class KeyPad {
    * Method press
    *
    * @description
-   * Holds down the key of a technology. Let go, it stays down until the sequence goes on.
+   * Holds down the key of a technology. Let go, it gives way to the kept one, or stays down until the sequence
+   * goes on.
    *
    * @param {string | null} tech - Null lets it go; a technology without a key does the same.
    * @param {boolean} strike - A click or a tap: a deeper press and a ring of light through the gaps.
@@ -300,18 +311,42 @@ export class KeyPad {
     if (!key) {
       if (!this.hand) return;
       this.hand = null;
-      this.scene.release();
       this.wait = AFTER_READER;
-      this.wake();
+      this.answer(this.scene.release());
       return;
     }
     this.hand = key;
     const other: boolean = this.scene.lower(key, true);
-    if (strike && !this.options.still) this.scene.strike(key);
-    if (other || strike) this.moving = true;
-    if (this.live && this.options.still && other) this.redraw();
-    else this.wake();
-    if (other && this.live) this.tell(key);
+    if (strike && this.playing) {
+      this.scene.strike(key);
+      this.moving = true;
+    }
+    this.answer(other);
+  }
+
+  /**
+   * Method keep
+   *
+   * @description
+   * Leaves the key of a technology down, whatever the pointer does: the sequence waits, and the pad keeps its
+   * light while another key is held. The key kept before the first picture is already down in it.
+   *
+   * @param {string | null} tech - Null lets it come back up, and the sequence goes on from it at once; a technology
+   *   without a key does the same.
+   */
+  public keep(tech: string | null): void {
+    const key: KeyState | null = tech === null ? null : (this.find(tech) ?? null);
+    if (this.destroyed || key === this.kept) return;
+    const before: KeyState | null = this.scene.current;
+    this.kept = key;
+    this.scene.keep(key);
+    // Its light may have to come back to the pad, even when no key moves.
+    this.moving = true;
+    if (key) this.answer(key !== before);
+    else {
+      this.hand = null;
+      this.answer(this.live && this.next());
+    }
   }
 
   /**
@@ -324,7 +359,7 @@ export class KeyPad {
    * @param {number} y - From -0.5 at the top to 0.5 at the bottom, 0 at rest.
    */
   public lean(x: number, y: number): void {
-    if (this.destroyed || this.options.still || this.quality.sparse) return;
+    if (this.destroyed || !this.playing || this.quality.sparse) return;
     this.lead[0] = Math.min(0.5, Math.max(-0.5, x));
     this.lead[1] = Math.min(0.5, Math.max(-0.5, y));
     this.moving = true;
@@ -393,14 +428,8 @@ export class KeyPad {
   private begin(): void {
     if (this.begun) return;
     this.begun = true;
-    const first: KeyState | null | undefined = this.scene.current ?? this.sequence[0];
-    if (!first) return;
-    if (!this.scene.current) {
-      this.scene.lower(first, false);
-      this.turn = 1;
-      this.wait = TURN;
-    }
-    this.tell(first);
+    if (!this.scene.current) this.next();
+    if (this.scene.current) this.tell(this.scene.current);
   }
 
   /** The browser took the context: it gives it back only to who asks. */
@@ -412,6 +441,14 @@ export class KeyPad {
 
   private find(tech: string): KeyState | undefined {
     return this.scene.keys.find((key: KeyState): boolean => key.tech === tech);
+  }
+
+  /** Shows what the reader did: at once in a still picture, in the next frame otherwise. */
+  private answer(other: boolean): void {
+    if (other) this.moving = true;
+    if (this.live && !this.playing && this.moving) this.redraw();
+    else this.wake();
+    if (other && this.live && this.scene.current) this.tell(this.scene.current);
   }
 
   private tell({ tech }: KeyState): void {
@@ -451,16 +488,21 @@ export class KeyPad {
     );
   }
 
+  /** Whether the sequence goes on by itself: a key that the reader holds or left down stops it. */
+  private get waiting(): boolean {
+    return !this.hand && !this.kept && this.sequence.length > 0;
+  }
+
   /** Whether the camera moves by itself. */
   private get drifting(): boolean {
-    return this.playing && !this.quality.sparse;
+    return !this.quality.sparse;
   }
 
   /** Draws at once: the canvas is empty, or still pictures have no next frame. */
   private redraw(): void {
     this.moving = true;
     if (!this.live || !this.visible || !this.placement) return;
-    if (this.options.still) {
+    if (!this.playing) {
       this.scene.settle();
       this.moving = false;
     }
@@ -474,20 +516,24 @@ export class KeyPad {
     this.settleReady(true);
   }
 
-  /** Asks for the next frame, or waits for the next turn when nothing moves until then. */
+  /** Asks for the next frame, or waits for the next turn, or for the next try, when nothing moves until then. */
   private wake(): void {
-    if (!this.live || !this.visible || !this.placement || this.options.still) return;
+    if (!this.live || !this.visible || !this.placement || !this.playing) return;
     if (this.moving || this.drifting) {
       clearTimeout(this.timer);
       this.timer = undefined;
       this.frame ||= requestAnimationFrame(this.step);
-    } else if (this.playing && !this.hand && this.sequence.length > 0) {
-      this.timer ??= setTimeout((): void => {
-        this.timer = undefined;
-        this.wait = 0;
-        this.moving = true;
-        this.wake();
-      }, this.wait * 1000);
+    } else if (this.waiting || this.quality.hopeful) {
+      this.timer ??= setTimeout(
+        (): void => {
+          this.timer = undefined;
+          if (!this.waiting) this.quality.hope();
+          this.wait = 0;
+          this.moving = true;
+          this.wake();
+        },
+        (this.waiting ? this.wait : NEXT_TRY) * 1000,
+      );
     } else this.stop();
   }
 
@@ -515,16 +561,16 @@ export class KeyPad {
 
   /** Gives its turn to the next technology, in real time: a slow machine does not hold it back. */
   private count(seconds: number): void {
-    if (!this.playing || this.hand || this.sequence.length === 0) return;
+    if (!this.waiting) return;
     this.wait -= seconds;
-    if (this.wait <= 0) this.next();
+    if (this.wait <= 0 && this.next() && this.scene.current) this.tell(this.scene.current);
   }
 
   /** Moves everything for a while. */
   private advance(seconds: number): void {
     this.moving = this.scene.advance(seconds);
     if (this.quality.sparse) return;
-    if (this.playing) this.drift += seconds;
+    this.drift += seconds;
     const share: number = 1 - Math.exp(-seconds / LEAN_TIME);
     for (let axis: number = 0; axis < 2; axis++) {
       const goal: number = this.lead[axis] ?? 0;
@@ -535,12 +581,15 @@ export class KeyPad {
     }
   }
 
-  private next(): void {
+  /** Lights the technology that follows the one that is lit; returns whether there was another one. */
+  private next(): boolean {
     this.wait = TURN;
-    let key: KeyState | undefined = this.sequence[this.turn++ % this.sequence.length];
-    // The reader may have lit it already.
-    if (key === this.scene.current) key = this.sequence[this.turn++ % this.sequence.length];
-    if (key && this.scene.lower(key, false)) this.tell(key);
+    const lit: number = this.sequence.findIndex(
+      (key: KeyState): boolean => key === this.scene.current,
+    );
+    this.turn = ((lit < 0 ? this.turn : lit) + 1) % this.sequence.length;
+    const key: KeyState | undefined = this.sequence[this.turn];
+    return key !== undefined && this.scene.lower(key, false);
   }
 
   /** Times the picture that was just ordered, without holding the page: its end is asked for now and then. */

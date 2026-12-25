@@ -1,0 +1,119 @@
+<ui-page-header>
+  <a uiPageHeaderBack routerLink="../.." i18n="@@admin.mails.title">Mails</a>
+  <!-- One node per branch: content projection only reaches a branch's single root (NG8011). -->
+  @if (name(); as title) {
+    <h1 uiPageHeaderTitle>{{ title }}</h1>
+  } @else {
+    <div uiPageHeaderTitle aria-hidden="true"><div uiSkeleton class="h-6 w-56"></div></div>
+  }
+  @if (template(); as current) {
+    <p uiPageHeaderMeta>
+      @if (current.builtIn && current.version === 0) {
+        <ng-container i18n="@@admin.mails.template.shipped">Texte d’origine</ng-container>
+      } @else {
+        <ng-container i18n="@@admin.mails.template.version"
+          >Version {{ current.version }}</ng-container
+        >
+      }
+    </p>
+  } @else if (creating()) {
+    <p uiPageHeaderMeta i18n="@@admin.mails.template.createHint">
+      Proposé dans les réponses dès son enregistrement.
+    </p>
+  }
+  @if (restorable()) {
+    <div uiPageHeaderActions>
+      <button
+        uiBtn
+        variant="ghost"
+        size="sm"
+        class="pointer-coarse:h-10"
+        type="button"
+        [disabled]="store.writing()"
+        (click)="restore()"
+      >
+        <span i18n="@@admin.mails.action.restore"
+          >Rétablir<span class="@max-[640px]:sr-only"> le texte d’origine</span></span
+        >
+      </button>
+    </div>
+  }
+  @if (removable()) {
+    <div uiPageHeaderActions>
+      <button
+        uiBtn
+        variant="ghost"
+        size="sm"
+        class="pointer-coarse:h-10"
+        type="button"
+        i18n="@@admin.mails.action.delete"
+        [disabled]="store.writing()"
+        (click)="remove()"
+      >
+        Supprimer
+      </button>
+    </div>
+  }
+</ui-page-header>
+
+<div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+  <!-- While it loads, the page already has the columns of its form and of its preview. -->
+  <div [class]="loading() ? columns : 'contents'">
+    <ui-form-alerts
+      conflictTitle="Ce mail a été modifié ailleurs depuis son ouverture."
+      i18n-conflictTitle="@@admin.mails.template.conflict"
+      failureTitle="Impossible de charger ce mail"
+      i18n-failureTitle="@@admin.mails.template.loadFailed"
+      missingTitle="Modèle introuvable"
+      i18n-missingTitle="@@admin.mails.template.missing"
+      missingHint="Il a peut-être été supprimé."
+      i18n-missingHint="@@admin.mails.template.missingHint"
+      backLabel="Tous les mails"
+      i18n-backLabel="@@admin.mails.template.back"
+      loadingLabel="Chargement du mail…"
+      i18n-loadingLabel="@@admin.mails.template.loading"
+      [sections]="2"
+      [ready]="values() !== null"
+      [conflict]="store.conflict()"
+      [failure]="failure()"
+      (reloaded)="reload()"
+    />
+    @if (loading()) {
+      <div uiTile class="flex min-w-0 flex-col gap-5 p-7 @max-[640px]:p-5" aria-hidden="true">
+        <div class="flex min-w-0 flex-col gap-2">
+          <span uiSkeleton class="h-6 w-24"></span>
+          <span uiSkeleton class="h-6 w-64 max-w-full"></span>
+        </div>
+        <span uiSkeleton class="h-96 w-full"></span>
+        <span uiSkeleton class="h-9 w-44 rounded-full"></span>
+      </div>
+    }
+  </div>
+
+  @if (values(); as initial) {
+    <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
+    <contact-mail-template-form
+      class="flex flex-1 flex-col"
+      [kind]="kind()"
+      [values]="initial"
+      [variables]="variables()"
+      [creating]="creating()"
+      [pending]="store.writing()"
+      [serverErrors]="store.writeError()?.fieldErrors ?? []"
+      (submitted)="save($event)"
+    >
+      <contact-mail-preview
+        [mail]="mail()"
+        [locale]="kind() === 'notification' ? null : (text()?.locale ?? null)"
+        [valid]="text()?.valid ?? false"
+        [stale]="stale()"
+        [failure]="previewFailure()"
+        [rendering]="previews.rendering()"
+        [testing]="previews.testing()"
+        [notifyTo]="store.settings()?.notifyTo ?? null"
+        (retried)="retryPreview()"
+        (testRequested)="test()"
+      />
+    </contact-mail-template-form>
+  }
+</div>

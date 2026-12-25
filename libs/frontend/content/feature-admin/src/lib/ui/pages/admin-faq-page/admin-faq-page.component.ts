@@ -10,15 +10,14 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucidePlus } from '@ng-icons/lucide';
+import { lucidePlus } from '@ng-icons/lucide';
 import { type AdminFaqEntry, AdminFaqStore } from '@vfortin/content-web-data-access/admin';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
   ButtonDirective,
   ConfirmDialogService,
+  FormAlertsComponent,
   PAGE_HEADER_IMPORTS,
+  restoreFocus,
   ToastService,
   type SortableMove,
 } from '@vfortin/ui';
@@ -36,16 +35,14 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
  * before the answer and restores the previous order on a refusal), deletes after a danger
  * confirmation (focus back on the row's menu button, or on the next row's once it is gone), and toasts
  * each outcome with the site update notice. A version conflict reloads the list and warns; a failed
- * load stays an inline alert offering to retry. Copy is French source with English targets.
+ * load leaves a tile offering to retry. Copy is French source with English targets.
  */
 @Component({
   selector: 'content-admin-faq-page',
   imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
     ButtonDirective,
     FaqListDataviewComponent,
+    FormAlertsComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     RouterLink,
@@ -102,14 +99,12 @@ export class AdminFaqPageComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the creation link and the load alert.
+   * Lucide icons of the creation link.
    */
   protected readonly icons: {
     readonly create: typeof lucidePlus;
-    readonly error: typeof lucideCircleAlert;
   } = {
     create: lucidePlus,
-    error: lucideCircleAlert,
   } as const;
 
   /**
@@ -208,8 +203,27 @@ export class AdminFaqPageComponent {
    *
    * @returns {Promise<void>} Completion after the load.
    */
-  protected reload(): Promise<void> {
+  private reload(): Promise<void> {
     return this.store.load();
+  }
+
+  /**
+   * Method retry
+   * @method retry
+   *
+   * @description
+   * Loads the list again after a failure. The button pressed leaves with its alert: the focus goes to that of the
+   * next failure, else to the first control of the list.
+   *
+   * @returns {Promise<void>} Completion after the load.
+   */
+  protected async retry(): Promise<void> {
+    await this.reload();
+    restoreFocus(
+      this.host,
+      'ui-form-alerts button, content-faq-list-dataview :is(a, button)',
+      this.injector,
+    );
   }
 
   /**
@@ -255,7 +269,7 @@ export class AdminFaqPageComponent {
   protected async remove(entry: AdminFaqEntry): Promise<void> {
     const trigger: HTMLButtonElement | null = this.dataview()?.actionsTrigger(entry) ?? null;
     const confirmed: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.faq.confirm.delete.title:Supprimer « ${entry.question.fr}:question: » ?`,
+      title: $localize`:@@admin.faq.confirm.delete.title:Supprimer «\u00a0${entry.question.fr}:question:\u00a0»\u00a0?`,
       description: $localize`:@@admin.faq.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.faq.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.faq.action.cancel:Annuler`,
@@ -271,14 +285,14 @@ export class AdminFaqPageComponent {
       this.injector,
     );
     if (await this.store.remove(entry)) {
-      keepFocus();
       this.toasts.success(
-        $localize`:@@admin.faq.toast.deleted:« ${entry.question.fr}:question: » supprimée.`,
+        $localize`:@@admin.faq.toast.deleted:«\u00a0${entry.question.fr}:question:\u00a0» supprimée.`,
         { description: withSiteRebuildNotice() },
       );
     } else {
       await this.reportFailure();
     }
+    keepFocus();
   }
 
   /**
@@ -293,7 +307,7 @@ export class AdminFaqPageComponent {
   private async reportFailure(): Promise<void> {
     if (this.store.conflict()) {
       this.toasts.warning(
-        $localize`:@@admin.faq.toast.listChanged:La liste a été modifiée entre-temps : elle a été rechargée, recommencez.`,
+        $localize`:@@admin.faq.toast.listChanged:La liste a été modifiée entre-temps\u00a0: elle a été rechargée, recommencez.`,
       );
       await this.reload();
       this.store.resetWriteState();

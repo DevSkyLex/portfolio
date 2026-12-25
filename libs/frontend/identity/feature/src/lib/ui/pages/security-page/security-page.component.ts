@@ -15,7 +15,7 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideCircleAlert, lucideCopy } from '@ng-icons/lucide';
 import { TwoFactorStore, type TwoFactorStoreType } from '@vfortin/identity-web-data-access';
 import {
-  AlertDirective,
+  ALERT_IMPORTS,
   BadgeDirective,
   ButtonDirective,
   type DialogRef,
@@ -25,16 +25,15 @@ import {
   DialogService,
   DialogTitleDirective,
   PAGE_HEADER_IMPORTS,
+  SETTINGS_SECTION,
   SkeletonDirective,
+  TileDirective,
   ToastService,
   TooltipDirective,
 } from '@vfortin/ui';
 import type { TwoFactorMaterial } from '@internal/identity-web-feature/lib/models/two-factor-material/two-factor-material.type';
 import type { TwoFactorFailure } from '@internal/identity-web-feature/lib/models/two-factor-failure/two-factor-failure.type';
-import {
-  SETTINGS_SECTION,
-  SETTING_ROW,
-} from '@internal/identity-web-feature/lib/constants/settings-section.constants';
+import { SETTING_ROW } from '@internal/identity-web-feature/lib/constants/setting-row.constants';
 import { TWO_FACTOR_TOASTS } from '@internal/identity-web-feature/lib/constants/two-factor-toasts.constants';
 import { QrCodeComponent } from '@internal/identity-web-feature/lib/ui/components/qr-code/qr-code.component';
 import { ConnectedApplicationsSectionComponent } from '@internal/identity-web-feature/lib/ui/sections/connected-applications-section/connected-applications-section.component';
@@ -52,7 +51,7 @@ import { toSecretGroups } from '@internal/identity-web-feature/lib/utils/secret-
  *
  * @description
  * "Sécurité" administration page (D17, D36), on the settings layout of the administration: a
- * « Connexion » section whose setting rows (title, one line of status, action at the end) are the
+ * « Connexion » tile whose setting rows (title and state, description, action at the end) are the
  * optional one-time code and the trusted devices, then the connected MCP applications (D45, their own
  * section component), and the dialogs that enable the code (password, then QR code or key, then a
  * code) or disable it (password and code). The pending secret lives only in this component while the
@@ -62,7 +61,7 @@ import { toSecretGroups } from '@internal/identity-web-feature/lib/utils/secret-
 @Component({
   selector: 'identity-security-page',
   imports: [
-    AlertDirective,
+    ALERT_IMPORTS,
     BadgeDirective,
     ButtonDirective,
     ConnectedApplicationsSectionComponent,
@@ -73,6 +72,7 @@ import { toSecretGroups } from '@internal/identity-web-feature/lib/utils/secret-
     PAGE_HEADER_IMPORTS,
     QrCodeComponent,
     SkeletonDirective,
+    TileDirective,
     TooltipDirective,
     TwoFactorCodeFormComponent,
     TwoFactorDisableFormComponent,

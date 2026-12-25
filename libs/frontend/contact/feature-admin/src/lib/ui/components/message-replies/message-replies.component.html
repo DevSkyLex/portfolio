@@ -1,0 +1,144 @@
+@if (replies().length > 0) {
+  <ol
+    class="flex flex-col gap-8"
+    role="list"
+    data-slot="message-replies"
+    aria-label="Vos réponses"
+    i18n-aria-label="@@admin.inbox.replies.label"
+  >
+    @for (reply of replies(); track reply.id) {
+      @let status = statuses[reply.status];
+      <li
+        class="flex animate-fade-up flex-col gap-5 border-t border-border pt-8 outline-none motion-reduce:animate-none"
+        data-slot="message-reply"
+        tabindex="-1"
+        [id]="'reply-' + reply.id"
+        [attr.data-status]="reply.status"
+      >
+        <div class="flex items-center gap-3 text-sm/5">
+          <span
+            uiAvatar
+            class="size-10 border-transparent bg-surface-selected text-fg"
+            aria-hidden="true"
+          >
+            <span uiAvatarFallback>
+              <ng-icon [svg]="icons.reply" size="16" strokeWidth="2.25" />
+            </span>
+          </span>
+          <div class="flex min-w-0 flex-1 flex-col">
+            <p class="text-[0.9375rem]/5 font-medium text-fg" i18n="@@admin.inbox.replies.you">
+              Vous
+            </p>
+            <!-- Read out when it changes: the reply leaves a few seconds after it was written. -->
+            <span aria-live="polite" data-slot="reply-status">
+              <span
+                uiBadge
+                dot
+                appearance="ghost"
+                class="px-0 text-sm/5 font-normal"
+                [variant]="status.variant"
+                >{{ status.label }}</span
+              >
+            </span>
+          </div>
+          <p class="shrink-0 text-fg-muted tabular-nums">
+            <time [attr.datetime]="moment(reply)">{{ when(moment(reply)) }}</time>
+          </p>
+        </div>
+        <!-- With the state it explains: the text under it can be long. -->
+        @if (reply.status === 'failed') {
+          <div
+            uiAlert
+            variant="danger"
+            role="status"
+            class="rounded-none border-0 bg-transparent p-0"
+          >
+            <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+            <p uiAlertTitle>{{ failure(reply) }}</p>
+            <div uiAlertDescription class="mt-3">
+              <button
+                uiBtn
+                size="sm"
+                class="pointer-coarse:h-10"
+                variant="secondary"
+                type="button"
+                aria-label="Réessayer l’envoi"
+                i18n-aria-label="@@admin.inbox.replies.retryLabel"
+                [attr.aria-disabled]="retryingId() === null ? null : 'true'"
+                (click)="retry(reply)"
+              >
+                @if (retryingId() === reply.id) {
+                  <ui-spinner size="sm" label="" />
+                }
+                <ng-container i18n="@@admin.inbox.replies.retry">Réessayer</ng-container>
+              </button>
+            </div>
+          </div>
+        } @else if (reply.status === 'queued' && delay(reply); as why) {
+          <p class="flex items-start gap-2 text-sm/6 text-fg-muted" data-slot="reply-delay">
+            <ng-icon
+              class="mt-1 shrink-0"
+              [svg]="icons.delay"
+              size="16"
+              strokeWidth="2.25"
+              aria-hidden="true"
+            />
+            {{ why }}
+          </p>
+        }
+        @if (otherSubject(reply)) {
+          <p
+            class="text-sm/6 wrap-anywhere text-fg-muted"
+            data-slot="reply-subject"
+            i18n="@@admin.inbox.replies.subject"
+          >
+            Objet&nbsp;: <span class="text-fg">{{ reply.subject }}</span>
+          </p>
+        }
+        <p
+          class="max-w-[54ch] text-base/7 wrap-anywhere whitespace-pre-line text-fg"
+          data-slot="reply-text"
+          [textContent]="reply.body"
+        ></p>
+      </li>
+    }
+  </ol>
+} @else if (expected() && loading()) {
+  <!-- The place of a reply, on the lines it will take. -->
+  <div class="flex flex-col gap-5 border-t border-border pt-8" role="status">
+    <span class="sr-only" i18n="@@admin.inbox.replies.loading">Lecture de vos réponses…</span>
+    <div class="flex items-center gap-3" aria-hidden="true">
+      <span uiSkeleton class="size-10 rounded-full"></span>
+      <div class="flex flex-col gap-2">
+        <span uiSkeleton class="h-3.5 w-16 rounded-full"></span>
+        <span uiSkeleton class="h-3 w-20 rounded-full"></span>
+      </div>
+    </div>
+    <div class="flex max-w-[54ch] flex-col gap-3" aria-hidden="true">
+      <span uiSkeleton class="h-3.5 rounded-full"></span>
+      <span uiSkeleton class="h-3.5 w-2/3 rounded-full"></span>
+    </div>
+  </div>
+} @else if (expected() && failed()) {
+  <div class="border-t border-border pt-8">
+    <div uiAlert variant="danger" class="rounded-none border-0 bg-transparent p-0">
+      <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+      <p uiAlertTitle i18n="@@admin.inbox.replies.loadFailed">
+        Vos réponses n’ont pas pu être lues.
+      </p>
+      <div uiAlertDescription class="mt-3">
+        <button
+          uiBtn
+          size="sm"
+          class="pointer-coarse:h-10"
+          variant="secondary"
+          type="button"
+          (click)="reload()"
+          i18n="@@admin.inbox.retry"
+        >
+          Réessayer
+        </button>
+      </div>
+    </div>
+  </div>
+}

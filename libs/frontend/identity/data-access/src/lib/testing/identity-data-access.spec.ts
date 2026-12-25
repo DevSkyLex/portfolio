@@ -250,6 +250,34 @@ describe('authInterceptor', () => {
     expect(session.authenticated()).toBe(false);
   });
 
+  it('asks once for a session that has ended, then finds the one opened from another tab', async () => {
+    const { http, backend, session }: ReturnType<typeof setup> = setup();
+    const save = (): Promise<unknown> =>
+      firstValueFrom(http.put<unknown>('/api/content/admin/profile', { name: 'V' }));
+
+    const refused: Promise<void> = expect(save()).rejects.toMatchObject({ status: 401 });
+    await flushMicrotasks();
+    backend.expectOne('/api/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+    await flushMicrotasks();
+    backend
+      .expectOne('/api/content/admin/profile')
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+    await flushMicrotasks();
+    await refused;
+    backend.expectNone('/api/auth/refresh');
+
+    // The owner has signed in from another tab: the cookie that both tabs share is valid again.
+    const saved: Promise<unknown> = save();
+    await flushMicrotasks();
+    backend.expectOne('/api/auth/refresh').flush({ accessToken: 'jwt-8', expiresIn: 300 });
+    await flushMicrotasks();
+    const call: TestRequest = backend.expectOne('/api/content/admin/profile');
+    expect(call.request.headers.get('authorization')).toBe('Bearer jwt-8');
+    call.flush({ ok: true });
+    await expect(saved).resolves.toEqual({ ok: true });
+    expect(session.authenticated()).toBe(true);
+  });
+
   it('decorates the second-factor routes but not the login, code, refresh and logout calls', () => {
     expect(isAdminApi('/api/auth/totp')).toBe(true);
     expect(isAdminApi('/api/auth/totp/setup')).toBe(true);

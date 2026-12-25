@@ -10,14 +10,12 @@ import {
   signal,
   untracked,
   viewChild,
-  type InputSignal,
+  type InputSignalWithTransform,
   type Signal,
   type WritableSignal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   type AdminFaqEntry,
   AdminFaqStore,
@@ -25,21 +23,18 @@ import {
   toFaqEntryDraft,
 } from '@vfortin/content-web-data-access/admin';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
   ButtonDirective,
   ConfirmDialogService,
+  FormAlertsComponent,
+  modalOpen,
   PAGE_HEADER_IMPORTS,
+  savedId,
   SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { FaqEntryFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/faq-entry-form/faq-entry-form.component';
 import type { FaqEntryFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/faq-entry-form/models/faq-entry-form-values.model';
 import { faqDocumentTitle } from '@internal/content-web-feature-admin/lib/utils/faq-document-title/faq-document-title.utils';
-import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
-import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
 
 /**
@@ -47,9 +42,9 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
  * @class AdminFaqEditPageComponent
  *
  * @description
- * Editor of a FAQ question, or of a new one on the `new` route: one page bar (link back to the list,
+ * Editor of a FAQ question, or of a new one at `new`: one page bar (link back to the list,
  * the question, its version, « Supprimer »), then the form over the full width. Saves with `If-Match`
- * (Ctrl/Cmd+S, the save bar), creates then moves to the new question's address, deletes after a danger
+ * (Ctrl/Cmd+S, the save bar), gives the page the address of a question it creates without moving it, deletes after a danger
  * confirmation and asks before leaving a dirty form. The save bar says that a save succeeded, toasts
  * report a creation, a deletion and every failure; a version conflict stays an inline alert offering to
  * reload, a missing question (404) links back to the list. Copy is French source with English targets.
@@ -57,13 +52,9 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
 @Component({
   selector: 'content-admin-faq-edit-page',
   imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
     ButtonDirective,
-    ConflictAlertDirective,
     FaqEntryFormComponent,
-    NgIcon,
+    FormAlertsComponent,
     PAGE_HEADER_IMPORTS,
     RouterLink,
     SkeletonDirective,
@@ -85,11 +76,14 @@ export class AdminFaqEditPageComponent {
    * @readonly
    *
    * @description
-   * Question identifier from the route; absent on the `new` route.
+   * Question identifier from the route, none for a question that is not saved yet.
    *
-   * @type {InputSignal<string | undefined>}
+   * @type {InputSignalWithTransform<string | undefined, string | undefined>}
    */
-  public readonly id: InputSignal<string | undefined> = input<string | undefined>(undefined);
+  public readonly id: InputSignalWithTransform<string | undefined, string | undefined> = input<
+    string | undefined,
+    string | undefined
+  >(undefined, { transform: savedId });
 
   /**
    * Property store
@@ -121,11 +115,13 @@ export class AdminFaqEditPageComponent {
    * @readonly
    *
    * @description
-   * Whether the page creates a question.
+   * Whether the page holds a question that is not saved yet; its first save ends it, before the address changes.
    *
    * @type {Signal<boolean>}
    */
-  protected readonly creating: Signal<boolean> = computed<boolean>((): boolean => !this.id());
+  protected readonly creating: Signal<boolean> = computed<boolean>(
+    (): boolean => !this.id() && !this.entry(),
+  );
 
   /**
    * Property heading
@@ -161,29 +157,6 @@ export class AdminFaqEditPageComponent {
     });
 
   /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Lucide icons of the alerts.
-   */
-  protected readonly icons: {
-    readonly conflict: typeof lucideTriangleAlert;
-    readonly error: typeof lucideCircleAlert;
-  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes of the loading placeholder, the form's own.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
-
-  /**
    * Property form
    * @readonly
    *
@@ -213,7 +186,7 @@ export class AdminFaqEditPageComponent {
    * Property leaving
    *
    * @description
-   * Set once a creation or a deletion succeeded, so that its own navigation passes the leave guard.
+   * Set while a creation or a deletion moves to its address, so that it passes the leave guard.
    *
    * @type {boolean}
    */
@@ -283,7 +256,7 @@ export class AdminFaqEditPageComponent {
    *
    * @description
    * Replaces the projection for every routed identity, ignoring obsolete answers, and follows the
-   * document title.
+   * document title. The address that a question has just been given by its first save changes nothing.
    */
   public constructor() {
     effect((onCleanup): void => {
@@ -293,6 +266,7 @@ export class AdminFaqEditPageComponent {
         active = false;
       });
       untracked((): void => {
+        if (id !== undefined && id === this.entry()?.id) return;
         this.entry.set(null);
         this.store.resetWriteState();
         if (id === undefined) return;
@@ -320,7 +294,7 @@ export class AdminFaqEditPageComponent {
     if (this.store.writing()) return false;
     if (!this.dirty()) return true;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.faq.confirm.leave.title:Quitter sans enregistrer ?`,
+      title: $localize`:@@admin.faq.confirm.leave.title:Quitter sans enregistrer\u00a0?`,
       description: $localize`:@@admin.faq.confirm.changesLost:Les modifications de cette question seront perdues.`,
       confirmLabel: $localize`:@@admin.faq.confirm.leave.confirm:Quitter`,
       cancelLabel: $localize`:@@admin.faq.confirm.keepEditing:Continuer la modification`,
@@ -385,8 +359,8 @@ export class AdminFaqEditPageComponent {
    * @method save
    *
    * @description
-   * Creates the question, then moves to its address, or saves it with `If-Match`: the answer resets
-   * the form and the save bar confirms it. A toast reports a creation or a failure.
+   * Creates the question, then gives the page its address, or saves it with `If-Match`: the answer resets
+   * the form, which stays with its focus, and the save bar confirms it. A toast reports a creation or a failure.
    *
    * @param {FaqEntryFormValues} values - Valid values from the form.
    *
@@ -401,11 +375,17 @@ export class AdminFaqEditPageComponent {
         return;
       }
       this.toasts.success(
-        $localize`:@@admin.faq.toast.created:« ${created.question.fr}:question: » ajoutée.`,
+        $localize`:@@admin.faq.toast.created:«\u00a0${created.question.fr}:question:\u00a0» ajoutée.`,
         { description: withSiteRebuildNotice() },
       );
+      this.entry.set(created);
       this.leaving = true;
-      await this.router.navigate(['..', created.id], { relativeTo: this.route, replaceUrl: true });
+      await this.router.navigate(['..', created.id], {
+        relativeTo: this.route,
+        replaceUrl: true,
+        scroll: 'manual',
+      });
+      this.leaving = false;
       return;
     }
     const current: AdminFaqEntry | null = this.entry();
@@ -431,7 +411,7 @@ export class AdminFaqEditPageComponent {
     const entry: AdminFaqEntry | null = this.entry();
     if (!entry || this.store.writing()) return;
     const confirmed: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.faq.confirm.delete.title:Supprimer « ${entry.question.fr}:question: » ?`,
+      title: $localize`:@@admin.faq.confirm.delete.title:Supprimer «\u00a0${entry.question.fr}:question:\u00a0»\u00a0?`,
       description: $localize`:@@admin.faq.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.faq.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.faq.action.cancel:Annuler`,
@@ -440,7 +420,7 @@ export class AdminFaqEditPageComponent {
     if (!confirmed) return;
     if (await this.store.remove(entry)) {
       this.toasts.success(
-        $localize`:@@admin.faq.toast.deleted:« ${entry.question.fr}:question: » supprimée.`,
+        $localize`:@@admin.faq.toast.deleted:«\u00a0${entry.question.fr}:question:\u00a0» supprimée.`,
         { description: withSiteRebuildNotice() },
       );
       this.leaving = true;
@@ -480,6 +460,8 @@ export class AdminFaqEditPageComponent {
   private followTitle(): void {
     const title: Title = inject<Title>(Title);
     effect((): void => {
+      // The router puts the title of the route at each address.
+      this.id();
       const current: AdminFaqEntry | null = this.entry();
       const missing: boolean = !current && this.store.loadCallState().error?.status === 404;
       const name: string | null = current

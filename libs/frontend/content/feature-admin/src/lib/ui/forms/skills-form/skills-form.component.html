@@ -1,0 +1,274 @@
+<!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
+<form
+  id="edit-skills-form"
+  class="flex flex-1 flex-col gap-5 outline-none"
+  tabindex="-1"
+  novalidate
+  (submit)="onSubmit($event)"
+>
+  <p class="sr-only" role="status">{{ notice() }}</p>
+
+  <div [class]="settings.layout">
+    <section
+      uiTile
+      class="animate-arrive motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="edit-skills-groups"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-skills-groups" [class]="settings.title" i18n="@@admin.skills.groups.title">
+          Groupes
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.skills.groups.shown">
+          Chaque groupe est un bloc de la section «&nbsp;Ce que je fais&nbsp;» de l’accueil, dans
+          cet ordre. Le titre de la section se modifie dans
+          <a routerLink="/admin/site" [class]="link">Site</a>.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        class="@container/rows gap-5"
+        aria-labelledby="edit-skills-groups"
+        [disabled]="pending()"
+      >
+        @if (rows().length > 0) {
+          <!-- Rows reorder by dragging their grip, or with its arrow keys. Beside the title of the tile, the first name is level with it. -->
+          <ul
+            class="-my-2 flex flex-col divide-y divide-border @4xl/settings:-mt-0.5"
+            role="list"
+            uiSortableList
+            [class]="still() ? '[&_[data-slot=collapsible-content]]:transition-none' : ''"
+            [disabled]="pending()"
+            (moved)="reorder($event)"
+          >
+            @for (row of rows(); track row.key; let i = $index) {
+              @if (skillsForm.groups[i]; as group) {
+                @let id = rowId(row.key);
+                @let open = opened().has(row.key);
+                @let toFix = !open && failed(group);
+                <!-- Its own container: the dragged copy of the row leaves the list. That copy stays folded. -->
+                <li
+                  class="@container/row [&.cdk-drag-placeholder_[data-slot=collapsible-content]]:hidden [&.cdk-drag-preview]:h-auto! [&.cdk-drag-preview_[data-slot=collapsible-content]]:hidden"
+                  [id]="id"
+                  [uiSortableItem]="i"
+                >
+                  <div
+                    class="group/row"
+                    uiCollapsible
+                    [open]="open"
+                    (openChange)="toggle(row.key, $event)"
+                  >
+                    <div class="group/line relative flex min-h-14 items-center gap-3">
+                      <button
+                        uiBtn
+                        uiSortableHandle
+                        variant="ghost"
+                        size="icon-sm"
+                        type="button"
+                        class="z-1 -ms-2 -me-1 pointer-coarse:-ms-3 pointer-coarse:-me-1 pointer-coarse:size-10"
+                        i18n-uiTooltip="@@admin.skills.group.moveHint"
+                        uiTooltip="Glisser, ou flèches haut et bas"
+                        [id]="id + '-handle'"
+                        [attr.aria-label]="moveLabel(row.name)"
+                        [disabled]="pending()"
+                      >
+                        <ng-icon [svg]="icons.grip" size="16" aria-hidden="true" />
+                      </button>
+                      <div
+                        class="flex min-w-0 flex-1 flex-col gap-y-1.5 py-1.5 @xl/row:flex-row @xl/row:items-center @xl/row:gap-x-6"
+                      >
+                        <div class="flex min-w-0 flex-col @xl/row:flex-1">
+                          <!-- The name alone names the button; its area covers the whole row, under the grip. -->
+                          <button
+                            uiCollapsibleTrigger
+                            class="cursor-pointer truncate text-start text-[0.9375rem]/6 font-medium text-fg outline-none after:absolute after:-inset-x-2 after:inset-y-1 after:rounded-md after:outline-2 after:outline-transparent focus-visible:after:outline-accent/55"
+                            [id]="id + '-toggle'"
+                            [attr.aria-describedby]="
+                              (toFix || row.usage ? id + '-summary ' : '') +
+                                (row.techNames ? id + '-techs-names' : '') || null
+                            "
+                          >
+                            {{ row.name }}
+                          </button>
+                          @if (toFix) {
+                            <span
+                              class="flex items-center gap-1.5 text-sm/5 text-danger-ink"
+                              [id]="id + '-summary'"
+                            >
+                              <ng-icon
+                                [svg]="icons.alert"
+                                size="14"
+                                strokeWidth="2.25"
+                                aria-hidden="true"
+                              />
+                              <ng-container i18n="@@admin.skills.group.toFix"
+                                >À corriger</ng-container
+                              >
+                            </span>
+                          } @else if (row.usage) {
+                            <span class="truncate text-sm/5 text-fg-muted" [id]="id + '-summary'">{{
+                              row.usage
+                            }}</span>
+                          }
+                        </div>
+                        @if (row.techNames) {
+                          <div
+                            class="flex shrink-0 items-center gap-2.5 pb-1.5 text-fg-muted @xl/row:pb-0"
+                          >
+                            @for (tech of row.techs; track tech) {
+                              <content-tech-icon class="size-4" [tech]="tech" />
+                            }
+                            @if (row.more > 0) {
+                              <span class="text-[13px]/4 tabular-nums" aria-hidden="true"
+                                >+{{ row.more }}</span
+                              >
+                            }
+                            <span class="sr-only" [id]="id + '-techs-names'">{{
+                              row.techNames
+                            }}</span>
+                          </div>
+                        }
+                      </div>
+                      <ng-icon
+                        class="shrink-0 text-fg-faint transition-[rotate,color] duration-(--dur-roll) ease-orbit group-hover/line:text-fg group-data-[state=open]/row:rotate-180 motion-reduce:transition-none"
+                        [svg]="icons.unfold"
+                        size="16"
+                        strokeWidth="2.25"
+                        aria-hidden="true"
+                      />
+                    </div>
+                    <!-- The margin around the fields holds the ring of their focus, that the closed row clips. -->
+                    <div class="-mx-1">
+                      <ui-collapsible-content
+                        role="group"
+                        [class]="'flex flex-col gap-5 px-1 pt-3.5 pb-6 @xl/row:ps-9'"
+                        [attr.aria-labelledby]="id + '-toggle'"
+                      >
+                        <content-bilingual-field
+                          label="Domaine"
+                          i18n-label="@@admin.skills.group.domain"
+                          [controlId]="id + '-domain'"
+                          [texts]="group.domain"
+                          [limit]="limits.domain"
+                          [required]="true"
+                        />
+                        <content-bilingual-field
+                          multiline
+                          label="Usage"
+                          i18n-label="@@admin.skills.group.usage"
+                          hint="Ce que vous en faites, en une phrase sous le nom du groupe."
+                          i18n-hint="@@admin.skills.group.usageHint"
+                          [controlId]="id + '-usage'"
+                          [texts]="group.usage"
+                          [limit]="limits.usage"
+                          [required]="true"
+                        />
+                        @let techsError = error(group.techs());
+                        <ui-field
+                          label="Technologies"
+                          i18n-label="@@admin.skills.group.techs"
+                          [controlId]="id + '-techs'"
+                          [required]="true"
+                          [error]="techsError"
+                        >
+                          <content-tech-picker
+                            [controlId]="id + '-techs'"
+                            [limit]="limits.techs"
+                            [describedBy]="techsError ? id + '-techs-error' : undefined"
+                            [formField]="group.techs"
+                          />
+                        </ui-field>
+                        <button
+                          uiBtn
+                          variant="ghost"
+                          size="sm"
+                          class="-ms-3 self-start pointer-coarse:h-10"
+                          type="button"
+                          [attr.aria-label]="removeLabel(row.name)"
+                          (click)="remove(i)"
+                        >
+                          <ng-icon [svg]="icons.remove" size="16" aria-hidden="true" />
+                          <ng-container i18n="@@admin.skills.group.remove"
+                            >Supprimer le groupe</ng-container
+                          >
+                        </button>
+                      </ui-collapsible-content>
+                    </div>
+                  </div>
+                </li>
+              }
+            }
+          </ul>
+          <div class="flex items-center gap-4 @xl/rows:ps-8 @xl/rows:pointer-coarse:ps-9">
+            <button
+              uiBtn
+              variant="secondary"
+              size="sm"
+              class="pointer-coarse:h-10"
+              type="button"
+              id="edit-skills-add"
+              aria-describedby="edit-skills-count"
+              [disabled]="full()"
+              (click)="add()"
+            >
+              <ng-icon [svg]="icons.add" size="16" strokeWidth="2.25" aria-hidden="true" />
+              <ng-container i18n="@@admin.skills.groups.add">Ajouter un groupe</ng-container>
+            </button>
+            <span id="edit-skills-count" class="text-[13px]/5 text-fg-muted tabular-nums"
+              ><span class="sr-only" i18n="@@admin.skills.groups.count">Groupes&nbsp;: </span
+              >{{ rows().length }} / {{ limits.groups }}</span
+            >
+          </div>
+        } @else {
+          <div uiEmpty>
+            <div uiEmptyHeader>
+              <div uiEmptyMedia><ui-key size="lg" [icon]="icons.groups" /></div>
+              <p uiEmptyTitle i18n="@@admin.skills.empty.title">Aucun groupe</p>
+              <p uiEmptyDescription i18n="@@admin.skills.empty.description">
+                Sans groupe, le site reprend les technologies des projets publiés et les classe
+                lui-même&nbsp;: interfaces web, applications mobiles, API et bases de données, tests
+                et outillage.
+              </p>
+            </div>
+            <div uiEmptyContent>
+              <button
+                uiBtn
+                size="sm"
+                class="pointer-coarse:h-10"
+                type="button"
+                id="edit-skills-take"
+                [attr.aria-disabled]="reading() ? 'true' : null"
+                (click)="requestSiteGroups()"
+              >
+                <!-- Until the empty list is saved, the site still shows the stored groups: these are not the current ones. -->
+                @if (values().groups.length > 0) {
+                  <ng-container i18n="@@admin.skills.empty.takeThese"
+                    >Reprendre ces groupes</ng-container
+                  >
+                } @else {
+                  <ng-container i18n="@@admin.skills.empty.take"
+                    >Reprendre les groupes actuels</ng-container
+                  >
+                }
+              </button>
+              <button
+                uiBtn
+                variant="secondary"
+                size="sm"
+                class="pointer-coarse:h-10"
+                type="button"
+                id="edit-skills-add"
+                (click)="add()"
+                i18n="@@admin.skills.groups.add"
+              >
+                Ajouter un groupe
+              </button>
+            </div>
+          </div>
+        }
+      </fieldset>
+    </section>
+  </div>
+
+  <ui-save-bar [dirty]="dirty()" [pending]="pending()" (discarded)="discard()" />
+</form>

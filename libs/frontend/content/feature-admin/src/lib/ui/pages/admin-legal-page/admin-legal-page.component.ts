@@ -11,8 +11,6 @@ import {
   type Signal,
   type WritableSignal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
   type AdminLegalDocument,
   AdminLegalStore,
@@ -20,13 +18,10 @@ import {
   type LegalDocumentKind,
 } from '@vfortin/content-web-data-access/admin';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
-  ButtonDirective,
   ConfirmDialogService,
+  FormAlertsComponent,
+  modalOpen,
   PAGE_HEADER_IMPORTS,
-  SkeletonDirective,
   TabsContentDirective,
   TabsDirective,
   TabsListDirective,
@@ -37,8 +32,6 @@ import { LEGAL_DOCUMENT_TEXTS } from '@internal/content-web-feature-admin/lib/co
 import type { LegalDocumentTexts } from '@internal/content-web-feature-admin/lib/models/legal-document-texts/legal-document-texts.interface';
 import { LegalDocumentFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/legal-document-form/legal-document-form.component';
 import type { LegalDocumentFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/legal-document-form/models/legal-document-form-values.model';
-import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
-import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
 
 /**
  * Component AdminLegalPageComponent
@@ -56,15 +49,9 @@ import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-o
 @Component({
   selector: 'content-admin-legal-page',
   imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
-    ButtonDirective,
-    ConflictAlertDirective,
+    FormAlertsComponent,
     LegalDocumentFormComponent,
-    NgIcon,
     PAGE_HEADER_IMPORTS,
-    SkeletonDirective,
     TabsContentDirective,
     TabsDirective,
     TabsListDirective,
@@ -141,18 +128,6 @@ export class AdminLegalPageComponent {
       (): AdminLegalDocument | null =>
         this.store.documents()?.[this.tab() === 'privacy' ? 'privacy' : 'notice'] ?? null,
     );
-
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Lucide icons of the alerts.
-   */
-  protected readonly icons: {
-    readonly conflict: typeof lucideTriangleAlert;
-    readonly error: typeof lucideCircleAlert;
-  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
 
   /**
    * Property forms
@@ -259,7 +234,7 @@ export class AdminLegalPageComponent {
     if (this.store.writing()) return false;
     if (!this.dirty()) return true;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.legal.leave.title:Quitter sans enregistrer ?`,
+      title: $localize`:@@admin.legal.leave.title:Quitter sans enregistrer\u00a0?`,
       description: $localize`:@@admin.legal.leave.description:Les modifications des documents légaux seront perdues.`,
       confirmLabel: $localize`:@@admin.legal.leave.confirm:Quitter`,
       cancelLabel: $localize`:@@admin.legal.keepEditing:Continuer la modification`,

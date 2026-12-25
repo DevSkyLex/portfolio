@@ -27,7 +27,7 @@ import { lucideArrowLeft } from '@ng-icons/lucide';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="pt-10 pb-16 @max-[768px]:pt-3 @max-[768px]:pb-12">
+    <section class="pt-10 pb-16 @max-[48rem]:pt-3 @max-[48rem]:pb-12">
       <div class="wrap">
         <a
           class="inline-flex min-h-11 items-center gap-2 text-control text-fg-muted transition-colors hover:text-fg motion-reduce:transition-none"
@@ -39,19 +39,24 @@ import { lucideArrowLeft } from '@ng-icons/lucide';
             aria-hidden="true"
           /><ng-container i18n="@@legal.back">Accueil</ng-container></a
         >
-        <div class="mt-7 flex flex-col gap-7 @max-[768px]:mt-4 @max-[768px]:gap-5">
-          <h1 class="font-display text-hero text-balance text-fg @max-[768px]:text-hero-sm">
+        <div class="mt-7 flex flex-col gap-7 @max-[48rem]:mt-4 @max-[48rem]:gap-5">
+          <h1
+            class="animate-arrive font-display text-hero text-balance text-fg motion-reduce:animate-none @max-[48rem]:text-hero-sm"
+          >
             {{ heading() }}
           </h1>
-          <p class="text-[14px]/5 text-fg-muted" i18n="@@legal.updatedOn">
-            Dernière mise à jour : {{ updatedLabel() }}
+          <p
+            class="animate-arrive text-[0.875rem]/5 text-fg-muted [animation-delay:50ms] motion-reduce:animate-none"
+            i18n="@@legal.updatedOn"
+          >
+            Dernière mise à jour&nbsp;: {{ updatedLabel() }}
           </p>
         </div>
       </div>
     </section>
     <div class="wrap">
       <article
-        class="flex max-w-[760px] flex-col gap-16 [&_a]:break-words [&_a]:text-fg [&_a]:underline [&_a]:decoration-border-hover [&_a]:underline-offset-3 [&_a]:transition-[text-decoration-color] [&_a]:duration-150 [&_a]:ease-orbit [&_a:focus-visible]:decoration-current [&_a:hover]:decoration-current [&_dd]:text-fg @max-[768px]:[&_dd]:mb-3 [&_dl]:grid [&_dl]:grid-cols-[140px_minmax(0,1fr)] [&_dl]:gap-x-6 [&_dl]:gap-y-2 [&_dl]:text-[16px]/[26px] @max-[768px]:[&_dl]:grid-cols-1 @max-[768px]:[&_dl]:gap-0 [&_dl>div]:contents [&_dt]:text-fg-muted [&_h2]:font-display [&_h2]:text-d2 [&_h2]:text-fg @max-[768px]:[&_h2]:text-d2-sm [&_p]:text-[17px]/7 [&_p]:text-pretty [&_p]:text-fg [&_section]:flex [&_section]:flex-col [&_section]:gap-3"
+        class="flex max-w-[760px] animate-arrive flex-col gap-16 [animation-delay:100ms] motion-reduce:animate-none [&_a]:break-words [&_a]:text-fg [&_a]:underline [&_a]:decoration-border-hover [&_a]:underline-offset-3 [&_a]:transition-[text-decoration-color] [&_a]:duration-150 [&_a]:ease-orbit [&_a:focus-visible]:decoration-current [&_a:hover]:decoration-current [&_dd]:text-fg @max-[48rem]:[&_dd]:mb-3 [&_dl]:grid [&_dl]:grid-cols-[140px_minmax(0,1fr)] [&_dl]:gap-x-6 [&_dl]:gap-y-2 [&_dl]:text-[1rem]/[1.625rem] @max-[48rem]:[&_dl]:grid-cols-1 @max-[48rem]:[&_dl]:gap-0 [&_dl>div]:contents [&_dt]:text-fg-muted [&_h2]:font-display [&_h2]:text-d2 [&_h2]:text-fg @max-[48rem]:[&_h2]:text-d2-sm [&_p]:text-[1.0625rem]/7 [&_p]:text-pretty [&_p]:text-fg [&_section]:flex [&_section]:flex-col [&_section]:gap-3"
       >
         <ng-content />
       </article>

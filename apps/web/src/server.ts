@@ -13,6 +13,7 @@ import type { ServerResponse } from 'node:http';
 import { CSP_NONCE_HEADER, cspNonce, withCspNonce } from '@internal/web/server/csp-nonce/csp-nonce';
 import { legacyLocaleRedirect } from '@internal/web/server/legacy-locale-redirect/legacy-locale-redirect';
 import { legacyProjectRedirect } from '@internal/web/server/legacy-project-redirect/legacy-project-redirect';
+import { OUTAGE_PAGE } from '@internal/web/server/outage-page/outage-page';
 
 const siteOrigin: string = new URL(process.env['SITE_ORIGIN'] ?? 'https://valentin-fortin.pro')
   .origin;
@@ -122,9 +123,7 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction): voi
       .status(503)
       .set({ 'Cache-Control': 'no-store', 'Retry-After': '30', 'X-Robots-Tag': 'noindex' })
       .type('text/html')
-      .send(
-        '<!doctype html><html lang="fr"><head><title>Service unavailable</title></head><body><h1>Service unavailable</h1></body></html>',
-      );
+      .send(OUTAGE_PAGE);
   } else res.end();
 });
 

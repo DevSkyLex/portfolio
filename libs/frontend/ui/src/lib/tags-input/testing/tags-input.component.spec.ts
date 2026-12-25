@@ -302,7 +302,7 @@ describe('TagsInputComponent', () => {
       ]),
     );
     expect(tagsInputVariants().split(' ')).toEqual(
-      expect.arrayContaining(['min-h-9', 'rounded-md', 'pointer-coarse:min-h-10']),
+      expect.arrayContaining(['min-h-10', 'rounded-md', 'text-[0.9375rem]/6']),
     );
   });
 
@@ -313,12 +313,20 @@ describe('TagsInputComponent', () => {
     const items: HTMLElement[] = [...host.querySelectorAll<HTMLElement>('[role="listitem"]')];
     expect(items.map((item) => item.textContent?.trim())).toEqual(['angular']);
     expect(items[0]?.getAttribute('data-slot')).toBe('tags-input-tag');
-    expect(items[0]?.className).toContain('border-border');
+    expect([...(items[0]?.classList ?? [])]).toEqual(
+      expect.arrayContaining(['h-7.5', 'rounded-full', 'border-transparent']),
+    );
     expect(removeButtons(host)[0]?.getAttribute('aria-label')).toBe('Retirer angular');
     expect(removeButtons(host)[0]?.tabIndex).toBe(-1);
-    // The 16 px remove button widens its pointer target to 24 px without a taller tag.
+    // The 22 px remove button widens its pointer target past 24 px, and fills the pill under a finger.
     expect([...(removeButtons(host)[0]?.classList ?? [])]).toEqual(
-      expect.arrayContaining(['relative', 'size-4', 'after:absolute', 'after:-inset-1']),
+      expect.arrayContaining([
+        'relative',
+        'size-5.5',
+        'after:absolute',
+        'after:-inset-0.5',
+        'pointer-coarse:size-7.5',
+      ]),
     );
     expect(input.placeholder).toBe('');
     expect(input.getAttribute('aria-describedby')).toBe('techs-hint');
@@ -548,6 +556,9 @@ describe('TagsInputComponent', () => {
     const tag: HTMLElement | null = host.querySelector('[role="listitem"]');
     expect(tag?.className).toContain('font-mono');
     expect(tag?.className).toContain('rounded-xs');
+    expect([...(removeButtons(host)[0]?.classList ?? [])]).toEqual(
+      expect.arrayContaining(['size-4', 'after:-inset-1']),
+    );
   });
 
   it('lets an explicit invalid state override the touched rule', async () => {

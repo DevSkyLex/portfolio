@@ -68,8 +68,10 @@ async function sessionFrom(injector: Injector): Promise<SessionStoreType> {
  * @description
  * Adds the current access token only to admin API requests (see `isAdminApi`). If the request fails
  * with 401, refreshes once and retries with the rotated token; a failed refresh clears the session and
- * propagates the original error. Other statuses (the 422 and 409 of the second-factor routes) pass
- * through untouched and keep the session.
+ * propagates the original error. A request that already found no session to renew does not ask twice.
+ * The next one asks again: the owner may have signed in from another tab since, and the text typed in
+ * this one is saved. Other statuses (the 422 and 409 of the second-factor routes) pass through
+ * untouched and keep the session.
  *
  * @type {HttpInterceptorFn}
  */
@@ -87,16 +89,22 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
           () => new HttpErrorResponse({ status: 401, statusText: 'Session changed' }),
         );
       }
+      let ended: boolean = false;
       return from(session.validToken()).pipe(
-        switchMap((token) =>
-          current()
+        switchMap((token) => {
+          ended = token === null;
+          return current()
             ? next(token ? withToken(request, token) : request)
             : throwError(
                 () => new HttpErrorResponse({ status: 401, statusText: 'Session changed' }),
-              ),
-        ),
+              );
+        }),
         catchError((error: unknown) => {
           if (!current() || !(error instanceof HttpErrorResponse) || error.status !== 401) {
+            return throwError(() => error);
+          }
+          if (ended) {
+            session.clear();
             return throwError(() => error);
           }
           return from(session.refresh()).pipe(

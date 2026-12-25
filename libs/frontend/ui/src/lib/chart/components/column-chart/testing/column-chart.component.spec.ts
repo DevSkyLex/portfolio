@@ -161,7 +161,26 @@ describe('ColumnChartComponent', (): void => {
     expect(live()).toBe('');
   });
 
-  it('narrows the gap past 45 columns, dims a stale render and takes a tone and tick format', async (): Promise<void> => {
+  it('names a column under it up to a week, and the ends of the axis past it', async (): Promise<void> => {
+    const { fixture, host } = await setup();
+    const lefts = (): string[] =>
+      [...host.querySelectorAll<HTMLElement>(':scope > div[aria-hidden="true"] > span')].map(
+        (label: HTMLElement): string => label.style.left,
+      );
+    expect(lefts()).toEqual(['12.5%', '62.5%', '87.5%']);
+    fixture.componentRef.setInput(
+      'points',
+      Array.from({ length: 9 }, (_: unknown, index: number) => ({
+        label: `${index + 1}`,
+        value: index,
+        display: `${index}`,
+      })),
+    );
+    await fixture.whenStable();
+    expect(lefts()).toEqual(['0%', '50%', '100%']);
+  });
+
+  it('narrows the gap past 45 columns, drops it for a year, dims a stale render and takes a tone and tick format', async (): Promise<void> => {
     const many: ChartPoint[] = Array.from({ length: 46 }, (_: unknown, index: number) => ({
       label: `${index + 1}`,
       value: index,
@@ -169,6 +188,17 @@ describe('ColumnChartComponent', (): void => {
     }));
     const { fixture, host } = await setup(many);
     expect(host.querySelector('.gap-px')).not.toBeNull();
+    fixture.componentRef.setInput(
+      'points',
+      Array.from({ length: 365 }, (_: unknown, index: number) => ({
+        label: `${index + 1}`,
+        value: index,
+        display: `${index}`,
+      })),
+    );
+    await fixture.whenStable();
+    expect(host.querySelector('.gap-px')).toBeNull();
+    expect(host.querySelector('.gap-0')).not.toBeNull();
     fixture.componentRef.setInput('stale', true);
     fixture.componentRef.setInput('tone', 'chart-2');
     fixture.componentRef.setInput('formatTick', (value: number): string => `${value} u`);
@@ -184,11 +214,11 @@ describe('ColumnChartComponent', (): void => {
     expect(plot.className).toContain('h-36');
     fixture.componentRef.setInput('size', 'tall');
     await fixture.whenStable();
-    expect(plot.className).toContain('h-48');
+    expect(plot.className).toContain('h-64');
     expect(plot.className).not.toContain('h-36');
     fixture.componentRef.setInput('points', []);
     await fixture.whenStable();
-    expect(host.querySelector('p')?.className).toContain('h-54');
+    expect(host.querySelector('p')?.className).toContain('h-71');
   });
 
   it('keeps its room with a note on the empty surface when there is nothing to draw', async (): Promise<void> => {
@@ -203,8 +233,8 @@ describe('ColumnChartComponent', (): void => {
     expect(host.querySelector('table')).toBeNull();
     const note: HTMLElement | null = host.querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
-    expect(note?.className).toContain('h-40');
+    expect(note?.className).toContain('bg-surface-hover');
+    expect(note?.className).toContain('h-43');
     fixture.componentRef.setInput('emptyLabel', 'Aucun clic sur la période.');
     await fixture.whenStable();
     expect(host.querySelector('p')?.textContent?.trim()).toBe('Aucun clic sur la période.');

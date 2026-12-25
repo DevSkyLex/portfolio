@@ -28,7 +28,7 @@ interface BarListRow {
  * @class BarListComponent
  *
  * @description
- * Horizontal bars of one measure over named categories (pages, queries, channels, devices): 32 px rows
+ * Horizontal bars of one measure over named categories (pages, queries, channels, devices): 40 px rows
  * printing the name and the formatted value over a quiet bar whose length is relative to the largest
  * row. Every value is printed, so the bar only helps comparing: it stays neutral and needs no tooltip.
  * The list is named by `label` and keeps the given order (rank it before). `stale` dims the previous
@@ -49,11 +49,11 @@ interface BarListRow {
       <ul class="flex flex-col gap-1" [attr.aria-label]="label()">
         @for (row of rows(); track row.item.key) {
           <li
-            class="relative isolate flex h-8 items-center justify-between gap-4 px-2.5 text-[13px]/5"
+            class="relative isolate flex h-10 items-center justify-between gap-4 px-3.5 text-sm/5"
           >
             @if (row.width > 0) {
               <span
-                class="absolute inset-y-0 start-0 -z-1 min-w-1 rounded-sm bg-surface-selected"
+                class="absolute inset-y-0 start-0 -z-1 min-w-1 rounded-md bg-surface-selected"
                 data-slot="bar-list-bar"
                 aria-hidden="true"
                 [style.width.%]="row.width"

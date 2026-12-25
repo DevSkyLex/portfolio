@@ -11,12 +11,17 @@ describe('AdminAuthLayoutComponent', (): void => {
     const host: HTMLElement = fixture.nativeElement;
     const brand: HTMLElement | null = host.querySelector('[data-slot="admin-auth-brand"]');
     expect(brand?.textContent?.trim()).toBe('Valentin Fortin');
+    // A landmark of its own (banner): the name is outside the `main` of the routed page.
+    expect(brand?.tagName).toBe('HEADER');
     expect(brand?.querySelector('app-site-logo')?.getAttribute('aria-hidden')).toBe('true');
-    // 16 px, the 4 px of the row and the 4 px the disc keeps inside its box: drawn 24 px from the edge.
-    expect(brand?.classList).toContain('left-4');
-    expect(brand?.classList).toContain('px-1');
+    // The disc keeps 4 px inside its box: drawn on the start edge of the page under it.
+    expect(brand?.classList).toContain('-ms-1');
     expect(brand?.querySelector('app-site-logo')?.classList).toContain('size-7');
-    expect(host.querySelector('router-outlet')).not.toBeNull();
+    // One centred column; the empty outlet takes no row of it.
+    expect(host.classList).toContain('justify-center');
+    expect(
+      host.querySelector('[data-slot="admin-auth-brand"] + router-outlet')?.classList,
+    ).toContain('hidden');
   });
 
   it('marks the document while mounted, without the scrollbar gutter that shifts the form', async (): Promise<void> => {

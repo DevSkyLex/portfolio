@@ -1,0 +1,35 @@
+<ui-page-header>
+  <h1 uiPageHeaderTitle i18n="@@admin.skills.title">Ce que je fais</h1>
+  @if (store.skills(); as skills) {
+    <p uiPageHeaderMeta i18n="@@admin.skills.version">Version {{ skills.version }}</p>
+  }
+</ui-page-header>
+
+<div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+  <ui-form-alerts
+    conflictTitle="Les groupes ont été modifiés ailleurs depuis leur ouverture."
+    i18n-conflictTitle="@@admin.skills.conflict.title"
+    failureTitle="Impossible de charger les groupes"
+    i18n-failureTitle="@@admin.skills.loadError"
+    loadingLabel="Chargement des groupes…"
+    i18n-loadingLabel="@@admin.skills.loading"
+    [sections]="1"
+    [ready]="values() !== null"
+    [conflict]="store.conflict()"
+    [failure]="store.loadCallState().error"
+    (reloaded)="reload()"
+  />
+
+  @if (values(); as initial) {
+    <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
+    <content-skills-form
+      class="flex flex-1 flex-col"
+      [values]="initial"
+      [pending]="store.writing()"
+      [reading]="projects.loading()"
+      [serverErrors]="store.writeError()?.fieldErrors ?? []"
+      (submitted)="save($event)"
+      (siteGroupsRequested)="takeSiteGroups()"
+    />
+  }
+</div>

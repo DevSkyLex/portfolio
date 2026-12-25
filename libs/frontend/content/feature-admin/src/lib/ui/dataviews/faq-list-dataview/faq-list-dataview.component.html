@@ -1,109 +1,119 @@
 @if (entries().length > 0) {
-  <ol
-    class="flex w-full flex-col divide-y divide-border overflow-hidden rounded-xl border border-border"
-    role="list"
-    uiSortableList
-    aria-label="Questions"
-    i18n-aria-label="@@admin.faq.list.label"
-    [disabled]="writing()"
-    (moved)="move($event)"
-  >
-    @for (entry of entries(); track entry.id; let i = $index) {
-      <li
-        class="relative flex min-h-15 items-center gap-3 py-2 ps-2 pe-4 transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover motion-reduce:transition-none"
-        data-slot="faq-row"
-        [uiSortableItem]="i"
-      >
-        <button
-          uiBtn
-          uiSortableHandle
-          variant="ghost"
-          size="icon-sm"
-          type="button"
-          class="z-1 text-fg-faint hover:text-fg pointer-coarse:size-10"
-          uiTooltip="Glisser, ou flèches haut et bas"
-          i18n-uiTooltip="@@admin.faq.row.moveHint"
-          [attr.aria-label]="moveLabel(entry)"
-          [attr.data-entry-handle]="entry.id"
-          [attr.aria-disabled]="writing() ? 'true' : null"
+  <div uiTile class="w-full">
+    <ol
+      class="flex w-full flex-col divide-y divide-border overflow-hidden rounded-[inherit]"
+      role="list"
+      uiSortableList
+      aria-label="Questions"
+      i18n-aria-label="@@admin.faq.list.label"
+      [disabled]="writing()"
+      (moved)="move($event)"
+    >
+      @for (entry of entries(); track entry.id; let i = $index) {
+        <li
+          class="relative flex min-h-18 items-center gap-1.5 py-3 ps-4.5 pe-5 transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover motion-reduce:transition-none @max-[640px]:ps-2.5 @max-[640px]:pe-2 [&.cdk-drag-preview]:ps-4.25! [&.cdk-drag-preview]:pe-4.75!"
+          data-slot="faq-row"
+          [uiSortableItem]="i"
         >
-          <ng-icon [svg]="icons.grip" size="16" aria-hidden="true" />
-        </button>
-        <div class="flex min-w-0 flex-1 flex-col items-start">
-          <!-- The link covers its row, under the grip and the menu button: the row opens the question. -->
-          <a
-            class="max-w-full truncate text-[14px]/5 font-medium text-fg outline-2 outline-offset-2 outline-transparent before:absolute before:inset-0 focus-visible:rounded-xs focus-visible:outline-accent/55"
-            [routerLink]="[entry.id]"
-            >{{ entry.question.fr }}</a
+          <button
+            uiBtn
+            uiSortableHandle
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            class="z-1 size-9 text-fg-faint hover:text-fg pointer-coarse:size-10"
+            uiTooltip="Glisser, ou flèches haut et bas"
+            i18n-uiTooltip="@@admin.faq.row.moveHint"
+            [attr.aria-label]="moveLabel(entry)"
+            [attr.data-entry-handle]="entry.id"
+            [attr.aria-disabled]="writing() ? 'true' : null"
           >
-          <p class="max-w-full truncate text-[12px]/4 text-fg-faint">{{ entry.answer.fr }}</p>
-        </div>
-        <button
-          uiBtn
-          variant="ghost"
-          size="icon-xs"
-          type="button"
-          class="z-1 pointer-coarse:size-10"
-          uiTooltip="Actions"
-          i18n-uiTooltip="@@admin.faq.row.actionsTooltip"
-          align="end"
-          [attr.aria-label]="actionsLabel(entry)"
-          [attr.data-entry-actions]="entry.id"
-          [uiDropdownMenuTrigger]="actions"
-        >
-          <ng-icon [svg]="icons.more" size="16" aria-hidden="true" />
-        </button>
-        <ng-template #actions>
-          <div uiDropdownMenuContent class="min-w-44">
-            <a uiDropdownMenuItem [routerLink]="[entry.id]">
-              <ng-icon [svg]="icons.edit" size="14" aria-hidden="true" />
-              <ng-container i18n="@@admin.faq.action.edit">Modifier</ng-container>
-            </a>
-            <div uiDropdownMenuSeparator></div>
-            <button
-              uiDropdownMenuItem
-              type="button"
-              [disabled]="writing()"
-              (triggered)="deleteRequested.emit(entry)"
+            <ng-icon [svg]="icons.grip" size="16" strokeWidth="2.25" aria-hidden="true" />
+          </button>
+          <div class="flex min-w-0 flex-1 flex-col items-start">
+            <!-- The link covers its row, under the grip and the menu button: the row opens the question. -->
+            <a
+              class="line-clamp-3 max-w-full text-[0.9375rem]/6 font-medium wrap-break-word text-fg outline-2 outline-offset-2 outline-transparent before:absolute before:inset-0 focus-visible:rounded-xs focus-visible:outline-accent/55 @max-[640px]:leading-5"
+              [routerLink]="[entry.id]"
+              >{{ bind(entry.question.fr) }}</a
             >
-              <ng-icon class="text-danger-ink" [svg]="icons.remove" size="14" aria-hidden="true" />
-              <ng-container i18n="@@admin.faq.action.delete">Supprimer</ng-container>
-            </button>
+            <p class="max-w-full truncate text-sm/5 text-fg-muted">{{ entry.answer.fr }}</p>
           </div>
-        </ng-template>
-      </li>
-    }
-  </ol>
+          <button
+            uiBtn
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            class="z-1 ms-2 pointer-coarse:size-10"
+            uiTooltip="Actions"
+            i18n-uiTooltip="@@admin.faq.row.actionsTooltip"
+            align="end"
+            [attr.aria-label]="actionsLabel(entry)"
+            [attr.data-entry-actions]="entry.id"
+            [uiDropdownMenuTrigger]="actions"
+          >
+            <ng-icon [svg]="icons.more" size="16" strokeWidth="2.25" aria-hidden="true" />
+          </button>
+          <ng-template #actions>
+            <div uiDropdownMenuContent class="min-w-44">
+              <a uiDropdownMenuItem [routerLink]="[entry.id]">
+                <ng-icon [svg]="icons.edit" size="14" aria-hidden="true" />
+                <ng-container i18n="@@admin.faq.action.edit">Modifier</ng-container>
+              </a>
+              <div uiDropdownMenuSeparator></div>
+              <button
+                uiDropdownMenuItem
+                type="button"
+                [disabled]="writing()"
+                (triggered)="deleteRequested.emit(entry)"
+              >
+                <ng-icon
+                  class="text-danger-ink"
+                  [svg]="icons.remove"
+                  size="14"
+                  aria-hidden="true"
+                />
+                <ng-container i18n="@@admin.faq.action.delete">Supprimer</ng-container>
+              </button>
+            </div>
+          </ng-template>
+        </li>
+      }
+    </ol>
+  </div>
 } @else if (loading()) {
   <span class="sr-only" role="status" i18n="@@admin.faq.list.loading"
     >Chargement des questions…</span
   >
-  <div
-    class="flex w-full flex-col divide-y divide-border overflow-hidden rounded-xl border border-border"
-    aria-hidden="true"
-  >
+  <div uiTile class="flex w-full flex-col divide-y divide-border" aria-hidden="true">
     @for (width of skeletonWidths; track width) {
-      <div class="flex h-15 items-center ps-13 pe-4">
+      <div class="flex h-18 items-center ps-15 pe-7 @max-[640px]:pe-5">
         <span uiSkeleton shape="text" [class]="width"></span>
       </div>
     }
   </div>
 } @else {
-  <!-- Framed like the list it replaces, as the data tables frame their empty state. -->
-  <div uiEmpty layout="fill" class="rounded-xl border border-border">
-    <div uiEmptyHeader>
-      <div uiEmptyMedia variant="icon">
-        <ng-icon [svg]="icons.empty" size="16" />
+  <!-- On the tile of the list it replaces, as the data tables do. -->
+  <div uiTile class="flex w-full flex-1 flex-col">
+    <div uiEmpty layout="fill">
+      <div uiEmptyHeader>
+        <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
+        <p uiEmptyTitle i18n="@@admin.faq.empty">Aucune question</p>
+        <p uiEmptyDescription i18n="@@admin.faq.emptyHint">
+          Les questions ajoutées ici apparaissent sur le site public, dans cet ordre.
+        </p>
       </div>
-      <p uiEmptyTitle i18n="@@admin.faq.empty">Aucune question</p>
-      <p uiEmptyDescription i18n="@@admin.faq.emptyHint">
-        Les questions ajoutées ici apparaissent sur le site public, dans cet ordre.
-      </p>
-    </div>
-    <div uiEmptyContent>
-      <a uiBtn variant="secondary" size="xs" routerLink="new" i18n="@@admin.faq.create"
-        >Nouvelle question</a
-      >
+      <div uiEmptyContent>
+        <a
+          uiBtn
+          variant="secondary"
+          size="sm"
+          class="pointer-coarse:h-10"
+          routerLink="new"
+          i18n="@@admin.faq.create"
+          >Nouvelle question</a
+        >
+      </div>
     </div>
   </div>
 }

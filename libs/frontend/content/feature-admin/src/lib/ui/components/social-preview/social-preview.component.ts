@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, type InputSignal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucideImage } from '@ng-icons/lucide';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
+import type { ContentLocale } from '@vfortin/ui';
 import type { SocialPreview } from '@internal/content-web-feature-admin/lib/models/social-preview/social-preview.interface';
 
 /**
@@ -11,7 +11,8 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
  * @description
  * « Aperçu sur les réseaux sociaux »: the project page as a generic link card (a 1.91:1 cover or a
  * neutral placeholder, then the domain, title and description), in neutral colours and without any
- * network's branding (D41). It sits beside « Aperçu dans Google » and shares its frame.
+ * network's branding (D41). Under its name, the card is the inset of the tile, like the result of « Aperçu dans Google »
+ * beside it.
  */
 @Component({
   selector: 'content-social-preview',
@@ -20,19 +21,19 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
   host: { class: 'flex min-w-0' },
   template: `
     <figure
-      class="flex w-full min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface-raised px-4 py-3.5"
+      class="flex w-full min-w-0 flex-col gap-3"
       data-slot="social-preview"
       [attr.aria-labelledby]="captionId()"
     >
       <figcaption
-        class="mb-2 text-[12px]/4 font-medium text-fg-muted"
+        class="text-sm/5 text-fg-muted"
         i18n="@@admin.project.seo.socialPreview"
         [id]="captionId()"
       >
         Aperçu sur les réseaux sociaux
       </figcaption>
       <div
-        class="flex min-w-0 flex-col overflow-hidden rounded-lg border border-border bg-surface"
+        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-field bg-surface-field"
         [attr.lang]="language()"
       >
         @if (preview().image; as image) {
@@ -51,20 +52,20 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
             <ng-icon [svg]="icons.image" size="24" />
           </div>
         }
-        <div class="flex min-w-0 flex-col gap-0.5 border-t border-border px-3 py-2.5">
+        <div class="flex min-w-0 flex-col gap-1 border-t border-border px-5 py-4">
           <span
-            class="truncate text-[12px]/4 text-fg-muted"
+            class="truncate text-[13px]/5 text-fg-muted"
             data-slot="social-preview-domain"
             lang="en"
             >{{ preview().domain }}</span
           >
           <span
-            class="line-clamp-2 text-[14px]/5 font-semibold text-fg"
+            class="line-clamp-2 text-[0.9375rem]/6 font-semibold wrap-break-word text-fg"
             data-slot="social-preview-title"
             >{{ preview().title }}</span
           >
           <span
-            class="line-clamp-2 text-[13px]/5 text-fg-muted"
+            class="line-clamp-2 text-sm/6 wrap-break-word text-fg-muted"
             data-slot="social-preview-description"
             >{{ preview().description }}</span
           >

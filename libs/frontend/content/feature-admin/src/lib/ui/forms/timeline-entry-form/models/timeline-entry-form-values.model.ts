@@ -7,7 +7,7 @@ import type { BilingualText } from '@internal/content-web-feature-admin/lib/ui/f
  * @description
  * Values of the timeline entry form, the shape of `TimelineEntryDraft` that the data access converts
  * to a request: one text per language, each month as a month and a year choice (`null` until chosen),
- * « En cours » for an entry without end, and the technology keys.
+ * « En cours » for an entry without end, the technology keys and the logo.
  */
 export interface TimelineEntryFormValues {
   // #region Properties
@@ -100,5 +100,15 @@ export interface TimelineEntryFormValues {
    * @type {string[]}
    */
   techs: string[];
+
+  /**
+   * Property logo
+   *
+   * @description
+   * Identifier of the uploaded logo, or an empty string without one.
+   *
+   * @type {string}
+   */
+  logo: string;
   // #endregion
 }

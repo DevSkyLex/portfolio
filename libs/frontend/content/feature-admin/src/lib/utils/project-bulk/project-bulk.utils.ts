@@ -1,12 +1,14 @@
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
 import type { ProjectBulkAction } from '@internal/content-web-feature-admin/lib/models/project-bulk-action/project-bulk-action.type';
+import { isSiteProject } from '@internal/content-web-feature-admin/lib/utils/site-order/site-order.utils';
 
 /**
  * Function isBulkEligible
  *
  * @description
  * Whether an action changes a project, under the row menu's rules: publication of a complete draft,
- * unpublication of a published project, featuring of a project not featured, and the reverse.
+ * unpublication of a published project, featuring of a project not featured, and the reverse. The home page shows no
+ * article: one is never featured, only taken back.
  *
  * @param {ProjectBulkAction} action - Bulk action.
  * @param {AdminProject} project - Selected project.
@@ -20,7 +22,7 @@ export function isBulkEligible(action: ProjectBulkAction, project: AdminProject)
     case 'unpublish':
       return project.status === 'published';
     case 'feature':
-      return !project.featured;
+      return !project.featured && isSiteProject(project);
     case 'unfeature':
       return project.featured;
   }

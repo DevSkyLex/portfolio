@@ -45,10 +45,10 @@ describe('projectStack', (): void => {
 
   it('completes a short line with the first tool that has a logo', (): void => {
     expect(
-      projectStack(project(['angular', 'playwright', 'nestjs', 'nx', 'docker', 'postgresql'])),
+      projectStack(project(['angular', 'nx', 'nestjs', 'playwright', 'docker', 'postgresql'])),
     ).toEqual(['angular', 'nestjs', 'postgresql', 'nx']);
-    // Neither a tool without logo nor a key outside the catalogue.
-    expect(projectStack(project(['angular', 'playwright', 'cobol']))).toEqual(['angular']);
+    // Never a key outside the catalogue.
+    expect(projectStack(project(['angular', 'cobol']))).toEqual(['angular']);
     expect(projectStack(project(['docker', 'angular', 'nestjs', 'postgresql', 'flutter']))).toEqual(
       ['angular', 'flutter', 'nestjs', 'postgresql'],
     );

@@ -1,6 +1,6 @@
 @let state = toolbar();
 <div
-  class="@container/page rounded-lg border border-border-field bg-surface transition-colors duration-(--dur-pop) ease-orbit focus-within:border-border-hover data-invalid:border-danger motion-reduce:transition-none"
+  class="@container/page rounded-xl border border-border-field bg-surface transition-colors duration-(--dur-pop) ease-orbit focus-within:border-border-strong data-invalid:border-danger motion-reduce:transition-none"
   [attr.data-invalid]="invalid() && touched() ? '' : null"
   [attr.data-disabled]="locked() ? '' : null"
 >
@@ -12,7 +12,7 @@
   -->
   <div
     #bar
-    class="sticky top-24 z-10 flex [scrollbar-width:none]! items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-t-lg border-b border-border bg-surface-raised p-[3px] *:shrink-0 data-stuck:rounded-t-none pointer-coarse:[&_button]:h-10 pointer-coarse:[&_button]:min-w-10 [&::-webkit-scrollbar]:hidden"
+    class="sticky top-24 z-10 flex [scrollbar-width:none]! items-center gap-0.5 overflow-x-auto overflow-y-hidden overscroll-x-contain rounded-t-xl border-b border-border bg-surface p-1.5 *:shrink-0 data-stuck:rounded-t-none pointer-coarse:[&_button]:h-10 pointer-coarse:[&_button]:min-w-10 [&::-webkit-scrollbar]:hidden"
     [attr.data-stuck]="stuck() ? '' : null"
     role="toolbar"
     i18n-aria-label="@@admin.article.toolbar.label"
@@ -34,7 +34,7 @@
       <button
         uiToggleGroupItem
         value="paragraph"
-        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
+        class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
         i18n-aria-label="@@admin.article.toolbar.paragraph"
         aria-label="Paragraphe"
         i18n-uiTooltip="@@admin.article.toolbar.paragraph"
@@ -42,12 +42,12 @@
         [tooltipShortcut]="shortcuts.paragraph.caps"
         [attr.aria-keyshortcuts]="shortcuts.paragraph.aria"
       >
-        <ng-icon [svg]="icons.paragraph" size="16" aria-hidden="true" />
+        <ng-icon [svg]="icons.paragraph" size="16" strokeWidth="2.25" aria-hidden="true" />
       </button>
       <button
         uiToggleGroupItem
         value="h2"
-        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
+        class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
         i18n-aria-label="@@admin.article.toolbar.h2.label"
         aria-label="Titre de section"
         i18n-uiTooltip="@@admin.article.toolbar.h2.tooltip"
@@ -56,12 +56,12 @@
         [attr.aria-keyshortcuts]="shortcuts.h2.aria"
         [disabled]="!state.can.heading"
       >
-        <ng-icon [svg]="icons.h2" size="16" aria-hidden="true" />
+        <ng-icon [svg]="icons.h2" size="16" strokeWidth="2.25" aria-hidden="true" />
       </button>
       <button
         uiToggleGroupItem
         value="h3"
-        class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
+        class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
         i18n-aria-label="@@admin.article.toolbar.h3.label"
         aria-label="Sous-titre"
         i18n-uiTooltip="@@admin.article.toolbar.h3.tooltip"
@@ -70,262 +70,36 @@
         [attr.aria-keyshortcuts]="shortcuts.h3.aria"
         [disabled]="!state.can.heading"
       >
-        <ng-icon [svg]="icons.h3" size="16" aria-hidden="true" />
+        <ng-icon [svg]="icons.h3" size="16" strokeWidth="2.25" aria-hidden="true" />
       </button>
     </div>
 
-    <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
+    <span class="mx-1 h-5 w-px bg-border @min-[44rem]/page:mx-1.5" aria-hidden="true"></span>
 
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.bold"
-      aria-label="Gras"
-      i18n-uiTooltip="@@admin.article.toolbar.bold"
-      uiTooltip="Gras"
-      [tooltipShortcut]="shortcuts.bold.caps"
-      [attr.aria-keyshortcuts]="shortcuts.bold.aria"
-      [pressed]="state.active.bold"
-      [disabled]="locked() || !state.can.bold"
-      (click)="run('bold')"
-    >
-      <ng-icon [svg]="icons.bold" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.italic"
-      aria-label="Italique"
-      i18n-uiTooltip="@@admin.article.toolbar.italic"
-      uiTooltip="Italique"
-      [tooltipShortcut]="shortcuts.italic.caps"
-      [attr.aria-keyshortcuts]="shortcuts.italic.aria"
-      [pressed]="state.active.italic"
-      [disabled]="locked() || !state.can.italic"
-      (click)="run('italic')"
-    >
-      <ng-icon [svg]="icons.italic" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.code"
-      aria-label="Code"
-      i18n-uiTooltip="@@admin.article.toolbar.code"
-      uiTooltip="Code"
-      [tooltipShortcut]="shortcuts.code.caps"
-      [attr.aria-keyshortcuts]="shortcuts.code.aria"
-      [pressed]="state.active.code"
-      [disabled]="locked() || !state.can.code"
-      (click)="run('code')"
-    >
-      <ng-icon [svg]="icons.code" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.link"
-      aria-label="Lien"
-      i18n-uiTooltip="@@admin.article.toolbar.link"
-      uiTooltip="Lien"
-      aria-haspopup="dialog"
-      [pressed]="state.active.link"
-      [disabled]="locked() || !state.can.link"
-      (click)="editLink()"
-    >
-      <ng-icon [svg]="icons.link" size="16" aria-hidden="true" />
-    </button>
-
-    <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.bulletList"
-      aria-label="Liste à puces"
-      i18n-uiTooltip="@@admin.article.toolbar.bulletList"
-      uiTooltip="Liste à puces"
-      [tooltipShortcut]="shortcuts.bulletList.caps"
-      [attr.aria-keyshortcuts]="shortcuts.bulletList.aria"
-      [pressed]="state.active.bulletList"
-      [disabled]="locked() || !state.can.bulletList"
-      (click)="run('bulletList')"
-    >
-      <ng-icon [svg]="icons.bulletList" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.orderedList"
-      aria-label="Liste numérotée"
-      i18n-uiTooltip="@@admin.article.toolbar.orderedList"
-      uiTooltip="Liste numérotée"
-      [tooltipShortcut]="shortcuts.orderedList.caps"
-      [attr.aria-keyshortcuts]="shortcuts.orderedList.aria"
-      [pressed]="state.active.orderedList"
-      [disabled]="locked() || !state.can.orderedList"
-      (click)="run('orderedList')"
-    >
-      <ng-icon [svg]="icons.orderedList" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.blockquote"
-      aria-label="Citation"
-      i18n-uiTooltip="@@admin.article.toolbar.blockquote"
-      uiTooltip="Citation"
-      [tooltipShortcut]="shortcuts.blockquote.caps"
-      [attr.aria-keyshortcuts]="shortcuts.blockquote.aria"
-      [pressed]="state.active.blockquote"
-      [disabled]="locked() || !state.can.blockquote"
-      (click)="run('blockquote')"
-    >
-      <ng-icon [svg]="icons.blockquote" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiToggle
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2 aria-pressed:border-border-hover"
-      i18n-aria-label="@@admin.article.toolbar.codeBlock"
-      aria-label="Bloc de code"
-      i18n-uiTooltip="@@admin.article.toolbar.codeBlock"
-      uiTooltip="Bloc de code"
-      [tooltipShortcut]="shortcuts.codeBlock.caps"
-      [attr.aria-keyshortcuts]="shortcuts.codeBlock.aria"
-      [pressed]="state.active.codeBlock"
-      [disabled]="locked() || !state.can.codeBlock"
-      (click)="run('codeBlock')"
-    >
-      <ng-icon [svg]="icons.codeBlock" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiBtn
-      variant="ghost"
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2"
-      type="button"
-      i18n-aria-label="@@admin.article.toolbar.horizontalRule"
-      aria-label="Séparateur"
-      i18n-uiTooltip="@@admin.article.toolbar.horizontalRule"
-      uiTooltip="Séparateur"
-      [disabled]="locked() || !state.can.horizontalRule"
-      (click)="run('horizontalRule')"
-    >
-      <ng-icon [svg]="icons.horizontalRule" size="16" aria-hidden="true" />
-    </button>
-
-    <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-
-    <input
-      #picker
-      class="hidden"
-      type="file"
-      multiple
-      tabindex="-1"
-      aria-hidden="true"
-      [accept]="accept"
-      (change)="pick(picker)"
-    />
-    <button
-      uiBtn
-      variant="ghost"
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2"
-      type="button"
-      i18n-aria-label="@@admin.article.toolbar.image.label"
-      aria-label="Image ou vidéo"
-      i18n-uiTooltip="@@admin.article.toolbar.image.tooltip"
-      uiTooltip="Image ou vidéo MP4 : choisir, glisser ou coller un fichier"
-      [disabled]="locked() || !upload()"
-      (click)="picker.click()"
-    >
-      <ng-icon [svg]="icons.image" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiBtn
-      variant="ghost"
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2"
-      type="button"
-      i18n-aria-label="@@admin.article.toolbar.figure.label"
-      aria-label="Texte alternatif et légende"
-      i18n-uiTooltip="@@admin.article.toolbar.figure.tooltip"
-      uiTooltip="Texte alternatif et légende de l’image sélectionnée (ou double-clic)"
-      aria-haspopup="dialog"
-      [disabled]="locked() || state.figure === null"
-      (click)="editFigure(state.figure)"
-    >
-      <ng-icon [svg]="icons.figure" size="16" aria-hidden="true" />
-    </button>
-
-    <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-
-    <button
-      uiBtn
-      variant="ghost"
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2"
-      type="button"
-      i18n-aria-label="@@admin.article.toolbar.undo.label"
-      aria-label="Annuler la modification"
-      i18n-uiTooltip="@@admin.article.toolbar.undo.tooltip"
-      uiTooltip="Annuler"
-      [tooltipShortcut]="shortcuts.undo.caps"
-      [attr.aria-keyshortcuts]="shortcuts.undo.aria"
-      [disabled]="locked() || !state.can.undo"
-      (click)="run('undo')"
-    >
-      <ng-icon [svg]="icons.undo" size="16" aria-hidden="true" />
-    </button>
-    <button
-      uiBtn
-      variant="ghost"
-      size="sm"
-      class="h-8 min-w-8 rounded-sm px-2"
-      type="button"
-      i18n-aria-label="@@admin.article.toolbar.redo.label"
-      aria-label="Rétablir la modification"
-      i18n-uiTooltip="@@admin.article.toolbar.redo.tooltip"
-      uiTooltip="Rétablir"
-      [tooltipShortcut]="shortcuts.redo.caps"
-      [attr.aria-keyshortcuts]="shortcuts.redo.aria"
-      [disabled]="locked() || !state.can.redo"
-      (click)="run('redo')"
-    >
-      <ng-icon [svg]="icons.redo" size="16" aria-hidden="true" />
-    </button>
-
-    <!-- Last of the commands, so that appearing in a code block it moves no other button. -->
     @if (state.active.codeBlock) {
       @let languageLabel = languageName(state.codeLanguage);
-      <span class="mx-1 h-5 w-px bg-border" aria-hidden="true"></span>
-      <button
-        uiBtn
-        variant="ghost"
-        size="sm"
-        class="h-8 gap-1.5 rounded-sm px-2 text-[13px] font-medium text-fg"
-        type="button"
-        data-slot="code-language"
-        [attr.aria-label]="languageAriaLabel(languageLabel)"
-        [disabled]="locked()"
-        [uiDropdownMenuTrigger]="languageMenu"
-      >
-        {{ languageLabel }}
-        <ng-icon
-          class="shrink-0 text-fg-muted"
-          [svg]="icons.chevron"
-          size="14"
-          aria-hidden="true"
-        />
-      </button>
+      <!-- No mark applies in a code: its language takes their place and their room, so that no other button moves. -->
+      <span class="flex min-w-[8.375rem] pointer-coarse:min-w-[10.375rem]">
+        <button
+          uiBtn
+          variant="ghost"
+          size="sm"
+          class="h-8 flex-1 justify-between gap-1.5 rounded-sm px-2.5 text-sm/5 font-medium text-fg"
+          type="button"
+          data-slot="code-language"
+          [attr.aria-label]="languageAriaLabel(languageLabel)"
+          [disabled]="locked()"
+          [uiDropdownMenuTrigger]="languageMenu"
+        >
+          {{ languageLabel }}
+          <ng-icon
+            class="shrink-0 text-fg-muted"
+            [svg]="icons.chevron"
+            size="14"
+            aria-hidden="true"
+          />
+        </button>
+      </span>
       <ng-template #languageMenu>
         <div uiDropdownMenuContent class="max-h-80 min-w-44 overflow-y-auto">
           <div
@@ -342,11 +116,307 @@
           </div>
         </div>
       </ng-template>
+    } @else {
+      <button
+        uiToggle
+        size="sm"
+        class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+        i18n-aria-label="@@admin.article.toolbar.bold"
+        aria-label="Gras"
+        i18n-uiTooltip="@@admin.article.toolbar.bold"
+        uiTooltip="Gras"
+        [tooltipShortcut]="shortcuts.bold.caps"
+        [attr.aria-keyshortcuts]="shortcuts.bold.aria"
+        [pressed]="state.active.bold"
+        [disabled]="locked() || !state.can.bold"
+        (click)="run('bold')"
+      >
+        <ng-icon [svg]="icons.bold" size="16" strokeWidth="2.25" aria-hidden="true" />
+      </button>
+      <button
+        uiToggle
+        size="sm"
+        class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+        i18n-aria-label="@@admin.article.toolbar.italic"
+        aria-label="Italique"
+        i18n-uiTooltip="@@admin.article.toolbar.italic"
+        uiTooltip="Italique"
+        [tooltipShortcut]="shortcuts.italic.caps"
+        [attr.aria-keyshortcuts]="shortcuts.italic.aria"
+        [pressed]="state.active.italic"
+        [disabled]="locked() || !state.can.italic"
+        (click)="run('italic')"
+      >
+        <ng-icon [svg]="icons.italic" size="16" strokeWidth="2.25" aria-hidden="true" />
+      </button>
+      <button
+        uiToggle
+        size="sm"
+        class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+        i18n-aria-label="@@admin.article.toolbar.code"
+        aria-label="Code"
+        i18n-uiTooltip="@@admin.article.toolbar.code"
+        uiTooltip="Code"
+        [tooltipShortcut]="shortcuts.code.caps"
+        [attr.aria-keyshortcuts]="shortcuts.code.aria"
+        [pressed]="state.active.code"
+        [disabled]="locked() || !state.can.code"
+        (click)="run('code')"
+      >
+        <ng-icon [svg]="icons.code" size="16" strokeWidth="2.25" aria-hidden="true" />
+      </button>
+      <button
+        uiToggle
+        size="sm"
+        class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+        i18n-aria-label="@@admin.article.toolbar.link"
+        aria-label="Lien"
+        i18n-uiTooltip="@@admin.article.toolbar.link"
+        uiTooltip="Lien"
+        aria-haspopup="dialog"
+        [pressed]="state.active.link"
+        [disabled]="locked() || !state.can.link"
+        (click)="editLink()"
+      >
+        <ng-icon [svg]="icons.link" size="16" strokeWidth="2.25" aria-hidden="true" />
+      </button>
     }
+
+    <span class="mx-1 h-5 w-px bg-border @min-[44rem]/page:mx-1.5" aria-hidden="true"></span>
+
+    <button
+      uiToggle
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+      i18n-aria-label="@@admin.article.toolbar.bulletList"
+      aria-label="Liste à puces"
+      i18n-uiTooltip="@@admin.article.toolbar.bulletList"
+      uiTooltip="Liste à puces"
+      [tooltipShortcut]="shortcuts.bulletList.caps"
+      [attr.aria-keyshortcuts]="shortcuts.bulletList.aria"
+      [pressed]="state.active.bulletList"
+      [disabled]="locked() || !state.can.bulletList"
+      (click)="run('bulletList')"
+    >
+      <ng-icon [svg]="icons.bulletList" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    <button
+      uiToggle
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+      i18n-aria-label="@@admin.article.toolbar.orderedList"
+      aria-label="Liste numérotée"
+      i18n-uiTooltip="@@admin.article.toolbar.orderedList"
+      uiTooltip="Liste numérotée"
+      [tooltipShortcut]="shortcuts.orderedList.caps"
+      [attr.aria-keyshortcuts]="shortcuts.orderedList.aria"
+      [pressed]="state.active.orderedList"
+      [disabled]="locked() || !state.can.orderedList"
+      (click)="run('orderedList')"
+    >
+      <ng-icon [svg]="icons.orderedList" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    <button
+      uiToggle
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+      i18n-aria-label="@@admin.article.toolbar.blockquote"
+      aria-label="Citation"
+      i18n-uiTooltip="@@admin.article.toolbar.blockquote"
+      uiTooltip="Citation"
+      [tooltipShortcut]="shortcuts.blockquote.caps"
+      [attr.aria-keyshortcuts]="shortcuts.blockquote.aria"
+      [pressed]="state.active.blockquote"
+      [disabled]="locked() || !state.can.blockquote"
+      (click)="run('blockquote')"
+    >
+      <ng-icon [svg]="icons.blockquote" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    <button
+      uiToggle
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0 aria-pressed:text-brand"
+      i18n-aria-label="@@admin.article.toolbar.codeBlock"
+      aria-label="Bloc de code"
+      i18n-uiTooltip="@@admin.article.toolbar.codeBlock"
+      uiTooltip="Bloc de code"
+      [tooltipShortcut]="shortcuts.codeBlock.caps"
+      [attr.aria-keyshortcuts]="shortcuts.codeBlock.aria"
+      [pressed]="state.active.codeBlock"
+      [disabled]="locked() || !state.can.codeBlock"
+      (click)="run('codeBlock')"
+    >
+      <ng-icon [svg]="icons.codeBlock" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    <button
+      uiBtn
+      variant="ghost"
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0"
+      type="button"
+      i18n-aria-label="@@admin.article.toolbar.horizontalRule"
+      aria-label="Séparateur"
+      i18n-uiTooltip="@@admin.article.toolbar.horizontalRule"
+      uiTooltip="Séparateur"
+      [disabled]="locked() || !state.can.horizontalRule"
+      (click)="run('horizontalRule')"
+    >
+      <ng-icon [svg]="icons.horizontalRule" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+
+    <span class="mx-1 h-5 w-px bg-border @min-[44rem]/page:mx-1.5" aria-hidden="true"></span>
+
+    <input
+      #picker
+      class="hidden"
+      type="file"
+      multiple
+      tabindex="-1"
+      aria-hidden="true"
+      [accept]="accept"
+      (change)="pick(picker)"
+    />
+    <button
+      uiBtn
+      variant="ghost"
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0"
+      type="button"
+      i18n-aria-label="@@admin.article.toolbar.image.label"
+      aria-label="Image ou vidéo"
+      i18n-uiTooltip="@@admin.article.toolbar.image.tooltip"
+      uiTooltip="Image ou vidéo MP4&nbsp;: choisir, glisser ou coller un fichier"
+      [disabled]="locked() || !upload()"
+      (click)="picker.click()"
+    >
+      <ng-icon [svg]="icons.image" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    <button
+      uiBtn
+      variant="ghost"
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0"
+      type="button"
+      i18n-aria-label="@@admin.article.toolbar.figure.label"
+      aria-label="Texte alternatif et légende"
+      i18n-uiTooltip="@@admin.article.toolbar.figure.tooltip"
+      uiTooltip="Texte alternatif et légende de l’image sélectionnée (ou double-clic)"
+      aria-haspopup="dialog"
+      [disabled]="locked() || state.figure === null"
+      (click)="editFigure(state.figure)"
+    >
+      <ng-icon [svg]="icons.figure" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    @if (upload()) {
+      <button
+        uiBtn
+        variant="ghost"
+        size="sm"
+        class="h-8 gap-1.5 rounded-sm px-2.5 text-sm/5 font-medium text-fg"
+        type="button"
+        data-slot="diagram-menu"
+        i18n-uiTooltip="@@admin.article.toolbar.diagram.tooltip"
+        uiTooltip="Insérer un schéma"
+        [disabled]="locked()"
+        [uiDropdownMenuTrigger]="diagramMenu"
+        align="end"
+      >
+        <ng-container i18n="@@admin.article.toolbar.diagram">Schéma</ng-container>
+        <ng-icon
+          class="shrink-0 text-fg-muted"
+          [svg]="icons.chevron"
+          size="14"
+          aria-hidden="true"
+        />
+      </button>
+      <ng-template #diagramMenu>
+        <div
+          uiDropdownMenuContent
+          class="max-h-[calc(100dvh-6rem)] w-[26rem] max-w-[calc(100vw-1.5rem)] overflow-y-auto max-md:mx-3 pointer-coarse:**:data-[slot=dropdown-menu-item]:min-h-10"
+        >
+          <button
+            uiDropdownMenuItem
+            class="h-auto items-start py-1.5 whitespace-normal"
+            type="button"
+            (triggered)="addDiagram(architecture)"
+          >
+            <ng-icon
+              class="mt-0.5 shrink-0"
+              [svg]="architecture.icon"
+              size="16"
+              strokeWidth="2.25"
+              aria-hidden="true"
+            />
+            <span class="flex min-w-0 flex-col">
+              <span class="text-fg">{{ architecture.label }}</span>
+              <span class="text-fg-muted">{{ architecture.hint }}</span>
+            </span>
+          </button>
+          <div uiDropdownMenuSeparator></div>
+          <!-- Read down each column: the drawings of a system first, then those of time and numbers. -->
+          <div class="grid grid-flow-col grid-cols-2 grid-rows-7">
+            @for (kind of mermaidKinds; track kind.id) {
+              <button
+                uiDropdownMenuItem
+                class="whitespace-normal"
+                type="button"
+                (triggered)="addDiagram(kind)"
+              >
+                <ng-icon
+                  class="shrink-0"
+                  [svg]="kind.icon"
+                  size="16"
+                  strokeWidth="2.25"
+                  aria-hidden="true"
+                />
+                <span class="text-fg">{{ kind.label }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      </ng-template>
+    }
+
+    <span class="mx-1 h-5 w-px bg-border @min-[44rem]/page:mx-1.5" aria-hidden="true"></span>
+
+    <button
+      uiBtn
+      variant="ghost"
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0"
+      type="button"
+      i18n-aria-label="@@admin.article.toolbar.undo.label"
+      aria-label="Annuler la modification"
+      i18n-uiTooltip="@@admin.article.toolbar.undo.tooltip"
+      uiTooltip="Annuler"
+      [tooltipShortcut]="shortcuts.undo.caps"
+      [attr.aria-keyshortcuts]="shortcuts.undo.aria"
+      [disabled]="locked() || !state.can.undo"
+      (click)="run('undo')"
+    >
+      <ng-icon [svg]="icons.undo" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    <button
+      uiBtn
+      variant="ghost"
+      size="sm"
+      class="h-8 min-w-8 rounded-sm px-0"
+      type="button"
+      i18n-aria-label="@@admin.article.toolbar.redo.label"
+      aria-label="Rétablir la modification"
+      i18n-uiTooltip="@@admin.article.toolbar.redo.tooltip"
+      uiTooltip="Rétablir"
+      [tooltipShortcut]="shortcuts.redo.caps"
+      [attr.aria-keyshortcuts]="shortcuts.redo.aria"
+      [disabled]="locked() || !state.can.redo"
+      (click)="run('redo')"
+    >
+      <ng-icon [svg]="icons.redo" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
 
     <!-- Kept in sight at the end of a scrolled toolbar while a file is being sent. -->
     <span
-      class="sticky end-0 ms-auto flex items-center gap-1.5 bg-surface-raised text-[12px]/4 text-fg-muted not-empty:px-1.5"
+      class="sticky end-0 ms-auto flex items-center gap-1.5 bg-surface text-[13px]/5 text-fg-muted not-empty:px-2"
       role="status"
     >
       @if (uploads() > 0) {

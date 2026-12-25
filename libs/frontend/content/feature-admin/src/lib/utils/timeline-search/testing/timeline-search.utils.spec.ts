@@ -11,6 +11,8 @@ const ENTRY: AdminTimelineEntry = {
   title: { fr: 'Développeur web', en: 'Web developer' },
   place: { fr: 'Cité-des-Exemples', en: 'Cite-des-Exemples' },
   techs: ['angular', 'php'],
+  logo: null,
+  media: [],
 } as unknown as AdminTimelineEntry;
 
 describe('matchesTimelineSearch', (): void => {

@@ -34,32 +34,29 @@ import { KbdDirective } from '@internal/ui/lib/kbd/kbd.directive';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents', 'data-slot': 'confirm-dialog' },
   template: `
-    <div uiAlertDialogHeader variant="bar">
-      <h2 uiAlertDialogTitle class="text-[16px]/6 font-semibold">{{ options.title }}</h2>
+    <div uiAlertDialogHeader>
+      <h2 uiAlertDialogTitle>{{ options.title }}</h2>
+      @if (options.description) {
+        <p uiAlertDialogDescription>{{ options.description }}</p>
+      }
     </div>
-    @if (options.description) {
-      <p uiAlertDialogDescription class="py-5 text-[13px]/5">{{ options.description }}</p>
-    }
-    <!-- Without a body the two bars touch: one hairline between them, not two. -->
-    <div uiAlertDialogFooter variant="bar" [class]="options.description ? '' : 'border-t-0'">
-      <div class="ml-auto flex items-center gap-2">
-        <button
-          uiAlertDialogCancel
-          variant="ghost"
-          class="h-8 gap-2 ps-3.5 pe-2 text-[13px] pointer-coarse:h-10 pointer-coarse:pe-3.5"
-          aria-keyshortcuts="Escape"
-        >
-          {{ options.cancelLabel ?? cancelLabel }}
-          <kbd uiKbd class="pointer-coarse:hidden" aria-hidden="true">{{ escapeKey }}</kbd>
-        </button>
-        <button
-          uiAlertDialogAction
-          class="h-8 px-3.5 text-[13px] pointer-coarse:h-10"
-          [variant]="options.tone === 'danger' ? 'danger' : 'primary'"
-        >
-          {{ options.confirmLabel }}
-        </button>
-      </div>
+    <div uiAlertDialogFooter class="gap-2">
+      <button
+        uiAlertDialogCancel
+        variant="ghost"
+        class="h-9 gap-2 ps-4 pe-2.5 text-sm/5 pointer-coarse:h-10 pointer-coarse:pe-4"
+        aria-keyshortcuts="Escape"
+      >
+        {{ options.cancelLabel ?? cancelLabel }}
+        <kbd uiKbd class="pointer-coarse:hidden" aria-hidden="true">{{ escapeKey }}</kbd>
+      </button>
+      <button
+        uiAlertDialogAction
+        class="h-9 px-4 text-sm/5 pointer-coarse:h-10"
+        [variant]="options.tone === 'danger' ? 'danger' : 'primary'"
+      >
+        {{ options.confirmLabel }}
+      </button>
     </div>
   `,
 })

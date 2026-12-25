@@ -1,0 +1,58 @@
+<!-- One tab set: its triggers sit in the page header, its panels are those of the form. -->
+<div uiTabs class="flex flex-1 flex-col gap-0" [value]="tab()" (valueChange)="selectTab($event)">
+  <ui-page-header>
+    <h1 uiPageHeaderTitle i18n="@@admin.site.title">Site</h1>
+    @if (store.settings(); as settings) {
+      <p uiPageHeaderMeta i18n="@@admin.site.version">Version {{ settings.version }}</p>
+    }
+    <div uiPageHeaderTabs>
+      <div
+        uiTabsList
+        class="gap-6"
+        aria-label="Réglages du site"
+        i18n-aria-label="@@admin.site.tabs"
+      >
+        @for (entry of tabs(); track entry.id) {
+          <button class="h-10 shrink-0 font-medium" [uiTabsTrigger]="entry.id">
+            {{ entry.label }}
+            @if (entry.failed) {
+              <span class="size-1.5 rounded-full bg-danger-ink" aria-hidden="true"></span>
+              <span class="sr-only" i18n="@@admin.site.tabs.failed">(à corriger)</span>
+            }
+          </button>
+        }
+      </div>
+    </div>
+  </ui-page-header>
+
+  <div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+    <ui-form-alerts
+      conflictTitle="Les réglages du site ont été modifiés ailleurs depuis leur ouverture."
+      i18n-conflictTitle="@@admin.site.conflict.title"
+      failureTitle="Impossible de charger les réglages du site"
+      i18n-failureTitle="@@admin.site.loadError"
+      loadingLabel="Chargement des réglages du site…"
+      i18n-loadingLabel="@@admin.site.loading"
+      [ready]="values() !== null"
+      [conflict]="store.conflict()"
+      [failure]="store.loadCallState().error"
+      (reloaded)="reload()"
+    />
+
+    @if (values(); as initial) {
+      <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short tab. -->
+      <content-site-settings-form
+        class="flex flex-1 flex-col"
+        [values]="initial"
+        [media]="store.settings()?.media ?? []"
+        [tab]="tab()"
+        [upload]="upload"
+        [pending]="store.writing()"
+        [serverErrors]="serverErrors()"
+        (tabChange)="selectTab($event, 'manual')"
+        (tabRequested)="openTab($event)"
+        (submitted)="save($event)"
+      />
+    }
+  </div>
+</div>

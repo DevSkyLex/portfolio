@@ -1,43 +1,43 @@
 <!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
 <form
   id="edit-project-form"
-  class="@container/form flex flex-1 flex-col gap-8 outline-none"
+  class="@container/form flex flex-1 flex-col gap-5 outline-none"
   tabindex="-1"
   novalidate
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div #alert uiAlert variant="danger" class="outline-none" tabindex="-1">
-      <ng-icon [svg]="icons.alert" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5">{{ message }}</p>
+    <div uiTile [class]="noticeTile.notice">
+      <div
+        #alert
+        uiAlert
+        variant="danger"
+        class="outline-none"
+        tabindex="-1"
+        [class]="noticeTile.alert"
+      >
+        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <p uiAlertTitle>{{ message }}</p>
+      </div>
     </div>
   }
 
   @for (section of textSections(); track section.key) {
     @let headingId = 'edit-section-' + section.key;
-    <section
-      [class]="$first ? 'flex flex-col gap-6' : 'flex flex-col gap-6 border-t border-border pt-8'"
-      [attr.aria-labelledby]="headingId"
-    >
-      <header class="flex flex-col gap-1">
+    <section uiTile [class]="tile.section" [attr.aria-labelledby]="headingId">
+      <header [class]="tile.header">
         <!-- Section headings take the scroll and the focus of the page's section links. -->
-        <h2
-          class="scroll-mt-32 text-[14px]/5 font-semibold text-fg outline-none"
-          tabindex="-1"
-          [id]="headingId"
-        >
+        <h2 [class]="tile.title" tabindex="-1" [id]="headingId">
           {{ section.title }}
         </h2>
         @if (section.description; as description) {
-          <p class="text-[13px]/5 text-fg-muted">{{ description }}</p>
+          <p [class]="tile.description">{{ description }}</p>
         }
       </header>
       <fieldset
         uiFieldSet
         [class]="
-          section.columns
-            ? 'grid grid-cols-1 items-start gap-x-5 gap-y-6 @xl/form:grid-cols-3'
-            : 'gap-6'
+          section.columns ? 'grid grid-cols-1 items-start gap-5 @xl/form:grid-cols-3' : 'gap-6'
         "
         [disabled]="pending()"
         [attr.aria-labelledby]="headingId"
@@ -48,14 +48,8 @@
           @let error = fieldError(field.key, lang);
           @let isRequired = lang === 'fr' || complete();
           @let name = localizedName(field.label, lang);
-          <ui-field
-            size="sm"
-            [label]="field.label"
-            [controlId]="id"
-            [required]="isRequired"
-            [error]="error"
-          >
-            <content-locale-switch
+          <ui-field [label]="field.label" [controlId]="id" [required]="isRequired" [error]="error">
+            <ui-locale-switch
               uiFieldLabelAside
               [label]="field.label"
               [states]="localeStates(field.key)"
@@ -65,10 +59,8 @@
             @if (field.multiline) {
               <textarea
                 uiInput
-                size="sm"
                 multiline
                 rows="3"
-                class="text-[14px]/5.5"
                 [id]="id"
                 [attr.aria-label]="name"
                 [attr.aria-required]="isRequired ? 'true' : null"
@@ -79,8 +71,6 @@
             } @else {
               <input
                 uiInput
-                size="sm"
-                class="text-[14px]"
                 [id]="id"
                 [attr.aria-label]="name"
                 [attr.aria-required]="isRequired ? 'true' : null"
@@ -95,21 +85,14 @@
     </section>
   }
 
-  <section
-    class="flex flex-col gap-6 border-t border-border pt-8"
-    aria-labelledby="edit-section-taxonomy"
-  >
-    <header class="flex flex-col gap-1">
-      <h2
-        id="edit-section-taxonomy"
-        class="scroll-mt-32 text-[14px]/5 font-semibold text-fg outline-none"
-        tabindex="-1"
-      >
+  <section uiTile [class]="tile.section" aria-labelledby="edit-section-taxonomy">
+    <header [class]="tile.header">
+      <h2 id="edit-section-taxonomy" [class]="tile.title" tabindex="-1">
         {{ titles.taxonomy }}
       </h2>
-      <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.article.taxonomy.description">
-        Ils classent l’article dans la liste publique et ses filtres ; un tag de technologie affiche
-        son logo.
+      <p [class]="tile.description" i18n="@@admin.article.taxonomy.description">
+        Ils classent l’article dans la liste publique et ses filtres&nbsp;; un tag de technologie
+        affiche son logo.
       </p>
     </header>
 
@@ -117,17 +100,15 @@
     <fieldset
       uiFieldSet
       [disabled]="pending()"
-      class="grid grid-cols-1 items-start gap-x-5 gap-y-6 @xl/form:grid-cols-3"
+      class="grid grid-cols-1 items-start gap-5 @xl/form:grid-cols-3"
       aria-labelledby="edit-section-taxonomy"
     >
       <ui-field
-        size="sm"
         controlId="article-category-choice"
         label="Catégorie"
         i18n-label="@@admin.article.taxonomy.categoryChoice"
       >
         <ui-select
-          size="sm"
           triggerId="article-category-choice"
           placeholder="Choisir une catégorie"
           i18n-placeholder="@@admin.article.taxonomy.categoryPlaceholder"
@@ -147,7 +128,6 @@
         </ui-select>
       </ui-field>
       <ui-field
-        size="sm"
         controlId="article-category-fr"
         label="Libellé en français"
         i18n-label="@@admin.article.taxonomy.categoryFr"
@@ -156,15 +136,12 @@
       >
         <input
           uiInput
-          size="sm"
-          class="text-[14px]"
           id="article-category-fr"
           lang="fr"
           [formField]="projectForm.taxonomy.category.label.fr"
         />
       </ui-field>
       <ui-field
-        size="sm"
         controlId="article-category-en"
         label="Libellé en anglais"
         i18n-label="@@admin.article.taxonomy.categoryEn"
@@ -173,8 +150,6 @@
       >
         <input
           uiInput
-          size="sm"
-          class="text-[14px]"
           id="article-category-en"
           lang="en"
           [formField]="projectForm.taxonomy.category.label.en"
@@ -182,18 +157,16 @@
       </ui-field>
     </fieldset>
 
-    <div class="flex min-w-0 flex-col gap-3">
-      <!-- Search and « Ajouter un tag » share the row; the button lines up with the 36 px control. -->
-      <div class="flex flex-wrap items-end gap-2">
+    <div class="flex min-w-0 flex-col gap-4">
+      <!-- Search and « Ajouter un tag » share the row; the button lines up with the 40 px control. -->
+      <div class="flex flex-wrap items-end gap-3">
         <ui-field
           class="min-w-56 flex-1"
-          size="sm"
           controlId="article-tag-choice"
           label="Rechercher un tag"
           i18n-label="@@admin.article.taxonomy.searchTag"
         >
           <ui-combobox
-            size="sm"
             inputId="article-tag-choice"
             placeholder="Technologie ou tag"
             i18n-placeholder="@@admin.article.taxonomy.searchTagPlaceholder"
@@ -218,8 +191,7 @@
           uiBtn
           type="button"
           variant="secondary"
-          size="sm"
-          class="h-9 pointer-coarse:h-10"
+          class="px-4"
           [disabled]="pending() || taxonomyValues().tags.length >= tagLimit"
           (click)="addTag()"
         >
@@ -230,7 +202,7 @@
       @if (taxonomyValues().tags.length) {
         <div class="flex min-w-0 items-start gap-3">
           <ul
-            class="flex min-w-0 flex-1 flex-wrap gap-1.5"
+            class="flex min-w-0 flex-1 flex-wrap gap-2"
             role="list"
             aria-label="Tags sélectionnés"
             i18n-aria-label="@@admin.article.taxonomy.selectedTags"
@@ -242,18 +214,18 @@
                 taxonomyError(tagField.label.fr()) || taxonomyError(tagField.label.en());
               @let expanded = editingTag() === index || !!tagError;
               <li
-                class="flex h-7 max-w-full min-w-0 items-center rounded-sm border ps-0.5 pe-0.5 text-[13px] transition-colors duration-(--dur-pop) ease-orbit"
+                class="flex h-8 max-w-full min-w-0 items-center rounded-full border p-0.5 text-sm/5 transition-colors duration-(--dur-pop) ease-orbit pointer-coarse:h-10"
                 [class]="
                   tagError
                     ? 'border-danger/60 bg-danger/10 text-danger-ink'
                     : expanded
-                      ? 'border-border-hover bg-surface-selected text-fg'
-                      : 'border-border bg-surface text-fg'
+                      ? 'border-transparent bg-surface-selected text-fg'
+                      : 'border-transparent bg-surface-hover text-fg'
                 "
               >
                 <button
                   type="button"
-                  class="inline-flex h-6 min-w-0 cursor-pointer items-center gap-1.5 rounded-xs px-1.5 outline-2 outline-offset-0 outline-transparent hover:bg-surface-hover focus-visible:outline-accent/55 disabled:cursor-not-allowed disabled:opacity-50"
+                  class="relative inline-flex h-full min-w-0 cursor-pointer items-center gap-2 rounded-full ps-2.5 pe-1.5 outline-2 outline-offset-0 outline-transparent hover:bg-surface-hover focus-visible:outline-accent/55 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-0.75"
                   [id]="'article-tag-edit-' + index"
                   [disabled]="pending()"
                   [attr.aria-label]="editTagLabel(name)"
@@ -267,24 +239,24 @@
                 </button>
                 <button
                   type="button"
-                  class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-xs text-fg-faint outline-2 outline-offset-0 outline-transparent hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 disabled:cursor-not-allowed disabled:opacity-50"
+                  class="relative inline-flex size-6.5 shrink-0 cursor-pointer items-center justify-center rounded-full text-fg-faint outline-2 outline-offset-0 outline-transparent hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:size-8.5 pointer-coarse:after:absolute pointer-coarse:after:-inset-0.75"
                   [disabled]="pending()"
                   [attr.aria-label]="removeTagLabel(name)"
                   [attr.title]="removeTagLabel(name)"
                   (click)="removeTag(index)"
                 >
-                  <ng-icon [svg]="icons.removeTag" size="12" aria-hidden="true" />
+                  <ng-icon [svg]="icons.removeTag" size="14" aria-hidden="true" />
                 </button>
               </li>
             }
           </ul>
-          <span class="shrink-0 pt-1 text-[12px]/5 text-fg-muted" aria-hidden="true"
+          <span class="shrink-0 pt-1.5 text-[13px]/5 text-fg-muted tabular-nums" aria-hidden="true"
             >{{ taxonomyValues().tags.length }} / {{ tagLimit }}</span
           >
         </div>
       } @else {
-        <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.article.taxonomy.noTag">
-          Aucun tag : recherchez une technologie ou ajoutez un tag.
+        <p class="text-sm/6 text-fg-muted" i18n="@@admin.article.taxonomy.noTag">
+          Aucun tag&nbsp;: recherchez une technologie ou ajoutez un tag.
         </p>
       }
 
@@ -296,10 +268,9 @@
             uiFieldSet
             [id]="'article-tag-fields-' + index"
             [disabled]="pending()"
-            class="grid grid-cols-1 items-end gap-x-5 gap-y-4 rounded-lg border border-border p-4 @md/form:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+            class="grid grid-cols-1 items-end gap-5 border-t border-border pt-5 @md/form:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
           >
             <ui-field
-              size="sm"
               [controlId]="'article-tag-fr-' + index"
               label="Tag en français"
               i18n-label="@@admin.article.taxonomy.tagFr"
@@ -308,15 +279,12 @@
             >
               <input
                 uiInput
-                size="sm"
-                class="text-[14px]"
                 lang="fr"
                 [id]="'article-tag-fr-' + index"
                 [formField]="tagField.label.fr"
               />
             </ui-field>
             <ui-field
-              size="sm"
               [controlId]="'article-tag-en-' + index"
               label="Tag en anglais"
               i18n-label="@@admin.article.taxonomy.tagEn"
@@ -325,8 +293,6 @@
             >
               <input
                 uiInput
-                size="sm"
-                class="text-[14px]"
                 lang="en"
                 [id]="'article-tag-en-' + index"
                 [formField]="tagField.label.en"
@@ -337,8 +303,7 @@
                 uiBtn
                 type="button"
                 variant="secondary"
-                size="sm"
-                class="h-9 justify-self-start pointer-coarse:h-10"
+                class="justify-self-start px-4"
                 (click)="toggleTagEditor(index)"
                 i18n="@@admin.article.taxonomy.finishTag"
               >
@@ -349,22 +314,20 @@
         }
       }
       @if (taxonomyError(projectForm.taxonomy.tags()); as error) {
-        <p class="text-[13px] text-danger-ink" role="alert">{{ error }}</p>
+        <p class="text-sm/6 text-danger-ink" role="alert">{{ error }}</p>
       }
     </div>
   </section>
 
   @let articleLang = shown().article;
-  <section
-    class="flex flex-col gap-6 border-t border-border pt-8"
-    aria-labelledby="edit-section-article"
-  >
+  <section uiTile [class]="tile.section" aria-labelledby="edit-section-article">
     <!-- The title doubles as the label of the editor: its row ends with the language toggle. -->
-    <header class="flex flex-col gap-1">
-      <div class="-my-0.5 flex min-h-6 items-center justify-between gap-3">
+    <header [class]="tile.header">
+      <div class="flex items-center justify-between gap-3">
         <h2
           id="edit-section-article"
-          class="flex scroll-mt-32 items-baseline gap-1 text-[14px]/5 font-semibold text-fg outline-none"
+          class="flex items-baseline gap-1"
+          [class]="tile.title"
           tabindex="-1"
         >
           {{ titles.article }}
@@ -378,7 +341,7 @@
               uiBtn
               variant="ghost"
               size="xs"
-              class="-my-0.5 pointer-coarse:-my-2 pointer-coarse:h-10"
+              class="-my-0.5 text-sm/5 pointer-coarse:-my-2 pointer-coarse:h-10"
               type="button"
               [disabled]="pending()"
               (click)="copyFrench()"
@@ -386,7 +349,7 @@
               <ng-container i18n="@@admin.project.form.copyFrench">Partir du français</ng-container>
             </button>
           }
-          <content-locale-switch
+          <ui-locale-switch
             [label]="titles.article"
             [states]="localeStates('article')"
             [value]="articleLang"
@@ -394,17 +357,19 @@
           />
         </div>
       </div>
-      <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.project.form.articleHint">
-        Les intertitres forment le sommaire ; glissez ou collez une image ou une vidéo MP4 pour
+      <p [class]="tile.description" i18n="@@admin.project.form.articleHint">
+        Les intertitres forment le sommaire&nbsp;; glissez ou collez une image ou une vidéo MP4 pour
         l’ajouter.
       </p>
     </header>
-    <!-- Both editors stay alive, the other language hidden: each keeps its state and undo history. -->
+    <!-- On a phone the page of the article comes 8 px from the edge of its tile, for longer lines.
+      Both editors stay alive, the other language hidden: each keeps its state and undo history. -->
     @for (lang of locales; track lang) {
       @let articleId = 'edit-article-' + lang;
       @let articleMessage = articleError(lang);
       <div class="flex flex-col gap-2" [hidden]="lang !== articleLang">
         <content-article-editor
+          class="@max-[640px]/form:-mx-3"
           [controlId]="articleId"
           [label]="articleLabel(lang)"
           [describedBy]="describedBy(articleId, articleMessage)"
@@ -436,36 +401,25 @@
   @let seoDescriptionId = 'edit-seo-description-' + seoDescriptionLang;
   @let seoDescriptionError = seoError('description', seoDescriptionLang);
   @let seoDescriptionLength = seoLength('description', seoDescriptionLang);
+  @let seoDescriptionGrey = projectForm.summary[seoDescriptionLang]().value();
   @let seoKeywordsLang = shown()['seo.keywords'];
   @let seoKeywordsId = 'edit-seo-keywords-' + seoKeywordsLang;
   @let seoKeywordsError = seoError('keywords', seoKeywordsLang);
   @let seoKeywordCount = keywordCount(seoKeywordsLang);
   @let previewLang = previewLocale();
   @let preview = previews()[previewLang];
-  <section
-    class="flex flex-col gap-6 border-t border-border pt-8"
-    aria-labelledby="edit-section-seo"
-  >
-    <header class="flex flex-col gap-1">
-      <h2
-        id="edit-section-seo"
-        class="scroll-mt-32 text-[14px]/5 font-semibold text-fg outline-none"
-        tabindex="-1"
-      >
+  <section uiTile [class]="tile.section" aria-labelledby="edit-section-seo">
+    <header [class]="tile.header">
+      <h2 id="edit-section-seo" [class]="tile.title" tabindex="-1">
         {{ titles.seo }}
       </h2>
-      <p class="text-[13px]/5 text-fg-muted" i18n="@@admin.project.form.seoSectionHint">
-        Facultatifs : vides, le titre, le résumé et les tags de l’article sont repris.
+      <p [class]="tile.description" i18n="@@admin.project.form.seoSectionHint">
+        Facultatifs&nbsp;: vides, le titre, le résumé et les tags de l’article sont repris.
       </p>
     </header>
     <fieldset uiFieldSet class="gap-6" aria-labelledby="edit-section-seo" [disabled]="pending()">
-      <ui-field
-        size="sm"
-        [label]="labels.seoTitle"
-        [controlId]="seoTitleId"
-        [error]="seoTitleError"
-      >
-        <content-locale-switch
+      <ui-field [label]="labels.seoTitle" [controlId]="seoTitleId" [error]="seoTitleError">
+        <ui-locale-switch
           uiFieldLabelAside
           [label]="labels.seoTitle"
           [states]="localeStates('seo.title')"
@@ -474,8 +428,6 @@
         />
         <input
           uiInput
-          size="sm"
-          class="text-[14px]"
           [id]="seoTitleId"
           [attr.aria-label]="localizedName(labels.seoTitle, seoTitleLang)"
           [placeholder]="projectForm.title[seoTitleLang]().value()"
@@ -485,55 +437,64 @@
         />
         <span
           uiFieldAside
-          class="ms-auto flex shrink-0 items-center gap-1 text-[12px]/4 tabular-nums"
+          class="ms-auto flex shrink-0 items-center gap-1.5 text-[13px]/5 tabular-nums"
           [class]="seoTitleLength > seoLimits.titleWarning ? 'text-warning-ink' : 'text-fg-muted'"
           [id]="seoTitleId + '-count'"
         >
           @if (seoTitleLength > seoLimits.titleWarning) {
-            <ng-icon [svg]="icons.warning" size="12" aria-hidden="true" />
+            <ng-icon [svg]="icons.warning" size="14" strokeWidth="2.25" aria-hidden="true" />
             <span class="sr-only"
               ><ng-container i18n="@@admin.project.form.seoCutOff"
-                >Risque de coupure dans les résultats :</ng-container
+                >Risque de coupure dans les résultats&nbsp;:</ng-container
               ></span
             >
           }
           <span
-            ><span class="sr-only" i18n="@@admin.project.form.characters">Caractères : </span
+            ><span class="sr-only" i18n="@@admin.project.form.characters">Caractères&nbsp;: </span
             >{{ seoTitleLength }} / {{ seoLimits.title }}</span
           >
         </span>
       </ui-field>
       <ui-field
-        size="sm"
         [label]="labels.seoDescription"
         [controlId]="seoDescriptionId"
         [error]="seoDescriptionError"
       >
-        <content-locale-switch
+        <ui-locale-switch
           uiFieldLabelAside
           [label]="labels.seoDescription"
           [states]="localeStates('seo.description')"
           [value]="seoDescriptionLang"
           (valueChange)="show('seo.description', $event)"
         />
-        <textarea
-          uiInput
-          size="sm"
-          multiline
-          rows="3"
-          class="text-[14px]/5.5"
-          [id]="seoDescriptionId"
-          [attr.aria-label]="localizedName(labels.seoDescription, seoDescriptionLang)"
-          [placeholder]="projectForm.summary[seoDescriptionLang]().value()"
-          [attr.lang]="seoDescriptionLang"
-          [attr.aria-describedby]="
-            describedBy(seoDescriptionId, seoDescriptionError, false, 'count')
-          "
-          [formField]="projectForm.seo.description[seoDescriptionLang]"
-        ></textarea>
+        <div class="grid">
+          @if (seoDescriptionGrey && !projectForm.seo.description[seoDescriptionLang]().value()) {
+            <!-- The grey text again, unseen: Safari counts it without the padding of the field and cut its last line. -->
+            <span
+              class="invisible col-start-1 row-start-1 max-h-[60svh] overflow-hidden border border-transparent px-3 py-2 text-[0.9375rem]/6 wrap-break-word whitespace-pre-wrap pointer-coarse:text-base/6"
+              aria-hidden="true"
+              [id]="seoDescriptionId + '-room'"
+              >{{ seoDescriptionGrey }}</span
+            >
+          }
+          <textarea
+            uiInput
+            multiline
+            rows="3"
+            class="col-start-1 row-start-1"
+            [id]="seoDescriptionId"
+            [attr.aria-label]="localizedName(labels.seoDescription, seoDescriptionLang)"
+            [placeholder]="seoDescriptionGrey"
+            [attr.lang]="seoDescriptionLang"
+            [attr.aria-describedby]="
+              describedBy(seoDescriptionId, seoDescriptionError, false, 'count')
+            "
+            [formField]="projectForm.seo.description[seoDescriptionLang]"
+          ></textarea>
+        </div>
         <span
           uiFieldAside
-          class="ms-auto flex shrink-0 items-center gap-1 text-[12px]/4 tabular-nums"
+          class="ms-auto flex shrink-0 items-center gap-1.5 text-[13px]/5 tabular-nums"
           [class]="
             seoDescriptionLength > seoLimits.descriptionWarning
               ? 'text-warning-ink'
@@ -542,28 +503,27 @@
           [id]="seoDescriptionId + '-count'"
         >
           @if (seoDescriptionLength > seoLimits.descriptionWarning) {
-            <ng-icon [svg]="icons.warning" size="12" aria-hidden="true" />
+            <ng-icon [svg]="icons.warning" size="14" strokeWidth="2.25" aria-hidden="true" />
             <span class="sr-only"
               ><ng-container i18n="@@admin.project.form.seoCutOff"
-                >Risque de coupure dans les résultats :</ng-container
+                >Risque de coupure dans les résultats&nbsp;:</ng-container
               ></span
             >
           }
           <span
-            ><span class="sr-only" i18n="@@admin.project.form.characters">Caractères : </span
+            ><span class="sr-only" i18n="@@admin.project.form.characters">Caractères&nbsp;: </span
             >{{ seoDescriptionLength }} / {{ seoLimits.description }}</span
           >
         </span>
       </ui-field>
       <ui-field
-        size="sm"
         hint="Vides, les tags de l’article sont repris."
         i18n-hint="@@admin.project.form.keywordsHint"
         [label]="labels.keywords"
         [controlId]="seoKeywordsId"
         [error]="seoKeywordsError"
       >
-        <content-locale-switch
+        <ui-locale-switch
           uiFieldLabelAside
           [label]="labels.keywords"
           [states]="localeStates('seo.keywords')"
@@ -571,7 +531,6 @@
           (valueChange)="show('seo.keywords', $event)"
         />
         <ui-tags-input
-          size="md"
           [controlId]="seoKeywordsId"
           [ariaLabel]="localizedName(labels.keywords, seoKeywordsLang)"
           [placeholder]="tagsHint()"
@@ -587,7 +546,7 @@
             uiBtn
             variant="ghost"
             size="xs"
-            class="text-[12px]/4 pointer-coarse:h-10"
+            class="pointer-coarse:h-10"
             type="button"
             data-slot="seo-keywords-from-tags"
             [disabled]="pending() || tagKeys().length === 0"
@@ -595,9 +554,9 @@
           >
             <ng-container i18n="@@admin.project.form.useTags">Reprendre les tags</ng-container>
           </button>
-          <span class="text-[12px]/4 text-fg-muted tabular-nums" [id]="seoKeywordsId + '-count'"
+          <span class="text-[13px]/5 text-fg-muted tabular-nums" [id]="seoKeywordsId + '-count'"
             ><span class="sr-only" i18n="@@admin.project.form.keywordCount"
-              >Nombre de mots clés : </span
+              >Nombre de mots clés&nbsp;: </span
             >{{ seoKeywordCount }} / {{ seoLimits.keywords }}</span
           >
         </span>
@@ -605,67 +564,71 @@
     </fieldset>
     <div class="flex flex-col gap-4">
       <header class="flex items-center justify-between gap-3">
-        <h3 class="text-[13px]/5 font-medium text-fg">
+        <h3 class="text-[0.9375rem]/6 font-medium text-fg">
           <ng-container i18n="@@admin.project.form.previews">Aperçus</ng-container>
         </h3>
-        <content-locale-switch
+        <ui-locale-switch
           label="Aperçus"
           i18n-label="@@admin.project.form.previews"
           [value]="previewLang"
           (valueChange)="previewLocale.set($event)"
         />
       </header>
-      <!-- Both previews take the full width, side by side once the form is wide enough. -->
-      <div class="grid grid-cols-1 gap-4 @3xl/form:grid-cols-2">
+      <!-- Each preview under its name, side by side once the form is wide enough. -->
+      <div class="grid grid-cols-1 items-start gap-x-5 gap-y-6 @2xl/form:grid-cols-2">
         <figure
-          class="flex w-full min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface-raised px-4 py-3.5"
+          class="flex w-full min-w-0 flex-col gap-3"
           data-slot="seo-preview"
           [attr.aria-labelledby]="'edit-seo-preview-' + previewLang"
         >
           <figcaption
-            class="mb-2 text-[12px]/4 font-medium text-fg-muted"
+            class="text-sm/5 text-fg-muted"
             i18n="@@admin.project.seo.googlePreview"
             [id]="'edit-seo-preview-' + previewLang"
           >
             Aperçu dans Google
           </figcaption>
-          <div class="flex min-w-0 items-center gap-2.5">
-            <span
-              class="grid size-7 shrink-0 place-items-center rounded-full border border-border bg-surface text-[10px]/4 font-semibold text-fg-muted"
-              aria-hidden="true"
-              >VF</span
-            >
-            <span class="flex min-w-0 flex-col">
-              <span class="truncate text-[13px]/4 text-fg">{{ siteName }}</span>
-              <span class="truncate text-[12px]/4 text-fg-muted" data-slot="seo-preview-url">
-                {{ preview.breadcrumb }}
-              </span>
-            </span>
-          </div>
-          <p
-            class="mt-1.5 truncate text-[18px]/6 text-fg"
-            data-slot="seo-preview-title"
-            [attr.lang]="previewLang"
+          <div
+            class="flex min-w-0 flex-col gap-2 rounded-xl border border-border-field bg-surface-field p-5"
           >
-            {{ preview.title }}
-          </p>
-          @if (preview.description) {
+            <div class="flex min-w-0 items-center gap-3">
+              <span
+                class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-selected text-[11px]/4 font-semibold text-fg-muted"
+                aria-hidden="true"
+                >VF</span
+              >
+              <span class="flex min-w-0 flex-col">
+                <span class="truncate text-sm/5 text-fg">{{ siteName }}</span>
+                <span class="truncate text-[13px]/5 text-fg-muted" data-slot="seo-preview-url">
+                  {{ preview.breadcrumb }}
+                </span>
+              </span>
+            </div>
             <p
-              class="text-[13px]/5 text-fg-muted"
-              data-slot="seo-preview-description"
+              class="mt-1 line-clamp-2 text-lg/6 wrap-break-word text-fg"
+              data-slot="seo-preview-title"
               [attr.lang]="previewLang"
             >
-              {{ preview.description }}
+              {{ preview.title }}
             </p>
-          } @else {
-            <p
-              class="text-[13px]/5 text-fg-muted"
-              data-slot="seo-preview-description"
-              i18n="@@admin.project.seo.noDescription"
-            >
-              Aucune description.
-            </p>
-          }
+            @if (preview.description) {
+              <p
+                class="text-sm/6 wrap-break-word text-fg-muted"
+                data-slot="seo-preview-description"
+                [attr.lang]="previewLang"
+              >
+                {{ preview.description }}
+              </p>
+            } @else {
+              <p
+                class="text-sm/6 text-fg-muted"
+                data-slot="seo-preview-description"
+                i18n="@@admin.project.seo.noDescription"
+              >
+                Aucune description.
+              </p>
+            }
+          </div>
         </figure>
         <content-social-preview
           [preview]="socialPreviews()[previewLang]"
@@ -677,7 +640,7 @@
     </div>
   </section>
 
-  <content-save-bar
+  <ui-save-bar
     [dirty]="dirty()"
     [creating]="creating()"
     [pending]="pending()"
@@ -690,24 +653,21 @@
   element, so its text fields name the form: Enter submits it from a one-line field.
 -->
 <ng-template #settings>
-  <fieldset #settingsFields uiFieldSet class="gap-6" [disabled]="pending()">
-    <section class="flex flex-col gap-3" aria-labelledby="edit-cover-label">
-      <header class="flex flex-col gap-1">
-        <h3
-          id="edit-cover-label"
-          class="text-[14px]/5 font-semibold text-fg"
-          i18n="@@admin.project.form.cover"
-        >
+  <fieldset #settingsFields uiFieldSet class="gap-5" [disabled]="pending()">
+    <section uiTile [class]="tile.panel" aria-labelledby="edit-cover-label">
+      <header class="flex flex-col gap-1.5">
+        <h3 id="edit-cover-label" [class]="tile.panelTitle" i18n="@@admin.project.form.cover">
           Couverture
         </h3>
         @if (!coverMedia()) {
-          <p class="text-[12px]/4.5 text-fg-muted" i18n="@@admin.project.form.coverHint">
+          <p [class]="tile.panelNote" i18n="@@admin.project.form.coverHint">
             En tête de l’article et sur la carte de l’accueil.
           </p>
         }
       </header>
-      <content-project-image-slot
+      <content-image-slot
         name="cover"
+        form="edit-project-form"
         [media]="coverMedia()"
         [src]="mediaSrc(coverMedia())"
         [alt]="projectForm.cover.alt"
@@ -726,28 +686,22 @@
 
     <!-- A project without cover has no phone capture. -->
     @if (coverMedia()) {
-      <section
-        class="flex flex-col gap-3 border-t border-border pt-6"
-        aria-labelledby="edit-phone-label"
-      >
-        <header class="flex flex-col gap-1">
-          <h3
-            id="edit-phone-label"
-            class="text-[14px]/5 font-semibold text-fg"
-            i18n="@@admin.project.form.phone"
-          >
+      <section uiTile [class]="tile.panel" aria-labelledby="edit-phone-label">
+        <header class="flex flex-col gap-1.5">
+          <h3 id="edit-phone-label" [class]="tile.panelTitle" i18n="@@admin.project.form.phone">
             Capture mobile
           </h3>
           @if (!phoneMedia()) {
-            <p class="text-[12px]/4.5 text-fg-muted" i18n="@@admin.project.form.phonePlace">
+            <p [class]="tile.panelNote" i18n="@@admin.project.form.phonePlace">
               Facultative, au format portrait. Affichée devant une couverture au format paysage, sur
               l’accueil et en tête de l’article.
             </p>
           }
         </header>
-        <content-project-image-slot
+        <content-image-slot
           name="phone"
-          portrait
+          form="edit-project-form"
+          shape="portrait"
           [media]="phoneMedia()"
           [src]="mediaSrc(phoneMedia())"
           [alt]="projectForm.cover.phone.alt"
@@ -767,30 +721,21 @@
 
     @let periodError = simpleError('period');
     @let siteError = simpleError('siteUrl');
-    <section
-      class="flex flex-col gap-4 border-t border-border pt-6"
-      aria-labelledby="edit-settings-label"
-    >
-      <h3
-        id="edit-settings-label"
-        class="text-[14px]/5 font-semibold text-fg"
-        i18n="@@admin.project.form.settings"
-      >
+    <section uiTile [class]="tile.panel" aria-labelledby="edit-settings-label">
+      <h3 id="edit-settings-label" [class]="tile.panelTitle" i18n="@@admin.project.form.settings">
         Réglages
       </h3>
       <!-- Months or whole years (D46): the public label is written from this value. -->
       <ui-field
-        size="sm"
         controlId="edit-period"
         label="Période"
         i18n-label="@@admin.project.form.period"
-        hint="« En cours » laisse la fin vide."
+        hint="«&nbsp;En cours&nbsp;» laisse la fin vide."
         i18n-hint="@@admin.project.form.periodHint"
         [required]="true"
         [error]="periodError"
       >
         <ui-period-picker
-          size="sm"
           precision="flexible"
           triggerId="edit-period"
           placeholder="Choisir le début et la fin"
@@ -804,7 +749,6 @@
         />
       </ui-field>
       <ui-field
-        size="sm"
         controlId="edit-site-url"
         label="Site"
         i18n-label="@@admin.project.form.site"
@@ -812,7 +756,6 @@
       >
         <input
           uiInput
-          size="sm"
           id="edit-site-url"
           form="edit-project-form"
           type="url"
@@ -821,15 +764,18 @@
           [formField]="projectForm.siteUrl"
         />
       </ui-field>
-      <div class="flex items-center gap-2 text-[13px]/5">
-        <ui-checkbox size="sm" controlId="edit-featured" [formField]="projectForm.featured" />
-        <label
-          class="cursor-pointer font-medium text-fg"
-          for="edit-featured"
-          i18n="@@admin.project.form.featured"
-          >Mis en avant</label
-        >
-      </div>
+      <!-- The home page only shows projects; an article that was one, and featured, can still leave it. -->
+      @if (isProject() || values().featured) {
+        <div class="flex min-h-6 items-center gap-3 text-sm/5 pointer-coarse:min-h-10">
+          <ui-checkbox controlId="edit-featured" [formField]="projectForm.featured" />
+          <label
+            class="cursor-pointer font-medium text-fg"
+            for="edit-featured"
+            i18n="@@admin.project.form.featured"
+            >Mis en avant</label
+          >
+        </div>
+      }
     </section>
   </fieldset>
 </ng-template>

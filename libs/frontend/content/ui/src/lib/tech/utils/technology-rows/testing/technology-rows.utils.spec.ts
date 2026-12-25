@@ -82,7 +82,7 @@ describe('leadingTechs', (): void => {
     ]);
   });
 
-  it('sorts the rows of the administration, whose technologies follow another order', (): void => {
+  it('sorts the rows of the administration by domain again, and leaves the tools out of them', (): void => {
     const row = (id: string, techs: readonly string[]): SkillColumn => ({
       id,
       domain: id,
@@ -92,7 +92,7 @@ describe('leadingTechs', (): void => {
     expect(
       leadingTechs(
         [row('back-end', ['postgresql', 'django', 'docker']), row('front-end', ['angular'])],
-        3,
+        6,
       ),
     ).toEqual(['angular', 'django', 'postgresql']);
   });

@@ -1,0 +1,48 @@
+<ul class="-my-2 flex flex-col divide-y divide-border" role="list">
+  @for (row of all(); track row.key) {
+    <li>
+      <content-fold-row
+        [rowId]="row.id"
+        [name]="row.name"
+        [summary]="row.address"
+        [failed]="row.failed"
+        [still]="rows.still()"
+        [open]="rows.opened().has(row.key)"
+        (openChange)="rows.toggle(row.key, $event)"
+      >
+        <div class="@container/page flex min-w-0 flex-col gap-6">
+          <content-bilingual-field
+            counted
+            label="Titre"
+            i18n-label="@@admin.site.page.title"
+            [controlId]="row.id + '-title'"
+            [texts]="row.title"
+            [limit]="limits.title"
+            [placeholders]="row.siteTitle"
+          />
+          <content-bilingual-field
+            multiline
+            label="Description"
+            i18n-label="@@admin.site.page.description"
+            [controlId]="row.id + '-description'"
+            [texts]="row.description"
+            [limit]="limits.description"
+            [placeholders]="row.siteDescription"
+          />
+          <!-- Each result under the fields of its language. -->
+          <div class="grid grid-cols-1 items-start gap-x-4 gap-y-6 @lg/page:grid-cols-2">
+            @for (locale of locales; track locale) {
+              <content-search-result
+                [captionId]="row.id + '-result-' + locale"
+                [locale]="locale"
+                [path]="row.path"
+                [title]="shown(row.title, row.siteTitle, locale)"
+                [description]="shown(row.description, row.siteDescription, locale)"
+              />
+            }
+          </div>
+        </div>
+      </content-fold-row>
+    </li>
+  }
+</ul>

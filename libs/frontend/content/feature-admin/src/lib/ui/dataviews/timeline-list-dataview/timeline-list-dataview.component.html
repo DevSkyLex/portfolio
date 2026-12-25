@@ -27,41 +27,72 @@
   </ng-template>
 
   <ng-template uiDataTableCell="intitule" [uiDataTableCellRows]="entries()" let-entry>
-    <div class="flex w-0 min-w-full flex-col items-start">
-      <a
-        class="max-w-full truncate text-[14px]/5 font-medium text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55"
-        [routerLink]="[entry.id]"
-        >{{ entry.title.fr }}</a
-      >
-      <!-- The period column leaves a narrow page: the period goes under the title. -->
-      <span
-        class="max-w-full truncate text-[12px]/4 text-fg-muted tabular-nums @min-[641px]:hidden"
-        >{{ period(entry.start, entry.end) }}</span
-      >
+    <div class="flex w-0 min-w-full items-center gap-4 @max-[640px]:gap-3">
+      <!-- The key of the public « Parcours ». Once an entry has one, the titles of the others keep its room. -->
+      @if (illustrated()) {
+        <span class="relative block w-12 shrink-0" aria-hidden="true">
+          @if (logo(entry); as src) {
+            <ui-key data-slot="timeline-logo" />
+            <span
+              class="absolute inset-x-0.75 top-px h-10.5 overflow-hidden rounded-[10px] bg-logo-face"
+            >
+              <!-- Its corner, enlarged over the whole face: a logo on a colour reaches the edges of its key. -->
+              <img class="absolute top-0 left-0 size-[4000%] max-w-none" alt="" [src]="src" />
+              <img
+                class="absolute inset-0 size-full object-contain p-1"
+                alt=""
+                width="42"
+                height="42"
+                decoding="async"
+                [src]="src"
+              />
+            </span>
+          }
+        </span>
+      }
+      <div class="flex min-w-0 flex-1 flex-col items-start">
+        <a
+          class="line-clamp-3 max-w-full text-[0.9375rem]/6 font-medium wrap-break-word text-fg outline-2 outline-offset-2 outline-transparent focus-visible:rounded-xs focus-visible:outline-accent/55 @max-[640px]:leading-5"
+          [routerLink]="[entry.id]"
+          >{{ bind(entry.title.fr) }}</a
+        >
+        <!-- The period column leaves a narrow page: the period goes under the title. -->
+        <span
+          class="max-w-full truncate text-sm/5 text-fg-muted tabular-nums @min-[640px]:hidden"
+          >{{ period(entry.start, entry.end) }}</span
+        >
+      </div>
     </div>
   </ng-template>
 
   <ng-template uiDataTableCell="lieu" [uiDataTableCellRows]="entries()" let-entry>
     @if (entry.place.fr) {
-      <span class="block w-0 min-w-full truncate text-fg-muted">{{ entry.place.fr }}</span>
+      <span class="line-clamp-3 w-0 min-w-full wrap-break-word text-fg-muted">{{
+        entry.place.fr
+      }}</span>
     } @else {
       <ui-data-table-empty-cell />
     }
   </ng-template>
 
   <ng-template uiDataTableCell="technos" [uiDataTableCellRows]="entries()" let-entry>
-    <div class="flex w-0 min-w-full items-center gap-1 overflow-hidden">
+    <div class="flex w-0 min-w-full items-center gap-1.5 overflow-hidden">
       @if (!entry.techs.length) {
         <ui-data-table-empty-cell />
       }
       @for (tech of techLabels(entry).slice(0, 2); track $index) {
-        <span uiBadge variant="outline" class="min-w-0 shrink font-normal" [title]="tech"
+        <span
+          uiBadge
+          shape="pill"
+          size="md"
+          class="min-w-0 shrink border-transparent bg-surface-hover font-normal"
+          [title]="tech"
           ><span class="truncate">{{ tech }}</span></span
         >
       }
       @if (entry.techs.length > 2) {
         <span
-          class="ms-0.5 shrink-0 text-[12px]/4 text-fg-faint tabular-nums"
+          class="shrink-0 text-[13px]/5 text-fg-muted tabular-nums"
           [title]="techLabels(entry).slice(2).join(', ')"
           >+{{ entry.techs.length - 2 }}</span
         >
@@ -73,7 +104,7 @@
     <button
       uiBtn
       variant="ghost"
-      size="icon-xs"
+      size="icon-sm"
       type="button"
       class="pointer-coarse:size-10"
       uiTooltip="Actions"
@@ -83,7 +114,7 @@
       [attr.data-entry-actions]="entry.id"
       [uiDropdownMenuTrigger]="actions"
     >
-      <ng-icon [svg]="icons.more" size="16" aria-hidden="true" />
+      <ng-icon [svg]="icons.more" size="16" strokeWidth="2.25" aria-hidden="true" />
     </button>
     <ng-template #actions>
       <div uiDropdownMenuContent class="min-w-44">
@@ -108,14 +139,12 @@
   <ng-template uiDataTableEmpty let-layout>
     <div uiEmpty [layout]="layout">
       <div uiEmptyHeader>
-        <div uiEmptyMedia variant="icon">
-          <ng-icon [svg]="texts().icon" size="16" />
-        </div>
+        <div uiEmptyMedia><ui-key size="lg" [icon]="texts().icon" /></div>
         <p uiEmptyTitle>{{ texts().empty }}</p>
         <p uiEmptyDescription>{{ texts().emptyHint }}</p>
       </div>
       <div uiEmptyContent>
-        <a uiBtn variant="secondary" size="xs" class="pointer-coarse:h-10" routerLink="new">{{
+        <a uiBtn variant="secondary" size="sm" class="pointer-coarse:h-10" routerLink="new">{{
           texts().create
         }}</a>
       </div>
@@ -139,12 +168,17 @@
     variant="ghost"
     size="sm"
     type="button"
-    class="h-8 px-2.5 text-[13px]"
     data-bulk-action="delete"
     [disabled]="writing()"
     (click)="deleteManyRequested.emit(selection())"
   >
-    <ng-icon class="text-danger-ink" [svg]="icons.remove" size="14" aria-hidden="true" />
+    <ng-icon
+      class="text-danger-ink"
+      [svg]="icons.remove"
+      size="16"
+      strokeWidth="2.25"
+      aria-hidden="true"
+    />
     <ng-container i18n="@@admin.timeline.action.delete">Supprimer</ng-container>
   </button>
 </ui-selection-bar>

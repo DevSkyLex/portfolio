@@ -10,10 +10,16 @@ import {
 import { CodeBlockLowlight } from '@tiptap/extension-code-block-lowlight';
 import type { DOMOutputSpec, Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { StarterKit } from '@tiptap/starter-kit';
+import { CODE_LANGUAGE_LABELS } from '@vfortin/content-web-data-access/admin';
 import { ARTICLE_TYPOGRAPHY } from '@vfortin/content-web-ui';
 import { ArticleLists } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/article-lists.constants';
-import { ARTICLE_LOWLIGHT } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/article-lowlight.constants';
+import {
+  ARTICLE_LOWLIGHT,
+  isCodeLanguage,
+} from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/article-lowlight.constants';
+import { DiagramBlocks } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/diagram-blocks.constants';
 import { FigureNode } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/figure-node.constants';
+import type { DiagramMount } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/diagram-mount.type';
 import { isArticleHref } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/utils/article-href/article-href.utils';
 
 /**
@@ -28,6 +34,26 @@ const EXTENDED: ReadonlySet<string> = new Set<string>([
   'blockquote',
   'link',
 ]);
+
+/**
+ * Constant CODE_LANGUAGE_ROW
+ *
+ * @description
+ * Row that names the language above the code, as the frame of the public page does (`ARTICLE_TYPOGRAPHY.codeHeader`). It is
+ * drawn by the box itself from its `data-language`: nothing that the caret could enter.
+ */
+const CODE_LANGUAGE_ROW: string =
+  'data-language:before:-mx-5 data-language:before:-mt-5 data-language:before:mb-5 data-language:before:block data-language:before:border-b data-language:before:border-border data-language:before:px-5 data-language:before:py-2.5 data-language:before:text-xs/5 data-language:before:text-fg-muted data-language:before:content-[attr(data-language)]';
+
+/**
+ * Constant CODE_SCROLL
+ *
+ * @description
+ * Long lines scroll inside the box, as on the public page, where the stylesheet of the editor would wrap them. The code
+ * scrolls and not its box, so that the language row stays in place.
+ */
+const CODE_SCROLL: string =
+  '[&>code]:-mx-5 [&>code]:block [&>code]:overflow-x-auto [&>code]:px-5 [&>code]:whitespace-pre';
 
 /**
  * Function starterKit
@@ -85,12 +111,14 @@ function starterKit(): AnyExtension[] {
  * the unsupported level 1), list items and quotes restricted to paragraphs and lists, links keeping
  * `href` as their only attribute, lists three levels deep, the figure atom and code blocks
  * highlighted as they are typed in the language of their `language` attribute
- * (`ARTICLE_LOWLIGHT`, `null` for plain text). Every node takes the
+ * (`ARTICLE_LOWLIGHT`, `null` for plain text), whose name stands above them. Every node takes the
  * class of the public article (`ARTICLE_TYPOGRAPHY`), so the editing surface is the preview.
+ *
+ * @param {DiagramMount | null} [diagrams] - Draws under the code of a diagram, `null` where the page shows only its code.
  *
  * @returns {Extensions} A new extension list for one editor.
  */
-export function articleExtensions(): Extensions {
+export function articleExtensions(diagrams: DiagramMount | null = null): Extensions {
   const kit: AnyExtension[] = starterKit();
   const base = (name: string): AnyExtension => {
     const found: AnyExtension | undefined = kit.find(
@@ -135,10 +163,41 @@ export function articleExtensions(): Extensions {
     }),
     ArticleLists,
     FigureNode,
-    CodeBlockLowlight.configure({
+    ...(diagrams ? [DiagramBlocks.configure({ mount: diagrams })] : []),
+    CodeBlockLowlight.extend({
+      renderHTML({
+        node,
+        HTMLAttributes,
+      }: {
+        node: ProseMirrorNode;
+        HTMLAttributes: Record<string, unknown>;
+      }): DOMOutputSpec {
+        const language: unknown = node.attrs['language'];
+        return [
+          'pre',
+          mergeAttributes(
+            this.options.HTMLAttributes,
+            HTMLAttributes,
+            isCodeLanguage(language) ? { 'data-language': CODE_LANGUAGE_LABELS[language] } : {},
+          ),
+          [
+            'code',
+            {
+              class: language ? `${this.options.languageClassPrefix}${String(language)}` : null,
+              // The caret scrolls a long line, since the text around is edited: the default value, written for axe, which
+              // looks for it on the box that scrolls (`scrollable-region-focusable`).
+              contenteditable: 'inherit',
+            },
+            0,
+          ],
+        ];
+      },
+    }).configure({
       lowlight: ARTICLE_LOWLIGHT,
       defaultLanguage: null,
-      HTMLAttributes: { class: ARTICLE_TYPOGRAPHY.codeBlock },
+      HTMLAttributes: {
+        class: `${ARTICLE_TYPOGRAPHY.codeBlock} ${CODE_LANGUAGE_ROW} ${CODE_SCROLL}`,
+      },
     }),
   ];
 }

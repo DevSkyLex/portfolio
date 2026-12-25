@@ -6,12 +6,14 @@ import { expect, test, type Locator, type Page, type Request } from '@playwright
  * @interface ProjectTile
  *
  * @description
- * Rendered shape of the tile of one project on the home page (D59).
+ * Rendered shape of the card of one project on the home page and of its tile (D59).
  */
 interface ProjectTile {
   readonly picture: boolean;
+  readonly card: number;
   readonly width: number;
   readonly ratio: number;
+  readonly beside: boolean;
   readonly cut: boolean;
 }
 
@@ -31,12 +33,15 @@ function projectTiles(page: Page): Promise<ProjectTile[]> {
     .evaluateAll((tiles: Element[]): ProjectTile[] =>
       tiles.map((tile: Element): ProjectTile => {
         const box: DOMRect = tile.getBoundingClientRect();
+        const texts: DOMRect | undefined = tile.nextElementSibling?.getBoundingClientRect();
         const picture: boolean = tile.querySelector('img') !== null;
         const words: Element[] = picture ? [] : [...tile.querySelectorAll('*')];
         return {
           picture,
+          card: Math.round(tile.closest('article')?.getBoundingClientRect().width ?? 0),
           width: Math.round(box.width),
           ratio: box.width / box.height,
+          beside: (texts?.left ?? 0) > box.right,
           cut: words
             .map((element: Element): DOMRect => element.getBoundingClientRect())
             .filter((rect: DOMRect): boolean => rect.height > 0)
@@ -63,7 +68,7 @@ function projectTiles(page: Page): Promise<ProjectTile[]> {
  */
 function drawingOverWords(about: Locator): Promise<number[]> {
   return about.evaluate(async (section: Element): Promise<number[]> => {
-    const layers: Element[] = [...section.querySelectorAll('[role="img"] svg > g')];
+    const layers: Element[] = [...section.querySelectorAll('[role="img"] svg > .sheet')];
     if (layers.length !== 3) throw new Error('Missing drawing');
     const others: Element[] = [...section.querySelectorAll('h2, p, dl')];
     const area: DOMRect = section.getBoundingClientRect();
@@ -133,7 +138,7 @@ test.describe('public site', (): void => {
     ).toEqual(['projects', 'skills', 'about', 'journey', 'faq', 'contact']);
   });
 
-  test('gives the projects of the home page 16:9 tiles, the first and the last on the whole column', async ({
+  test('gives the projects of the home page 16:9 tiles, the first and the last beside their texts', async ({
     page,
   }: {
     page: Page;
@@ -142,6 +147,8 @@ test.describe('public site', (): void => {
       Boolean(process.env['BASE_URL']),
       'The covers of the fixture belong to the isolated SSR harness.',
     );
+    // At rest from the start: a tile below the window waits closed.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/fr/');
     const picture: Locator = page.locator('#projects content-project-cover img').first();
     await picture.scrollIntoViewIfNeeded();
@@ -152,20 +159,70 @@ test.describe('public site', (): void => {
       const tiles: ProjectTile[] = await projectTiles(page);
       expect(tiles, `${width} px`).toHaveLength(4);
       expect(new Set(tiles.map((tile: ProjectTile): boolean => tile.picture)).size).toBe(2);
-      const column: number = tiles[0]?.width ?? 0;
-      const half: number = width < 768 ? column : (column - 32) / 2;
+      const column: number = tiles[0]?.card ?? 0;
+      const stacked: boolean = width < 768;
       for (const [index, tile] of tiles.entries()) {
         const wide: boolean = index === 0 || index === 3;
-        expect(Math.abs(tile.width - (wide ? column : half)), `${width} px`).toBeLessThanOrEqual(1);
-        // Words alone on the whole column take a lower tile.
-        const ratio: number = wide && !tile.picture && column >= 700 ? 30 / 11 : 16 / 9;
-        expect(Math.abs(tile.ratio / ratio - 1), `${width} px`).toBeLessThan(0.01);
+        const card: number = wide || stacked ? column : (column - 32) / 2;
+        expect(Math.abs(tile.card - card), `${width} px`).toBeLessThanOrEqual(1);
+        // A picture of the whole column would fill the window: it leaves a third of it to the texts.
+        expect(tile.beside, `${width} px`).toBe(wide && !stacked);
+        if (tile.beside) expect(tile.width / tile.card, `${width} px`).toBeCloseTo(0.6, 1);
+        else expect(tile.width, `${width} px`).toBe(tile.card);
+        expect(Math.abs((tile.ratio * 9) / 16 - 1), `${width} px`).toBeLessThan(0.01);
         expect(tile.cut, `${width} px`).toBe(false);
       }
     }
   });
 
-  test('lights the technologies on the pad in turn, until the reader stops it', async ({
+  test('fills the window with the hero, its actions in sight', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    for (const [width, height] of [
+      [1440, 900],
+      [1920, 1080],
+      [390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/fr/');
+      const foot: number = await page
+        .locator('content-hero-section')
+        .evaluate((hero: HTMLElement): number => hero.getBoundingClientRect().bottom);
+      // In the light theme the hero stops short of the foot of the window by its margin: 12 px, 8 px on a phone.
+      expect(foot, `${width} x ${height}`).toBeLessThanOrEqual(height + 1);
+      expect(foot, `${width} x ${height}`).toBeGreaterThanOrEqual(height - 13);
+      await expect(page.getByRole('link', { name: 'Voir les projets' })).toBeInViewport({
+        ratio: 1,
+      });
+      // The scroll indicator, on the axis of the hero. A phone has none: it would hide the logo of a key.
+      const next: Locator = page.getByRole('link', { name: 'Voir la suite de la page' });
+      if (width < 768) {
+        await expect(next).toBeHidden();
+        continue;
+      }
+      await expect(next).toBeInViewport({ ratio: 1 });
+      const off: number = await next.evaluate((link: HTMLElement): number => {
+        const middle = (box?: DOMRect): number => (box ? box.left + box.width / 2 : NaN);
+        return (
+          middle(link.getBoundingClientRect()) -
+          middle(link.closest('content-hero-section')?.getBoundingClientRect())
+        );
+      });
+      expect(Math.abs(off), `${width} x ${height}`).toBeLessThan(1);
+    }
+    // The pad goes on under a window shorter than the hero, and the indicator stays in sight.
+    await page.setViewportSize({ width: 1024, height: 680 });
+    await page.goto('/fr/');
+    const last: Locator = page.getByRole('link', { name: 'Voir la suite de la page' });
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await last.click();
+    await expect(page).toHaveURL(/#projects$/);
+    await expect(page.locator('#projects').getByRole('heading').first()).toBeInViewport();
+  });
+
+  test('opens with one key of the pad down, then lights them in turn once it is let go', async ({
     page,
     browserName,
   }: {
@@ -177,23 +234,221 @@ test.describe('public site', (): void => {
     const stage: Locator = page.locator('content-tech-stage');
     const light = (): Promise<string> =>
       stage.evaluate((host: HTMLElement): string => host.style.getPropertyValue('--light'));
-    const stop: Locator = stage.getByRole('button', { name: 'Mettre l’animation en pause' });
-    await expect(stop).toBeVisible({ timeout: 15_000 });
+    const names: Locator = stage.locator('content-tech-list');
+    const pressed: Locator = names.getByRole('button', { pressed: true });
+    await expect(pressed).toHaveCount(1, { timeout: 15_000 });
+    await expect.poll(light, { timeout: 15_000 }).not.toBe('');
+    // Any of them may be down: the reader takes another one.
+    const named = async (button: Locator): Promise<Locator> =>
+      names.getByRole('button', { name: (await button.innerText()).trim(), exact: true });
+    const opening: Locator = await named(pressed);
+    const other: Locator = await named(names.getByRole('button', { pressed: false }).first());
     const first: string = await light();
-    await expect.poll(light, { timeout: 10_000 }).not.toBe(first);
-    await stop.click();
-    await expect(stage.getByRole('button', { name: 'Lire l’animation' })).toBeVisible();
-    // A name still holds its key once the sequence is stopped.
-    const lit = (index: number): Promise<string> =>
-      stage
-        .locator('li content-tech-icon')
-        .nth(index)
-        .evaluate((logo: HTMLElement): string => logo.style.color);
-    for (const index of [1, 2]) {
-      await stage.locator('li').nth(index).hover();
-      await expect.poll((): Promise<string> => lit(index)).not.toBe('');
+    // The pointer holds the key of a name; only a press gives the room its colour.
+    await other.hover();
+    expect(await light()).toBe(first);
+    await other.click();
+    await expect.poll(light).not.toBe(first);
+    const second: string = await light();
+    // The same press again lets the key go: the others light up by themselves, one after the other.
+    await other.click();
+    await expect(pressed).toHaveCount(0);
+    await expect.poll(light).not.toBe(second);
+    const third: string = await light();
+    await expect.poll(light, { timeout: 10_000 }).not.toBe(third);
+    // The site follows them, but a neutral one.
+    const root: Locator = page.locator('html');
+    const lent: string = (await root.getAttribute('data-tint')) ?? '';
+    await expect(root).not.toHaveAttribute('data-tint', lent, { timeout: 15_000 });
+    await opening.click();
+    await expect(pressed).toHaveCount(1);
+    await expect.poll(light).toBe(first);
+  });
+
+  test('gives the logo, the journey and the favicon the colour of the key that is down', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    const served: string = await (await page.request.get('/fr/')).text();
+    // A search engine needs the address of a file.
+    expect(served).toContain('href="favicon.svg"');
+    expect(served).toMatch(/<html[^>]* data-tint="[a-z]+"/);
+    // Each load draws a key; the browser keeps the one of the page that it received.
+    const drawnIn = (html: string | undefined): string | undefined =>
+      /<html[^>]* data-tint="([a-z]+)"/.exec(html ?? '')?.[1];
+    const root: Locator = page.locator('html');
+    const key: string | undefined = drawnIn(await (await page.goto('/fr/'))?.text());
+    const names: Locator = page.getByRole('group', {
+      name: 'Donner au site la couleur d’une technologie',
+    });
+    const pressed: Locator = names.getByRole('button', { pressed: true });
+    /** Colours of the logo, then of the lines of the journey. */
+    const colours = (): Promise<string[]> =>
+      page.evaluate((): string[] => [
+        ...[...document.querySelectorAll('header app-site-logo path')].map(
+          (band: Element): string => getComputedStyle(band).fill,
+        ),
+        getComputedStyle(document.documentElement).getPropertyValue('--brand'),
+      ]);
+    // The page of the server has two of them, the browser keeps the first.
+    const icon: Locator = page.locator('link[rel="icon"]').first();
+    // The page draws its icon once it is hydrated.
+    await expect(icon).toHaveAttribute('href', /^data:image\/svg\+xml,/);
+    await expect(root).toHaveAttribute('data-tint', key ?? '');
+    await expect(pressed).toHaveCount(1);
+    const free: string = await names.getByRole('button', { pressed: false }).first().innerText();
+    const second: Locator = names.getByRole('button', { name: free.trim(), exact: true });
+    const opening: string[] = await colours();
+    const drawn: string = (await icon.getAttribute('href')) ?? '';
+    await second.press('Enter');
+    await expect(second).toHaveAttribute('aria-pressed', 'true');
+    await expect(pressed).toHaveCount(1);
+    await expect.poll(colours).not.toEqual(opening);
+    await expect(icon).not.toHaveAttribute('href', drawn);
+    // Let go, the site keeps a colour.
+    await second.press('Enter');
+    await expect(pressed).toHaveCount(0);
+    await expect(root).toHaveAttribute('data-tint', /./);
+    await expect(icon).toHaveAttribute('href', /^data:image\/svg\+xml,/);
+    await second.press('Enter');
+    await expect(second).toHaveAttribute('aria-pressed', 'true');
+    // The colour follows the reader to another page, until the site is loaded again.
+    await page.getByRole('link', { name: 'Articles' }).first().click();
+    await expect(page).toHaveURL(/\/articles$/);
+    await expect(icon).not.toHaveAttribute('href', drawn);
+    expect((await colours()).slice(0, -1)).not.toEqual(opening.slice(0, -1));
+    const again: string | undefined = drawnIn(await (await page.reload())?.text());
+    await expect(icon).toHaveAttribute('href', /^data:image\/svg\+xml,/);
+    await expect(root).toHaveAttribute('data-tint', again ?? '');
+  });
+
+  test('gives a colour to the pages that show no technology', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    for (const address of ['/fr/error/404', '/fr/unknown-page', '/fr/admin/login']) {
+      await page.goto(address);
+      await expect(page.locator('html')).toHaveAttribute('data-tint', /./);
+      await expect(page.locator('app-site-logo path').first()).not.toHaveCSS(
+        'fill',
+        'rgb(255, 79, 174)',
+      );
+      // The icon of the tab goes with it.
+      await expect(page.locator('link[rel="icon"]').first()).toHaveAttribute('href', /^data:/);
     }
-    expect(await lit(1)).toBe('');
+    const served: string = await (await page.request.get('/fr/error/404')).text();
+    expect(served).toMatch(/<html[^>]* data-tint="[a-z]+"/);
+  });
+
+  test('opens and bends a project tile the first time that it crosses the window only, unless less motion is asked for', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.goto('/fr/');
+    const tile: Locator = page.locator('#projects content-project-cover').last();
+    const frame: Locator = tile.getByTestId('tile-frame');
+    const outline: Locator = tile.getByTestId('tile-outline');
+    const closed = async (): Promise<void> => {
+      await expect(outline).toHaveCSS('clip-path', /^inset\(15%/);
+      await expect(frame).not.toHaveCSS('rotate', '0deg');
+    };
+    const open = async (): Promise<void> => {
+      await expect(outline).toHaveCSS('clip-path', /^inset\(0/);
+      await expect(frame).toHaveCSS('rotate', '0deg');
+      await expect(tile.getByTestId('tile-picture')).toHaveCSS('scale', '1');
+    };
+    /** Scrolls by 20 px a frame, and says whether the tile was bent on the way. */
+    const bends = (): Promise<boolean> =>
+      frame.evaluate(async (element: HTMLElement): Promise<boolean> => {
+        let bent: boolean = false;
+        for (let count: number = 0; count < 8; count++) {
+          window.scrollBy({ top: 20, behavior: 'instant' });
+          await new Promise(requestAnimationFrame);
+          await new Promise(requestAnimationFrame);
+          bent ||= getComputedStyle(element).transform.startsWith('matrix3d');
+        }
+        return bent;
+      });
+    await closed();
+    await tile.scrollIntoViewIfNeeded();
+    await open();
+    expect(await bends()).toBe(true);
+    await expect(frame).toHaveCSS('transform', 'none');
+    // It has moved: neither the way back to it nor the way back to its page moves it again.
+    await page.evaluate((): void => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(tile).not.toBeInViewport();
+    await page.evaluate((): Promise<number> => new Promise(requestAnimationFrame));
+    await open();
+    await tile.scrollIntoViewIfNeeded();
+    expect(await bends()).toBe(false);
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Mentions légales' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mentions légales');
+    await page.goBack();
+    await expect(tile).toHaveCSS('--tile-time', '0s');
+    await open();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await open();
+    await tile.scrollIntoViewIfNeeded();
+    expect(await bends()).toBe(false);
+  });
+
+  test('starts a new page at its top at once, which keeps its arrivals for the way down', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.goto('/fr/articles/library-trails');
+    await page.getByRole('contentinfo').scrollIntoViewIfNeeded();
+    await page.getByRole('banner').getByRole('link', { name: 'Valentin Fortin' }).click();
+    const tile: Locator = page.locator('#projects content-project-cover').last();
+    const outline: Locator = tile.getByTestId('tile-outline');
+    await expect(outline).toHaveCSS('clip-path', /^inset\(15%/);
+    expect(await page.evaluate((): number => window.scrollY)).toBe(0);
+    await tile.scrollIntoViewIfNeeded();
+    await expect(outline).toHaveCSS('clip-path', /^inset\(0/);
+  });
+
+  test('lights a project tile under the pointer, and its edge as the pointer comes near', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.goto('/fr/');
+    const card: Locator = page.locator('#projects content-project-card').first();
+    const tile: Locator = card.locator('content-project-cover');
+    const edge: Locator = tile.getByTestId('tile-edge');
+    const place = (): Promise<string> =>
+      tile.evaluate((host: HTMLElement): string => host.style.getPropertyValue('--rim-x'));
+    const embers: Locator = tile.getByTestId('tile-embers');
+    await expect(edge).toHaveCSS('opacity', '0');
+    await expect(embers).toHaveCSS('display', 'none');
+    test.skip(
+      !(await page.evaluate((): boolean => matchMedia('(hover: hover)').matches)),
+      'Nothing hovers a touch screen.',
+    );
+    // The card follows the pointer once the page is hydrated.
+    await expect
+      .poll(async (): Promise<string> => {
+        await card.hover({ position: { x: 30, y: 30 } });
+        return place();
+      })
+      .toBe('30px');
+    await expect(edge).toHaveCSS('opacity', '1');
+    await expect(embers).toHaveCSS('display', 'block');
+    await card.hover({ position: { x: 90, y: 60 } });
+    await expect.poll(place).toBe('90px');
+    // Near the card, the edge alone stays lit.
+    const box: Awaited<ReturnType<Locator['boundingBox']>> = await card.boundingBox();
+    if (!box) throw new Error('The card has no box.');
+    await page.mouse.move(box.x + 90, box.y - 48);
+    await expect(edge).toHaveCSS('opacity', /^0\.(4|5)/);
+    await expect(embers).toHaveCSS('display', 'none');
+    await page.mouse.move(2, 2);
+    await expect(edge).toHaveCSS('opacity', '0');
   });
 
   test('shows the about section and its entry only once a fact is published', async ({
@@ -217,7 +472,7 @@ test.describe('public site', (): void => {
     const about: Locator = page.getByRole('region', { name: 'À propos', exact: true });
     await expect(about.getByText('Ville-Exemple', { exact: true })).toBeVisible();
     await expect(
-      about.getByRole('img', { name: /^Une application en trois couches : interface / }),
+      about.getByRole('img', { name: /^Une application en trois couches\s: interface / }),
     ).toBeVisible();
     const entry: Locator = banner.getByRole('link', { name: 'À propos', exact: true });
     // The scroll spy follows once the page is hydrated.
@@ -303,6 +558,122 @@ test.describe('public site', (): void => {
     }
   });
 
+  test('lights the edge of the tiles of the sections under the pointer, the questions and the contact included', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.goto('/fr/');
+    test.skip(
+      !(await page.evaluate((): boolean => matchMedia('(hover: hover)').matches)),
+      'Nothing hovers a touch screen.',
+    );
+    const edge = (tile: Locator): Promise<string> =>
+      tile.evaluate((host: Element): string => {
+        const { display, opacity }: CSSStyleDeclaration = getComputedStyle(host, '::after');
+        return display === 'none' ? display : opacity;
+      });
+    for (const [section, count] of [
+      ['skills', 4],
+      ['faq', 1],
+      ['contact', 1],
+    ] as const) {
+      const tiles: Locator = page.locator(`#${section} [data-slot="tile"]`);
+      await expect(tiles).toHaveCount(count);
+      const tile: Locator = tiles.first();
+      await tile.scrollIntoViewIfNeeded();
+      expect(await edge(tile)).toBe('0');
+      // The contact and the questions follow the pointer once they are hydrated, on approach.
+      await expect
+        .poll(async (): Promise<string> => {
+          await tile.hover({ position: { x: 12, y: 40 } });
+          await tile.hover({ position: { x: 14, y: 40 } });
+          return edge(tile);
+        })
+        .toBe('1');
+      await page.mouse.move(1, 1);
+      await expect.poll((): Promise<string> => edge(tile)).toBe('0');
+    }
+  });
+
+  test('lays the header of an article on a tile, its technologies after their logos', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.goto('/articles/library-trails');
+    const header: Locator = page.locator('content-article-header');
+    const tile: Locator = header.locator('[data-slot="tile"]');
+    await expect(tile.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(header.locator('dd content-tech-icon svg').first()).toBeVisible();
+    if (!(await page.evaluate((): boolean => matchMedia('(hover: hover)').matches))) return;
+    const rim = (): Promise<string> =>
+      tile.evaluate((host: HTMLElement): string => host.style.getPropertyValue('--rim'));
+    await expect
+      .poll(async (): Promise<string> => {
+        await tile.hover({ position: { x: 12, y: 40 } });
+        await tile.hover({ position: { x: 14, y: 40 } });
+        return rim();
+      })
+      .toBe('1.00');
+  });
+
+  test('draws the code of an error on three keys, inside the page', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    for (const width of [1440, 820, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/fr/error/404');
+      const keys: Locator = page.locator('app-error-keys');
+      await expect(keys).toBeInViewport({ ratio: 1 });
+      await expect(keys.locator('app-lit-key')).toHaveText(['4', '0', '4']);
+      expect(
+        await page.evaluate(
+          (): number => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+        `${width} px`,
+      ).toBeLessThanOrEqual(0);
+    }
+  });
+
+  test('makes a link of the whole line of a technology, whose logo lights up under the pointer', async ({
+    page,
+    isMobile,
+  }: {
+    page: Page;
+    isMobile: boolean;
+  }): Promise<void> => {
+    await page.goto('/');
+    const line: Locator = page
+      .locator('#skills content-tech-list li')
+      .filter({ has: page.locator('content-tech-icon svg') })
+      .filter({ has: page.getByRole('link') })
+      .first();
+    const target: string = (await line.getByRole('link').getAttribute('href')) ?? '';
+    const width: number = (await line.boundingBox())?.width ?? 0;
+    // Its right end, away from the name.
+    const end: { x: number; y: number } = { x: width - 4, y: 8 };
+    if (!isMobile) {
+      // Whether the logo has the colour of the site.
+      const lit: () => Promise<boolean> = (): Promise<boolean> =>
+        line.locator('content-tech-icon').evaluate((icon: Element): boolean => {
+          const brand: HTMLElement = document.createElement('i');
+          brand.style.color = 'var(--brand)';
+          icon.after(brand);
+          const same: boolean = getComputedStyle(icon).color === getComputedStyle(brand).color;
+          brand.remove();
+          return same;
+        });
+      expect(await lit()).toBe(false);
+      await line.hover({ position: end });
+      await expect.poll(lit).toBe(true);
+    }
+    await line.click({ position: end });
+    await expect(page).toHaveURL((url: URL): boolean => `${url.pathname}${url.search}` === target);
+  });
+
   test('opens the published questions from the footer', async ({
     page,
   }: {
@@ -343,9 +714,7 @@ test.describe('public site', (): void => {
     ).toBeInViewport();
 
     await page.goto('/fr/articles?category=projects');
-    await expect(
-      page.getByRole('button', { name: 'Retirer le filtre Catégorie : Projets', exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: /^Projets\b/ })).toBeChecked();
 
     await page.goto('/fr/');
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -361,6 +730,40 @@ test.describe('public site', (): void => {
       'aria-current',
       'true',
     );
+  });
+
+  test('slides the bar of the contents to the section being read', async ({
+    page,
+    isMobile,
+  }): Promise<void> => {
+    test.skip(isMobile, 'The contents stand beside the article on a wide page only.');
+    await page.goto('/fr/articles/library-trails');
+    const contents: Locator = page.getByRole('navigation', { name: 'Sommaire' });
+    const bar: Locator = contents.locator('[data-slot="contents-mark"]');
+    /** How far the bar is from its place beside an entry, 6 px short of each end. */
+    const gap = async (entry: Locator): Promise<number> => {
+      const from: { y: number; height: number } | null = await bar.boundingBox();
+      const to: { y: number; height: number } | null = await entry.boundingBox();
+      return from && to
+        ? Math.abs(from.y - 6 - to.y) + Math.abs(from.height + 12 - to.height)
+        : Infinity;
+    };
+    const first: Locator = contents.getByRole('link').first();
+    const last: Locator = contents.getByRole('link').last();
+    await expect.poll((): Promise<number> => gap(first)).toBeLessThan(2);
+
+    await bar.evaluate((element: HTMLElement): void => {
+      element.addEventListener('transitionrun', (event: TransitionEvent): void => {
+        element.dataset['ran'] = `${element.dataset['ran'] ?? ''} ${event.propertyName}`;
+      });
+    });
+    await last.click();
+    await expect(last).toHaveAttribute('aria-current', 'true');
+    await expect(bar).toHaveAttribute('data-ran', /translate/);
+    await expect.poll((): Promise<number> => gap(last)).toBeLessThan(2);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(bar).toHaveCSS('transition-property', 'none');
   });
 
   test('lists the level-2 headings of a case study in its contents and reaches them by fragment', async ({
@@ -464,7 +867,7 @@ test.describe('public site', (): void => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
       'Politique de confidentialité',
     );
-    await expect(page.getByText('Dernière mise à jour : 15 janvier 2025')).toBeVisible();
+    await expect(page.getByText('Dernière mise à jour\u00a0: 15 janvier 2025')).toBeVisible();
     await page.goto('/legal-notice');
     await expect(page.getByRole('heading', { name: 'Hébergement' })).toBeVisible();
     // The documents are content (D44): each heading labels its section.
@@ -479,10 +882,12 @@ test.describe('public site', (): void => {
     page: Page;
   }): Promise<void> => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The filters scroll with a page of this width; the column of a wider one stays in the window.
+    await page.setViewportSize({ width: 900, height: 700 });
     await page.goto('/articles');
     const banner: Locator = page.getByRole('banner');
     const search: Locator = page.getByRole('searchbox', { name: 'Rechercher des articles' });
-    for (const control of [search, page.getByRole('button', { name: 'Catégorie', exact: true })]) {
+    for (const control of [search, page.getByRole('button', { name: 'Filtrer' })]) {
       // Placed under the header, where Shift+Tab may meet it (WCAG 2.4.11).
       await expect(async (): Promise<void> => {
         await control.evaluate((element: HTMLElement): void => {
@@ -502,6 +907,39 @@ test.describe('public site', (): void => {
     await brand.focus();
     await expect(brand).toBeFocused();
     expect(await page.evaluate((): number => window.scrollY)).toBe(400);
+  });
+
+  test('folds the article filters of a phone, the choices left in sight', async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto('/articles');
+    const toggle: Locator = page.getByRole('button', { name: /^Filtrer/ });
+    const technologies: Locator = page.getByRole('group', { name: /^Technologies/ });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(technologies).toBeHidden();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const css: Locator = technologies.getByRole('checkbox', { name: /^CSS\b/ });
+    await css.check();
+    await expect(page).toHaveURL(/\?tag=css$/);
+    expect(
+      await page.evaluate(
+        (): number => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0);
+
+    await toggle.click();
+    await expect(page.getByRole('checkbox')).toHaveCount(1);
+    await expect(toggle).toHaveAccessibleName(/1 valeur choisie/);
+    await css.uncheck();
+    // The choice leaves the page with its line: the number of articles takes the focus.
+    await expect(page.getByRole('checkbox')).toHaveCount(0);
+    await expect(page.getByRole('status').filter({ hasText: /articles?\s*$/ })).toBeFocused();
+    await expect(page).toHaveURL(/\/articles$/);
   });
 
   test('keeps the header on one line from the width that shows its entries', async ({
@@ -539,6 +977,46 @@ test.describe('public site', (): void => {
         ),
       ).toBeLessThanOrEqual(0);
     }
+  });
+
+  test('slides the bar of the navigation to the entry being read, and rolls the word under the pointer', async ({
+    page,
+    isMobile,
+  }): Promise<void> => {
+    test.skip(isMobile, 'The navigation of the header needs a wide page.');
+    await page.goto('/fr/');
+    const navigation: Locator = page.getByRole('navigation', {
+      name: 'Navigation principale',
+      exact: true,
+    });
+    const bar: Locator = navigation.locator('[data-slot="nav-mark"]');
+    /** How far the bar is from both ends of an entry. */
+    const gap = async (entry: Locator): Promise<number> => {
+      const from: { x: number; width: number } | null = await bar.boundingBox();
+      const to: { x: number; width: number } | null = await entry.boundingBox();
+      return from && to ? Math.abs(from.x - to.x) + Math.abs(from.width - to.width) : Infinity;
+    };
+    // No entry is read on the first screen.
+    await expect(navigation.locator('[aria-current]')).toHaveCount(0);
+    await expect(bar).toHaveCount(0);
+
+    const articles: Locator = navigation.getByRole('link', { name: 'Articles', exact: true });
+    const projects: Locator = navigation.getByRole('link', { name: 'Projets', exact: true });
+    await projects.click();
+    await expect(projects).toHaveAttribute('aria-current', 'true');
+    await expect.poll((): Promise<number> => gap(projects)).toBeLessThan(2);
+
+    await articles.hover();
+    const words: Locator = articles.locator('span > span:nth-child(2)');
+    await expect(words).toHaveCSS('translate', '0px');
+    await articles.click();
+    await expect(page).toHaveURL(/\/articles$/);
+    await expect(articles).toHaveAttribute('aria-current', 'true');
+    await expect.poll((): Promise<number> => gap(articles)).toBeLessThan(2);
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(bar).toHaveCSS('transition-property', 'none');
+    await expect(words).toBeHidden();
   });
 
   test('fits a 320 px page, the contact link left to the menu', async ({
@@ -630,6 +1108,8 @@ test.describe('admin', (): void => {
 test.describe('accessibility (axe)', (): void => {
   for (const path of ['/', '/articles/library-trails', '/faq', '/en/', '/privacy', '/error/404']) {
     test(`no serious violation on ${path}`, async ({ page }: { page: Page }): Promise<void> => {
+      // The blocks of a page fade in as they arrive: caught half-way, one would be read as too pale.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       const results: Awaited<ReturnType<AxeBuilder['analyze']>> = await new AxeBuilder({ page })
@@ -642,7 +1122,7 @@ test.describe('accessibility (axe)', (): void => {
         )
         .map(
           (v: (typeof results.violations)[number]): string =>
-            `${v.id} (${v.nodes.length}): ${v.help}`,
+            `${v.id}: ${v.nodes.map((node: (typeof v.nodes)[number]): string => `${node.target.join(' ')} ${node.failureSummary ?? ''}`).join(' | ')}`,
         );
       expect(serious).toEqual([]);
     });

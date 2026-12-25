@@ -1,11 +1,12 @@
-<form class="flex flex-col gap-5" novalidate (submit)="submit($event)">
+<form class="flex flex-col gap-6" novalidate (submit)="submit($event)">
   @if (message(); as text) {
-    <div uiAlert variant="danger">
-      <ng-icon [svg]="icons.alert" size="16" aria-hidden="true" />
+    <div uiAlert variant="danger" class="rounded-none border-0 bg-transparent p-0">
+      <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
       <p uiAlertTitle>{{ text }}</p>
     </div>
   }
   <ui-input-otp
+    size="lg"
     controlId="login-totp"
     ariaLabel="Code à six chiffres"
     i18n-ariaLabel="@@admin.identity.code.label"
@@ -24,18 +25,13 @@
       <ui-input-otp-slot [index]="5" />
     </div>
   </ui-input-otp>
-  <div class="flex items-start gap-2.5 py-1 text-[13px]/5">
-    <ui-checkbox
-      class="mt-0.5"
-      size="sm"
-      controlId="login-trust-device"
-      [formField]="codeForm.trustDevice"
-    />
+  <div class="flex items-start gap-3 text-[0.9375rem]/6">
+    <ui-checkbox class="mt-0.5" controlId="login-trust-device" [formField]="codeForm.trustDevice" />
     <label class="cursor-pointer text-fg" for="login-trust-device" i18n="@@admin.login.trustDevice">
       Faire confiance à cet appareil
     </label>
   </div>
-  <button uiBtn class="w-full" type="submit" [disabled]="pending()">
+  <button uiBtn size="lg" class="w-full" type="submit" [disabled]="pending()">
     @if (pending()) {
       <ng-container i18n="@@admin.login.verifying">Vérification…</ng-container>
     } @else {

@@ -1,25 +1,29 @@
-<section class="flex flex-col gap-4" aria-labelledby="cwv-summary">
-  <content-seo-section-header
-    headingId="cwv-summary"
-    heading="Synthèse des performances"
-    i18n-heading="@@admin.dashboard.vitals.summary"
-    description="Catégories des mesures terrain et scores de laboratoire des pages clés, sur mobile et sur ordinateur."
-    i18n-description="@@admin.dashboard.vitals.summaryHint"
-  />
-  <content-seo-figure-list [figures]="figures()" />
+<section class="flex flex-col gap-5" aria-labelledby="cwv-summary">
+  <div uiTile class="animate-arrive motion-reduce:animate-none" [class]="tile.tile">
+    <content-seo-section-header
+      headingId="cwv-summary"
+      heading="Synthèse des performances"
+      i18n-heading="@@admin.dashboard.vitals.summary"
+      description="Catégories des mesures terrain et scores de laboratoire des pages clés, sur mobile et sur ordinateur."
+      i18n-description="@@admin.dashboard.vitals.summaryHint"
+    />
+    <content-seo-figure-list [figures]="figures()" />
+  </div>
 
-  <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
+  <div class="grid gap-5 @min-[56rem]/dashboard:grid-cols-2">
     <section
-      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      uiTile
+      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
+      [class]="tile.tile"
       aria-labelledby="cwv-distribution"
     >
       <div class="flex flex-col gap-1">
-        <h3 id="cwv-distribution" class="text-[13px]/5 font-medium text-fg">
+        <h3 id="cwv-distribution" [class]="tile.title">
           <ng-container i18n="@@admin.dashboard.vitals.distribution"
             >Répartition des mesures</ng-container
           >
         </h3>
-        <p class="text-[12px]/4 text-fg-muted" i18n="@@admin.dashboard.vitals.distributionHint">
+        <p [class]="tile.note" i18n="@@admin.dashboard.vitals.distributionHint">
           Part des pages et appareils mesurés dans chaque catégorie.
         </p>
       </div>
@@ -33,16 +37,18 @@
       />
     </section>
     <section
-      class="flex min-w-0 flex-col gap-4 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4"
+      uiTile
+      class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
+      [class]="tile.tile"
       aria-labelledby="cwv-scores"
     >
       <div class="flex flex-col gap-1">
-        <h3 id="cwv-scores" class="text-[13px]/5 font-medium text-fg">
+        <h3 id="cwv-scores" [class]="tile.title">
           <ng-container i18n="@@admin.dashboard.vitals.scores"
             >Score labo, mobile et ordinateur</ng-container
           >
         </h3>
-        <p class="text-[12px]/4 text-fg-muted" i18n="@@admin.dashboard.vitals.scoresHint">
+        <p [class]="tile.note" i18n="@@admin.dashboard.vitals.scoresHint">
           Performance Lighthouse sur 100, d’une mesure simulée par page.
         </p>
       </div>
@@ -60,12 +66,12 @@
   </div>
 </section>
 
-<section class="flex flex-col gap-4" aria-labelledby="cwv-pages">
+<section uiTile [class]="tile.tile" aria-labelledby="cwv-pages">
   <content-seo-section-header
     headingId="cwv-pages"
     heading="Mesures par page"
     i18n-heading="@@admin.dashboard.vitals.pages"
-    description="LCP, INP et CLS : 75e centile des visites réelles de Chrome (CrUX) sur 28 jours, ceux de l’origine quand l’adresse n’a pas assez de visites. Score labo : performance Lighthouse d’une mesure simulée."
+    description="LCP, INP et CLS&nbsp;: 75e centile des visites réelles de Chrome (CrUX) sur 28 jours, ceux de l’origine quand l’adresse n’a pas assez de visites. Score labo&nbsp;: performance Lighthouse d’une mesure simulée."
     i18n-description="@@admin.dashboard.vitals.note"
   />
 
@@ -87,7 +93,9 @@
     resizableColumns
     distributeColumns
     columnWidthsKey="portfolio.admin.table.seo-vitals"
-    density="compact"
+    density="comfortable"
+    [framed]="false"
+    [class]="tile.table"
     caption="Core Web Vitals"
     [data]="rows()"
     [columns]="columns"
@@ -99,12 +107,11 @@
     <ng-template uiDataTableEmpty let-layout>
       <div uiEmpty [layout]="layout">
         <div uiEmptyHeader>
-          <div uiEmptyMedia variant="icon">
-            <ng-icon [svg]="icons.vitals" size="16" />
-          </div>
+          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.vitals" /></div>
           <p uiEmptyTitle i18n="@@admin.dashboard.vitals.empty.title">Aucune mesure</p>
           <p uiEmptyDescription i18n="@@admin.dashboard.vitals.empty.description">
-            PageSpeed Insights mesure les pages clés à chaque collecte ; aucune ne l’a encore été.
+            PageSpeed Insights mesure les pages clés à chaque collecte&nbsp;; aucune ne l’a encore
+            été.
           </p>
         </div>
       </div>
@@ -121,12 +128,14 @@
         >
         @if (row.error) {
           <span
-            class="truncate text-[12px]/4 text-danger-ink"
+            class="text-[0.8125rem]/5 text-pretty whitespace-normal text-danger-ink"
             i18n="@@admin.dashboard.vitals.rowError"
-            >Mesure impossible : {{ row.error }}</span
+            >Mesure impossible&nbsp;: {{ row.error }}</span
           >
         } @else if (row.origin) {
-          <span class="truncate text-[12px]/4 text-fg-faint" i18n="@@admin.dashboard.vitals.origin"
+          <span
+            class="truncate text-[0.8125rem]/5 text-fg-muted"
+            i18n="@@admin.dashboard.vitals.origin"
             >Données terrain de l’origine</span
           >
         }

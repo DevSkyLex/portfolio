@@ -13,6 +13,11 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import '../../../libs/frontend/design-tokens/src/theme.css' reference;
+/*
+ * Hides the live region of the CDK announcer (the spoken position of a row moved with the keyboard, `uiSortableList`):
+ * the service alone does not load this rule, and the text was drawn under the page.
+ */
+@import '@angular/cdk/a11y-prebuilt.css';
 
 /*
  * Every frontend source, public ones included: with both stylesheets loaded, this file holds every
@@ -25,11 +30,16 @@
    * Administration, marked by its layout while mounted. Without the stable gutter, the CDK overlay
    * container and the right-based positions of end-aligned menus share one width. The layout spans
    * 100vw so that its container queries read the same width as matchMedia; the scrollbar covers its
-   * last pixels, which the page gives back as a margin, and nothing scrolls sideways.
+   * last pixels, which the page gives back as a margin, and nothing scrolls sideways: a script or a drag
+   * still moves a hidden overflow, not a clipped one (Safari shifted the page by the width of its scrollbar).
    */
   html[data-admin] {
     scrollbar-gutter: auto;
     overflow-x: hidden;
+  }
+
+  html[data-admin] body {
+    overflow-x: clip;
   }
 
   /*
@@ -44,10 +54,24 @@
           [role='toolbar'] *,
           thead *,
           aside *,
-          content-save-bar *,
+          ui-save-bar *,
           ui-selection-bar *
         )
     ) {
     scroll-padding-block: 7rem 5rem;
+  }
+
+  /*
+   * A block selected whole (picture, video, diagram) shows its outline, not a run of text: TipTap takes the
+   * background of the selection away, and the ink made for that background goes with it. Firefox and Safari
+   * count the caption and the warning of the picture in the selection: they were black on black.
+   */
+  .ProseMirror-hideselection *::selection {
+    color: currentColor;
+  }
+
+  /* A toast stands above the bar of a form with changes or of a selection, not on its buttons. */
+  html[data-admin]:has(ui-save-bar button, ui-selection-bar [role='toolbar']) {
+    --toast-lift: 4rem;
   }
 }

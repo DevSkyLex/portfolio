@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { ApplicationRef, ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import {
@@ -12,6 +13,7 @@ import {
   DialogTitleDirective,
 } from '@internal/ui/lib/dialog/directives/dialog-parts/dialog-parts.directive';
 import { DIALOG_DATA, DialogRef, DialogService } from '@internal/ui/lib/dialog/dialog.service';
+import type { DialogOptions } from '@internal/ui/lib/dialog/models/dialog/dialog-options.interface';
 
 /**
  * Class HostComponent
@@ -156,7 +158,10 @@ describe('Dialog', () => {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
     const trigger: HTMLButtonElement = fixture.nativeElement.querySelector('button');
-    trigger.focus();
+    const focus: MockInstance<HTMLButtonElement['focus']> = vi.spyOn(trigger, 'focus');
+    // As Safari does: the pressed button does not take the focus, a section around it may have it.
+    fixture.nativeElement.tabIndex = -1;
+    fixture.nativeElement.focus();
     trigger.click();
     await fixture.whenStable();
 
@@ -166,7 +171,43 @@ describe('Dialog', () => {
     expect(panel()).toBeNull();
     expect(fixture.componentInstance.result).toBe('saved');
     expect(document.activeElement).toBe(trigger);
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('gives the focus back to the element that had it, to the one asked for, or to none', async () => {
+    const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+    await fixture.whenStable();
+    const [first, other]: HTMLInputElement[] = [0, 1].map((): HTMLInputElement => {
+      const field: HTMLInputElement = document.createElement('input');
+      fixture.nativeElement.append(field);
+      return field;
+    });
+    if (!first || !other) throw new Error('Missing fields');
+    other.id = 'other';
+    const dialogs: DialogService = TestBed.inject<DialogService>(DialogService);
+    const closed = async (
+      restoreFocus?: DialogOptions['restoreFocus'],
+      act: () => void = (): void => undefined,
+    ): Promise<Element | null> => {
+      first.focus();
+      const ref: DialogRef<unknown, ProgrammaticComponent> = dialogs.open(ProgrammaticComponent, {
+        data: 'Hello',
+        restoreFocus,
+      });
+      await fixture.whenStable();
+      expect(panel()?.contains(document.activeElement)).toBe(true);
+      act();
+      ref.close();
+      await fixture.whenStable();
+      return document.activeElement;
+    };
+    expect(await closed()).toBe(first);
+    expect(await closed('#other')).toBe(other);
+    expect(await closed(other)).toBe(other);
+    expect(await closed(false)).toBe(document.body);
+    // The page has moved the focus itself.
+    expect(await closed(true, (): void => other.focus())).toBe(other);
   });
 
   it('closes on Escape and with the built-in close button', async () => {
@@ -186,6 +227,7 @@ describe('Dialog', () => {
       ':scope > [data-slot="dialog-close"]',
     );
     expect(close?.getAttribute('aria-label')).toBe('Fermer');
+    expect(close?.classList).toContain('pointer-coarse:size-10');
     close?.click();
     await fixture.whenStable();
     expect(panel()).toBeNull();

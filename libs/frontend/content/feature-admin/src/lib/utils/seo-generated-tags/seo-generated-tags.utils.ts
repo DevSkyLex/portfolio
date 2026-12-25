@@ -34,7 +34,7 @@ const jsonLdSummary = (data: NonNullable<PageSeo['structuredData']>): string => 
   const properties: string = Object.keys(data)
     .filter((key: string): boolean => !key.startsWith('@'))
     .join(', ');
-  return $localize`:@@admin.project.seo.jsonLdSummary:${type}:type: : ${properties}:properties:`;
+  return $localize`:@@admin.project.seo.jsonLdSummary:${type}:type:\u00a0: ${properties}:properties:`;
 };
 
 /**

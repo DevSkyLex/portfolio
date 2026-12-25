@@ -27,7 +27,7 @@ export const inputGroupVariants = cva(
     variants: {
       size: {
         sm: 'h-9 text-sm pointer-coarse:h-10 pointer-coarse:text-base',
-        md: 'h-10 text-[15px] pointer-coarse:text-base',
+        md: 'h-10 text-[0.9375rem] pointer-coarse:text-base',
         lg: 'h-11 text-base',
       },
     },

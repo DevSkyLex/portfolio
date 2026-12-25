@@ -1,0 +1,378 @@
+<!-- Focusable from code: the save bar hands it the focus of the buttons it removes. The tiles arrive once, when the
+  page opens; then a change of tab is the motion of its panel alone. -->
+<form
+  id="edit-site-form"
+  class="group/site flex flex-1 flex-col gap-5 outline-none"
+  tabindex="-1"
+  novalidate
+  [attr.data-arriving]="arriving() ? '' : null"
+  (submit)="onSubmit($event)"
+  (keyup.tab)="keepInView($event)"
+  (keyup.shift.tab)="keepInView($event)"
+>
+  <div
+    uiTabsContent="home"
+    class="group-data-arriving/site:data-[state=active]:animate-none"
+    [class]="settings.layout"
+  >
+    <p [class]="settings.description" i18n="@@admin.site.rule">
+      Un champ vide garde le texte affiché en gris.
+    </p>
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive"
+      [class]="settings.section"
+      aria-labelledby="edit-site-hero"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-hero" [class]="settings.title" i18n="@@admin.site.hero.title">
+          Premier écran
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.site.hero.shown">
+          Le titre s’écrit sur deux lignes. Si l’une dépasse une quinzaine de caractères, il
+          s’affiche en plus petit.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-site-hero"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        @for (field of fields.hero; track field.key) {
+          <content-bilingual-field
+            [label]="field.label"
+            [hint]="field.hint"
+            [multiline]="field.multiline"
+            [controlId]="copyId(field.key)"
+            [texts]="siteForm.copy[field.key]"
+            [limit]="copyLimits[field.key]"
+            [placeholders]="defaults[field.key]"
+          />
+        }
+      </fieldset>
+    </section>
+
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive motion-safe:group-data-arriving/site:[animation-delay:80ms]"
+      [class]="settings.section"
+      aria-labelledby="edit-site-techs-title"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-techs-title" [class]="settings.title" i18n="@@admin.site.techs.title">
+          Technologies
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.site.techs.shown">
+          Les six premières sont nommées sur le premier écran, les suivantes complètent ses touches.
+          Sans choix, le site prend celles des projets publiés.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-site-techs-title"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        @let techsError = error(siteForm.heroTechs());
+        <!-- Named by the title of its tile for the eye. -->
+        <ui-field
+          class="[&>[data-slot=field-label-row]]:sr-only"
+          label="Technologies"
+          i18n-label="@@admin.site.techs.title"
+          controlId="edit-site-techs"
+          [error]="techsError"
+        >
+          <content-tech-picker
+            controlId="edit-site-techs"
+            [limit]="limits.heroTechs"
+            [lead]="6"
+            [describedBy]="techsError ? 'edit-site-techs-error' : undefined"
+            [formField]="siteForm.heroTechs"
+          />
+        </ui-field>
+      </fieldset>
+    </section>
+
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive motion-safe:group-data-arriving/site:[animation-delay:160ms]"
+      [class]="settings.section"
+      aria-labelledby="edit-site-sections"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-sections" [class]="settings.title" i18n="@@admin.site.sections.title">
+          Sections
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.site.sections.shown">
+          Les sections de l’accueil, dans leur ordre. Une section sans contenu ne s’affiche pas.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-site-sections"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        <content-section-rows
+          [sections]="siteForm.sections"
+          [today]="siteForm.copy['timeline.today']"
+          [pending]="pending()"
+          (contactRequested)="tabRequested.emit('texts')"
+        />
+      </fieldset>
+    </section>
+  </div>
+
+  <div
+    uiTabsContent="texts"
+    class="group-data-arriving/site:data-[state=active]:animate-none"
+    [class]="settings.layout"
+  >
+    <p [class]="settings.description" i18n="@@admin.site.rule">
+      Un champ vide garde le texte affiché en gris.
+    </p>
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive"
+      [class]="settings.section"
+      aria-labelledby="edit-site-contact"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-contact" [class]="settings.title" i18n="@@admin.site.contact.title">
+          Formulaire de contact
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.site.contact.shown">
+          Le visiteur choisit l’un des trois sujets. Dans Messages et dans les mails, chacun garde
+          son nom d’origine.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-site-contact"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        @for (field of fields.contact; track field.key) {
+          <content-bilingual-field
+            [label]="field.label"
+            [hint]="field.hint"
+            [multiline]="field.multiline"
+            [controlId]="copyId(field.key)"
+            [texts]="siteForm.copy[field.key]"
+            [limit]="copyLimits[field.key]"
+            [placeholders]="defaults[field.key]"
+          />
+        }
+      </fieldset>
+    </section>
+
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive motion-safe:group-data-arriving/site:[animation-delay:80ms]"
+      [class]="settings.section"
+      aria-labelledby="edit-site-pages"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-pages" [class]="settings.title" i18n="@@admin.site.pages.title">Pages</h2>
+        <p [class]="settings.description" i18n="@@admin.site.pages.shown">
+          La page des articles, la page 404 d’une adresse inconnue et l’écran de maintenance, dont
+          le message se règle dans
+          <a [class]="inlineLink" routerLink="/admin/maintenance">Maintenance</a>.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-site-pages"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        @for (field of fields.pages; track field.key) {
+          <content-bilingual-field
+            [label]="field.label"
+            [hint]="field.hint"
+            [multiline]="field.multiline"
+            [controlId]="copyId(field.key)"
+            [texts]="siteForm.copy[field.key]"
+            [limit]="copyLimits[field.key]"
+            [placeholders]="defaults[field.key]"
+          />
+        }
+      </fieldset>
+    </section>
+  </div>
+
+  <div
+    uiTabsContent="seo"
+    class="group-data-arriving/site:data-[state=active]:animate-none"
+    [class]="settings.layout"
+  >
+    <p [class]="settings.description" i18n="@@admin.site.rule">
+      Un champ vide garde le texte affiché en gris.
+    </p>
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive"
+      [class]="settings.section"
+      aria-labelledby="edit-site-social-label"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-social-label" [class]="settings.title" i18n="@@admin.site.social.title">
+          Image de partage
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.site.social.shown">
+          Elle accompagne le lien d’une page partagée sur un réseau ou dans un message.
+          1200&nbsp;×&nbsp;630 pixels conseillés. Un article montre sa couverture s’il en a une.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        class="@container/social"
+        aria-labelledby="edit-site-social-label"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        <div class="grid grid-cols-1 items-start gap-x-4 gap-y-6 @xl/social:grid-cols-2">
+          <content-image-slot
+            name="site-social"
+            shape="portrait"
+            [media]="siteForm.socialImage().value()"
+            [src]="file('socialImage')?.src ?? null"
+            [mediaError]="error(siteForm.socialImage())"
+            [uploadable]="upload() !== null"
+            [uploading]="sending().has('socialImage')"
+            (picked)="send('socialImage', $event)"
+            (removed)="remove('socialImage')"
+          />
+          <content-social-preview
+            captionId="edit-site-social-preview"
+            [preview]="social()"
+            [language]="locale"
+          />
+        </div>
+      </fieldset>
+    </section>
+
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive motion-safe:group-data-arriving/site:[animation-delay:80ms]"
+      [class]="settings.section"
+      aria-labelledby="edit-site-search"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-search" [class]="settings.title" i18n="@@admin.site.search.title">
+          Pages
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.site.search.shown">
+          Le titre et la description de chaque page dans Google et sous un lien partagé. Un article
+          porte les siens.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-site-search"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        <content-page-rows [copy]="siteForm.copy" />
+      </fieldset>
+    </section>
+  </div>
+
+  <div
+    uiTabsContent="cv"
+    class="group-data-arriving/site:data-[state=active]:animate-none"
+    [class]="settings.layout"
+  >
+    <p [class]="settings.description" i18n="@@admin.site.ruleEmpty">
+      Ce qui reste vide n’apparaît pas sur le site.
+    </p>
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive"
+      [class]="settings.section"
+      aria-labelledby="edit-site-cv"
+    >
+      <header [class]="settings.header">
+        <h2 id="edit-site-cv" [class]="settings.title" i18n="@@admin.site.cv.title">CV</h2>
+        <p [class]="settings.description" i18n="@@admin.site.cv.shown">
+          Le bouton «&nbsp;Voir mon CV&nbsp;» l’ouvre, dans les sections Parcours et Contact.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        class="@container/cv"
+        aria-labelledby="edit-site-cv"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        <div class="grid grid-cols-1 items-start gap-x-4 gap-y-8 @lg/cv:grid-cols-2">
+          <content-document-slot
+            name="site-cv-fr"
+            label="CV en français"
+            i18n-label="@@admin.site.cv.fr"
+            [hint]="frenchCvHint()"
+            [media]="siteForm.cv.fr().value()"
+            [document]="file('cv.fr')"
+            [error]="error(siteForm.cv.fr())"
+            [uploading]="sending().has('cv.fr')"
+            (picked)="send('cv.fr', $event)"
+            (removed)="remove('cv.fr')"
+          />
+          <content-document-slot
+            name="site-cv-en"
+            label="CV en anglais"
+            i18n-label="@@admin.site.cv.en"
+            hint="Sans lui, la version anglaise du site ouvre le CV français."
+            i18n-hint="@@admin.site.cv.fallback"
+            [media]="siteForm.cv.en().value()"
+            [document]="file('cv.en')"
+            [error]="error(siteForm.cv.en())"
+            [uploading]="sending().has('cv.en')"
+            (picked)="send('cv.en', $event)"
+            (removed)="remove('cv.en')"
+          />
+        </div>
+      </fieldset>
+    </section>
+
+    <section
+      uiTile
+      class="motion-safe:group-data-arriving/site:animate-arrive motion-safe:group-data-arriving/site:[animation-delay:80ms]"
+      [class]="settings.section"
+      aria-labelledby="edit-site-availability-title"
+    >
+      <header [class]="settings.header">
+        <h2
+          id="edit-site-availability-title"
+          [class]="settings.title"
+          i18n="@@admin.site.availability.title"
+        >
+          Disponibilité
+        </h2>
+        <p [class]="settings.description" i18n="@@admin.site.availability.shown">
+          Une ligne sous les boutons du premier écran et dans la section Contact.
+        </p>
+      </header>
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-site-availability-title"
+        [class]="settings.fields"
+        [disabled]="pending()"
+      >
+        <content-availability-fields
+          [texts]="siteForm.availability"
+          [until]="siteForm.availableUntil"
+          [pending]="pending()"
+        />
+      </fieldset>
+    </section>
+  </div>
+
+  <ui-save-bar
+    [dirty]="dirty()"
+    [pending]="pending()"
+    [canSave]="!uploading()"
+    (discarded)="discard()"
+  />
+</form>

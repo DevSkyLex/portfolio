@@ -41,7 +41,7 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
       variant="ghost"
       size="sm"
       type="button"
-      class="h-8 px-3 text-[13px] font-medium @max-[640px]:hidden pointer-coarse:h-10"
+      class="bg-surface-hover px-3.5 hover:bg-surface-selected aria-expanded:bg-surface-selected aria-expanded:text-fg @max-[640px]:hidden pointer-coarse:h-10"
       align="end"
       [uiDropdownMenuTrigger]="menu"
     >

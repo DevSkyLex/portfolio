@@ -1,19 +1,25 @@
 import {
+  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  EnvironmentInjector,
   Injector,
   afterNextRender,
   booleanAttribute,
   computed,
+  createComponent,
   effect,
   inject,
   input,
+  inputBinding,
   model,
   output,
+  outputBinding,
   signal,
   untracked,
   viewChild,
+  type ComponentRef,
   type ElementRef,
   type InputSignal,
   type InputSignalWithTransform,
@@ -45,13 +51,16 @@ import {
   lucideUndo2,
 } from '@ng-icons/lucide';
 import { Editor, type ChainedCommands, type JSONContent } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import type { Node as ProseMirrorNode, ResolvedPos } from '@tiptap/pm/model';
+import { Selection, TextSelection } from '@tiptap/pm/state';
 import type { EditorView } from '@tiptap/pm/view';
 import {
   ADMIN_MEDIA_LIMITS,
   type AdminMedia,
   type ArticleDocumentDraft,
   CODE_LANGUAGE_LABELS,
+  type SiteLocale,
   emptyArticleDocument,
 } from '@vfortin/content-web-data-access/admin';
 import { ARTICLE_TYPOGRAPHY } from '@vfortin/content-web-ui';
@@ -67,19 +76,32 @@ import {
   TooltipDirective,
   type DialogRef,
 } from '@vfortin/ui';
+import { DiagramBlockComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/components/diagram-block/diagram-block.component';
+import { DiagramDialogComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/components/diagram-dialog/diagram-dialog.component';
 import { FigureDialogComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/components/figure-dialog/figure-dialog.component';
 import { LinkDialogComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/components/link-dialog/link-dialog.component';
 import { ARTICLE_SHORTCUTS } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/article-shortcuts.constants';
 import { isCodeLanguage } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/article-lowlight.constants';
 import { IDLE_TOOLBAR } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/article-toolbar.constants';
+import { DIAGRAM_BLOCKS_KEY } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/diagram-blocks-key.constants';
+import {
+  ARCHITECTURE_KIND,
+  MERMAID_KINDS,
+} from '@internal/content-web-feature-admin/lib/ui/components/article-editor/constants/diagram-kinds.constants';
 import type { ArticleImageUpload } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-image-upload.type';
 import type { CodeLanguage } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/code-language.type';
 import type { ArticleShortcut } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-shortcut.interface';
 import type { ArticleToolbarState } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-toolbar-state.interface';
+import type { DiagramBlock } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/diagram-block.interface';
+import type { DiagramDialogData } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/diagram-dialog-data.interface';
+import type { DiagramKind } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/diagram-kind.interface';
+import type { DiagramMount } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/diagram-mount.type';
+import type { DiagramSource } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/diagram-source.interface';
 import type { FigureDialogData } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/figure-dialog-data.interface';
 import type { FigureTexts } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/figure-texts.interface';
 import type { LinkDialogData } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/link-dialog-data.interface';
 import type { LinkDialogResult } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/link-dialog-result.type';
+import type { TrackedDiagram } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/tracked-diagram.interface';
 import { articleExtensions } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/utils/article-extensions/article-extensions.utils';
 import { resolveArticleShortcut } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/utils/article-shortcut/article-shortcut.utils';
 import { readToolbar } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/utils/article-toolbar/article-toolbar.utils';
@@ -97,6 +119,44 @@ import { imageFileError } from '@internal/content-web-feature-admin/lib/utils/im
 const TOOLBAR_OFFSET: number = 96;
 
 /**
+ * Constant PAGE_CLASSES
+ *
+ * @description
+ * Page the article is written on: its room, the 916 px of the public column as its measure, the space the public page leaves
+ * between two sections above each heading of level 2, whose size it also takes from 640 px: the column of a desktop
+ * page is narrower here than there.
+ *
+ * @type {string}
+ */
+const PAGE_CLASSES: string =
+  'min-h-96 px-10 pt-9 pb-14 outline-none @max-[640px]/page:px-5 @max-[640px]/page:pt-6 @max-[640px]/page:pb-10 [&>*]:max-w-[57.25rem] [&>h2:not(:first-child)]:mt-10 @min-[640px]/page:[&>h2]:text-d2';
+
+/**
+ * Constant CARET_ROOM
+ *
+ * @description
+ * Room in pixels kept around the caret as the article scrolls to it: above, the page header with its row and the toolbar;
+ * below, the save bar.
+ */
+const CARET_ROOM: {
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+} = { top: 160, right: 0, bottom: 96, left: 0 };
+
+/**
+ * Constant DIAGRAM_PANEL
+ *
+ * @description
+ * Panel of the diagram dialog: nearly the whole window, all of it on a phone. Its parts scroll, never the panel.
+ *
+ * @type {string}
+ */
+const DIAGRAM_PANEL: string =
+  'h-[90dvh] max-h-none max-w-[84rem] overflow-hidden max-md:h-dvh max-md:w-screen max-md:max-w-none max-md:rounded-none max-md:border-0 max-md:[--dialog-inset:--spacing(4)]';
+
+/**
  * Component ArticleEditorComponent
  * @class ArticleEditorComponent
  *
@@ -105,7 +165,8 @@ const TOOLBAR_OFFSET: number = 96;
  * carry the public article classes inside a `@container/page` wrapper, so that the editing surface is
  * the preview. A sticky toolbar of catalogue controls formats the text, and images are uploaded through
  * the page's `upload` function from the image button, a drop or a paste; a figure is inserted only once
- * the server has answered. Loading a value never marks the form dirty: only user edits write `value`.
+ * the server has answered. A diagram shows its drawing under its code and is written in a dialog, beside it.
+ * Loading a value never marks the form dirty: only user edits write `value`.
  */
 @Component({
   selector: 'content-article-editor',
@@ -208,7 +269,7 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
    * @readonly
    *
    * @description
-   * Image upload supplied by the page; without it, images cannot be added.
+   * Image upload supplied by the page; without it, images cannot be added, nor diagrams: a legal page shows only their code (D40).
    *
    * @type {InputSignal<ArticleImageUpload | null>}
    */
@@ -393,6 +454,28 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
   ];
 
   /**
+   * Property architecture
+   * @readonly
+   *
+   * @description
+   * First entry of the diagram menu: the diagrams that the site draws itself, with the logos.
+   *
+   * @type {DiagramKind}
+   */
+  protected readonly architecture: DiagramKind = ARCHITECTURE_KIND;
+
+  /**
+   * Property mermaidKinds
+   * @readonly
+   *
+   * @description
+   * Other entries of the diagram menu.
+   *
+   * @type {readonly DiagramKind[]}
+   */
+  protected readonly mermaidKinds: readonly DiagramKind[] = MERMAID_KINDS;
+
+  /**
    * Property surface
    * @readonly
    *
@@ -511,7 +594,7 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
    * @readonly
    *
    * @description
-   * Opens the link and figure dialogs.
+   * Opens the link, figure and diagram dialogs.
    *
    * @type {DialogService}
    */
@@ -550,6 +633,63 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
         ),
       ) as Record<keyof typeof ARTICLE_SHORTCUTS, ArticleShortcut>;
     })();
+
+  /**
+   * Property environment
+   * @readonly
+   *
+   * @description
+   * Injector of the drawings that stand in the text.
+   *
+   * @type {EnvironmentInjector}
+   */
+  private readonly environment: EnvironmentInjector =
+    inject<EnvironmentInjector>(EnvironmentInjector);
+
+  /**
+   * Property application
+   * @readonly
+   *
+   * @description
+   * Refreshes the drawings that stand in the text, outside this template.
+   *
+   * @type {ApplicationRef}
+   */
+  private readonly application: ApplicationRef = inject<ApplicationRef>(ApplicationRef);
+
+  /**
+   * Property mountDiagram
+   * @readonly
+   *
+   * @description
+   * Puts the drawing of a diagram under its code. It is rendered at once, so that a drawing already known takes its room
+   * before the page is scrolled to it.
+   *
+   * @type {DiagramMount}
+   */
+  private readonly mountDiagram: DiagramMount = (
+    host: HTMLElement,
+    block: Signal<DiagramBlock>,
+  ): (() => void) => {
+    const drawing: ComponentRef<DiagramBlockComponent> = createComponent(DiagramBlockComponent, {
+      environmentInjector: this.environment,
+      hostElement: host,
+      bindings: [
+        inputBinding('block', block),
+        inputBinding('locked', this.locked),
+        outputBinding<void>('editRequested', (): void => this.editDiagram(block().id)),
+        outputBinding<boolean>('openRequested', (open: boolean): void =>
+          this.foldDiagram(block().id, open),
+        ),
+        outputBinding<number>('lineRequested', (line: number): void =>
+          this.selectDiagramLine(block().id, line),
+        ),
+      ],
+    });
+    this.application.attachView(drawing.hostView);
+    drawing.changeDetectorRef.detectChanges();
+    return (): void => drawing.destroy();
+  };
 
   /**
    * Property editor
@@ -717,7 +857,7 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
    * @returns {string} Accessible name.
    */
   protected languageAriaLabel(name: string): string {
-    return $localize`:@@admin.article.codeLanguage.label:Langage du bloc de code : ${name}:language:`;
+    return $localize`:@@admin.article.codeLanguage.label:Langage du bloc de code\u00a0: ${name}:language:`;
   }
 
   /**
@@ -862,6 +1002,70 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
   }
 
   /**
+   * Method addDiagram
+   *
+   * @description
+   * Opens the dialog on the example of a kind, in the language of the article, and inserts what it answers. Every outcome, a cancel
+   * included, returns the focus to the text.
+   *
+   * @param {DiagramKind} kind - Kind chosen in the menu.
+   */
+  protected addDiagram({ example, language }: DiagramKind): void {
+    const editor: Editor | null = this.editor;
+    if (!editor || this.locked()) return;
+    const ref: DialogRef<string, DiagramDialogComponent> = this.openDiagram(
+      { language, source: example[this.locale()] },
+      null,
+    );
+    ref.closed.subscribe((source: string | undefined): void => {
+      if (editor.isDestroyed) return;
+      if (source === undefined) editor.commands.focus();
+      else this.insertDiagram({ language, source });
+    });
+  }
+
+  /**
+   * Method editDiagram
+   *
+   * @description
+   * Opens the dialog on a diagram of the text and writes its answer in place of the source, one step of the history. The focus
+   * comes back to the button of the block, also from a double click on the drawing.
+   *
+   * @param {number} id - Number of the block.
+   */
+  private editDiagram(id: number): void {
+    const editor: Editor | null = this.editor;
+    const block: TrackedDiagram | undefined = this.diagram(id);
+    if (!editor || !block || this.locked()) return;
+    const language: DiagramSource['language'] =
+      block.node.attrs['language'] === 'architecture' ? 'architecture' : 'mermaid';
+    const ref: DialogRef<string, DiagramDialogComponent> = this.openDiagram(
+      { language, source: block.node.textContent },
+      id,
+    );
+    ref.closed.subscribe((source: string | undefined): void => {
+      if (source === undefined || editor.isDestroyed) return;
+      const current: TrackedDiagram | undefined = this.diagram(id);
+      if (!current) {
+        // The document was loaded again meanwhile, without this block: what was written is not lost.
+        this.insertDiagram({ language, source });
+        return;
+      }
+      if (source === current.node.textContent) return;
+      const from: number = current.pos + 1;
+      editor.view.dispatch(
+        closeHistory(
+          editor.state.tr.replaceWith(
+            from,
+            from + current.node.content.size,
+            editor.schema.text(source),
+          ),
+        ),
+      );
+    });
+  }
+
+  /**
    * Method pick
    *
    * @description
@@ -918,7 +1122,7 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
     const describedBy: string | null = this.describedBy();
     const language: string | null = this.language();
     return {
-      class: `${ARTICLE_TYPOGRAPHY.flow} min-h-72 px-8 py-7 outline-none @max-[640px]/page:px-4`,
+      class: `${ARTICLE_TYPOGRAPHY.flow} ${PAGE_CLASSES}`,
       role: 'textbox',
       'aria-multiline': 'true',
       'aria-label': this.label(),
@@ -942,11 +1146,13 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
     this.emitted = value;
     this.editor = new Editor({
       element: this.surface().nativeElement,
-      extensions: articleExtensions(),
+      extensions: articleExtensions(this.upload() ? this.mountDiagram : null),
       content: value as unknown as JSONContent,
       editable: !this.locked(),
       editorProps: {
         attributes: this.attributes(),
+        scrollThreshold: CARET_ROOM,
+        scrollMargin: CARET_ROOM,
         handlePaste: (_view: EditorView, event: ClipboardEvent): boolean => {
           const files: File[] = Array.from(event.clipboardData?.files ?? []);
           if (files.length === 0) return false;
@@ -1090,6 +1296,129 @@ export class ArticleEditorComponent implements FormValueControl<ArticleDocumentD
       .setNodeSelection(from)
       .run();
     return from + 1;
+  }
+
+  /**
+   * Method locale
+   *
+   * @description
+   * Language of the article, which the example of a diagram and its new texts take.
+   *
+   * @returns {SiteLocale} Language, French unless the page says English.
+   */
+  private locale(): SiteLocale {
+    return this.language() === 'en' ? 'en' : 'fr';
+  }
+
+  /**
+   * Method diagram
+   *
+   * @description
+   * Finds a diagram of the text where it stands now.
+   *
+   * @param {number} id - Number of the block.
+   *
+   * @returns {TrackedDiagram | undefined} Block, or `undefined` once it is gone.
+   */
+  private diagram(id: number): TrackedDiagram | undefined {
+    if (!this.editor) return undefined;
+    return DIAGRAM_BLOCKS_KEY.getState(this.editor.state)?.blocks.find(
+      (block: TrackedDiagram): boolean => block.id === id,
+    );
+  }
+
+  /**
+   * Method openDiagram
+   *
+   * @description
+   * Opens the diagram dialog.
+   *
+   * @param {DiagramSource} diagram - Source to write.
+   * @param {number | null} id - Number of the block that holds it, `null` for a new diagram.
+   *
+   * @returns {DialogRef<string, DiagramDialogComponent>} Reference closed with the source.
+   */
+  private openDiagram(
+    diagram: DiagramSource,
+    id: number | null,
+  ): DialogRef<string, DiagramDialogComponent> {
+    return this.dialogs.open<string, DiagramDialogData, DiagramDialogComponent>(
+      DiagramDialogComponent,
+      {
+        data: { diagram, existing: id !== null, locale: this.locale() },
+        class: DIAGRAM_PANEL,
+        // The dialog focuses its code by itself.
+        autoFocus: 'dialog',
+        // A new diagram gives the focus to the text, under its drawing. WebKit does not focus a button that is pressed.
+        restoreFocus: id === null ? false : `#diagram-edit-${id}`,
+      },
+    );
+  }
+
+  /**
+   * Method insertDiagram
+   *
+   * @description
+   * Inserts a diagram at the top level, after the block of the selection or before it when it is an empty paragraph, which then
+   * stays under the drawing for the rest of the text. The caret goes there.
+   *
+   * @param {DiagramSource} diagram - Language and source of the new block.
+   */
+  private insertDiagram({ language, source }: DiagramSource): void {
+    const editor: Editor | null = this.editor;
+    if (!editor) return;
+    const { schema, selection, tr } = editor.state;
+    const $pos: ResolvedPos = selection.$to;
+    const block: ProseMirrorNode | null = $pos.depth > 0 ? $pos.node(1) : null;
+    const empty: boolean = block?.type.name === 'paragraph' && block.content.size === 0;
+    const at: number = $pos.depth === 0 ? $pos.pos : empty ? $pos.before(1) : $pos.after(1);
+    const node: ProseMirrorNode = schema.node('codeBlock', { language }, schema.text(source));
+    const after: number = at + node.nodeSize;
+    tr.insert(at, node);
+    if (after === tr.doc.content.size) tr.insert(after, schema.node('paragraph'));
+    tr.setSelection(Selection.near(tr.doc.resolve(after))).scrollIntoView();
+    editor.view.dispatch(closeHistory(tr));
+    editor.commands.focus();
+  }
+
+  /**
+   * Method foldDiagram
+   *
+   * @description
+   * Shows the whole source of a diagram, or its first lines.
+   *
+   * @param {number} id - Number of the block.
+   * @param {boolean} open - Whether every line is shown.
+   */
+  private foldDiagram(id: number, open: boolean): void {
+    this.editor?.view.dispatch(this.editor.state.tr.setMeta(DIAGRAM_BLOCKS_KEY, { id, open }));
+  }
+
+  /**
+   * Method selectDiagramLine
+   *
+   * @description
+   * Selects a line of the source of a diagram, where an error stands.
+   *
+   * @param {number} id - Number of the block.
+   * @param {number} line - Number of the line, from 1.
+   */
+  private selectDiagramLine(id: number, line: number): void {
+    const editor: Editor | null = this.editor;
+    const block: TrackedDiagram | undefined = this.diagram(id);
+    if (!editor || !block) return;
+    const lines: readonly string[] = block.node.textContent.split('\n');
+    const index: number = Math.min(line, lines.length) - 1;
+    const from: number = lines
+      .slice(0, index)
+      .reduce((sum: number, text: string): number => sum + text.length + 1, block.pos + 1);
+    const { doc, tr } = editor.state;
+    editor.view.dispatch(
+      tr
+        .setSelection(TextSelection.create(doc, from, from + (lines[index]?.length ?? 0)))
+        .scrollIntoView(),
+    );
+    editor.commands.focus();
   }
   // #endregion
 }

@@ -5,10 +5,10 @@ import { cva, type VariantProps } from 'class-variance-authority';
  *
  * @description
  * Defines the bounded, scrollable modal panel and its entrance motion. The padding reads
- * `--dialog-inset`, 24 px for every dialog at every width (one inset across the admin), which a bar footer (`uiDialogFooter variant="bar"`) cancels to reach the panel
- * edges; a caller resizing the padding sets the variable (`sm:[--dialog-inset:--spacing(6)]`) so the
- * bar follows, while a plain `p-*` class still overrides the padding alone. Two widths: `sm` 420 px,
- * `md` 512 px (the default).
+ * `--dialog-inset`, 24 px for every dialog at every width (one inset across the admin), which a bar
+ * footer (`uiDialogFooter variant="bar"`) cancels to reach the panel edges; a caller resizing the padding
+ * sets the variable (`sm:[--dialog-inset:--spacing(6)]`) so the bar follows, while a plain `p-*` class still
+ * overrides the padding alone. Three widths: `sm` 420 px, `md` 512 px (the default), `lg` 576 px.
  */
 export const dialogContentVariants = cva(
   [
@@ -28,6 +28,6 @@ export const dialogContentVariants = cva(
  * @type DialogSize
  *
  * @description
- * Widths shared by dialogs and alert dialogs: `sm` 420 px, `md` 512 px.
+ * Widths shared by dialogs and alert dialogs: `sm` 420 px, `md` 512 px, `lg` 576 px.
  */
 export type DialogSize = NonNullable<VariantProps<typeof dialogContentVariants>['size']>;

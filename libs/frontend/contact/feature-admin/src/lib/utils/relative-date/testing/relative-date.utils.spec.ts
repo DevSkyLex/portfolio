@@ -1,34 +1,41 @@
 import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/relative-date/relative-date.utils';
 
-const NOW: number = Date.parse('2026-11-02T12:00:00.000Z');
-const ago: (seconds: number) => string = (seconds: number): string =>
-  new Date(NOW - seconds * 1000).toISOString();
-// Intl separates numbers from units with no-break spaces (U+00A0, U+202F).
+// Local instants: the label follows the time zone of the browser.
+const NOW: number = new Date(2026, 10, 2, 12, 0).getTime();
+const at: (...parts: [number, number, number, number, number]) => string = (...parts): string =>
+  new Date(...parts).toISOString();
+// Intl sets no-break spaces (U+00A0, U+202F) around some units.
 const label: (iso: string, locale?: string) => string = (iso: string, locale = 'fr'): string =>
   relativeDate(iso, locale, NOW).replace(/[\u00a0\u202f]/g, ' ');
 
 describe('relativeDate', () => {
-  it('says "à l’instant" under a minute', () => {
-    expect(relativeDate(ago(30), 'fr', NOW)).toBe('à l’instant');
+  it('names today and yesterday by the calendar, not by the hours gone', () => {
+    expect(label(at(2026, 10, 2, 11, 59))).toBe('aujourd’hui à 11:59');
+    expect(label(at(2026, 10, 2, 0, 0))).toBe('aujourd’hui à 00:00');
+    expect(label(at(2026, 10, 1, 23, 59))).toBe('hier à 23:59');
+    expect(label(at(2026, 10, 1, 0, 5))).toBe('hier à 00:05');
   });
 
-  it('counts minutes, hours and days, with "hier" for yesterday', () => {
-    expect(label(ago(5 * 60))).toBe('il y a 5 min');
-    expect(label(ago(3 * 3600))).toBe('il y a 3 h');
-    expect(label(ago(24 * 3600))).toBe('hier');
-    expect(label(ago(3 * 24 * 3600))).toBe('il y a 3 j');
+  it('writes the day out before yesterday, with the year only when it differs', () => {
+    expect(label(at(2026, 9, 31, 23, 59))).toBe('31 oct. à 23:59');
+    expect(label(at(2026, 0, 12, 9, 5))).toBe('12 janv. à 09:05');
+    expect(label(at(2025, 11, 31, 9, 5))).toBe('31 déc. 2025 à 09:05');
   });
 
-  it('writes the date out after a week, with the year only when it differs', () => {
-    expect(label('2026-10-12T09:00:00.000Z')).toBe('12 oct.');
-    expect(label('2025-10-12T09:00:00.000Z')).toBe('12 oct. 2025');
+  it('counts whole days across a clock change', () => {
+    // The clocks of Europe go back on 25 October 2026: that day has 25 hours.
+    const now: number = new Date(2026, 9, 26, 0, 30).getTime();
+    expect(relativeDate(at(2026, 9, 25, 0, 30), 'fr', now)).toBe('hier à 00:30');
   });
 
-  it('spells the units and the date in the given locale', () => {
-    expect(label(ago(5 * 60), 'en')).toBe('5 min. ago');
-    expect(label(ago(24 * 3600), 'en')).toBe('yesterday');
-    expect(label(ago(3 * 24 * 3600), 'en')).toBe('3 days ago');
-    expect(label('2026-10-12T09:00:00.000Z', 'en')).toBe('Oct 12');
-    expect(label('2025-10-12T09:00:00.000Z', 'en')).toBe('Oct 12, 2025');
+  it('writes a date to come out, as a clock ahead of the reader gives', () => {
+    expect(label(at(2026, 10, 3, 9, 0))).toBe('3 nov. à 09:00');
+  });
+
+  it('spells the day and the time in the given locale', () => {
+    expect(label(at(2026, 10, 2, 9, 5), 'en')).toBe('today à 9:05 AM');
+    expect(label(at(2026, 10, 1, 17, 51), 'en')).toBe('yesterday à 5:51 PM');
+    expect(label(at(2026, 9, 12, 9, 5), 'en')).toBe('Oct 12 à 9:05 AM');
+    expect(label(at(2025, 9, 12, 9, 5), 'en')).toBe('Oct 12, 2025 à 9:05 AM');
   });
 });

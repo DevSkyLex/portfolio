@@ -67,7 +67,7 @@ interface Bar {
     } @else {
       @if (legend().length > 1) {
         <ul
-          class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px]/4 text-fg-muted"
+          class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]/5 text-fg-muted"
           data-slot="chart-legend"
         >
           @for (entry of swatches(); track entry.key) {
@@ -79,7 +79,7 @@ interface Bar {
         </ul>
       }
       <div
-        class="flex flex-col gap-3 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+        class="flex flex-col gap-5 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
         tabindex="0"
         role="group"
         [attr.aria-label]="label()"
@@ -90,8 +90,8 @@ interface Bar {
         (keydown)="keyPressed($event)"
       >
         @for (bar of bars(); track bar.row.key) {
-          <div class="flex flex-col gap-1.5">
-            <div class="flex items-baseline justify-between gap-4 text-[13px]/5" aria-hidden="true">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-baseline justify-between gap-4 text-sm/5" aria-hidden="true">
               <span class="min-w-0 truncate text-fg" [title]="bar.row.label">{{
                 bar.row.label
               }}</span>
@@ -111,7 +111,7 @@ interface Bar {
           </div>
         }
       </div>
-      <p class="mt-3 min-h-4 text-[12px]/4 text-fg-muted" aria-live="polite">
+      <p class="mt-4 min-h-5 text-[0.8125rem]/5 text-fg-muted" aria-live="polite">
         @if (activePart(); as current) {
           <span class="font-medium text-fg tabular-nums">{{ current.segment.display }}</span>
           {{ current.entry.label }} · {{ current.share }}

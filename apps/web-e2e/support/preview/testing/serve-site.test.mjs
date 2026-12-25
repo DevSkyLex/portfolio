@@ -44,7 +44,13 @@ describe('createSiteServer', () => {
     await symlink(outside, join(root, 'escape'), process.platform === 'win32' ? 'junction' : 'dir');
     const media = join(fixture, 'media');
     await mkdir(media);
-    for (const name of [`${MEDIA_ID}.webp`, `${MEDIA_ID}-960.webp`, `${MEDIA_ID}.webp.tmp`]) {
+    for (const name of [
+      `${MEDIA_ID}.webp`,
+      `${MEDIA_ID}-960.webp`,
+      `${MEDIA_ID}.webp.tmp`,
+      `${MEDIA_ID}.pdf`,
+      `${MEDIA_ID}.pdf.tmp`,
+    ]) {
       await writeFile(join(media, name), `IMAGE ${name}`);
     }
     server = createSiteServer(root, { mediaDirectory: media });
@@ -192,9 +198,22 @@ describe('createSiteServer', () => {
     }
   });
 
+  it('serves a CV inline under its download name, out of the search engines, like Nginx', async () => {
+    const reply = await fetch(`${baseUrl}/media/${MEDIA_ID}.pdf`);
+    assert.equal(reply.status, 200);
+    await reply.arrayBuffer();
+    assert.equal(reply.headers.get('content-type'), 'application/pdf');
+    assert.equal(reply.headers.get('content-disposition'), 'inline; filename="cv.pdf"');
+    assert.equal(reply.headers.get('x-robots-tag'), 'noindex');
+    assert.equal(reply.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.equal(reply.headers.get('x-content-type-options'), 'nosniff');
+  });
+
   it('answers 404 for any other media path, including temporary files and traversal', async () => {
     for (const path of [
       `/media/${MEDIA_ID}.webp.tmp`,
+      `/media/${MEDIA_ID}.pdf.tmp`,
+      `/media/${MEDIA_ID}-960.pdf`,
       `/media/${MEDIA_ID.toUpperCase()}.webp`,
       `/media/${MEDIA_ID}-480.webp`,
       '/media/',

@@ -272,16 +272,17 @@ export class MonthCalendarComponent {
   private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /**
-   * Property formats
+   * Property format
    * @readonly
    *
    * @description
-   * Short month names for the cells and month-and-year names for their accessible labels.
+   * Short month names of the cells.
+   *
+   * @type {Intl.DateTimeFormat}
    */
-  private readonly formats: { short: Intl.DateTimeFormat; full: Intl.DateTimeFormat } = {
-    short: new Intl.DateTimeFormat(this.locale, { month: 'short' }),
-    full: new Intl.DateTimeFormat(this.locale, { month: 'long', year: 'numeric' }),
-  };
+  private readonly format: Intl.DateTimeFormat = new Intl.DateTimeFormat(this.locale, {
+    month: 'short',
+  });
 
   /**
    * Property focused
@@ -490,7 +491,7 @@ export class MonthCalendarComponent {
    *
    * @description
    * Classes of a cell button: base, focus ring, current, range, selection and unavailable states,
-   * matching the day cells of `ui-calendar`.
+   * matching the day cells of `ui-calendar`, touch target included.
    *
    * @param {MonthCalendarCell} cell - Cell state.
    *
@@ -498,9 +499,11 @@ export class MonthCalendarComponent {
    */
   protected cellClasses(cell: MonthCalendarCell): string {
     return cn(
-      'inline-flex h-9 w-full items-center justify-center rounded-md border border-transparent text-data text-fg tabular-nums',
+      'relative inline-flex h-9 w-full items-center justify-center rounded-md border border-transparent text-data text-fg tabular-nums',
+      'pointer-coarse:after:absolute pointer-coarse:after:-inset-0.75',
       'transition-[background-color,border-color,color] duration-(--dur-pop) ease-orbit hover:bg-surface-hover motion-reduce:transition-none',
-      'outline-4 outline-offset-0 outline-transparent focus-visible:border-fg/55 focus-visible:outline-fg/12',
+      // Not `focus-visible`: Firefox leaves it out of a calendar opened with a click, whose arrows then showed nothing.
+      'outline-4 outline-offset-0 outline-transparent focus:border-fg/55 focus:outline-fg/12',
       cell.current && !cell.selected && 'border-border-strong',
       cell.inRange && 'bg-surface-selected',
       cell.selected && 'bg-fill text-on-fill hover:bg-fg-muted',
@@ -625,7 +628,7 @@ export class MonthCalendarComponent {
    */
   private text(bound: PeriodBound): string {
     if (bound.month === null) return String(bound.year);
-    const name: string = this.formats.short.format(new Date(bound.year, bound.month - 1, 1));
+    const name: string = this.format.format(new Date(bound.year, bound.month - 1, 1));
     return name.charAt(0).toLocaleUpperCase(this.locale) + name.slice(1);
   }
 
@@ -634,16 +637,14 @@ export class MonthCalendarComponent {
    * @method label
    *
    * @description
-   * Accessible cell name: the month and year, or the year.
+   * Accessible cell name: the visible month, that a voice command says, and its year, or the year.
    *
    * @param {PeriodBound} bound - Cell.
    *
    * @returns {string} Label.
    */
   private label(bound: PeriodBound): string {
-    return bound.month === null
-      ? String(bound.year)
-      : this.formats.full.format(new Date(bound.year, bound.month - 1, 1));
+    return bound.month === null ? this.text(bound) : `${this.text(bound)} ${bound.year}`;
   }
 
   /**

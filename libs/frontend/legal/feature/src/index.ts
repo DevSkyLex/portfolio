@@ -25,3 +25,13 @@ export { LEGAL_DOCUMENTS } from '@internal/legal-web-feature/lib/tokens/legal-do
  */
 export type { CookiePreferences } from '@internal/legal-web-feature/lib/models/cookie-preferences/cookie-preferences.interface';
 export { COOKIE_PREFERENCES } from '@internal/legal-web-feature/lib/tokens/cookie-preferences/cookie-preferences.token';
+
+/**
+ * Export PAGE_METADATA
+ *
+ * @description
+ * Port of the search metadata of the legal pages, which the shell binds to the service of the content context (D42)
+ * and to the texts of the owner (D61).
+ */
+export type { PageMetadata } from '@internal/legal-web-feature/lib/models/page-metadata/page-metadata.interface';
+export { PAGE_METADATA } from '@internal/legal-web-feature/lib/tokens/page-metadata/page-metadata.token';

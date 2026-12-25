@@ -19,14 +19,17 @@ import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import {
   lucideCircleCheck,
+  lucideCopy,
   lucideEllipsis,
   lucideExternalLink,
+  lucideEye,
   lucideEyeOff,
   lucideFolderKanban,
   lucideGlobe,
-  lucideImage,
   lucidePencil,
   lucideStar,
+  lucideStarOff,
+  lucideTrash2,
   lucideTriangleAlert,
 } from '@ng-icons/lucide';
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
@@ -35,16 +38,18 @@ import {
   ButtonDirective,
   DATA_TABLE_INITIAL_STATE,
   DataTableCellDirective,
-  DataTableEmptyCellComponent,
   DataTableComponent,
+  DataTableEmptyCellComponent,
   DataTableEmptyDirective,
   DropdownMenuContentDirective,
   DropdownMenuItemDirective,
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
+  KeyComponent,
   SelectionBarComponent,
   TooltipDirective,
+  bindPunctuation,
   type DataTableColumn,
   type DataTableFacet,
   type DataTableFacetOption,
@@ -68,6 +73,11 @@ import { matchesProjectSearch } from '@internal/content-web-feature-admin/lib/ut
 import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils/project-public-path/project-public-path.utils';
 import { projectThumbnail } from '@internal/content-web-feature-admin/lib/utils/project-thumbnail/project-thumbnail.utils';
 import {
+  isSiteProject,
+  siteOrder,
+  type SiteOrder,
+} from '@internal/content-web-feature-admin/lib/utils/site-order/site-order.utils';
+import {
   localizedArticleCategory,
   localizedArticleTags,
 } from '@internal/content-web-feature-admin/lib/utils/article-tags/article-tags.utils';
@@ -79,12 +89,12 @@ import {
  * @description
  * Article table of the admin (D36, hairline rows of 60 px): cover thumbnail, title (a star when it is
  * featured) over its summary, category, status with « À compléter » while fields are missing, the first
- * tags, on a wide page the slug and the revision, and the "…" menu (edit, public page, publish or
- * unpublish). « Mis en avant » and « Complétude » are columns too, hidden until checked in « Colonnes ».
+ * tags, on a wide page the slug and the revision, and the "…" menu (edit, preview or public page, copy, publication,
+ * home page, deletion of a draft). « Mis en avant » and « Complétude » are columns too, hidden until checked in « Colonnes ».
  * On a narrow page the status takes the place of the summary. Search, facets, sort and page live in the
- * bound `state`, which the page mirrors in the URL; the default order is the public one (position, then
- * title). A row click opens the editor through `projectOpened`, the title link is the keyboard way in;
- * the publication requests leave through outputs: the page confirms and writes. Rows carry selection
+ * bound `state`, which the page mirrors in the URL; the default order is the one of the site, as in the order view (the
+ * articles, then the projects, by position). A row click opens the editor through `projectOpened`, the title link is the keyboard way in;
+ * the requests of the menu leave through outputs: the page confirms and writes. Rows carry selection
  * checkboxes; while one is checked, the selection bar offers the bulk actions (each disabled when no
  * selected project is concerned) and `bulkRequested` hands the selection to the page.
  */
@@ -102,6 +112,7 @@ import {
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     ProjectStatusComponent,
     RouterLink,
@@ -147,7 +158,7 @@ export class ProjectListDataviewComponent {
    * @readonly
    *
    * @description
-   * Whether a publication write is running; the menus' publication items are disabled meanwhile.
+   * Whether a write is running; the items of the menus that write are disabled meanwhile.
    *
    * @type {InputSignalWithTransform<boolean, unknown>}
    */
@@ -167,6 +178,18 @@ export class ProjectListDataviewComponent {
    */
   public readonly state: ModelSignal<DataTableState> =
     model<DataTableState>(DATA_TABLE_INITIAL_STATE);
+
+  /**
+   * Property returnFocus
+   * @readonly
+   *
+   * @description
+   * Where the focus goes when the selection bar closes and the row checkbox it came from is gone (an
+   * active filter hides the changed row).
+   *
+   * @type {InputSignal<HTMLElement | null>}
+   */
+  public readonly returnFocus: InputSignal<HTMLElement | null> = input<HTMLElement | null>(null);
 
   /**
    * Property selection
@@ -228,17 +251,51 @@ export class ProjectListDataviewComponent {
   public readonly unpublishRequested: OutputEmitterRef<AdminProject> = output<AdminProject>();
 
   /**
+   * Property duplicateRequested
+   * @readonly
+   *
+   * @description
+   * Emits the project to copy into a new draft.
+   *
+   * @type {OutputEmitterRef<AdminProject>}
+   */
+  public readonly duplicateRequested: OutputEmitterRef<AdminProject> = output<AdminProject>();
+
+  /**
+   * Property featureRequested
+   * @readonly
+   *
+   * @description
+   * Emits the project to put forward on the home page, or no longer when it already is.
+   *
+   * @type {OutputEmitterRef<AdminProject>}
+   */
+  public readonly featureRequested: OutputEmitterRef<AdminProject> = output<AdminProject>();
+
+  /**
+   * Property deleteRequested
+   * @readonly
+   *
+   * @description
+   * Emits the draft whose "Supprimer" menu item was chosen, before any confirmation.
+   *
+   * @type {OutputEmitterRef<AdminProject>}
+   */
+  public readonly deleteRequested: OutputEmitterRef<AdminProject> = output<AdminProject>();
+
+  /**
    * Property rows
    * @readonly
    *
    * @description
-   * Projects in the public order, kept while no column is sorted.
+   * Publications in the order of the site, kept while no column is sorted.
    *
    * @type {Signal<AdminProject[]>}
    */
-  protected readonly rows: Signal<AdminProject[]> = computed<AdminProject[]>((): AdminProject[] =>
-    orderProjects(this.projects()),
-  );
+  protected readonly rows: Signal<AdminProject[]> = computed<AdminProject[]>((): AdminProject[] => {
+    const { articles, projects }: SiteOrder = siteOrder(orderProjects(this.projects()));
+    return [...articles, ...projects];
+  });
 
   /**
    * Property columns
@@ -382,6 +439,26 @@ export class ProjectListDataviewComponent {
   ];
 
   /**
+   * Property isProject
+   * @readonly
+   *
+   * @description
+   * Tells the publications that the home page can show.
+   */
+  protected readonly isProject: typeof isSiteProject = isSiteProject;
+
+  /**
+   * Property bind
+   * @readonly
+   *
+   * @description
+   * Keeps the French punctuation with its word: a wrapped title never starts a line with its question mark.
+   *
+   * @type {typeof bindPunctuation}
+   */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
+  /**
    * Property icons
    * @readonly
    *
@@ -391,25 +468,31 @@ export class ProjectListDataviewComponent {
    */
   protected readonly icons: {
     readonly complete: typeof lucideCircleCheck;
-    readonly cover: typeof lucideImage;
+    readonly duplicate: typeof lucideCopy;
     readonly edit: typeof lucidePencil;
     readonly empty: typeof lucideFolderKanban;
     readonly featured: typeof lucideStar;
     readonly missing: typeof lucideTriangleAlert;
     readonly more: typeof lucideEllipsis;
     readonly open: typeof lucideExternalLink;
+    readonly preview: typeof lucideEye;
     readonly publish: typeof lucideGlobe;
+    readonly remove: typeof lucideTrash2;
+    readonly unfeature: typeof lucideStarOff;
     readonly unpublish: typeof lucideEyeOff;
   } = {
     complete: lucideCircleCheck,
-    cover: lucideImage,
+    duplicate: lucideCopy,
     edit: lucidePencil,
     empty: lucideFolderKanban,
     featured: lucideStar,
     missing: lucideTriangleAlert,
     more: lucideEllipsis,
     open: lucideExternalLink,
+    preview: lucideEye,
     publish: lucideGlobe,
+    remove: lucideTrash2,
+    unfeature: lucideStarOff,
     unpublish: lucideEyeOff,
   } as const;
 
@@ -562,7 +645,7 @@ export class ProjectListDataviewComponent {
    * @returns {string} The name.
    */
   protected actionsLabel(project: AdminProject): string {
-    return $localize`:@@admin.projects.row.actionsLabel:Actions pour « ${project.title.fr}:title: »`;
+    return $localize`:@@admin.projects.row.actionsLabel:Actions pour «\u00a0${project.title.fr}:title:\u00a0»`;
   }
 
   /**

@@ -45,6 +45,10 @@ describe('projectPageSeo', (): void => {
     expect(seo.structuredData).not.toHaveProperty('image');
   });
 
+  it('keeps the name alone while the article has no title', (): void => {
+    expect(projectPageSeo(article({ title: '' }), 'fr', ORIGIN).title).toBe('Valentin Fortin');
+  });
+
   it('uses the custom search texts verbatim', (): void => {
     const seo: PageSeo = projectPageSeo(
       article({

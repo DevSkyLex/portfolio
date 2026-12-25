@@ -62,11 +62,11 @@ const RELEASE_EVENTS: readonly string[] = [
   host: { class: 'flex shrink-0' },
   template: `
     <nav class="flex" [attr.aria-label]="label()">
-      <ul class="flex shrink-0 gap-5" role="list">
+      <ul class="flex shrink-0 gap-6" role="list">
         @for (section of sections(); track section.id) {
           <li class="flex shrink-0">
             <a
-              class="relative inline-flex h-10 items-center rounded-sm border border-transparent text-[13px]/5 font-medium whitespace-nowrap text-fg-muted outline-4 outline-offset-0 outline-transparent transition-[color,border-color] duration-(--dur-pop) ease-orbit after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-right after:scale-x-0 after:rounded-full after:bg-fill after:transition-transform after:duration-(--dur-roll) after:ease-orbit after:content-[''] hover:text-fg not-aria-[current=location]:hover:after:origin-left not-aria-[current=location]:hover:after:scale-x-100 not-aria-[current=location]:hover:after:bg-border-strong focus-visible:border-fg/55 focus-visible:outline-fg/12 aria-[current=location]:text-fg aria-[current=location]:after:origin-left aria-[current=location]:after:scale-x-100 motion-reduce:transition-none motion-reduce:after:transition-none"
+              class="relative inline-flex h-10 items-center rounded-sm border border-transparent text-control font-medium whitespace-nowrap text-fg-muted outline-4 outline-offset-0 outline-transparent transition-[color,border-color] duration-(--dur-pop) ease-orbit after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:origin-right after:scale-x-0 after:rounded-full after:bg-fill after:transition-transform after:duration-(--dur-roll) after:ease-orbit after:content-[''] hover:text-fg not-aria-[current=location]:hover:after:origin-left not-aria-[current=location]:hover:after:scale-x-100 not-aria-[current=location]:hover:after:bg-border-strong focus-visible:border-fg/55 focus-visible:outline-fg/12 aria-[current=location]:text-fg aria-[current=location]:after:origin-left aria-[current=location]:after:scale-x-100 aria-[current=location]:after:bg-brand motion-reduce:transition-none motion-reduce:after:transition-none"
               [attr.href]="href(section.id)"
               [attr.aria-current]="section.id === current() ? 'location' : null"
               (click)="open($event, section.id)"

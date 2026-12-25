@@ -1,5 +1,5 @@
 import type { AdminMedia, ProjectPageSeoSource } from '@vfortin/content-web-data-access/admin';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
+import type { ContentLocale } from '@vfortin/ui';
 import type { ProjectFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-form-values.model';
 import { editedTagKey } from '@internal/content-web-feature-admin/lib/utils/article-tags/article-tags.utils';
 

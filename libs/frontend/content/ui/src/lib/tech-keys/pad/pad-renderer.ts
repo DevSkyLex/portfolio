@@ -1,7 +1,6 @@
 import type { PadCamera } from '@internal/content-web-ui/lib/tech-keys/pad/pad-camera';
 import type { PadCard } from '@internal/content-web-ui/lib/tech-keys/pad/pad-card';
-import { PadEngraving } from '@internal/content-web-ui/lib/tech-keys/pad/pad-engraving';
-import type { LogoCut } from '@internal/content-web-ui/lib/tech-keys/pad/pad-logo';
+import { PadLegends } from '@internal/content-web-ui/lib/tech-keys/pad/pad-legends';
 import {
   caseMesh,
   floorMesh,
@@ -28,7 +27,7 @@ import {
 } from '@internal/content-web-ui/lib/tech-keys/pad/pad-targets';
 
 /** Numbers of a key that never change: its place, its two colours, and its logo. */
-const FIXED: number = 12;
+const FIXED: number = 11;
 
 /** Numbers of a key that change: how deep it is, and its light. */
 const MOVING: number = 2;
@@ -68,7 +67,7 @@ export class PadRenderer {
 
   private readonly programs: readonly PadProgram[];
 
-  private readonly engraving: PadEngraving;
+  private readonly legends: PadLegends;
 
   private readonly keys: Shape;
 
@@ -99,7 +98,7 @@ export class PadRenderer {
 
   private targets: PadTargets | null = null;
 
-  /** Next key to dress, and next layer to engrave: a blank key has none. */
+  /** Next key to dress, and next layer to draw: a blank key has none. */
   private dressed: number = 0;
 
   private layer: number = 0;
@@ -120,14 +119,14 @@ export class PadRenderer {
     this.print = new PadProgram(gl, SCREEN_VERTEX, PRINT_FRAGMENT);
     this.programs = [this.scene, this.shrink, this.spread, this.print];
     const drawn: KeyState[] = states.filter((key: KeyState): boolean => this.logoOf(key) !== '');
-    this.engraving = new PadEngraving(gl, card, pen, drawn.length);
+    this.legends = new PadLegends(gl, card, pen, drawn.length);
 
     this.moving = new Float32Array(states.length * MOVING);
     this.fixed = new Float32Array(states.length * FIXED);
     this.case = this.shape(caseMesh(grid));
     this.floor = this.shape(floorMesh(grid));
     this.keys = this.shape(keyMesh());
-    this.fixedBuffer = this.instances(this.fixed.byteLength, [2, 3, 3, 4], 2);
+    this.fixedBuffer = this.instances(this.fixed.byteLength, [2, 3, 3, 3], 2);
     this.movingBuffer = this.instances(this.moving.byteLength, [MOVING], 6);
     this.nothing = gl.createVertexArray();
     this.resolved = [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT];
@@ -139,7 +138,7 @@ export class PadRenderer {
    * Method prepare
    *
    * @description
-   * Engraves logos for a few milliseconds, then looks for the programs.
+   * Draws logos for a few milliseconds, then looks for the programs.
    *
    * @param {number} budget - Time to spend, in milliseconds.
    *
@@ -169,7 +168,7 @@ export class PadRenderer {
   public open(): boolean {
     const { gl }: this = this;
     if (!this.programs.every((program: PadProgram): boolean => program.open())) return false;
-    this.engraving.finish();
+    this.legends.finish();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.fixedBuffer);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.fixed);
 
@@ -284,9 +283,9 @@ export class PadRenderer {
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.engraving.logos);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.legends.logos);
     gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.engraving.halos);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.legends.halos);
 
     program.use();
     gl.uniformMatrix4fv(program.at('uCamera'), false, camera.matrix);
@@ -375,21 +374,20 @@ export class PadRenderer {
     return (tech === null ? undefined : this.logos[tech]) ?? '';
   }
 
-  /** Writes what never changes on a key, and engraves it. */
+  /** Writes what never changes on a key, and draws its logo. */
   private dress(key: KeyState, index: number): void {
     const markup: string = this.logoOf(key);
     const layer: number = markup ? this.layer++ : -1;
-    const cut: LogoCut | null = markup ? this.engraving.engrave(markup, layer) : null;
+    const printed: boolean = markup !== '' && this.legends.add(markup, layer);
     this.fixed.set(
       [
         key.column,
         key.row,
         ...key.shine.from,
         ...key.shine.to,
-        cut ? layer : -1,
+        printed ? layer : -1,
         key.leading ? IDLE.leading : IDLE.other,
         key.shine.glow,
-        cut?.depth ?? 0,
       ],
       index * FIXED,
     );

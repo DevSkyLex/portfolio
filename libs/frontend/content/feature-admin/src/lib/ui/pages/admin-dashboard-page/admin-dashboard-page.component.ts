@@ -32,12 +32,14 @@ import {
   ALERT_IMPORTS,
   ButtonDirective,
   PAGE_HEADER_IMPORTS,
+  SETTINGS_SECTION,
   SkeletonDirective,
   SpinnerComponent,
   TabsContentDirective,
   TabsDirective,
   TabsListDirective,
   TabsTriggerDirective,
+  TileDirective,
   ToastService,
   ToggleGroupDirective,
   ToggleGroupItemDirective,
@@ -48,6 +50,7 @@ import {
   SEO_RANGE_LABELS,
   SEO_RANGE_SHORT_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import type { SeoTab } from '@internal/content-web-feature-admin/lib/models/seo-tab/seo-tab.type';
 import type { SeoSectionView } from '@internal/content-web-feature-admin/lib/models/seo-section-view/seo-section-view.interface';
@@ -78,6 +81,84 @@ import {
  * @type {number}
  */
 const CLOCK_MS: number = 30_000;
+
+/**
+ * Interface ReportPlaceholder
+ * @interface ReportPlaceholder
+ *
+ * @description
+ * What stands for a tab while the dashboard loads: the tile that opens it (its heading, its figures and
+ * its curve, each where the tab has one), then the first reports under it.
+ */
+interface ReportPlaceholder {
+  readonly heading: boolean;
+  readonly figures: readonly number[];
+  readonly figureColumns: string;
+  readonly chart: boolean;
+  readonly reports: readonly number[];
+  readonly reportColumns: string;
+}
+
+/** Columns of three reports under the opening tile, the first one alone on its row between two widths. */
+const THREE_REPORTS: Pick<ReportPlaceholder, 'reports' | 'reportColumns'> = {
+  reports: [0, 1, 2],
+  reportColumns:
+    'grid gap-5 @min-[40rem]/dashboard:grid-cols-2 @min-[60rem]/dashboard:grid-cols-3 @min-[40rem]/dashboard:[&>:first-child]:col-span-2 @min-[60rem]/dashboard:[&>:first-child]:col-span-1',
+};
+
+/** Columns of two reports under the opening tile. */
+const TWO_REPORTS: Pick<ReportPlaceholder, 'reports' | 'reportColumns'> = {
+  reports: [0, 1],
+  reportColumns: 'grid gap-5 @min-[56rem]/dashboard:grid-cols-2',
+};
+
+/**
+ * Constant REPORT_PLACEHOLDERS
+ *
+ * @description
+ * Placeholder of each tab, laid out like its report so that nothing jumps when the figures arrive.
+ *
+ * @type {Readonly<Record<SeoTab, ReportPlaceholder>>}
+ */
+const REPORT_PLACEHOLDERS: Readonly<Record<SeoTab, ReportPlaceholder>> = {
+  overview: {
+    heading: false,
+    figures: [0, 1, 2, 3],
+    figureColumns: 'grid grid-cols-2 @min-[48rem]/dashboard:grid-cols-4',
+    chart: true,
+    ...THREE_REPORTS,
+  },
+  'search-console': {
+    heading: true,
+    figures: [0, 1, 2, 3],
+    figureColumns: 'grid grid-cols-2 @min-[60rem]/dashboard:grid-cols-4',
+    chart: true,
+    ...THREE_REPORTS,
+  },
+  audience: {
+    heading: true,
+    figures: [0, 1, 2, 3, 4],
+    figureColumns:
+      'grid grid-cols-2 @min-[48rem]/dashboard:grid-cols-3 @min-[66rem]/dashboard:grid-cols-5',
+    chart: true,
+    ...THREE_REPORTS,
+  },
+  vitals: {
+    heading: true,
+    figures: [0, 1, 2, 3],
+    figureColumns: 'grid grid-cols-2 @min-[60rem]/dashboard:grid-cols-4',
+    chart: false,
+    ...TWO_REPORTS,
+  },
+  audit: {
+    heading: true,
+    figures: [0, 1, 2, 3, 4, 5],
+    figureColumns:
+      'grid grid-cols-2 @min-[40rem]/dashboard:grid-cols-3 @min-[64rem]/dashboard:grid-cols-6',
+    chart: false,
+    ...TWO_REPORTS,
+  },
+};
 
 /**
  * Component AdminDashboardPageComponent
@@ -114,6 +195,7 @@ const CLOCK_MS: number = 30_000;
     TabsDirective,
     TabsListDirective,
     TabsTriggerDirective,
+    TileDirective,
     ToggleGroupDirective,
     ToggleGroupItemDirective,
     TooltipDirective,
@@ -164,13 +246,13 @@ export class AdminDashboardPageComponent {
    * @readonly
    *
    * @description
-   * Item of the window toggle, 32 px high with its frame and 40 px on a touch screen. Without a border, it
-   * takes the focus ring of links.
+   * Item of the window toggle, 36 px high with its ground, as the button beside it, and 40 px on a touch
+   * screen. Without a border, it takes the focus ring of links.
    *
    * @type {string}
    */
   protected readonly rangeClasses: string =
-    'relative h-6.5 min-w-0 rounded-sm border-0 px-2.5 text-[13px]/5 outline-2 focus-visible:outline-accent/55 @max-[640px]:px-1.5 pointer-coarse:h-9 pointer-coarse:min-w-8';
+    'relative h-8 min-w-0 rounded-full border-0 px-3.5 text-sm/5 outline-2 focus-visible:outline-accent/55 @max-[640px]:grow @max-[640px]:px-2 pointer-coarse:h-9 pointer-coarse:min-w-10 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-0.5';
 
   /**
    * Property icons
@@ -197,14 +279,16 @@ export class AdminDashboardPageComponent {
    */
   protected readonly tab: WritableSignal<SeoTab> = signal<SeoTab>('overview');
 
-  /**
-   * Property skeletonCells
-   * @readonly
-   *
-   * @description
-   * Figure cells of the loading placeholder, as many as the card of the overview.
-   */
-  protected readonly skeletonCells: readonly number[] = [0, 1, 2, 3];
+  /** Classes of a tile, for the reports of the loading placeholder. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
+
+  /** Classes of the notices above the reports, the ones of every page of the administration. */
+  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
+
+  /** Loading placeholder of the tab shown. */
+  protected readonly placeholder: Signal<ReportPlaceholder> = computed<ReportPlaceholder>(
+    (): ReportPlaceholder => REPORT_PLACEHOLDERS[this.tab()],
+  );
 
   /**
    * Property format

@@ -14,7 +14,7 @@ import type { ProjectBulkTexts } from '@internal/content-web-feature-admin/lib/m
 export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkTexts>> = {
   publish: {
     confirmTitle: (subject: string): string =>
-      $localize`:@@admin.projects.bulk.publish.confirmTitle:Publier ${subject}:subject: ?`,
+      $localize`:@@admin.projects.bulk.publish.confirmTitle:Publier ${subject}:subject:\u00a0?`,
     confirmDescription: $localize`:@@admin.projects.bulk.publish.consequence:Visible sur le site public.`,
     confirmLabel: $localize`:@@admin.projects.action.publish:Publier`,
     tone: 'default',
@@ -29,8 +29,8 @@ export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkT
   },
   unpublish: {
     confirmTitle: (subject: string): string =>
-      $localize`:@@admin.projects.bulk.unpublish.confirmTitle:Dépublier ${subject}:subject: ?`,
-    confirmDescription: $localize`:@@admin.projects.bulk.unpublish.consequence:Retour en brouillon : retiré du site public.`,
+      $localize`:@@admin.projects.bulk.unpublish.confirmTitle:Dépublier ${subject}:subject:\u00a0?`,
+    confirmDescription: $localize`:@@admin.projects.bulk.unpublish.consequence:Retour en brouillon\u00a0: retiré du site public.`,
     confirmLabel: $localize`:@@admin.projects.action.unpublish:Dépublier`,
     tone: 'danger',
     done: (count: number): string =>
@@ -44,8 +44,8 @@ export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkT
   },
   feature: {
     confirmTitle: (subject: string): string =>
-      $localize`:@@admin.projects.bulk.feature.confirmTitle:Mettre en avant ${subject}:subject: ?`,
-    confirmDescription: $localize`:@@admin.projects.bulk.homeConsequence:La page d'accueil du site public change.`,
+      $localize`:@@admin.projects.bulk.feature.confirmTitle:Mettre en avant ${subject}:subject:\u00a0?`,
+    confirmDescription: $localize`:@@admin.projects.bulk.homeConsequence:La page d’accueil du site public change.`,
     confirmLabel: $localize`:@@admin.projects.action.feature:Mettre en avant`,
     tone: 'default',
     done: (count: number): string =>
@@ -59,17 +59,17 @@ export const PROJECT_BULK_TEXTS: Readonly<Record<ProjectBulkAction, ProjectBulkT
   },
   unfeature: {
     confirmTitle: (subject: string): string =>
-      $localize`:@@admin.projects.bulk.unfeature.confirmTitle:Retirer ${subject}:subject: de l'accueil ?`,
-    confirmDescription: $localize`:@@admin.projects.bulk.homeConsequence:La page d'accueil du site public change.`,
-    confirmLabel: $localize`:@@admin.projects.action.unfeature:Retirer de l'accueil`,
+      $localize`:@@admin.projects.bulk.unfeature.confirmTitle:Retirer ${subject}:subject: de l’accueil\u00a0?`,
+    confirmDescription: $localize`:@@admin.projects.bulk.homeConsequence:La page d’accueil du site public change.`,
+    confirmLabel: $localize`:@@admin.projects.action.unfeature:Retirer de l’accueil`,
     tone: 'default',
     done: (count: number): string =>
       count < 2
-        ? $localize`:@@admin.projects.bulk.unfeature.done.one:${count}:count: article retiré de l'accueil`
-        : $localize`:@@admin.projects.bulk.unfeature.done.other:${count}:count: articles retirés de l'accueil`,
+        ? $localize`:@@admin.projects.bulk.unfeature.done.one:${count}:count: article retiré de l’accueil`
+        : $localize`:@@admin.projects.bulk.unfeature.done.other:${count}:count: articles retirés de l’accueil`,
     partial: (count: number, total: number): string =>
       count < 2
-        ? $localize`:@@admin.projects.bulk.unfeature.partial.one:${count}:count: article retiré de l'accueil sur ${total}:total:`
-        : $localize`:@@admin.projects.bulk.unfeature.partial.other:${count}:count: articles retirés de l'accueil sur ${total}:total:`,
+        ? $localize`:@@admin.projects.bulk.unfeature.partial.one:${count}:count: article retiré de l’accueil sur ${total}:total:`
+        : $localize`:@@admin.projects.bulk.unfeature.partial.other:${count}:count: articles retirés de l’accueil sur ${total}:total:`,
   },
 };

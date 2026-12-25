@@ -39,7 +39,7 @@ export const CASE_EDGE: number = -0.5 - CASE.gap - CASE.wall;
  * Constant LOGO_SPAN
  *
  * @description
- * Side of the square of a key that carries its engraving.
+ * Side of the square of a key that carries its logo.
  */
 export const LOGO_SPAN: number = 0.542;
 

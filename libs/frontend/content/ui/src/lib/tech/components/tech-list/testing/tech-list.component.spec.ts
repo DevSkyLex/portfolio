@@ -27,6 +27,14 @@ describe('TechListComponent', (): void => {
     expect(host.querySelector('a')).toBeNull();
   });
 
+  it('names a tag as the owner does', async (): Promise<void> => {
+    const host: HTMLElement = await render({
+      techs: ['angular', 'accessibility'],
+      names: new Map<string, string>([['accessibility', 'Accessibilité']]),
+    });
+    expect(items(host)).toEqual(['Angular', 'Accessibilité']);
+  });
+
   it('links a technology to the publications that use it', async (): Promise<void> => {
     const links: NodeListOf<HTMLAnchorElement> = (
       await render({ techs: ['django', 'cobol'], linked: new Set<string>(['django']) })
@@ -58,6 +66,22 @@ describe('TechListComponent', (): void => {
     expect(list(await render({ techs: ['angular'], size: 'lg' }))).toContain('text-body');
   });
 
+  it('makes a link of a whole row', async (): Promise<void> => {
+    const inputs: Readonly<Record<string, unknown>> = {
+      techs: ['django', 'cobol'],
+      linked: new Set<string>(['django']),
+    };
+    const wide = (host: HTMLElement): (boolean | undefined)[] =>
+      [...host.querySelectorAll('li')].map((item: Element): boolean | undefined =>
+        item.classList.contains('relative')
+          ? item.querySelector('a')?.classList.contains('after:inset-0')
+          : false,
+      );
+    expect(wide(await render({ ...inputs, layout: 'rows' }))).toEqual([true, undefined]);
+    TestBed.resetTestingModule();
+    expect(wide(await render(inputs))).toEqual([false, false]);
+  });
+
   it('colours the logo of the lit technology, and carries the key of each', async (): Promise<void> => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture: ComponentFixture<TechListComponent> = TestBed.createComponent(TechListComponent);
@@ -75,5 +99,24 @@ describe('TechListComponent', (): void => {
       'angular',
       'postgres',
     ]);
+  });
+
+  it('makes each name a button that says which key is down', async (): Promise<void> => {
+    const host: HTMLElement = await render({
+      techs: ['angular', 'postgres', 'sql'],
+      pressable: true,
+      pressed: 'postgresql',
+    });
+    expect(
+      [...host.querySelectorAll('li > button')].map((name: Element): (string | null)[] => [
+        name.textContent.trim(),
+        name.getAttribute('aria-pressed'),
+      ]),
+    ).toEqual([
+      ['Angular', 'false'],
+      ['PostgreSQL', 'true'],
+    ]);
+    // Without a logo there is no key.
+    expect(host.querySelector('li > span')?.textContent).toBe('SQL');
   });
 });

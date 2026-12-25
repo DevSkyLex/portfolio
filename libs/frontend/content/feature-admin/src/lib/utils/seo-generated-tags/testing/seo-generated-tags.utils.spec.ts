@@ -43,7 +43,7 @@ describe('seoGeneratedTags', (): void => {
     );
     const jsonLd: SeoGeneratedTag | undefined = rows.at(-1);
     expect(jsonLd?.value).toBe(
-      'CreativeWork : headline, description, url, inLanguage, keywords, author',
+      'CreativeWork\u00a0: headline, description, url, inLanguage, keywords, author',
     );
     expect(JSON.parse(jsonLd?.full ?? '{}')).toEqual(page.structuredData);
   });

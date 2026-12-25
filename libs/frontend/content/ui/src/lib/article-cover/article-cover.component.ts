@@ -17,11 +17,11 @@ interface Placement {
 
 /** Tall enough to leave through the bottom of the panel, whatever the height of the words beside it. */
 const BLEED: string =
-  'min-h-[calc(100%+10px)] @min-[880px]/page:min-h-[calc(100%-38px)] @min-[1280px]/page:min-h-[calc(100%-46px)]';
+  'min-h-[calc(100%+10px)] @min-[55rem]/page:min-h-[calc(100%-38px)] @min-[80rem]/page:min-h-[calc(100%-46px)]';
 
 /** Landscape: a window that leaves the panel through the right and the bottom. */
 const WINDOW: Placement = {
-  classes: `${BLEED} left-6 w-[700px] rounded-tl-lg @min-[640px]/page:left-10 @min-[640px]/page:w-[820px] @min-[880px]/page:left-0 @min-[1280px]/page:w-[900px]`,
+  classes: `${BLEED} left-6 w-[700px] rounded-tl-lg @min-[40rem]/page:left-10 @min-[40rem]/page:w-[820px] @min-[55rem]/page:left-0 @min-[80rem]/page:w-[900px]`,
   sizes: '(min-width: 1290px) 900px, (min-width: 650px) 820px, 700px',
 };
 
@@ -31,13 +31,13 @@ const WINDOW: Placement = {
  */
 const PAIRED: Placement = {
   classes:
-    'left-6 min-h-[calc(100%+10px)] w-[700px] rounded-tl-lg @min-[640px]/page:left-10 @min-[640px]/page:min-h-[max(820px/var(--ratio),100%)] @min-[640px]/page:w-[calc(100%-144px)] @min-[640px]/page:rounded-tr-lg @min-[880px]/page:left-0 @min-[880px]/page:w-[calc(100%-72px)] @min-[1280px]/page:min-h-[max(900px/var(--ratio),100%)] @min-[1280px]/page:w-[calc(100%-104px)]',
+    'left-6 min-h-[calc(100%+10px)] w-[700px] rounded-tl-lg @min-[40rem]/page:left-10 @min-[40rem]/page:min-h-[max(820px/var(--ratio),100%)] @min-[40rem]/page:w-[calc(100%-144px)] @min-[40rem]/page:rounded-tr-lg @min-[55rem]/page:left-0 @min-[55rem]/page:w-[calc(100%-72px)] @min-[80rem]/page:min-h-[max(900px/var(--ratio),100%)] @min-[80rem]/page:w-[calc(100%-104px)]',
   sizes: WINDOW.sizes,
 };
 
 /** Portrait: centred, leaves through the bottom. */
 const PORTRAIT: Placement = {
-  classes: `${BLEED} inset-x-0 mx-auto w-[calc(100%-48px)] rounded-t-xl @min-[640px]/page:w-75 @min-[1280px]/page:w-86`,
+  classes: `${BLEED} inset-x-0 mx-auto w-[calc(100%-48px)] rounded-t-xl @min-[40rem]/page:w-75 @min-[80rem]/page:w-86`,
   sizes: '(min-width: 1290px) 344px, (min-width: 650px) 300px, calc(100vw - 96px)',
 };
 
@@ -55,12 +55,12 @@ const PORTRAIT: Placement = {
   selector: 'content-article-cover',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'relative block h-50 min-w-0 @min-[640px]/page:h-75 @min-[880px]/page:h-auto',
+    class: 'relative block h-50 min-w-0 @min-[40rem]/page:h-75 @min-[55rem]/page:h-auto',
   },
   template: `
     @if (article().cover; as cover) {
       <img
-        class="absolute top-0 h-auto max-w-none object-cover object-left-top shadow-shot @min-[880px]/page:top-12 @min-[1280px]/page:top-14"
+        class="absolute top-0 h-auto max-w-none object-cover object-left-top shadow-shot @min-[55rem]/page:top-12 @min-[80rem]/page:top-14"
         [class]="placement().classes"
         [style.--ratio]="cover.width / cover.height"
         [src]="cover.src"
@@ -74,7 +74,7 @@ const PORTRAIT: Placement = {
       />
       @if (phone(); as capture) {
         <img
-          class="absolute top-18 right-12 hidden h-auto w-43 rounded-[28px] shadow-device @min-[640px]/page:block @min-[880px]/page:top-[150px] @min-[880px]/page:right-8 @min-[1280px]/page:right-12 @min-[1280px]/page:w-52 @min-[1280px]/page:rounded-[34px]"
+          class="absolute top-18 right-12 hidden h-auto w-43 rounded-[28px] shadow-device @min-[40rem]/page:block @min-[55rem]/page:top-[150px] @min-[55rem]/page:right-8 @min-[80rem]/page:right-12 @min-[80rem]/page:w-52 @min-[80rem]/page:rounded-[34px]"
           [src]="capture.src"
           [attr.srcset]="srcset(capture)"
           [attr.sizes]="capture.small === null ? null : '208px'"

@@ -14,11 +14,14 @@ import { lucideCircleCheck, lucideTriangleAlert } from '@ng-icons/lucide';
 import type { SeoAudit, SeoAuditIssue } from '@vfortin/content-web-data-access/admin';
 import {
   BarListComponent,
+  CONTENT_LOCALE_LABELS,
   DataTableCellDirective,
   DataTableComponent,
   DataTableEmptyDirective,
   EMPTY_IMPORTS,
+  KeyComponent,
   StackedBarsComponent,
+  TileDirective,
   type BarListItem,
   type ChartLegendEntry,
   type DataTableColumn,
@@ -29,11 +32,11 @@ import {
   SEO_AUDIT_CODE_LABELS,
   SEO_SEVERITY_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
 import { SEO_SEVERITY_ICONS } from '@internal/content-web-feature-admin/lib/constants/seo-status-icons.constants';
-import { CONTENT_LOCALE_LABELS } from '@internal/content-web-feature-admin/lib/constants/content-locale-labels.constants';
 import type { SeoStatusIcon } from '@internal/content-web-feature-admin/lib/models/seo-status-icon/seo-status-icon.interface';
 import { seoAuditMessage } from '@internal/content-web-feature-admin/lib/utils/seo-audit-message/seo-audit-message.utils';
 import type { SeoFigure } from '@internal/content-web-feature-admin/lib/models/seo-figure/seo-figure.interface';
@@ -95,18 +98,23 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = { error: 0, warning: 1
     DataTableComponent,
     DataTableEmptyDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     RouterLink,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
     StackedBarsComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-10' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './seo-audit-panel.component.html',
 })
 export class SeoAuditPanelComponent {
   // #region Properties
+  /** Classes of a tile, of its title and of its table. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
+
   /**
    * Property audit
    * @readonly
@@ -270,7 +278,7 @@ export class SeoAuditPanelComponent {
   protected readonly columns: readonly DataTableColumn<IssueRow>[] = [
     {
       id: 'gravite',
-      width: 150,
+      width: 148,
       maxWidth: 200,
       header: $localize`:@@admin.dashboard.audit.severity:Gravité`,
       sortValue: (row: IssueRow): number => SEVERITY_RANK[row.severity],
@@ -279,14 +287,14 @@ export class SeoAuditPanelComponent {
     },
     {
       id: 'projet',
-      width: 176,
+      width: 136,
       header: $localize`:@@admin.dashboard.audit.project:Article`,
       cell: (row: IssueRow): string => row.project,
       sortable: true,
     },
     {
       id: 'langue',
-      width: 120,
+      width: 100,
       maxWidth: 180,
       header: $localize`:@@admin.dashboard.audit.locale:Langue`,
       cell: (row: IssueRow): string => row.locale,
@@ -296,7 +304,7 @@ export class SeoAuditPanelComponent {
       id: 'probleme',
       header: $localize`:@@admin.dashboard.audit.message:Problème`,
       cell: (row: IssueRow): string => row.message,
-      width: 400,
+      width: 360,
       minWidth: 200,
       maxWidth: 1200,
     },

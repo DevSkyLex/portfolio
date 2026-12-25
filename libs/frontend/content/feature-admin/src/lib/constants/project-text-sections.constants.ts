@@ -31,7 +31,7 @@ export const PROJECT_TEXT_SECTIONS: readonly ProjectTextSection[] = [
   {
     key: 'presentation',
     title: $localize`:@@admin.project.section.presentation:Présentation`,
-    description: $localize`:@@admin.project.section.presentationNote:Le titre et le résumé forment la carte de l’accueil ; le chapô ouvre l’article.`,
+    description: $localize`:@@admin.project.section.presentationNote:Le titre et le résumé forment la carte de l’accueil\u00a0; le chapô ouvre l’article.`,
     fields: fieldsOf(['title', 'summary', 'lead']),
     columns: false,
   },

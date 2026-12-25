@@ -4,7 +4,7 @@
   @if (heading(); as title) {
     <h1 uiPageHeaderTitle>{{ title }}</h1>
   } @else {
-    <div uiPageHeaderTitle aria-hidden="true"><div uiSkeleton class="h-5 w-56"></div></div>
+    <div uiPageHeaderTitle aria-hidden="true"><div uiSkeleton class="h-6 w-56"></div></div>
   }
   @if (entry(); as current) {
     <p uiPageHeaderMeta i18n="@@admin.faq.editor.version">Version {{ current.version }}</p>
@@ -16,7 +16,7 @@
       <button
         uiBtn
         variant="ghost"
-        size="xs"
+        size="sm"
         class="pointer-coarse:h-10"
         type="button"
         i18n="@@admin.faq.action.delete"
@@ -29,33 +29,26 @@
   }
 </ui-page-header>
 
-<div
-  class="flex w-full min-w-0 flex-1 flex-col gap-6 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-8 @max-[640px]:px-4 @max-[640px]:py-6"
->
-  @if (values(); as initial) {
-    @if (store.conflict()) {
-      <div uiAlert contentConflictAlert variant="warning">
-        <ng-icon [svg]="icons.conflict" size="16" aria-hidden="true" />
-        <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.faq.editor.conflict">
-          La question a été modifiée ailleurs depuis son ouverture.
-        </p>
-        <div uiAlertDescription class="gap-2 text-[13px]/5">
-          <p i18n="@@admin.faq.editor.conflictHint">Recharger remplace vos modifications.</p>
-          <button
-            uiBtn
-            variant="secondary"
-            size="xs"
-            class="pointer-coarse:h-10"
-            type="button"
-            i18n="@@admin.faq.action.reload"
-            (click)="reload()"
-          >
-            Recharger
-          </button>
-        </div>
-      </div>
-    }
+<div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+  <ui-form-alerts
+    conflictTitle="La question a été modifiée ailleurs depuis son ouverture."
+    i18n-conflictTitle="@@admin.faq.editor.conflict"
+    failureTitle="Impossible de charger la question"
+    i18n-failureTitle="@@admin.faq.editor.loadFailed"
+    missingTitle="Question introuvable"
+    i18n-missingTitle="@@admin.faq.editor.missing"
+    backLabel="Toutes les questions"
+    i18n-backLabel="@@admin.faq.back"
+    loadingLabel="Chargement de la question…"
+    i18n-loadingLabel="@@admin.faq.editor.loading"
+    [sections]="1"
+    [ready]="values() !== null"
+    [conflict]="store.conflict()"
+    [failure]="store.loadCallState().error"
+    (reloaded)="reload()"
+  />
 
+  @if (values(); as initial) {
     <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
     <content-faq-entry-form
       class="flex flex-1 flex-col"
@@ -65,56 +58,5 @@
       [serverErrors]="store.writeError()?.fieldErrors ?? []"
       (submitted)="save($event)"
     />
-  } @else if (store.loadCallState().error; as error) {
-    <div uiAlert variant="danger">
-      <ng-icon [svg]="icons.error" size="16" aria-hidden="true" />
-      @if (error.status === 404) {
-        <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.faq.editor.missing">
-          Question introuvable
-        </p>
-        <div uiAlertDescription class="gap-2 text-[13px]/5">
-          <p i18n="@@admin.faq.editor.missingHint">
-            Elle a peut-être été supprimée, ou son adresse est incorrecte.
-          </p>
-          <a uiBtn variant="secondary" size="xs" routerLink=".." i18n="@@admin.faq.back"
-            >Toutes les questions</a
-          >
-        </div>
-      } @else {
-        <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.faq.editor.loadFailed">
-          Impossible de charger la question
-        </p>
-        <div uiAlertDescription class="gap-2 text-[13px]/5">
-          <p>{{ error.message }}</p>
-          <button
-            uiBtn
-            variant="secondary"
-            size="xs"
-            class="pointer-coarse:h-10"
-            type="button"
-            i18n="@@admin.faq.action.retry"
-            (click)="reload()"
-          >
-            Réessayer
-          </button>
-        </div>
-      }
-    </div>
-  } @else {
-    <span class="sr-only" role="status" i18n="@@admin.faq.editor.loading"
-      >Chargement de la question…</span
-    >
-    <div aria-hidden="true" [class]="settings.layout">
-      <div [class]="settings.section">
-        <div [class]="settings.header">
-          <span uiSkeleton class="h-5 w-24"></span>
-          <span uiSkeleton class="h-15 w-full"></span>
-        </div>
-        <div [class]="settings.fields">
-          <span uiSkeleton class="h-9 w-full"></span>
-          <span uiSkeleton class="h-48 w-full"></span>
-        </div>
-      </div>
-    </div>
   }
 </div>

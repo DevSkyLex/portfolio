@@ -8,10 +8,14 @@ import type {
   EditorialArticle,
   SiteContent,
   SiteMaintenance,
+  SiteSection,
+  SiteSectionKey,
+  SiteSettings,
 } from '@vfortin/content-web-model';
 import { toSiteContent } from '@internal/content-web-data-access/lib/adapters/content/content.adapter';
 import type { ContentSnapshots } from '@internal/content-web-data-access/lib/models/content-snapshots/content-snapshots.type';
 import type { ProjectNeighbours } from '@internal/content-web-data-access/lib/models/project-neighbours/project-neighbours.interface';
+import { SiteCopyService } from '@internal/content-web-data-access/lib/services/site-copy/site-copy.service';
 import { SiteLinksService } from '@internal/content-web-data-access/lib/services/site-links/site-links.service';
 import { SiteSectionsService } from '@internal/content-web-data-access/lib/services/site-sections/site-sections.service';
 import { CONTENT_SNAPSHOT_VALIDATOR } from '@internal/content-web-data-access/lib/tokens/content-snapshot/content-snapshot-validator.token';
@@ -20,6 +24,17 @@ import { articleOrder } from '@internal/content-web-data-access/lib/utils/articl
 import { localeOf } from '@internal/content-web-data-access/lib/utils/site-locale/site-locale.utils';
 
 type Publication = EditorialArticle & { readonly kind: 'project' | 'article' };
+
+/** Link to the CV of the owner: its words, and the name that announces its format and its size after them. */
+interface CvLink {
+  readonly href: string;
+  readonly label: string;
+  readonly name: string;
+}
+
+/** Bytes of a kilobyte and of a megabyte, as the administration counts them. */
+const KILOBYTE: number = 1_000;
+const MEGABYTE: number = 1_000_000;
 
 /**
  * Service SiteContentService
@@ -74,29 +89,29 @@ export class SiteContentService {
     this.articles = articleOrder(this.content.projects);
     // The layout reads the links without the snapshot (error pages): hand them over once read.
     inject<SiteLinksService>(SiteLinksService).publish(this.content.profile.links);
+    inject<SiteCopyService>(SiteCopyService).publish(this.content.site);
+    const { site, projects, skills, profile, timeline, faq }: SiteContent = this.content;
+    const filled: Readonly<Record<SiteSectionKey, boolean>> = {
+      projects: projects.length > 0,
+      // The technologies of the home page come from the projects while the owner lists none.
+      skills:
+        skills.length > 0 ||
+        projects.some(
+          ({ techs, taxonomy }: ProjectArticle): boolean =>
+            techs.length > 0 || (taxonomy?.tags ?? []).length > 0,
+        ),
+      // Both about texts are mandatory in the administration: only the facts tell an unfilled profile.
+      about: profile.facts.length > 0,
+      journey: timeline.length > 0,
+      faq: faq.length > 0,
+      // Always shown, and last: the list leaves it out.
+      contact: false,
+    };
     inject<SiteSectionsService>(SiteSectionsService).publish(
-      (
-        [
-          ['projects', this.content.projects],
-          // The technologies of the home page come from the projects while the owner lists none.
-          [
-            'skills',
-            [
-              ...this.content.skills,
-              ...this.content.projects.filter(
-                (project: ProjectArticle): boolean =>
-                  project.techs.length > 0 || (project.taxonomy?.tags ?? []).length > 0,
-              ),
-            ],
-          ],
-          // Both about texts are mandatory in the administration: only the facts tell an unfilled profile.
-          ['about', this.content.profile.facts],
-          ['journey', this.content.timeline],
-          ['faq', this.content.faq],
-        ] as const
-      )
-        .filter(([, entries]): boolean => entries.length > 0)
-        .map(([fragment]): string => fragment),
+      site.sections
+        .filter(({ key, visible }: SiteSection): boolean => visible && filled[key])
+        .map(({ key }: SiteSection): SiteSectionKey => key),
+      filled.faq,
     );
   }
   // #endregion
@@ -243,6 +258,45 @@ export class SiteContentService {
   );
 
   /**
+   * Property site
+   * @readonly
+   *
+   * @description
+   * Computed view of the owner's settings of the public site for the active locale.
+   *
+   * @type {Signal<SiteSettings>}
+   */
+  public readonly site: Signal<SiteSettings> = computed<SiteSettings>(
+    (): SiteSettings => this.content.site,
+  );
+
+  /**
+   * Property cv
+   * @readonly
+   *
+   * @description
+   * Link to the CV that the owner published (D62), or `null` without one.
+   *
+   * @type {Signal<CvLink | null>}
+   */
+  public readonly cv: Signal<CvLink | null> = computed<CvLink | null>((): CvLink | null => {
+    const { cv }: SiteSettings = this.content.site;
+    if (cv === null) return null;
+    const large: boolean = cv.bytes >= MEGABYTE;
+    const size: string = new Intl.NumberFormat(this.content.locale, {
+      style: 'unit',
+      unit: large ? 'megabyte' : 'kilobyte',
+      maximumFractionDigits: large ? 1 : 0,
+    }).format(large ? cv.bytes / MEGABYTE : Math.max(1, cv.bytes / KILOBYTE));
+    const label: string = $localize`:@@cv.open:Voir mon CV`;
+    return {
+      href: cv.url,
+      label,
+      name: $localize`:@@cv.details:${label}:label: (PDF, ${size}:size:)`,
+    };
+  });
+
+  /**
    * Property locale
    * @readonly
    *
@@ -311,19 +365,6 @@ export class SiteContentService {
     const previous: ProjectArticle | undefined = list[(index - 1 + list.length) % list.length];
     const next: ProjectArticle | undefined = list[(index + 1) % list.length];
     return previous && next ? { previous, next } : null;
-  }
-
-  /**
-   * Method slugs
-   * @method slugs
-   *
-   * @description
-   * Returns the route slugs of all project articles in snapshot order.
-   *
-   * @returns {string[]} Project slugs for route parameter generation.
-   */
-  public slugs(): string[] {
-    return this.content.projects.map((p: ProjectArticle): string => p.slug);
   }
   // #endregion
 }

@@ -70,7 +70,8 @@ describe('ToasterComponent', (): void => {
     const { fixture, toaster, service } = await setup();
     expect(toaster.getAttribute('role')).toBe('region');
     expect(toaster.getAttribute('aria-label')).toBe('Notifications');
-    expect(toaster.className).toContain('bottom-4');
+    // The page lifts the toasts above the bar that it keeps at its foot.
+    expect(toaster.className).toContain('bottom-[calc(1rem+var(--toast-lift,0rem))]');
 
     service.success('Message sent', { description: 'Reply within 48 hours.' });
     service.error('Sending failed');
@@ -81,6 +82,30 @@ describe('ToasterComponent', (): void => {
     expect(sent.textContent).toContain('Reply within 48 hours.');
     expect(failed.getAttribute('role')).toBe('alert');
     expect(failed.textContent).toContain('Sending failed');
+  });
+
+  it('rises above the dialogs and the sheets with each toast, and leaves the top layer once empty', async (): Promise<void> => {
+    const { fixture, toaster, service } = await setup();
+    expect(toaster.getAttribute('popover')).toBe('manual');
+    // jsdom has no popover.
+    const toggle: Mock<(force: boolean) => boolean> = vi.fn<(force: boolean) => boolean>(
+      (force: boolean): boolean => force,
+    );
+    Object.defineProperty(toaster, 'togglePopover', { value: toggle });
+
+    service.show('Saved');
+    await fixture.whenStable();
+    expect(toggle.mock.calls).toEqual([[false], [true]]);
+
+    toggle.mockClear();
+    service.show('Sent');
+    await fixture.whenStable();
+    expect(toggle.mock.calls).toEqual([[false], [true]]);
+
+    toggle.mockClear();
+    service.dismiss();
+    await fixture.whenStable();
+    expect(toggle.mock.calls).toEqual([[false]]);
   });
 
   it('keeps only the newest toasts visible and dismisses with the close button', async (): Promise<void> => {
@@ -161,6 +186,25 @@ describe('ToasterComponent', (): void => {
     } finally {
       outside.remove();
     }
+  });
+
+  it('lets the next toast leave after one closed with the keyboard, whose focus left with it', async (): Promise<void> => {
+    const { fixture, toaster, service } = await setup();
+    service.show('Saved');
+    await fixture.whenStable();
+    // The test page cannot show a popover, and gives no focus inside a hidden one.
+    toaster.removeAttribute('popover');
+    const close: HTMLButtonElement | null | undefined =
+      toasts(toaster)[0]?.querySelector<HTMLButtonElement>('button[aria-label]');
+    close?.focus();
+    expect(document.activeElement).toBe(close);
+    close?.click();
+    await fixture.whenStable();
+    expect(service.toasts()).toHaveLength(0);
+
+    service.show('Again', { duration: 40 });
+    await wait(60);
+    expect(service.toasts()).toHaveLength(0);
   });
 
   it('replaces a toast shown again with the same id', async (): Promise<void> => {

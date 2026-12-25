@@ -16,8 +16,9 @@ export const menuOptionVariants = cva(
   {
     variants: {
       size: {
-        sm: 'min-h-8 px-2 text-[13px]/5',
-        md: 'min-h-10 px-2.5 text-[15px] leading-5',
+        // Under a finger, a row is as high as the other targets.
+        sm: 'min-h-8 px-2 text-[0.8125rem]/5 pointer-coarse:min-h-10',
+        md: 'min-h-10 px-2.5 text-[0.9375rem] leading-5',
         lg: 'min-h-12 px-3 text-base',
       },
       variant: {

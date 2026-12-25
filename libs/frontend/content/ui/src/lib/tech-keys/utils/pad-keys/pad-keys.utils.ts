@@ -10,7 +10,7 @@ const COLUMNS: number = 4;
 const ROWS: number = 5;
 
 /**
- * Column and row of the engraved keys, the best seen first: the two rows in the light, then the ones around
+ * Column and row of the printed keys, the best seen first: the two rows in the light, then the ones around
  * them. The last row stays blank.
  */
 const PLACES: readonly (readonly [number, number])[] = [
@@ -39,21 +39,21 @@ const PLACES: readonly (readonly [number, number])[] = [
  * Keys of the pad: the leading technologies in the middle, in reading order, the others around them, and
  * blank keys where there is none left. A technology without a logo has no key.
  *
- * @param {readonly string[]} leading - Technologies that light up in turn.
- * @param {readonly string[]} others - Technologies engraved around them.
+ * @param {readonly string[]} leading - Main technologies, whose logos are the brightest.
+ * @param {readonly string[]} others - Technologies printed around them.
  *
  * @returns {PadKey[]} Every key, row after row from the edge of the page.
  */
 export function padKeys(leading: readonly string[], others: readonly string[]): PadKey[] {
   const first: Set<string> = new Set<string>(leading.map(techKey));
-  const engraved: string[] = [...new Set<string>([...first, ...others.map(techKey)])].filter(
+  const printed: string[] = [...new Set<string>([...first, ...others.map(techKey)])].filter(
     hasTechLogo,
   );
   const places: Map<string, string> = new Map<string, string>(
-    PLACES.slice(0, engraved.length).map(
+    PLACES.slice(0, printed.length).map(
       ([column, row]: readonly [number, number], index: number): [string, string] => [
         `${column} ${row}`,
-        engraved[index] ?? '',
+        printed[index] ?? '',
       ],
     ),
   );

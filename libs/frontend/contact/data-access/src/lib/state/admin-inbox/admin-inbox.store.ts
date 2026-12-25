@@ -97,6 +97,8 @@ export const AdminInboxStore = signalStore(
        * @type {number}
        */
       let countGeneration: number = 0;
+      /** Filter and page of the rows on screen. */
+      let shown: Pick<AdminInboxState, 'status' | 'page'> | null = null;
       /**
        * Function countAll
        *
@@ -124,7 +126,7 @@ export const AdminInboxStore = signalStore(
        * Loads the active page and applies only the newest response. If the last message leaves the final
        * page, it moves to the preceding valid page and reloads; current failures become load call state.
        * A filtered load also counts every status while that figure is unknown; an unfiltered list gives
-       * it directly.
+       * it directly. A failure keeps the rows of the same page, never those of another filter or page.
        *
        * @returns {Promise<void>} Resolves after the current load or corrective reload completes.
        */
@@ -145,6 +147,7 @@ export const AdminInboxStore = signalStore(
             await load();
             return;
           }
+          shown = { status: store.status(), page: store.page() };
           patchState(store, {
             messages: list.member,
             total: list.totalItems,
@@ -157,6 +160,8 @@ export const AdminInboxStore = signalStore(
           }
         } catch (error: unknown) {
           if (ticket !== generation) return;
+          if (shown?.status !== store.status()) patchState(store, { messages: [], total: 0 });
+          else if (shown.page !== store.page()) patchState(store, { messages: [] });
           patchState(store, { loadCallState: errorCallState(toStoreError(error)) });
         }
       };
@@ -218,6 +223,19 @@ export const AdminInboxStore = signalStore(
             patchState(store, { writeCallState: errorCallState(toStoreError(error)) });
             if (store.conflict()) await load();
           }
+        },
+        /**
+         * Puts a message changed elsewhere (answered) in its row, with its new status and version.
+         *
+         * @param {AdminMessage} message - Message answered by the server.
+         *
+         * @returns {void} Updates the row and the unread count.
+         */
+        replace(message: AdminMessage): void {
+          patchState(store, {
+            messages: store.messages().map((m) => (m.id === message.id ? message : m)),
+          });
+          summary.invalidate();
         },
         archive: (message: AdminMessage): Promise<void> =>
           write(api.transition(message, 'archive')),

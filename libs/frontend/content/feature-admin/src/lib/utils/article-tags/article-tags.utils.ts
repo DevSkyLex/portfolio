@@ -1,3 +1,4 @@
+import type { ContentLocale } from '@vfortin/ui';
 import type {
   AdminProject,
   PublicationTaxonomyDraft,
@@ -8,7 +9,6 @@ import {
   publicationTagKey,
 } from '@vfortin/content-web-data-access/admin';
 import { TECHS, publicationTags, techDefinition, techKey } from '@vfortin/content-web-ui';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
 
 /** Fills catalogue labels for legacy keys and keeps the preferred bilingual tag for each key. */
 export function editableArticleTags(

@@ -15,8 +15,8 @@ import { localizedArticleCategory } from '@internal/content-web-feature-admin/li
  * resizable, so it takes the fixed layout: every column but the title is fixed at its `width` (the room
  * its heading and widest cell need) within its bounds, and the title, without one, fills the room left
  * down to 180 px, its cell truncating through its own `w-0 min-w-full` wrapper; its body cells make the
- * rows 60 px high. The actions keep 56 px: the menu button, 40 px on a touch screen, and the table's
- * 16 px end gutter, without a start padding.
+ * rows 72 px high, for the cover of the article. The actions keep 64 px: the menu button, 40 px on a touch
+ * screen, whose icon stands on the padding of the tile.
  *
  * @type {readonly DataTableColumn<AdminProject>[]}
  */
@@ -27,7 +27,7 @@ export const PROJECT_TABLE_COLUMNS: readonly DataTableColumn<AdminProject>[] = [
     sortable: true,
     hideable: false,
     sortValue: (project: AdminProject): string => project.title.fr,
-    class: '[td&]:h-15',
+    class: '[td&]:h-18 @max-[640px]:pe-1',
     minWidth: 180,
   },
   {
@@ -59,7 +59,7 @@ export const PROJECT_TABLE_COLUMNS: readonly DataTableColumn<AdminProject>[] = [
     sortValue: (project: AdminProject): string => project.status,
     class: '@max-[640px]:hidden',
     width: 112,
-    minWidth: 64,
+    minWidth: 104,
     maxWidth: 240,
   },
   {
@@ -85,7 +85,7 @@ export const PROJECT_TABLE_COLUMNS: readonly DataTableColumn<AdminProject>[] = [
     header: $localize`:@@admin.projects.heading.tags:Tags`,
     class: '@max-[1200px]:hidden',
     width: 224,
-    minWidth: 64,
+    minWidth: 144,
     maxWidth: 480,
   },
   {
@@ -106,7 +106,7 @@ export const PROJECT_TABLE_COLUMNS: readonly DataTableColumn<AdminProject>[] = [
     hideable: false,
     resizable: false,
     align: 'end',
-    class: 'ps-0',
-    width: 56,
+    class: 'ps-0 last:pe-5 @max-[640px]:last:pe-2',
+    width: 64,
   },
 ];

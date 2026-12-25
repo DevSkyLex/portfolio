@@ -386,12 +386,17 @@ describe('LoginPageComponent', () => {
     expect(document.activeElement?.id).toBe('login-email');
     // A plain product-tool page: no decorative glow behind the form.
     expect(root.querySelector('[class*="blur-"]')).toBeNull();
-    // The text of the back link ends on the edge of the fields: 16 + 8 px, the page's own 24 px.
-    expect(root.querySelector('main')?.classList).toContain('px-6');
-    const back: DOMTokenList | undefined = root.querySelector('main > a')?.classList;
-    expect(['right-4', 'px-2'].every((name: string): boolean => !!back?.contains(name))).toBe(true);
-    // Default field of the catalogue: 14 px label, and the field's error marks its input invalid.
-    expect(root.querySelector('label[for="login-email"]')?.className).toContain('text-[14px]/5');
+    // One tile holds the title and the form; the link back to the site stands under it.
+    expect(root.querySelectorAll('[data-slot="tile"]')).toHaveLength(1);
+    expect(root.querySelector('[data-slot="tile"] h1')?.textContent?.trim()).toBe('Administration');
+    expect(root.querySelector('[data-slot="tile"] form')).not.toBeNull();
+    const back: HTMLElement | null = root.querySelector('main a');
+    expect(back?.textContent?.trim()).toBe('Retour au site');
+    expect(back?.closest('[data-slot="tile"]')).toBeNull();
+    // Large field of the catalogue: 15 px label, and the field's error marks its input invalid.
+    expect(root.querySelector('label[for="login-email"]')?.className).toContain(
+      'text-[0.9375rem]/5',
+    );
     expect(root.querySelector('#login-email')?.getAttribute('aria-invalid')).toBe('true');
     expect(root.querySelector('#login-password')?.getAttribute('aria-invalid')).toBe('true');
 

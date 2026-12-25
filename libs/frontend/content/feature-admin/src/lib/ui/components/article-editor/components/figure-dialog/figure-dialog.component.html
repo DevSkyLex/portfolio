@@ -1,15 +1,9 @@
 <form class="flex flex-col gap-5" novalidate (submit)="onSubmit($event)">
-  <div uiDialogHeader variant="bar">
-    <h2
-      uiDialogTitle
-      i18n="@@admin.article.figureDialog.title"
-      class="font-sans text-[16px]/6 font-semibold"
-    >
-      Média de l’article
-    </h2>
-    <p uiDialogDescription i18n="@@admin.article.figureDialog.description" class="text-[13px]/5">
-      Le texte alternatif décrit l’image ou la vidéo aux lecteurs d’écran ; il est obligatoire avant
-      publication.
+  <div uiDialogHeader>
+    <h2 uiDialogTitle i18n="@@admin.article.figureDialog.title">Média de l’article</h2>
+    <p uiDialogDescription i18n="@@admin.article.figureDialog.description">
+      Le texte alternatif décrit l’image ou la vidéo aux lecteurs d’écran&nbsp;; il est obligatoire
+      avant publication.
     </p>
   </div>
   @if (data.src; as src) {
@@ -32,7 +26,6 @@
   }
   @let altError = error('alt');
   <ui-field
-    size="sm"
     i18n-label="@@admin.article.figureDialog.alt"
     label="Texte alternatif"
     controlId="figure-alt"
@@ -40,10 +33,8 @@
   >
     <textarea
       uiInput
-      size="sm"
       multiline
       rows="3"
-      class="text-[14px]/5.5"
       id="figure-alt"
       [attr.aria-describedby]="altError ? 'figure-alt-error' : null"
       [attr.aria-invalid]="altError ? 'true' : null"
@@ -52,7 +43,6 @@
   </ui-field>
   @let captionError = error('caption');
   <ui-field
-    size="sm"
     i18n-label="@@admin.article.figureDialog.caption"
     label="Légende"
     controlId="figure-caption"
@@ -62,8 +52,6 @@
   >
     <input
       uiInput
-      size="sm"
-      class="text-[14px]"
       id="figure-caption"
       [attr.aria-describedby]="captionError ? 'figure-caption-error' : 'figure-caption-hint'"
       [attr.aria-invalid]="captionError ? 'true' : null"
@@ -77,7 +65,7 @@
         uiDialogClose
         variant="ghost"
         size="sm"
-        class="h-8 gap-2 ps-3.5 pe-2 text-[13px] pointer-coarse:h-10 pointer-coarse:pe-3.5"
+        class="gap-2 pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-3"
         aria-keyshortcuts="Escape"
       >
         <ng-container i18n="@@admin.article.dialog.cancel">Annuler</ng-container>
@@ -86,7 +74,7 @@
       <button
         uiBtn
         size="sm"
-        class="h-8 px-3 text-[13px] pointer-coarse:h-10"
+        class="pointer-coarse:h-10"
         type="submit"
         i18n="@@admin.article.dialog.apply"
       >

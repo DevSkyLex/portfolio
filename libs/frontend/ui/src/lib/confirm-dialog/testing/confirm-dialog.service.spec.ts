@@ -57,8 +57,7 @@ describe('ConfirmDialogService', () => {
     const footer: Element | null | undefined = dialog?.querySelector(
       '[data-slot="alert-dialog-footer"]',
     );
-    expect(footer?.getAttribute('data-variant')).toBe('bar');
-    expect(footer?.classList).toContain('border-t');
+    expect(footer?.getAttribute('data-variant')).toBe('actions');
     // « Annuler » is written once: its key stands inside the button, not on a touch screen.
     expect(footer?.querySelector('[data-slot="kbd-hint"]')).toBeNull();
     expect(footer?.textContent?.match(/Annuler/g)).toHaveLength(1);
@@ -70,14 +69,12 @@ describe('ConfirmDialogService', () => {
     const header: Element | null | undefined = dialog?.querySelector(
       ':scope > [data-slot="confirm-dialog"] > [data-slot="alert-dialog-header"]',
     );
-    expect(header?.getAttribute('data-variant')).toBe('bar');
-    expect(header?.textContent?.trim()).toBe('Supprimer ce message ?');
+    expect(header?.querySelector('h2')?.textContent).toBe('Supprimer ce message ?');
     expect(dialog?.getAttribute('aria-describedby')).toBe(
       dialog?.querySelector('[data-slot="alert-dialog-description"]')?.id,
     );
-    expect(dialog?.classList).toContain('gap-0');
-    // The large catalogue width, and pill buttons (D59), 40 px high on a touch screen.
-    expect(dialog?.classList).toContain('max-w-xl');
+    // Pill buttons (D59), 40 px high on a touch screen.
+    expect(dialog?.classList).toContain('max-w-lg');
     expect(button('Supprimer')?.classList).toContain('rounded-full');
     expect(button('Annuler')?.classList).toContain('rounded-full');
     expect(button('Supprimer')?.classList).toContain('pointer-coarse:h-10');
@@ -95,12 +92,6 @@ describe('ConfirmDialogService', () => {
       cancelLabel: 'Garder',
     });
     expect(dialog?.querySelector('[data-slot="alert-dialog-description"]')).toBeNull();
-    // The bars touch without a body: only the header's hairline remains.
-    const footer: Element | null | undefined = dialog?.querySelector(
-      '[data-slot="alert-dialog-footer"]',
-    );
-    expect(footer?.classList).toContain('border-t-0');
-    expect(footer?.classList).not.toContain('border-t');
     expect(button('Dépublier')?.className).toContain('bg-fill');
     expect(button('Garder')?.querySelector('kbd')?.textContent).toBe('Échap');
     button('Garder')?.click();

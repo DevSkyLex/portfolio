@@ -10,7 +10,7 @@ describe('seoAuditMessage', (): void => {
         length: 82,
         limit: 70,
       }),
-    ).toBe('Titre de recherche trop long : 82 caractères, 70 au maximum.');
+    ).toBe('Titre de recherche trop long\u00a0: 82 caractères, 70 au maximum.');
     expect(
       seoAuditMessage({
         code: 'search-description-too-short',
@@ -19,12 +19,12 @@ describe('seoAuditMessage', (): void => {
         length: 40,
         limit: 70,
       }),
-    ).toBe('Description de recherche trop courte : 40 caractères, 70 au minimum.');
+    ).toBe('Description de recherche trop courte\u00a0: 40 caractères, 70 au minimum.');
   });
 
   it('tells the fallback keywords from none, and counts images with a real plural', (): void => {
     expect(seoAuditMessage({ code: 'keywords-missing', severity: 'info', locale: 'fr' })).toBe(
-      'Aucun mot-clé : les technologies sont utilisées.',
+      'Aucun mot-clé\u00a0: les technologies sont utilisées.',
     );
     expect(seoAuditMessage({ code: 'keywords-missing', severity: 'warning', locale: 'fr' })).toBe(
       'Aucun mot-clé ni technologie.',
@@ -45,7 +45,7 @@ describe('seoAuditMessage', (): void => {
         locale: 'en',
         fields: ['title.en', 'article.en'],
       }),
-    ).toBe('Traduction anglaise manquante : title.en, article.en.');
+    ).toBe('Traduction anglaise manquante\u00a0: title.en, article.en.');
     expect(seoAuditMessage({ code: 'translation-missing', severity: 'error', locale: 'en' })).toBe(
       'Traduction anglaise manquante.',
     );

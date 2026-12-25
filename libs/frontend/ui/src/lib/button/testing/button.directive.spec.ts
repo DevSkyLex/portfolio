@@ -52,7 +52,7 @@ describe('ButtonDirective', () => {
 
   it('keeps the medium weight when a caller resizes the text, and a quiet disabled fill', () => {
     const classes: string[] = buttonVariants({ size: 'xs', variant: 'primary' }).split(' ');
-    expect(classes).toEqual(expect.arrayContaining(['font-medium', 'text-[13px]']));
+    expect(classes).toEqual(expect.arrayContaining(['font-medium', 'text-[0.8125rem]']));
     expect(classes).toEqual(
       expect.arrayContaining(['disabled:bg-fill-disabled', 'aria-disabled:bg-fill-disabled']),
     );

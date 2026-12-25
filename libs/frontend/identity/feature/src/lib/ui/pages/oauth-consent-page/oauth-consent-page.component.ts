@@ -32,7 +32,9 @@ import {
   AlertTitleDirective,
   BadgeDirective,
   ButtonDirective,
+  KeyComponent,
   SkeletonDirective,
+  TileDirective,
 } from '@vfortin/ui';
 import {
   OAUTH_SCOPE_TEXTS,
@@ -98,13 +100,15 @@ const SCOPE_ICONS: Readonly<Record<McpScopeName, string>> = {
     AlertTitleDirective,
     BadgeDirective,
     ButtonDirective,
+    KeyComponent,
     NgIcon,
     RouterLink,
     SkeletonDirective,
+    TileDirective,
   ],
   providers: [OAuthConsentStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block bg-surface' },
+  host: { class: 'block' },
   templateUrl: './oauth-consent-page.component.html',
 })
 export class OAuthConsentPageComponent {

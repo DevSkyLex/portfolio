@@ -20,17 +20,19 @@ import type {
   SeoDashboard,
 } from '@vfortin/content-web-data-access/admin';
 import {
+  AreaChartComponent,
   BarListComponent,
   ButtonDirective,
-  ColumnChartComponent,
   EMPTY_IMPORTS,
   LineChartComponent,
+  TileDirective,
   ToggleGroupDirective,
   ToggleGroupItemDirective,
   type BarListItem,
   type ChartSeries,
   type ToggleGroupValue,
 } from '@vfortin/ui';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import type {
   SeoMeasure,
@@ -40,6 +42,7 @@ import type { SeoPage } from '@internal/content-web-feature-admin/lib/models/seo
 import type { SeoSourceStatus } from '@internal/content-web-feature-admin/lib/models/seo-source-status/seo-source-status.interface';
 import type { SeoTab } from '@internal/content-web-feature-admin/lib/models/seo-tab/seo-tab.type';
 import type { SeoTask } from '@internal/content-web-feature-admin/lib/models/seo-task/seo-task.interface';
+import { CreateShortcutsComponent } from '@internal/content-web-feature-admin/lib/ui/components/create-shortcuts/create-shortcuts.component';
 import { SeoKpiTileComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-kpi-tile/seo-kpi-tile.component';
 import { SeoSourceListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-source-list/seo-source-list.component';
 import { SeoTaskListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-task-list/seo-task-list.component';
@@ -76,27 +79,30 @@ const LISTED_ROWS: number = 5;
  *
  * @description
  * « Vue d’ensemble », the tab the « Tableau de bord » opens on: four selectable figures (visitors, page
- * views, clicks from Google, average position) over the daily chart of the chosen one, with the period
- * compared written once; then what to fix, the most viewed pages and the main Google queries; last, when
- * each source was collected. Everything comes from the dashboard already loaded. A source without a
- * report says so in words where its figures would be, and leaves the rest of the tab usable.
+ * views, clicks from Google, average position) over the daily curve of the chosen one, in the colour of the
+ * site, with the period compared written once; then what to fix, the most viewed pages and the main Google
+ * queries; last, the keys that add to the site and when each source was collected. Each stands on a tile
+ * (D59). Everything comes from the dashboard already loaded. A source without a report says so in words
+ * where its figures would be, and leaves the rest of the tab usable.
  */
 @Component({
   selector: 'content-seo-overview-panel',
   imports: [
+    AreaChartComponent,
     BarListComponent,
     ButtonDirective,
-    ColumnChartComponent,
+    CreateShortcutsComponent,
     EMPTY_IMPORTS,
     LineChartComponent,
     SeoKpiTileComponent,
     SeoSourceListComponent,
     SeoTaskListComponent,
+    TileDirective,
     ToggleGroupDirective,
     ToggleGroupItemDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-10' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './seo-overview-panel.component.html',
 })
 export class SeoOverviewPanelComponent {
@@ -213,7 +219,7 @@ export class SeoOverviewPanelComponent {
   protected readonly series: Signal<readonly ChartSeries[]> = computed<readonly ChartSeries[]>(
     (): readonly ChartSeries[] => {
       const { figure, points } = this.current();
-      return [{ key: figure.id, label: figure.label, tone: 'chart-1', points }];
+      return [{ key: figure.id, label: figure.label, tone: 'brand', points }];
     },
   );
 
@@ -296,30 +302,21 @@ export class SeoOverviewPanelComponent {
     readonly SeoSourceStatus[]
   >((): readonly SeoSourceStatus[] => seoSourceStatuses(this.dashboard(), this.format));
 
-  /**
-   * Property cardClasses
-   * @readonly
-   *
-   * @description
-   * Frame shared by the three cards under the chart.
-   *
-   * @type {string}
-   */
-  protected readonly cardClasses: string =
-    'flex min-w-0 flex-col gap-3 rounded-xl border border-border px-5 pt-4 pb-5 @max-[640px]:px-4';
+  /** Classes shared by the reports under the curve. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
 
   /**
    * Property measureClasses
    * @readonly
    *
    * @description
-   * Selectable figure: a cell of the joined card, squared and separated by hairlines (the card clips
-   * the outer ones), its state a raised ground and an ink rule at its foot, its focus ring inside.
+   * Selectable figure, without a ground of its own: the one drawn is in full ink beside a dot of the colour of
+   * the curve, the others are quiet (`SeoKpiTileComponent`). Its focus ring stays inside.
    *
    * @type {string}
    */
   protected readonly measureClasses: string =
-    'relative -ms-px -mt-px flex h-auto min-w-0 flex-col items-stretch justify-start gap-0 rounded-none border-0 border-s border-t border-border p-0 text-start whitespace-normal outline-2 -outline-offset-2 after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 focus-visible:border-border focus-visible:outline-accent/55 active:scale-100 aria-pressed:z-1 aria-pressed:bg-surface-raised aria-pressed:after:bg-chart-1';
+    'flex h-auto min-w-0 flex-col items-stretch justify-start gap-0 rounded-xl border-0 p-0 text-start whitespace-normal outline-2 -outline-offset-2 hover:bg-transparent focus-visible:outline-accent/55 active:scale-100 aria-pressed:bg-transparent';
   // #endregion
 
   // #region Methods

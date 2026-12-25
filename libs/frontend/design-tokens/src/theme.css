@@ -1,7 +1,7 @@
 /*
  * Orbite — design system tokens (dark theme by default, light theme on [data-theme='light']).
  * `data-theme='dark'` on an element keeps its content dark in both themes (the first screen, D59).
- * Neutral greys, one ink for actions, colour kept for statuses, charts and the logo (D59).
+ * Neutral greys, one ink for actions, colour kept for statuses, charts, code and what takes `--brand` (D59).
  * Values live in CSS variables; @theme inline exposes them to Tailwind without copying them.
  */
 :root,
@@ -21,8 +21,8 @@
   --section-anchor: calc(7rem - var(--section));
   /*
    * Colour roles (D41, D59). Surfaces, text, borders, focus and selection are neutral greys; nothing else
-   * is coloured but the statuses, the second and third chart series, the code and the logo. Every state derives from these roles so
-   * both themes follow:
+   * is coloured but the statuses, the second and third chart series, the code and what takes `--brand` (below).
+   * Every state derives from these roles so both themes follow:
    * - surfaces: page `surface`, `surface-raised` (tiles, cards, dialogs), `surface-sunk`, `surface-glass`
    *   (translucent bars), `surface-float` (floating bars, menus, listboxes, popovers and tooltips) and
    *   `surface-field` (the rest of every text field): raised, halfway for a field, in the dark theme and
@@ -66,11 +66,27 @@
   --fill-hover: #ffffff;
   --fill-disabled: var(--border-control);
   --on-fill: var(--surface);
+  /*
+   * Grain of a lit ground (D59): the first screen and the tiles. A square of fractal noise that repeats without
+   * a seam, as a picture or as the mask of a colour; its consumer sets the strength.
+   */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.35'/%3E%3C/filter%3E%3Crect width='192' height='192' filter='url(%23n)'/%3E%3C/svg%3E");
   /* Colours of the logo, also used for the highlighting of code. */
   --aurora-pink: #ff4fae;
   --aurora-violet: #9b6dff;
   --aurora-blue: #4f80ff;
   --aurora-cyan: #4fe6ff;
+  /*
+   * Bands of the logo, from the top; `brand` is also the colour of the lines of the journey, of the light of a
+   * tile under the pointer, of the link under the pointer in « Ce que je fais », of the mark of a question under the pointer or
+   * open, of the drawing of « À propos », of the icons of its facts, of the bullets and the current section of an article, and of the lit key of an error page (D59). The technology whose key is down on
+   * the first screen lends them its hues (`data-tint`, under the light theme).
+   */
+  --brand-top: var(--aurora-pink);
+  --brand: var(--aurora-violet);
+  --brand-bottom: var(--aurora-cyan);
+  /* Lightness of a lent hue: at least 3:1 on the page. */
+  --tint-lightness: max(l, 0.68);
   /* Focus and selection only, never a status: the ink, without a hue (owner review, D59). */
   --accent: var(--fg);
   /*
@@ -106,6 +122,8 @@
   /* The same for a phone capture, inside its black frame. */
   --shadow-device:
     0 0 0 8px #000, 0 0 0 9px rgb(255 255 255 / 0.1), 0 40px 80px -30px rgb(0 0 0 / 0.8);
+  /* Under the logo of a company or a school, in both themes: a transparent one is drawn for a light page (D59). */
+  --logo-face: #ffffff;
 }
 
 :root[data-theme='light'] {
@@ -135,6 +153,7 @@
   --aurora-violet: #6a3fe6;
   --aurora-blue: #2257e0;
   --aurora-cyan: #007f99;
+  --tint-lightness: min(l, 0.58);
   --success: #0d7f57;
   --success-ink: #0a6b49;
   --warning: #b45309;
@@ -150,7 +169,99 @@
   --shadow-device: 0 0 0 8px #000, 0 40px 70px -30px rgb(0 0 0 / 0.35);
 }
 
+/*
+ * More contrast (D60): the device asks for it, or the reader does on the site. Greys that stand 7:1 or more away from every
+ * surface, borders at 3:1 or more, and lent hues that move away from the page. The first screen is dark in both themes.
+ */
+@media screen {
+  :root[data-contrast='more'],
+  :root[data-contrast='more'] [data-theme='dark'] {
+    --fg: #ffffff;
+    --fg-muted: #d0d0d0;
+    --fg-faint: #bdbdbd;
+    --border: #8a8a8a;
+    --border-control: #8a8a8a;
+    --border-strong: #b0b0b0;
+    --border-hover: #ffffff;
+    --fill: #ffffff;
+    --fill-disabled: #2d2d2d;
+    --surface-glass: var(--surface-raised);
+    --surface-hover: color-mix(in srgb, var(--ink) 14%, transparent);
+    --surface-selected: color-mix(in srgb, var(--ink) 22%, transparent);
+    --tint-lightness: max(l, 0.8);
+  }
+}
+
+:root[data-theme='light'][data-contrast='more'] {
+  --fg: #000000;
+  --fg-muted: #333333;
+  --fg-faint: #404040;
+  --border: #767676;
+  --border-control: #767676;
+  --border-strong: #4a4a4a;
+  --border-hover: #000000;
+  --fill: #000000;
+  --fill-disabled: #e6e6e6;
+  --surface-hover: color-mix(in srgb, var(--ink) 9%, transparent);
+  --surface-selected: color-mix(in srgb, var(--ink) 15%, transparent);
+  --tint-lightness: min(l, 0.45);
+}
+
+/* Paper is light, whatever the theme (D41): the inks of the light theme, since a browser leaves the grounds out. */
+@media print {
+  :root:not([data-theme='light']),
+  :root [data-theme='dark'] {
+    color-scheme: light;
+    --surface: #ffffff;
+    --surface-raised: #f5f5f5;
+    --surface-sunk: #ededed;
+    --ink: #000000;
+    --fg: #0a0a0a;
+    --fg-muted: #5c5c5c;
+    --fg-faint: #6a6a6a;
+    --border: #e6e6e6;
+    --border-control: #d4d4d4;
+    --border-strong: #767676;
+    --fill: #141414;
+    --on-fill: #ffffff;
+    --aurora-pink: #c8156f;
+    --aurora-violet: #6a3fe6;
+    --aurora-blue: #2257e0;
+    --aurora-cyan: #007f99;
+    --tint-lightness: min(l, 0.58);
+  }
+}
+
+/* `--tint-from` and `--tint-to` are the two hues of a technology, the same one twice for a plain one. */
+@supports (color: oklch(from red l c h)) {
+  :root[data-tint],
+  :root[data-tint] [data-theme='dark'] {
+    --brand-top: oklch(from var(--tint-from) var(--tint-lightness) c h);
+    --brand: oklch(
+      from color-mix(in srgb, var(--tint-from), var(--tint-to)) var(--tint-lightness) c h
+    );
+    --brand-bottom: oklch(from var(--tint-to) var(--tint-lightness) c h);
+  }
+}
+
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+/* Less motion (`MotionService`, D60): the device asks for it, or the reader does on the site. Same names as Tailwind. */
+@custom-variant motion-reduce {
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+  &:where([data-motion='less'] *) {
+    @slot;
+  }
+}
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion='less']) *) {
+      @slot;
+    }
+  }
+}
 @theme inline {
   --spacing-section: var(--section);
   --color-surface: var(--surface);
@@ -173,6 +284,9 @@
   --color-fill-hover: var(--fill-hover);
   --color-fill-disabled: var(--fill-disabled);
   --color-on-fill: var(--on-fill);
+  --color-brand-top: var(--brand-top);
+  --color-brand: var(--brand);
+  --color-brand-bottom: var(--brand-bottom);
   --color-aurora-pink: var(--aurora-pink);
   --color-aurora-violet: var(--aurora-violet);
   --color-aurora-blue: var(--aurora-blue);
@@ -190,6 +304,7 @@
   --color-info: var(--info);
   --color-info-ink: var(--info-ink);
   --color-scrim: var(--scrim);
+  --color-logo-face: var(--logo-face);
   --shadow-float: var(--shadow-float);
   --shadow-shot: var(--shadow-shot);
   --shadow-device: var(--shadow-device);
@@ -205,56 +320,56 @@
   --font-weight-semibold: 560;
 
   /* Type scale (D59); -sm variants apply below 768px. */
-  --text-hero: 68px;
-  --text-hero--line-height: 76px;
+  --text-hero: 4.25rem;
+  --text-hero--line-height: 4.75rem;
   --text-hero--letter-spacing: -0.042em;
   --text-hero--font-weight: 560;
-  --text-hero-sm: 40px;
-  --text-hero-sm--line-height: 46px;
+  --text-hero-sm: 2.5rem;
+  --text-hero-sm--line-height: 2.875rem;
   --text-hero-sm--letter-spacing: -0.042em;
   --text-hero-sm--font-weight: 560;
-  --text-d1: 44px;
-  --text-d1--line-height: 52px;
+  --text-d1: 2.75rem;
+  --text-d1--line-height: 3.25rem;
   --text-d1--letter-spacing: -0.036em;
   --text-d1--font-weight: 560;
-  --text-d1-sm: 34px;
-  --text-d1-sm--line-height: 41px;
+  --text-d1-sm: 2.125rem;
+  --text-d1-sm--line-height: 2.5625rem;
   --text-d1-sm--letter-spacing: -0.036em;
   --text-d1-sm--font-weight: 560;
-  --text-d2: 31px;
-  --text-d2--line-height: 42px;
+  --text-d2: 1.9375rem;
+  --text-d2--line-height: 2.625rem;
   --text-d2--letter-spacing: -0.03em;
   --text-d2--font-weight: 560;
-  --text-d2-sm: 24px;
-  --text-d2-sm--line-height: 34px;
+  --text-d2-sm: 1.5rem;
+  --text-d2-sm--line-height: 2.125rem;
   --text-d2-sm--letter-spacing: -0.025em;
   --text-d2-sm--font-weight: 560;
-  --text-d3: 22px;
-  --text-d3--line-height: 30px;
+  --text-d3: 1.375rem;
+  --text-d3--line-height: 1.875rem;
   --text-d3--letter-spacing: -0.02em;
   --text-d3--font-weight: 560;
-  --text-lead: 21px;
-  --text-lead--line-height: 33px;
+  --text-lead: 1.3125rem;
+  --text-lead--line-height: 2.0625rem;
   --text-lead--letter-spacing: -0.015em;
-  --text-lead-sm: 18px;
-  --text-lead-sm--line-height: 28px;
+  --text-lead-sm: 1.125rem;
+  --text-lead-sm--line-height: 1.75rem;
   --text-lead-sm--letter-spacing: -0.012em;
-  --text-body: 17px;
-  --text-body--line-height: 28px;
-  --text-small: 15px;
-  --text-small--line-height: 24px;
-  --text-control: 15px;
-  --text-control--line-height: 20px;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.75rem;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5rem;
+  --text-control: 0.9375rem;
+  --text-control--line-height: 1.25rem;
   --text-control--letter-spacing: -0.005em;
   --text-control--font-weight: 500;
-  --text-label: 12px;
-  --text-label--line-height: 16px;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
   --text-label--letter-spacing: 0.08em;
   --text-label--font-weight: 500;
-  --text-data: 14px;
-  --text-data--line-height: 20px;
-  --text-code: 14px;
-  --text-code--line-height: 22px;
+  --text-data: 0.875rem;
+  --text-data--line-height: 1.25rem;
+  --text-code: 0.875rem;
+  --text-code--line-height: 1.375rem;
 
   /*
    * Radius scale by element size (D43); Tailwind's default radii are cleared so only these exist.
@@ -276,11 +391,65 @@
   --radius-xl: 12px;
   --radius-2xl: 20px;
 
-  --container-content: 1200px;
+  --container-content: 75rem;
   --container-measure: 68ch;
 
   --ease-orbit: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-orbit-roll: cubic-bezier(0.65, 0, 0.35, 1);
+  /* What arrives in the page, its titles first (D60): fast at once, and long to settle. */
+  --ease-rise: cubic-bezier(0.35, 0, 0, 1);
+  /*
+   * A project tile that comes into the window (D59), in 1.4 s: exponentials, fast at once and long to settle. Its frame
+   * comes to its place, its outline opens faster, and its picture steps back as much as the outline opens.
+   */
+  --ease-tile-settle: linear(
+    0,
+    0.132 2.9%,
+    0.247 5.7%,
+    0.346 8.6%,
+    0.453 12.1%,
+    0.558 16.4%,
+    0.656 21.4%,
+    0.742 27.1%,
+    0.82 34.3%,
+    0.885 42.9%,
+    0.937 54.3%,
+    0.973 68.6%,
+    0.99 82.9%,
+    1
+  );
+  --ease-tile-open: linear(
+    0,
+    0.171 2.9%,
+    0.312 5.7%,
+    0.43 8.6%,
+    0.549 12.1%,
+    0.66 16.4%,
+    0.755 21.4%,
+    0.832 27.1%,
+    0.895 34.3%,
+    0.941 42.9%,
+    0.973 54.3%,
+    0.99 68.6%,
+    0.997 82.9%,
+    1
+  );
+  --ease-tile-back: linear(
+    0,
+    0.215 2.9%,
+    0.377 5.7%,
+    0.501 8.6%,
+    0.619 12.1%,
+    0.721 16.4%,
+    0.804 21.4%,
+    0.868 27.1%,
+    0.919 34.3%,
+    0.955 42.9%,
+    0.979 54.3%,
+    0.993 68.6%,
+    0.998 82.9%,
+    1
+  );
   --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -295,17 +464,133 @@
   --animate-shimmer: shimmer 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 
   /*
-   * Screenshot that stands up as it scrolls in (`scroll-tilt`). It keeps no transform once upright: an
-   * animation that stays applied leaves the picture blurred on a high-density screen.
+   * Dot of the scroll indicator of the first screen (D59): it slides down and starts again from the top, almost always in
+   * sight. The delay shows it from the first frame, since it waits for the pad there.
    */
-  --animate-tilt: tilt linear backwards;
+  --animate-cue: cue 2.2s ease-in-out -0.35s infinite;
 
-  @keyframes tilt {
+  @keyframes cue {
+    0% {
+      transform: none;
+      opacity: 0;
+    }
+    15%,
+    30% {
+      transform: none;
+      opacity: 1;
+    }
+    75% {
+      transform: translateY(13px);
+      opacity: 1;
+    }
+    95%,
+    100% {
+      transform: translateY(13px);
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Ember of a project tile under the pointer (D59): it rises by `--rise`, drifts by `--sway`, flickers and dies. Its
+   * element sets the time.
+   */
+  --animate-ember: ember 3s linear infinite;
+
+  @keyframes ember {
+    0% {
+      transform: none;
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+    30% {
+      transform: translate(var(--sway), calc(var(--rise) * 0.34));
+    }
+    45% {
+      opacity: 0.7;
+    }
+    55% {
+      opacity: 1;
+    }
+    62% {
+      transform: translate(calc(var(--sway) * -0.5), calc(var(--rise) * 0.68)) scale(0.8);
+    }
+    100% {
+      transform: translate(calc(var(--sway) * 0.8), var(--rise)) scale(0.3);
+      opacity: 0;
+    }
+  }
+
+  /*
+   * A picture or a video of an article under the window (D59): smaller, twisted and bent like a sheet held by a corner, it
+   * straightens. Paused: its delay says how far. Both outlines have the same commands, so that the browser can go from
+   * one to the other; the last one is the rounded box of the picture.
+   */
+  --animate-straighten: straighten 1s cubic-bezier(0.3, 0.5, 0.5, 1) paused both;
+
+  @keyframes straighten {
     from {
-      transform: perspective(1800px) translateY(-4%) rotateX(22deg);
+      transform: perspective(1300px) translate(-7%, 6%) rotateX(26deg) rotateY(-24deg) rotateZ(5deg)
+        skewX(-10deg) scale(0.7);
+      clip-path: shape(
+        from var(--straighten-corner, 12px) 0%,
+        curve to calc(100% - var(--straighten-corner, 12px)) 0% with 33% 13% / 67% 13%,
+        curve to 100% var(--straighten-corner, 12px) with calc(100% - 5px) 0% / 100% 5px,
+        curve to 96% calc(100% - var(--straighten-corner, 12px)) with 97% 40% / 90% 70%,
+        curve to calc(96% - var(--straighten-corner, 12px)) 100% with 96% calc(100% - 5px) /
+          calc(96% - 5px) 100%,
+        curve to var(--straighten-corner, 12px) 90% with 70% 100% / 33% 90%,
+        curve to 0% calc(90% - var(--straighten-corner, 12px)) with 5px 90% / 0% calc(90% - 5px),
+        curve to 0% var(--straighten-corner, 12px) with 4% 60% / 4% 30%,
+        curve to var(--straighten-corner, 12px) 0% with 0% 5px / 5px 0%
+      );
     }
     to {
       transform: none;
+      clip-path: shape(
+        from var(--straighten-corner, 12px) 0%,
+        curve to calc(100% - var(--straighten-corner, 12px)) 0% with 33% 0% / 67% 0%,
+        curve to 100% var(--straighten-corner, 12px) with calc(100% - 5px) 0% / 100% 5px,
+        curve to 100% calc(100% - var(--straighten-corner, 12px)) with 100% 33% / 100% 67%,
+        curve to calc(100% - var(--straighten-corner, 12px)) 100% with 100% calc(100% - 5px) /
+          calc(100% - 5px) 100%,
+        curve to var(--straighten-corner, 12px) 100% with 67% 100% / 33% 100%,
+        curve to 0% calc(100% - var(--straighten-corner, 12px)) with 5px 100% / 0% calc(100% - 5px),
+        curve to 0% var(--straighten-corner, 12px) with 0% 67% / 0% 33%,
+        curve to var(--straighten-corner, 12px) 0% with 0% 5px / 5px 0%
+      );
+    }
+  }
+
+  /* A curve of the administration that draws itself from its first day (D51), once. */
+  --animate-draw: draw 1.4s cubic-bezier(0.35, 0, 0, 1) both;
+
+  @keyframes draw {
+    from {
+      clip-path: inset(-20% 100% -20% -2%);
+    }
+    to {
+      clip-path: inset(-20% -2% -20% -2%);
+    }
+  }
+
+  /*
+   * First words and first blocks of a page (D60), from its first paint, without a script. Each word of the title of the home
+   * page comes up behind its own mask; the blocks of a page come up as they appear. Their delay sets their turn.
+   */
+  --animate-word: word 1s cubic-bezier(0.35, 0, 0, 1) backwards;
+  --animate-arrive: arrive 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  @keyframes word {
+    from {
+      transform: translateY(1.7em) rotate(15deg);
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
     }
   }
 
@@ -343,28 +628,158 @@
   margin-inline: auto;
   padding-inline: 24px;
 
-  @container (width >= 768px) {
+  @container (width >= 48rem) {
     max-width: calc(var(--container-content) + 96px);
     padding-inline: 48px;
   }
-  @container (width >= 1280px) {
+  @container (width >= 80rem) {
     max-width: calc(var(--container-content) + 128px);
     padding-inline: 64px;
   }
 }
 
+/* Side room of an administration page, whose content stops at 96rem (D36): 32px, 16px under 640px of page. */
+@utility gutter {
+  padding-inline: max(2rem, calc((100% - 96rem) / 2 + 2rem));
+
+  @container (width < 640px) {
+    padding-inline: 1rem;
+  }
+}
+
+/* Grain of a tile, in the ink of the theme: the grey of the first screen would be lost on a light tile (D59). */
+@utility grain {
+  background-color: var(--fg);
+  mask-image: var(--grain);
+  opacity: 0.07;
+}
+
 /*
- * Tilt of a wide screenshot, driven by its position in the window rather than by a script (D59). A
- * browser without scroll timelines, or a reader who asked for less motion, gets the picture at rest.
- * Its tile clips with `overflow-clip`: `hidden` would make the tile the timeline's scroll container.
+ * Light of the edge of a tile (D59): `--brand`, only beside the pointer (`--rim-x`, `--rim-y`) and as strong as `--rim`
+ * says, from 0 to 1. A ring: the mask keeps the padding only. Without it the light would cover the tile.
  */
-@utility scroll-tilt {
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: var(--animate-tilt);
-      animation-timeline: view();
-      animation-range: entry 0% cover 45%;
-      transform-origin: 50% 0;
+@utility edge-light {
+  display: none;
+  padding: 2px;
+  background-image: radial-gradient(
+    circle 20rem at var(--rim-x, -100%) var(--rim-y, -100%),
+    color-mix(in oklab, var(--brand) 80%, var(--fg)),
+    var(--brand) 30%,
+    color-mix(in srgb, var(--brand) 40%, transparent) 60%,
+    transparent
+  );
+  mask:
+    linear-gradient(black, black) content-box exclude,
+    linear-gradient(black, black);
+  opacity: var(--rim, 0);
+  transition: opacity var(--dur-roll) var(--ease-orbit);
+  @supports (mask-composite: exclude) {
+    display: block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/*
+ * A project tile that comes into the window (D59), the first time (`followTileMotion`): its frame leaves the axis of the
+ * window and turns back, while its outline opens around a picture that steps back. `tile-motion` goes on its place, that
+ * stays still and says how far it is from rest (`--tile-away`, 1 or 0) and on which side (`--side`). It waits closed, but in
+ * sight, so that a page whose application is late still shows it; at rest without scripts, on paper and with less motion.
+ */
+@utility tile-motion {
+  --tile-away: 0;
+  @media screen and (prefers-reduced-motion: no-preference) {
+    --tile-time: 1.4s;
+    :where([data-js]:not([data-motion='less'])) &:not([data-in]) {
+      --tile-away: 1;
+      --tile-time: 0s;
+    }
+  }
+}
+
+@utility tile-frame {
+  translate: calc(var(--tile-away) * var(--side, -1) * -5vw);
+  rotate: calc(var(--tile-away) * var(--side, -1) * 2.865deg);
+  transition:
+    translate var(--tile-time, 0s) var(--ease-tile-settle),
+    rotate var(--tile-time, 0s) var(--ease-tile-settle);
+}
+
+/* The corners keep their radius while the outline opens. */
+@utility tile-outline {
+  clip-path: inset(calc(var(--tile-away) * 15%) round var(--radius-2xl));
+  transition: clip-path var(--tile-time, 0s) var(--ease-tile-open);
+}
+
+@utility tile-picture {
+  scale: calc(1 + var(--tile-away) / 3);
+  transition: scale var(--tile-time, 0s) var(--ease-tile-back);
+}
+
+/*
+ * A picture or a video of an article that straightens as the page scrolls to it (D59), once: `uiStraighten` keeps it twisted
+ * under the window (`data-waiting`), then says how far it has come (`--straight`, from 0 to 1).
+ */
+@utility straighten {
+  @media screen {
+    &[data-waiting]:not(:fullscreen) {
+      animation: var(--animate-straighten);
+      animation-delay: calc(var(--straight, 0) * -1s);
+    }
+  }
+}
+
+/*
+ * Arrival of a block of the page (D60), once: `uiReveal` keeps it waiting under the window (`data-waiting`), then lets it
+ * come up to its place. `--rise-y` and `--rise-turn` say from how far, `--rise-step` its turn after its neighbours.
+ */
+@utility rise {
+  /*
+   * No anchor for the scroll until it has climbed: Firefox would scroll the page back by as much. Then it is one again, and
+   * holds the text under what changes size above it.
+   */
+  transition-property: translate, rotate, opacity, overflow-anchor;
+  transition-duration: 1s;
+  transition-timing-function:
+    var(--rise-ease, var(--ease-rise)), var(--rise-ease, var(--ease-rise)),
+    var(--rise-ease, var(--ease-rise)), step-end;
+  transition-behavior: allow-discrete;
+  transition-delay: calc(var(--rise-step, 0) * 80ms);
+  @media screen {
+    &:where([data-waiting], [data-waiting] *) {
+      overflow-anchor: none;
+      transition: none;
+      translate: 0 var(--rise-y, 30px);
+      rotate: var(--rise-turn, 0deg);
+      opacity: 0;
+    }
+  }
+}
+
+/*
+ * A line that comes up from behind the edge of its `rise-mask`, without fading. The mask only cuts below, with room for a
+ * focus ring: it stays, and what opens above the line has to show.
+ */
+@utility rise-line {
+  transition: translate 1s var(--ease-rise);
+  transition-delay: calc(var(--rise-step, 0) * 100ms);
+  @media screen {
+    &:where([data-waiting], [data-waiting] *) {
+      transition: none;
+      translate: 0 calc(100% + 0.5rem);
+    }
+  }
+}
+@utility rise-mask {
+  clip-path: inset(-100vmax -100vmax -0.375rem);
+}
+
+/* A text whose copy rises over it (`uiTextReveal`): the page keeps the text, and shows it once the copy has left. */
+@utility rise-text {
+  @media screen {
+    &:where([data-waiting], [data-rising]) {
+      -webkit-text-fill-color: transparent;
     }
   }
 }

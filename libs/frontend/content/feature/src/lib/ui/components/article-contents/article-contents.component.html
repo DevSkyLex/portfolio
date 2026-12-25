@@ -1,0 +1,34 @@
+<nav class="relative" i18n-aria-label="@@project.toc" aria-label="Sommaire">
+  <ol #list class="border-l border-border" role="list">
+    @for (section of sections(); track section.id) {
+      <li>
+        <a
+          class="relative block py-2 pl-4 text-[0.9375rem]/5 font-medium text-pretty text-fg-muted transition-colors hover:text-fg aria-[current]:text-fg motion-reduce:transition-none"
+          [class]="
+            mark()
+              ? ''
+              : 'aria-[current]:before:absolute aria-[current]:before:inset-y-1.5 aria-[current]:before:-left-px aria-[current]:before:w-px aria-[current]:before:bg-brand'
+          "
+          routerLink="."
+          [fragment]="section.id"
+          [attr.aria-current]="active() === section.id ? 'true' : null"
+          >{{ section.label }}</a
+        >
+      </li>
+    }
+  </ol>
+  @if (mark(); as place) {
+    <!--
+      One bar for the whole list, so that it can slide: a pixel stretched to the height of the entry, since a height
+      that changes at each frame makes Firefox give up the scroll anchoring of the page. The link draws its own
+      mark until the first measure.
+    -->
+    <span
+      class="pointer-events-none absolute top-0 left-0 size-px origin-top bg-brand transition-[translate,scale] duration-(--dur-roll) ease-orbit motion-reduce:transition-none"
+      data-slot="contents-mark"
+      aria-hidden="true"
+      [style.scale]="'1 ' + place.height"
+      [style.translate]="'0 ' + place.top + 'px'"
+    ></span>
+  }
+</nav>

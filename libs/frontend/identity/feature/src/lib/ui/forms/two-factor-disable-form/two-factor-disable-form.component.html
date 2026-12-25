@@ -1,7 +1,6 @@
-<form class="flex flex-col gap-5" novalidate (submit)="submit($event)">
+<form class="flex flex-col gap-6" novalidate (submit)="submit($event)">
   @let passwordError = passwordMessage();
   <ui-field
-    size="sm"
     label="Mot de passe"
     i18n-label="@@admin.identity.password.label"
     controlId="two-factor-disable-password"
@@ -10,8 +9,6 @@
   >
     <input
       uiInput
-      size="sm"
-      class="text-[13px]"
       id="two-factor-disable-password"
       type="password"
       autocomplete="current-password"
@@ -22,7 +19,6 @@
   </ui-field>
   @let codeError = codeMessage();
   <ui-field
-    size="sm"
     label="Code à six chiffres"
     i18n-label="@@admin.identity.code.label"
     controlId="two-factor-disable-totp"
@@ -55,7 +51,7 @@
         uiBtn
         variant="ghost"
         size="sm"
-        class="h-8 gap-2 ps-3.5 pe-2 text-[13px] pointer-coarse:h-10 pointer-coarse:pe-3.5"
+        class="ps-4 pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-4"
         type="button"
         aria-keyshortcuts="Escape"
         (click)="cancelled.emit()"
@@ -67,7 +63,7 @@
         uiBtn
         variant="danger"
         size="sm"
-        class="h-8 px-3 text-[13px] pointer-coarse:h-10"
+        class="pointer-coarse:h-10"
         type="submit"
         [disabled]="pending()"
       >

@@ -281,9 +281,13 @@ describe('SecurityPageComponent', () => {
     expect(root.querySelectorAll('h1')).toHaveLength(1);
     expect(root.querySelector('[data-slot="page-header-meta"]')).toBeNull();
 
-    // Off: a word as the status and the action at the end; one sentence for the devices, no frame.
+    // Off: a neutral dot and a word beside the title, the action at the end; one sentence for the
+    // devices, no frame.
     expect(settingRows(root)).toEqual(OFF_ROWS);
-    expect(root.querySelector('[data-slot="badge"]')).toBeNull();
+    const badge: HTMLElement | null = root.querySelector('[data-slot="badge"]');
+    expect(badge?.textContent?.trim()).toBe('Désactivée');
+    expect(badge?.getAttribute('data-appearance')).toBe('ghost');
+    expect(badge?.classList).not.toContain('before:bg-success-ink');
     expect(root.querySelector('[data-slot="empty"]')).toBeNull();
     const buttons: HTMLButtonElement[] = [
       ...root.querySelectorAll<HTMLButtonElement>('section button'),
@@ -296,7 +300,8 @@ describe('SecurityPageComponent', () => {
     const section: HTMLElement | null = root.querySelector('section');
     expect(section?.getAttribute('aria-labelledby')).toBe(section?.querySelector('h2')?.id);
     expect(section?.querySelector('h2')?.textContent?.trim()).toBe('Connexion');
-    expect(section?.className).toContain('@3xl/settings:grid-cols-[14.5rem_minmax(0,1fr)]');
+    expect(section?.getAttribute('data-slot')).toBe('tile');
+    expect(section?.className).toContain('@4xl/settings:grid-cols-[17rem_minmax(0,1fr)]');
     // Factual compatibility note: the server issues standard SHA1, 6-digit, 30 s codes.
     expect(section?.querySelector('header')?.textContent).toContain(
       'Compatible avec Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden et toute application TOTP.',

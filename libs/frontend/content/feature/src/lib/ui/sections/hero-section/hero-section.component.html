@@ -1,70 +1,155 @@
-<section class="pb-9 @max-[768px]:pb-7 light:pb-11 light:@max-[768px]:pb-8">
-  <content-tech-stage #stage [leading]="stack()" [others]="technologies()">
-    <!-- One line each: the breaks are part of the drawing, and a new title needs its own. -->
+<section>
+  <content-tech-stage
+    #stage
+    [leading]="leading()"
+    [others]="technologies()"
+    [kept]="tint.kept()"
+    (keptChange)="tint.keep($event)"
+  >
+    <!-- One line each: the breaks are part of the drawing, and a title of the owner has its own two. -->
     <h1
-      class="font-display text-[clamp(56px,5.4cqw,86px)]/[1.02] font-semibold tracking-[-0.048em] whitespace-nowrap text-fg @max-[1200px]:text-[clamp(48px,5.8cqw,68px)] @max-[1000px]:text-[72px] @max-[768px]:text-[clamp(32px,10.8cqw,64px)]/[1.03] @max-[768px]:whitespace-normal"
-      i18n="@@hero.title"
+      class="font-display text-[clamp(3.5rem,5.4cqw,5.375rem)]/[1.02] font-semibold tracking-[-0.048em] whitespace-nowrap text-fg @max-[75rem]:text-[clamp(3rem,5.8cqw,4.25rem)] @max-[62.5rem]:text-[4.5rem] @max-[48rem]:text-[clamp(min(2rem,12cqw),10.8cqw,4rem)]/[1.03] @max-[48rem]:whitespace-normal"
     >
-      <span class="block">Développeur web </span><span class="block">fullstack à Blois.</span>
+      @for (line of title(); track $index) {
+        <span
+          class="block"
+          [class]="scale() === null ? '' : 'tracking-[-0.048em] wrap-anywhere'"
+          [style.font-size.em]="scale()"
+        >
+          @for (word of line; track $index) {
+            <!-- Cut under the letters that go below the line, and above the accents. -->
+            <span class="inline-block [clip-path:inset(-0.12em_-0.3em_-0.2em)]"
+              ><span
+                class="inline-block animate-word motion-reduce:animate-none"
+                [style.animation-delay.ms]="word.delay"
+                >{{ word.text }}</span
+              ></span
+            >&ngsp;
+          }
+        </span>
+      }
     </h1>
     <p
-      class="mt-8 text-lead text-fg @max-[768px]:mt-4 @max-[768px]:text-body/[25px]"
-      i18n="@@hero.hello"
+      class="mt-8 animate-arrive text-lead text-fg [animation-delay:350ms] motion-reduce:animate-none @max-[48rem]:mt-4 @max-[48rem]:text-body/[1.5625rem]"
+      [class]="
+        hello() === null
+          ? ''
+          : 'max-w-[25em] text-pretty wrap-anywhere @max-[75rem]:max-w-[20em] @max-[62.5rem]:max-w-[17em] @max-[48rem]:max-w-[30em]'
+      "
     >
-      Hello, moi c’est Valentin.
+      <ng-container>{{ hello() ?? own.hello }}</ng-container>
     </p>
     <p
-      class="max-w-[25em] text-lead text-pretty text-fg-muted @max-[1200px]:max-w-[20em] @max-[1000px]:max-w-[17em] @max-[768px]:max-w-[30em] @max-[768px]:text-body/[25px]"
-      i18n="@@hero.subtitle"
+      class="max-w-[25em] animate-arrive text-lead text-pretty text-fg-muted [animation-delay:400ms] motion-reduce:animate-none @max-[75rem]:max-w-[20em] @max-[62.5rem]:max-w-[17em] @max-[48rem]:max-w-[30em] @max-[48rem]:text-body/[1.5625rem]"
+      [class.wrap-anywhere]="subtitle() !== null"
     >
-      Je crée des applications web et mobiles, de l’interface jusqu’à l’API et la base de données.
+      <ng-container>{{ subtitle() ?? own.subtitle }}</ng-container>
     </p>
     @if (stack().length > 0) {
       <content-tech-list
-        class="mt-7 @max-[768px]:mt-4.5"
+        class="mt-7 animate-arrive [animation-delay:450ms] motion-reduce:animate-none @max-[48rem]:mt-4.5"
+        [class]="
+          chosen()
+            ? '[&_button]:text-left @min-[21.25rem]:@max-[30rem]:[&>ul]:grid-cols-[repeat(2,auto)]'
+            : ''
+        "
         layout="columns"
         size="lg"
+        role="group"
+        aria-label="Donner au site la couleur d’une technologie"
+        i18n-aria-label="@@hero.tint"
+        pressable
         [techs]="stack()"
         [lit]="stage.lit()"
+        [pressed]="tint.kept()"
       />
     }
     <div
-      class="mt-10 flex flex-wrap items-center gap-3 @max-[1000px]:max-w-85 @max-[768px]:mt-6 @max-[768px]:max-w-none @max-[768px]:pr-9 @max-[375px]:gap-x-2"
+      class="mt-10 flex animate-arrive flex-wrap items-center gap-3 [animation-delay:500ms] motion-reduce:animate-none @max-[62.5rem]:max-w-85 @max-[48rem]:mt-6 @max-[48rem]:max-w-none @max-[48rem]:pr-9 @max-[23.4375rem]:gap-x-2 @max-[23.4375rem]:pr-0"
     >
-      @if (content.projects().length > 0) {
+      @if (projectsHere()) {
         <a
-          class="@max-[375px]:px-4.5"
+          class="@max-[23.4375rem]:px-4.5"
+          [class]="projects() === null ? '' : ownerLabel"
           uiBtn
           size="lg"
           routerLink="/"
           fragment="projects"
-          i18n="@@hero.projects"
-          >Voir les projets</a
+          >{{ projects() ?? own.projects }}</a
+        >
+      } @else if (content.projects().length > 0) {
+        <a
+          class="@max-[23.4375rem]:px-4.5"
+          [class]="projects() === null ? '' : ownerLabel"
+          uiBtn
+          size="lg"
+          routerLink="/articles"
+          [queryParams]="{ category: content.projectCategory.key }"
+          >{{ projects() ?? own.projects }}</a
         >
       }
       <!-- On a phone the header carries it, but on the narrowest ones. -->
       <a
-        class="@max-[768px]:hidden @max-[375px]:inline-flex @max-[375px]:px-4.5"
+        class="@max-[48rem]:hidden @max-[23.4375rem]:inline-flex @max-[23.4375rem]:px-4.5"
+        [class]="
+          (contact() === null ? '' : ownerLabel) +
+          (contactOnPhone() ? ' @max-[48rem]:inline-flex!' : '')
+        "
         uiBtn
         variant="secondary"
         size="lg"
         routerLink="/"
         fragment="contact"
-        i18n="@@hero.contact"
-        >Me contacter</a
+        >{{ contact() ?? own.contact }}</a
       >
-      @for (profile of profiles(); track profile.href) {
-        <a
-          class="size-12 px-0"
-          uiBtn
-          variant="secondary"
-          size="lg"
-          [href]="profile.href"
-          [attr.aria-label]="profile.label"
-        >
-          <ui-profile-icon class="size-5" [kind]="profile.kind" />
-        </a>
+      <ng-template #links>
+        @for (profile of profiles(); track profile.href) {
+          <a
+            class="size-12 px-0"
+            uiBtn
+            variant="secondary"
+            size="lg"
+            [href]="profile.href"
+            [attr.aria-label]="profile.label"
+          >
+            <ui-profile-icon class="size-5" [kind]="profile.kind" />
+          </a>
+        }
+      </ng-template>
+      <!-- Beside a label of the owner, which may be long, the profiles go to the next line together. -->
+      @if (projects() !== null || contact() !== null) {
+        <div class="flex flex-wrap gap-3">
+          <ng-container [ngTemplateOutlet]="links" />
+        </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="links" />
       }
     </div>
+    @if (availability(); as text) {
+      <p
+        class="mt-5 flex animate-arrive items-start gap-2.5 text-small text-fg [animation-delay:550ms] motion-reduce:animate-none @max-[48rem]:mt-4"
+      >
+        <span class="mt-2 size-2 shrink-0 rounded-full bg-brand" aria-hidden="true"></span>
+        <span class="min-w-0 wrap-anywhere">{{ text }}</span>
+      </p>
+    }
+    <!-- Says that the page goes on under the window. Over a pad that stands below the words it would hide the logo of a key, and that pad already runs under the edge. -->
+    <a
+      class="group inline-flex h-14 w-11 items-center justify-center rounded-full @max-[62.5rem]:hidden"
+      contentTechStageFoot
+      routerLink="/"
+      [fragment]="next()"
+      aria-label="Voir la suite de la page"
+      i18n-aria-label="@@hero.next"
+    >
+      <span
+        class="flex h-9 w-5.5 justify-center rounded-full border-2 border-fg/40 pt-1.5 backdrop-blur-xs transition-colors duration-(--dur-pop) ease-orbit group-hover:border-fg motion-reduce:transition-none"
+        aria-hidden="true"
+      >
+        <i
+          class="h-1.5 w-0.5 animate-cue rounded-full bg-fg motion-reduce:animate-none forced-colors:bg-[CanvasText]"
+        ></i>
+      </span>
+    </a>
   </content-tech-stage>
 </section>

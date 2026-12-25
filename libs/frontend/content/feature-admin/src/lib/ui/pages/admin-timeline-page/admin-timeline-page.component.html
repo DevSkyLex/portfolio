@@ -3,41 +3,27 @@
     {{ texts().section }}
     @let total = store.entries().length;
     @if (total > 0 || store.loadCallState().status === 'success') {
-      <span class="text-[14px] font-normal text-fg-faint tabular-nums" data-slot="timeline-count">
+      <span class="tabular-nums" data-slot="timeline-count">
         {{ total }}<span class="sr-only"> {{ countNoun() }}</span></span
       >
     }
   </h1>
   <div uiPageHeaderActions>
-    <a #createLink uiBtn size="xs" class="pointer-coarse:h-10" routerLink="new">
-      <ng-icon [svg]="icons.create" size="14" aria-hidden="true" />
+    <a #createLink uiBtn size="sm" class="pointer-coarse:h-10" routerLink="new">
+      <ng-icon [svg]="icons.create" size="16" strokeWidth="2.25" aria-hidden="true" />
       {{ texts().create }}
     </a>
   </div>
 </ui-page-header>
 
-<div
-  class="flex min-w-0 flex-1 flex-col gap-4 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
->
+<div class="flex min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
   @if (loadFailed()) {
-    <div uiAlert variant="danger" class="w-auto">
-      <ng-icon [svg]="icons.error" size="16" aria-hidden="true" />
-      <p uiAlertTitle class="text-[13px]/5">{{ texts().loadFailed }}</p>
-      <div uiAlertDescription class="gap-2 text-[13px]/5">
-        <p>{{ store.loadCallState().error?.message }}</p>
-        <button
-          uiBtn
-          variant="secondary"
-          size="xs"
-          class="pointer-coarse:h-10"
-          type="button"
-          i18n="@@admin.timeline.action.retry"
-          (click)="reload()"
-        >
-          Réessayer
-        </button>
-      </div>
-    </div>
+    <ui-form-alerts
+      [failureTitle]="texts().loadFailed"
+      [ready]="false"
+      [failure]="store.loadCallState().error"
+      (reloaded)="retry()"
+    />
   } @else {
     <content-timeline-list-dataview
       [kind]="kind()"

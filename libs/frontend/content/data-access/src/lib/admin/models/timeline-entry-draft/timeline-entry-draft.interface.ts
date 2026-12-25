@@ -100,5 +100,15 @@ export interface TimelineEntryDraft {
    * @type {string[]}
    */
   techs: string[];
+
+  /**
+   * Property logo
+   *
+   * @description
+   * Identifier of the uploaded logo, or an empty string without one.
+   *
+   * @type {string}
+   */
+  logo: string;
   // #endregion
 }

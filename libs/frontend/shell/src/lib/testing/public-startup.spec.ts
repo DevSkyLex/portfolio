@@ -115,6 +115,14 @@ describe('public content route startup', () => {
     expect(document.documentElement.hasAttribute('data-app')).toBe(true);
   });
 
+  it('leaves the place of a page that goes away to the browser, for a reload', async () => {
+    configure(() => Promise.resolve(snapshot));
+    await RouterTestingHarness.create('/');
+    history.scrollRestoration = 'manual';
+    window.dispatchEvent(new Event('pagehide'));
+    expect(history.scrollRestoration).toBe('auto');
+  });
+
   it('propagates server content failures so invalid prerendering cannot be published', async () => {
     configure(() => Promise.reject(new Error('Invalid server snapshot')), 'server');
     await expect(RouterTestingHarness.create('/')).rejects.toThrow('Invalid server snapshot');

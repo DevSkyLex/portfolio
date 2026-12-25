@@ -181,18 +181,17 @@ describe('KeyPad', (): void => {
     expect(card.pictures).toBe(before + 1);
   });
 
-  it('draws nothing once it is paused and at rest', async (): Promise<void> => {
+  it('becomes a still picture when it is told not to play, and plays again', async (): Promise<void> => {
     const { pad, lit }: Bench = await shown();
     expect(during(500)).toBeGreaterThan(20);
+    const before: number = card.pictures;
     pad.play(false);
-    vi.advanceTimersByTime(REST);
+    expect(card.pictures).toBe(before + 1);
     expect(during(TURN * 3)).toBe(0);
     expect(lit).toEqual(['a']);
     pad.press('b');
-    expect(during(REST)).toBeGreaterThan(20);
-    expect(during(REST)).toBe(0);
+    expect(card.pictures).toBe(before + 2);
     pad.lean(0.5, -0.5);
-    expect(during(REST * 2)).toBeGreaterThan(20);
     expect(during(REST)).toBe(0);
     pad.play(true);
     expect(during(500)).toBeGreaterThan(20);
@@ -227,6 +226,9 @@ describe('KeyPad', (): void => {
     const { width }: HTMLCanvasElement = canvas;
     vi.advanceTimersByTime(REST);
     expect(canvas.width).toBeLessThan(width * 0.6);
+    // A picture now and then, for a while: the machine may only have been busy.
+    expect(during(5000)).toBeLessThan(10);
+    vi.advanceTimersByTime(30_000);
     expect(during(TURN)).toBe(0);
     pad.lean(0.5, 0.5);
     expect(during(TURN)).toBe(0);
@@ -234,6 +236,22 @@ describe('KeyPad', (): void => {
     expect(during(REST)).toBeGreaterThan(5);
     expect(during(TURN)).toBe(0);
     expect(lit).toEqual(['b']);
+  });
+
+  it('sways again on a machine that was only busy at the start, whose reader presses nothing', async (): Promise<void> => {
+    // The second browser always tells the end of a picture late.
+    for (const late of [0, 46]) {
+      card.late = 150;
+      const { pad }: Bench = await shown();
+      pad.keep('a');
+      vi.advanceTimersByTime(REST);
+      expect(during(500)).toBeLessThan(5);
+      card.late = late;
+      vi.advanceTimersByTime(12_000);
+      expect(during(500)).toBeGreaterThan(20);
+      pad.destroy();
+      card.lost = false;
+    }
   });
 
   it('does not take a browser that answers late for a slow card', async (): Promise<void> => {
@@ -276,6 +294,54 @@ describe('KeyPad', (): void => {
     expect(lit).toEqual(['a', 'd']);
     vi.advanceTimersByTime(300);
     expect(lit).toEqual(['a', 'd', 'b']);
+  });
+
+  it('opens with the kept key already down, and presses no other', async (): Promise<void> => {
+    const { pad, lit }: Bench = bench();
+    pad.keep('b');
+    pad.place(VIEW);
+    while (card.pictures === 0) vi.advanceTimersToNextTimer();
+    const second: number = KEYS.findIndex(({ tech }: PadKey): boolean => tech === 'b');
+    // How deep it is, and its light.
+    expect(card.keys.slice(second * 2, second * 2 + 2)).toEqual([1, 1]);
+    await expect(pad.ready).resolves.toBe(true);
+    vi.advanceTimersByTime(TURN * 3);
+    expect(lit).toEqual(['b']);
+  });
+
+  it('stops on the key that the reader leaves down, then goes on from it at once', async (): Promise<void> => {
+    const { pad, lit }: Bench = await shown();
+    pad.press('d', true);
+    pad.keep('d');
+    pad.press(null);
+    vi.advanceTimersByTime(TURN * 2);
+    expect(lit).toEqual(['a', 'd']);
+    // Another key goes down under the pointer, and gives way to the kept one.
+    pad.press('c');
+    pad.press(null);
+    vi.advanceTimersByTime(TURN * 2);
+    expect(lit).toEqual(['a', 'd', 'c', 'd']);
+    pad.press('b', true);
+    pad.keep('b');
+    // The same press again lets it go, even under the pointer that made it.
+    pad.press('b', true);
+    pad.keep(null);
+    expect(lit).toEqual(['a', 'd', 'c', 'd', 'b', 'c']);
+    vi.advanceTimersByTime(TURN + 300);
+    expect(lit).toEqual(['a', 'd', 'c', 'd', 'b', 'c', 'a']);
+  });
+
+  it('draws nothing more once a kept key rests', async (): Promise<void> => {
+    const { pad }: Bench = await shown(true);
+    const before: number = card.pictures;
+    pad.keep('c');
+    expect(card.pictures).toBe(before + 1);
+    pad.keep('c');
+    pad.keep('nowhere');
+    expect(card.pictures).toBe(before + 2);
+    pad.keep(null);
+    expect(during(TURN * 2)).toBe(0);
+    expect(card.pictures).toBe(before + 2);
   });
 
   it('takes a technology without a key as a hand that lets go', async (): Promise<void> => {

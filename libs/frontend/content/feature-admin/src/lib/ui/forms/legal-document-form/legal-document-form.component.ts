@@ -31,19 +31,23 @@ import {
   emptyArticleDocument,
   isArticleEmpty,
 } from '@vfortin/content-web-data-access/admin';
-import { ConfirmDialogService, FieldComponent } from '@vfortin/ui';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
-import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
-import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
+import {
+  ConfirmDialogService,
+  FieldComponent,
+  focusFirstError,
+  localeFieldStates,
+  LocaleSwitchComponent,
+  localizedFieldName,
+  SaveBarComponent,
+  TileDirective,
+  type ContentLocale,
+  type LocaleFieldReading,
+  type LocaleFieldState,
+} from '@vfortin/ui';
 import type { LegalDocumentTexts } from '@internal/content-web-feature-admin/lib/models/legal-document-texts/legal-document-texts.interface';
 import { ArticleEditorComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/article-editor.component';
-import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
-import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
 import type { LegalDocumentFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/legal-document-form/models/legal-document-form-values.model';
 import { exceedsArticleLimits } from '@internal/content-web-feature-admin/lib/utils/article-limits/article-limits.utils';
-import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
-import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
-import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
 
 /**
  * Type FormError
@@ -62,7 +66,7 @@ type FormError = { kind: string; message: string } | null;
  * Form of one legal document on the « Légal » page: what it covers and where it is published, then the
  * document in the article editor (D40, without image: legal documents hold no figure, so the editor
  * gets no upload), one language shown at a time (both editors stay alive, as in the project editor)
- * with the language toggle in the label row, and the `content-save-bar`. An invalid submit or a refused
+ * with the language toggle in the label row, and the `ui-save-bar`. An invalid submit or a refused
  * save shows the language in error. Both languages are required, the page being public at once; server
  * field errors (`body.fr`, `body.en`) stay until the document changes; « Abandonner » asks before
  * restoring the loaded documents.
@@ -75,6 +79,7 @@ type FormError = { kind: string; message: string } | null;
     FormField,
     LocaleSwitchComponent,
     SaveBarComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './legal-document-form.component.html',
@@ -291,7 +296,7 @@ export class LegalDocumentFormComponent {
               message:
                 locale === 'fr'
                   ? $localize`:@@admin.legal.form.required.fr:Le document français est obligatoire.`
-                  : $localize`:@@admin.legal.form.required.en:Le document anglais est obligatoire : la page est publiée dès son enregistrement.`,
+                  : $localize`:@@admin.legal.form.required.en:Le document anglais est obligatoire\u00a0: la page est publiée dès son enregistrement.`,
             };
           if (exceedsArticleLimits(document))
             return {
@@ -386,8 +391,8 @@ export class LegalDocumentFormComponent {
     if (this.pending() || !this.dirty()) return;
     const name: string = this.texts().tab;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.legal.discard.title:Abandonner les modifications ?`,
-      description: $localize`:@@admin.legal.discard.description:Les modifications de « ${name}:document: » seront perdues.`,
+      title: $localize`:@@admin.legal.discard.title:Abandonner les modifications\u00a0?`,
+      description: $localize`:@@admin.legal.discard.description:Les modifications de «\u00a0${name}:document:\u00a0» seront perdues.`,
       confirmLabel: $localize`:@@admin.legal.form.discard:Abandonner`,
       cancelLabel: $localize`:@@admin.legal.keepEditing:Continuer la modification`,
       tone: 'danger',
@@ -401,7 +406,7 @@ export class LegalDocumentFormComponent {
    * @method error
    *
    * @description
-   * Message under a document: once touched, or once the server answered errors.
+   * Message under a document once touched.
    *
    * @param {ContentLocale} locale - Language.
    *
@@ -409,9 +414,7 @@ export class LegalDocumentFormComponent {
    */
   protected error(locale: ContentLocale): string | null {
     const state: FieldState<ArticleDocumentDraft, string | number> = this.legalForm[locale]();
-    return state.touched() || this.serverErrors().length > 0
-      ? (state.errors()[0]?.message ?? null)
-      : null;
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
   }
 
   /**

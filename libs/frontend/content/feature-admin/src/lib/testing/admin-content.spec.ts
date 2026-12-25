@@ -1,4 +1,4 @@
-import type { Mock } from 'vitest';
+import type { Mock, MockInstance } from 'vitest';
 import type { AdminProjectEditPageComponent } from '@internal/content-web-feature-admin/lib/ui/pages/admin-project-edit-page/admin-project-edit-page.component';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
@@ -102,12 +102,14 @@ const MEDIA: {
   src: string;
   width: number;
   height: number;
+  bytes: number;
 } = {
   id: '3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90',
   kind: 'image',
   src: '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.webp',
   width: 1600,
   height: 900,
+  bytes: 1000,
 };
 
 /**
@@ -122,6 +124,7 @@ const PHONE: typeof MEDIA = {
   src: '/media/8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f.webp',
   width: 780,
   height: 1688,
+  bytes: 1000,
 };
 
 /**
@@ -310,17 +313,25 @@ async function open(url: string, providers: Provider[] = []): Promise<OpenedProj
  * @description
  * Opens the project editor with the supplied response and returns helpers for filling and submitting its form.
  *
- * @param {AdminProject} current - Project response returned by the initial request.
+ * @param {AdminProject | null} current - Project response returned by the initial request, `null` for a new project.
  * @param {Provider[]} [providers] - Extra providers, such as a confirmation double.
  *
  * @returns {Promise<EditorHarness>} Harness, rendered root, and editor interaction helpers.
  */
-const edit = async (current: AdminProject, providers: Provider[] = []): Promise<EditorHarness> => {
-  const opened: OpenedProjectHarness = await open(`/admin/articles/${current.id}`, providers);
+const edit = async (
+  current: AdminProject | null,
+  providers: Provider[] = [],
+): Promise<EditorHarness> => {
+  const opened: OpenedProjectHarness = await open(
+    `/admin/articles/${current?.id ?? 'new'}`,
+    providers,
+  );
   await opened.navigation;
   await flush();
-  opened.backend.expectOne(`/api/content/admin/articles/${current.id}`).flush(current);
-  await flush();
+  if (current) {
+    opened.backend.expectOne(`/api/content/admin/articles/${current.id}`).flush(current);
+    await flush();
+  }
   await opened.harness.fixture.whenStable();
   const root: HTMLElement = opened.harness.routeNativeElement as HTMLElement;
 
@@ -642,13 +653,13 @@ describe('projects admin (front end)', (): void => {
     expect(items[0]).not.toContain('À compléter');
     expect(items[1]).toContain('À compléter');
     // Resizable columns: the fixed layout gives each column its width from a col, the title
-    // filling the room left without a handle, the actions their 56 px without one either.
+    // filling the room left without a handle, the actions their 64 px without one either.
     expect(root.querySelector('table')?.classList).toContain('table-fixed');
     expect(root.querySelector<HTMLElement>('col[data-column="titre"]')?.style.width).toBe('');
     expect(root.querySelector<HTMLElement>('col[data-column="technos"]')?.style.width).toBe(
       '224px',
     );
-    expect(root.querySelector<HTMLElement>('col[data-column="actions"]')?.style.width).toBe('56px');
+    expect(root.querySelector<HTMLElement>('col[data-column="actions"]')?.style.width).toBe('64px');
     const handles: (string | null)[] = [...root.querySelectorAll('thead [role="separator"]')].map(
       (handle: Element): string | null => handle.getAttribute('aria-label'),
     );
@@ -664,7 +675,8 @@ describe('projects admin (front end)', (): void => {
     expect(root.querySelector('button[aria-label^="Actions pour"]')?.classList).toContain(
       'rounded-full',
     );
-    expect((await action(1, 'Publier')).getAttribute('aria-disabled')).toBe('true');
+    const blocked: HTMLElement = await action(1, 'PublierComplétez-le d’abord');
+    expect(blocked.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('saves with If-Match and offers to reload on conflict', async (): Promise<void> => {
@@ -761,6 +773,11 @@ describe('projects admin (front end)', (): void => {
       complete('a', 'published'),
     );
     await type('edit-title-fr', '');
+    root.querySelector('#edit-title-fr')?.dispatchEvent(new Event('blur'));
+    await settle();
+    // Leaving a field shows its own error; the notice above the form waits for the save.
+    expect(root.querySelector('#edit-title-fr-error')).not.toBeNull();
+    expect(root.querySelector('form [data-slot="alert"]')).toBeNull();
     await submit();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('obligatoires');
     expect(shownLanguage(root, 'Titre')).toBe('Français');
@@ -780,7 +797,7 @@ describe('projects admin (front end)', (): void => {
     await settle();
     await submit();
     expect(root.querySelector('form [data-slot="alert"]')?.textContent).toContain(
-      'Un article publié doit rester complet en français et en anglais : complétez les champs signalés',
+      'Un article publié doit rester complet en français et en anglais\u00a0: complétez les champs signalés',
     );
     expect(root.querySelector('#edit-article-en-error')?.textContent).toContain(
       'Chaque image ou vidéo de l’article doit avoir un texte alternatif.',
@@ -870,13 +887,15 @@ describe('projects admin (front end)', (): void => {
     (await action(0, 'Dépublier')).click();
     await settle();
     expect(document.querySelector('[data-slot="alert-dialog-content"]')?.textContent).toContain(
-      'Dépublier « Titre a » ?',
+      'Dépublier «\u00a0Titre a\u00a0»\u00a0?',
     );
     answer('Annuler');
     await flush();
     backend.expectNone('/api/content/admin/articles/a/unpublish');
     // Back on the row's menu button rather than on the page body.
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Actions pour « Titre a »');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Actions pour «\u00a0Titre a\u00a0»',
+    );
     (await action(0, 'Dépublier')).click();
     await settle();
     answer('Dépublier');
@@ -891,7 +910,10 @@ describe('projects admin (front end)', (): void => {
     backend.expectOne('/api/content/admin/articles').flush({ member: [], totalItems: 0 });
     await flush();
     expect(toasts()).toEqual([
-      ['warning', 'L’article a été modifié entre-temps : la liste a été rechargée, recommencez.'],
+      [
+        'warning',
+        'L’article a été modifié entre-temps\u00a0: la liste a été rechargée, recommencez.',
+      ],
     ]);
   });
 });
@@ -994,6 +1016,9 @@ describe('ProjectFormComponent', (): void => {
     const root: HTMLElement = harness.routeNativeElement as HTMLElement;
     expect(root.querySelector('#article-category-fr')).not.toBeNull();
     expect(root.querySelector('#edit-client-fr')).toBeNull();
+    // The home page only shows projects.
+    expect(root.querySelector('#edit-site-url')).not.toBeNull();
+    expect(root.querySelector('#edit-featured')).toBeNull();
     const input: HTMLInputElement | null = root.querySelector('#edit-title-fr');
     if (!input) throw new Error('Article title control was not rendered.');
     input.value = 'Article draft';
@@ -1106,21 +1131,26 @@ describe('ProjectFormComponent', (): void => {
       ),
     ).toEqual(['Présentation', 'Informations', 'Catégorie et tags', 'Article', 'Référencement']);
     expect(form?.querySelector('section p')?.textContent).toBe(
-      'Le titre et le résumé forment la carte de l’accueil ; le chapô ouvre l’article.',
+      'Le titre et le résumé forment la carte de l’accueil\u00a0; le chapô ouvre l’article.',
     );
-    // One type scale: 14 px section titles above 13 px field labels, in every section.
+    // One type scale: titles of a settings form above 14 px field labels, in every section.
     for (const heading of form?.querySelectorAll('h2') ?? []) {
-      expect(heading.classList).toContain('text-[14px]/5');
+      expect(heading.classList).toContain('font-display');
+      expect(heading.classList).toContain('text-d3');
     }
     for (const label of form?.querySelectorAll('ui-field > label') ?? []) {
-      expect(label.classList).toContain('text-[13px]/5');
+      expect(label.classList).not.toContain('text-[13px]/5');
     }
-    // One divider between two sections, never under a heading.
+    // One tile per section, 20 px apart: no divider between two of them, no tile in a tile.
+    const sections: readonly HTMLElement[] = [...(form?.querySelectorAll('section') ?? [])];
+    expect(form?.classList).toContain('gap-5');
+    expect(sections.map((section: HTMLElement): boolean => section.hasAttribute('uiTile'))).toEqual(
+      [true, true, true, true, true],
+    );
     expect(
-      [...(form?.querySelectorAll('section') ?? [])].map((section: HTMLElement): boolean =>
-        section.classList.contains('border-t'),
-      ),
-    ).toEqual([false, true, true, true, true]);
+      sections.some((section: HTMLElement): boolean => section.classList.contains('border-t')),
+    ).toBe(false);
+    expect(form?.querySelector('[uiTile] [uiTile]')).toBeNull();
     expect(form?.querySelector('legend')).toBeNull();
     expect(
       [...(form?.querySelectorAll('header, h2') ?? [])].some(
@@ -1152,7 +1182,7 @@ describe('ProjectFormComponent', (): void => {
     expect(localeToggle(root, 'Article').closest('header')?.querySelector('h2')?.id).toBe(
       'edit-section-article',
     );
-    expect(form?.querySelector('[role="toolbar"] content-locale-switch')).toBeNull();
+    expect(form?.querySelector('[role="toolbar"] ui-locale-switch')).toBeNull();
     await showLanguage('Article', 'en');
     expect(root.querySelector('#edit-article-fr')?.closest('[hidden]')).not.toBeNull();
     expect(root.querySelector('#edit-article-en')?.closest('[hidden]')).toBeNull();
@@ -1183,6 +1213,9 @@ describe('ProjectFormComponent', (): void => {
     expect(root.querySelector<HTMLTextAreaElement>('#edit-seo-description-en')?.placeholder).toBe(
       'Summary',
     );
+    // Unseen, the same text gives the empty field its height in Safari.
+    expect(root.querySelector('#edit-seo-description-en-room')?.textContent).toBe('Summary');
+    expect(root.querySelector('#edit-seo-description-en-room')?.ariaHidden).toBe('true');
     // The previews follow their own toggle, French first.
     expect(shownLanguage(root, 'Aperçus')).toBe('Français');
     expect(preview('title')).toBe('Titre library-trails — Valentin Fortin');
@@ -1192,20 +1225,26 @@ describe('ProjectFormComponent', (): void => {
     expect(preview('url')).toBe('valentin-fortin.pro › en › articles › library-trails');
     expect(preview('title')).toBe('Title library-trails — Valentin Fortin');
     expect(root.querySelector('[data-slot="seo-preview-title"]')?.getAttribute('lang')).toBe('en');
+    // A long address in the text stays inside the preview.
+    for (const slot of ['title', 'description'])
+      expect(root.querySelector(`[data-slot="seo-preview-${slot}"]`)?.classList).toContain(
+        'wrap-break-word',
+      );
     await showLanguage('Aperçus', 'fr');
-    expect(counter('edit-seo-title-fr')?.textContent?.trim()).toBe('Caractères : 0 / 70');
+    expect(counter('edit-seo-title-fr')?.textContent?.trim()).toBe('Caractères\u00a0: 0 / 70');
     expect(root.querySelector('#edit-seo-title-fr')?.getAttribute('aria-describedby')).toBe(
       'edit-seo-title-fr-count',
     );
 
     await type('edit-seo-title-fr', '  Library Trails, catalogue  ');
     expect(preview('title')).toBe('Library Trails, catalogue');
-    expect(counter('edit-seo-title-fr')?.textContent?.trim()).toBe('Caractères : 25 / 70');
+    expect(counter('edit-seo-title-fr')?.textContent?.trim()).toBe('Caractères\u00a0: 25 / 70');
     expect(counter('edit-seo-title-fr')?.className).toContain('text-fg-muted');
     await type('edit-seo-title-fr', 'x'.repeat(61));
     expect(counter('edit-seo-title-fr')?.className).toContain('text-warning-ink');
     expect(counter('edit-seo-title-fr')?.textContent).toContain('Risque de coupure');
     await type('edit-seo-description-fr', `${'mot '.repeat(40)}fin`);
+    expect(root.querySelector('#edit-seo-description-fr-room')).toBeNull();
     expect(counter('edit-seo-description-fr')?.className).toContain('text-warning-ink');
     expect(preview('description').endsWith('mot …')).toBe(true);
 
@@ -1290,12 +1329,12 @@ describe('ProjectFormComponent', (): void => {
       'Mots clés',
     );
     expect(root.querySelector('#edit-seo-keywords-fr-count')?.textContent?.trim()).toBe(
-      'Nombre de mots clés : 1 / 10',
+      'Nombre de mots clés\u00a0: 1 / 10',
     );
-    // 36 px, like the other fields.
+    // 40 px, like the other fields.
     expect(
       root.querySelector('#edit-seo-keywords-fr')?.closest('ui-tags-input')?.classList,
-    ).toContain('min-h-9');
+    ).toContain('min-h-10');
     await showLanguage('Mots clés', 'en');
     expect(root.querySelector<HTMLInputElement>('#edit-seo-keywords-en')?.placeholder).toBe(
       'flutter, supabase',
@@ -1347,7 +1386,7 @@ describe('ProjectFormComponent', (): void => {
     await fromTags('fr');
     expect(tags('fr')).toEqual(['covoiturage', 'flutter', 'supabase']);
     expect(root.querySelector('#edit-seo-keywords-fr-count')?.textContent?.trim()).toBe(
-      'Nombre de mots clés : 3 / 10',
+      'Nombre de mots clés\u00a0: 3 / 10',
     );
     await showLanguage('Mots clés', 'en');
     expect(tags('en')).toEqual(['flutter', 'supabase']);
@@ -1463,7 +1502,7 @@ describe('ProjectFormComponent', (): void => {
     button(root, 'Partir du français').click();
     await settle();
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Remplacer l’article anglais ?', tone: 'danger' }),
+      expect.objectContaining({ title: 'Remplacer l’article anglais\u00a0?', tone: 'danger' }),
     );
     expect(editorOf(root, 'en').getText()).toBe('One.');
     button(root, 'Partir du français').click();
@@ -1525,6 +1564,10 @@ describe('AdminProjectEditPageComponent', (): void => {
     expect(handle?.getAttribute('aria-valuemin')).toBe('67');
     expect(handle?.getAttribute('aria-valuemax')).toBe('79');
     expect(handle?.className).toContain('focus-visible:outline-accent/55');
+    // At rest only the 20 px between the tiles shows; the panel sticks under the page header, which spans both.
+    expect(handle?.classList).toContain('bg-transparent');
+    expect(propertiesPanel?.className).toContain('sticky top-24');
+    expect(root.querySelector('[uiResizablePanel] ui-page-header')).toBeNull();
   });
 
   it('falls back to 352 px for a percentage layout stored before or an out-of-bounds width', async (): Promise<void> => {
@@ -1563,16 +1606,20 @@ describe('AdminProjectEditPageComponent', (): void => {
 
   it('renders no separator where the properties move to the sheet', async (): Promise<void> => {
     let listener: ((event: { matches: boolean }) => void) | null = null;
-    vi.stubGlobal('matchMedia', (media: string) => ({
-      media,
-      matches: media === '(max-width: 1179.98px)',
-      addEventListener: (_: string, callback: (event: { matches: boolean }) => void): void => {
-        listener = callback;
-      },
-      removeEventListener: (): void => {
-        listener = null;
-      },
-    }));
+    vi.stubGlobal('matchMedia', (media: string) => {
+      // The motion of the site follows a query of its own.
+      const narrow: boolean = media === '(max-width: 1179.98px)';
+      return {
+        media,
+        matches: narrow,
+        addEventListener: (_: string, callback: (event: { matches: boolean }) => void): void => {
+          if (narrow) listener = callback;
+        },
+        removeEventListener: (): void => {
+          if (narrow) listener = null;
+        },
+      };
+    });
     const { harness, root, settle } = await edit(project('a', 'draft'));
     expect(root.querySelector('ui-resizable-handle')).toBeNull();
     expect(button(root, 'Propriétés').getAttribute('aria-haspopup')).toBe('dialog');
@@ -1850,6 +1897,7 @@ describe('AdminProjectEditPageComponent', (): void => {
     // The facts come last, in one list with a single 88 px label column whatever the panel width.
     const facts: HTMLElement | null = aside?.querySelector('dl') ?? null;
     expect(facts?.classList).toContain('grid-cols-[88px_minmax(0,1fr)]');
+    expect(facts?.hasAttribute('uiTile')).toBe(true);
     expect(
       [...(facts?.querySelectorAll('dt') ?? [])].map((term: HTMLElement): string =>
         term.textContent.trim(),
@@ -2000,7 +2048,7 @@ describe('AdminProjectEditPageComponent', (): void => {
     discard.click();
     await settle();
     expect(document.querySelector('[data-slot="alert-dialog-content"]')?.textContent).toContain(
-      'Abandonner les modifications ?',
+      'Abandonner les modifications\u00a0?',
     );
     answer('Continuer la modification');
     await settle();
@@ -2018,7 +2066,7 @@ describe('AdminProjectEditPageComponent', (): void => {
     expect(root.querySelector<HTMLInputElement>('#edit-title-fr')?.value).toBe('Titre a');
     // Nothing to save: the bar leaves with its buttons, and the form takes the focus they held.
     expect(root.textContent).not.toContain('Modifications non enregistrées');
-    expect(root.querySelector('content-save-bar button')).toBeNull();
+    expect(root.querySelector('ui-save-bar button')).toBeNull();
     expect(document.activeElement).toBe(root.querySelector('#edit-project-form'));
   });
 
@@ -2065,6 +2113,55 @@ describe('AdminProjectEditPageComponent', (): void => {
     backend.expectNone('/api/content/admin/articles');
   });
 
+  it('gives a new article its address at its first save without moving the page, focus included', async (): Promise<void> => {
+    const { backend, harness, root, type, settle } = await edit(null);
+    document.body.append(harness.fixture.nativeElement);
+    const router: Router = TestBed.inject<Router>(Router);
+    const navigate: MockInstance<Router['navigate']> = vi.spyOn(router, 'navigate');
+    const save = async (): Promise<void> => {
+      window.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 's', ctrlKey: true, bubbles: true, cancelable: true }),
+      );
+      await settle();
+    };
+    await type('edit-title-fr', 'Titre a');
+    await type('edit-summary-fr', 'Résumé');
+    await type('edit-lead-fr', 'Chapô');
+    editorOf(root, 'fr').commands.insertContent('Avant.');
+    await settle();
+    const field: HTMLElement | null = root.querySelector('#edit-title-fr');
+    field?.focus();
+    await save();
+    const created: AdminProject = project('a', 'draft');
+    backend
+      .expectOne({ method: 'POST', url: '/api/content/admin/articles' })
+      .flush(created, { status: 201, statusText: 'Created' });
+    await settle();
+    expect(router.url).toBe('/admin/articles/a');
+    expect(navigate).toHaveBeenLastCalledWith(
+      ['..', 'a'],
+      expect.objectContaining({ replaceUrl: true, scroll: 'manual' }),
+    );
+    // The same field, in the same form: nothing was read again.
+    expect(root.querySelector('#edit-title-fr')).toBe(field);
+    expect(document.activeElement).toBe(field);
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Titre a');
+    expect(root.querySelector('[data-slot="save-status"]')?.textContent?.trim()).toBe('Enregistré');
+    expect(TestBed.inject<Title>(Title).getTitle()).toBe('Titre a — Articles — Administration');
+    // What is typed next belongs to the saved article, and leaving still asks about it.
+    await type('edit-title-fr', 'Titre revu');
+    const exit: Event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(exit);
+    expect(exit.defaultPrevented).toBe(true);
+    await save();
+    const second: TestRequest = backend.expectOne('/api/content/admin/articles/a');
+    expect(second.request.method).toBe('PUT');
+    expect(second.request.body.title.fr).toBe('Titre revu');
+    second.flush({ ...created, title: { ...created.title, fr: 'Titre revu' } });
+    await settle();
+    expect(document.activeElement).toBe(field);
+  });
+
   it('says the project cannot be found when it does not load', async (): Promise<void> => {
     const { backend, harness, navigation } = await open('/admin/articles/ghost');
     await navigation;
@@ -2106,7 +2203,7 @@ describe('AdminProjectEditPageComponent', (): void => {
       expect(place?.getAttribute('aria-hidden')).toBe('true');
       expect(place?.querySelector('[data-slot="skeleton"]')).not.toBeNull();
     }
-    expect(root.querySelectorAll('[data-slot="skeleton"].h-9')).toHaveLength(2);
+    expect(root.querySelectorAll('[uiTile] [data-slot="skeleton"].h-10')).toHaveLength(2);
     backend
       .expectOne('/api/content/admin/articles/a')
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
@@ -2115,6 +2212,7 @@ describe('AdminProjectEditPageComponent', (): void => {
     expect(
       root.querySelector('[role="alert"] [data-slot="alert-title"]')?.textContent?.trim(),
     ).toBe('Impossible de charger l’article');
+    expect(root.querySelector('ui-form-alerts [uiTile] [role="alert"]')).not.toBeNull();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain(
       'Le service ne répond pas. Réessayez dans un moment.',
     );
@@ -2125,6 +2223,8 @@ describe('AdminProjectEditPageComponent', (): void => {
     await harness.fixture.whenStable();
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Titre a');
     expect(TestBed.inject<Title>(Title).getTitle()).toBe('Titre a — Articles — Administration');
+    // « Réessayer » left with its alert: the form takes its focus.
+    expect(document.activeElement?.id).toBe('edit-project-form');
   });
 
   it('says a saved published project in its save bar only', async (): Promise<void> => {
@@ -2178,11 +2278,28 @@ describe('AdminProjectEditPageComponent', (): void => {
     backend
       .expectOne('/api/content/admin/articles/a')
       .flush(
-        { code: 'content.project-incomplete', details: ['title.en'] },
+        { code: 'content.project-incomplete', details: ['title.en', 'article.fr.diagrams'] },
         { status: 422, statusText: 'Unprocessable Entity' },
       );
     await settle();
     expect(toasts()).toEqual([['error', 'Un article publié doit rester complet.']]);
+    expect(TestBed.inject<ToastService>(ToastService).toasts()[0]?.description).toBe(
+      'À compléter\u00a0: Titre (anglais), Schémas d’architecture (français).',
+    );
+  });
+
+  it('says that an article deleted elsewhere cannot be saved any more, and keeps the text', async (): Promise<void> => {
+    const { backend, root, type, submit, settle } = await edit(project('a', 'draft'));
+    await type('edit-title-fr', 'Titre revu');
+    await submit();
+    backend
+      .expectOne('/api/content/admin/articles/a')
+      .flush({ code: 'content.not-found' }, { status: 404, statusText: 'Not Found' });
+    await settle();
+    expect(toasts()).toEqual([
+      ['error', 'L’article n’existe plus\u00a0: il a été supprimé entre-temps.'],
+    ]);
+    expect(root.querySelector<HTMLInputElement>('#edit-title-fr')?.value).toBe('Titre revu');
   });
 
   it('toasts a refused save while its field errors stay on their fields', async (): Promise<void> => {
@@ -2202,6 +2319,32 @@ describe('AdminProjectEditPageComponent', (): void => {
       'Titre déjà utilisé.',
     );
     expect(document.activeElement?.id).toBe('edit-title-fr');
+  });
+
+  it('forgets a refused save once its changes are given up', async (): Promise<void> => {
+    const { backend, root, type, submit, settle } = await edit(project('a', 'draft'));
+    const notice = (): Element | null => root.querySelector('form [data-slot="alert"]');
+    await type('edit-title-fr', 'Titre revu');
+    await submit();
+    // The refused text had not changed: giving up the changes does not correct it.
+    backend.expectOne('/api/content/admin/articles/a').flush(
+      {
+        detail: 'Révision refusée',
+        errors: [{ field: 'summary.fr', message: 'Résumé refusé.' }],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await settle();
+    expect(root.textContent).toContain('Résumé refusé.');
+    expect(notice()).not.toBeNull();
+    button(root, 'Abandonner').click();
+    await settle();
+    answer('Abandonner');
+    await settle();
+    // At once: the article is only read again afterwards.
+    expect(root.textContent).not.toContain('Résumé refusé.');
+    expect(notice()).toBeNull();
+    backend.expectOne('/api/content/admin/articles/a');
   });
 
   it('says a save of the article alone is running, then done', async (): Promise<void> => {
@@ -2310,7 +2453,7 @@ describe('AdminProjectEditPageComponent', (): void => {
     button(root, 'Dépublier').click();
     await settle();
     expect(document.querySelector('[data-slot="alert-dialog-content"]')?.textContent).toContain(
-      'Dépublier « Titre a » ?',
+      'Dépublier «\u00a0Titre a\u00a0»\u00a0?',
     );
     answer('Dépublier');
     await flush();
@@ -2374,18 +2517,16 @@ describe('AdminProjectEditPageComponent', (): void => {
     );
     expect(header?.querySelector('h1')?.textContent?.trim()).toBe('Titre a');
     expect(root.querySelectorAll('h1')).toHaveLength(1);
-    // Short of room, a long title ends in an ellipsis: the status beside it keeps its width.
-    expect(header?.querySelector('h1')?.classList).toContain('shrink');
-    expect(header?.querySelector('[data-slot="page-header-meta"]')?.classList).toContain(
-      'shrink-0',
-    );
     expect(header?.querySelector('[data-slot="page-header-meta"]')?.textContent?.trim()).toBe(
       'Publié',
     );
     const actions: string[] = [
       ...(header?.querySelectorAll('[data-slot="page-header-actions"] :is(a, button)') ?? []),
-    ].map((action: Element): string => action.textContent?.trim() ?? '');
-    expect(actions).toEqual(['Propriétés', 'Voir la page', 'Dépublier']);
+    ].map(
+      (action: Element): string =>
+        action.getAttribute('aria-label') ?? action.textContent?.trim() ?? '',
+    );
+    expect(actions).toEqual(['Propriétés', 'Voir la page', 'Autres actions', 'Dépublier']);
     // The row links to the sections, which all stay in the page: no tab set, no language switch.
     expect(root.querySelector('[role="tablist"], [role="tab"], [role="tabpanel"]')).toBeNull();
     expect(header?.querySelector('[role="group"][aria-label^="Langue du champ"]')).toBeNull();
@@ -2447,8 +2588,9 @@ describe('AdminProjectEditPageComponent', (): void => {
     );
     // The title takes the focus first, ahead of the cover button.
     expect(document.activeElement).toBe(sheet?.querySelector('[data-slot="sheet-title"]'));
-    // The template's bound classes reach the panel: a narrow, 20 px padded sheet.
-    expect(sheet?.classList).toContain('max-w-80');
+    // The template's bound classes reach the panel: a narrow, 20 px padded sheet on the ground of the page.
+    expect(sheet?.classList).toContain('max-w-88');
+    expect(sheet?.classList).toContain('bg-surface');
     expect(sheet?.classList).toContain('p-5');
     expect(sheet?.querySelector('[data-slot="cover-placeholder"]')?.textContent?.trim()).toBe(
       'Choisir une image',
@@ -2516,14 +2658,14 @@ describe('AdminProjectsPageComponent', (): void => {
     await settle();
     backend.expectNone('/api/content/admin/articles');
     expect(root.querySelector('tbody tr')?.textContent).toContain('Publié');
-    expect(toasts()).toEqual([['success', '« Titre b » publié.']]);
+    expect(toasts()).toEqual([['success', '«\u00a0Titre b\u00a0» publié.']]);
     expect(descriptions()).toEqual([
       'Le site sera mis à jour automatiquement après les modifications.',
     ]);
     expect(await action(0, 'Dépublier')).toBeTruthy();
   });
 
-  it('offers editing, the public page and the publication change in each row menu', async (): Promise<void> => {
+  it('offers editing, the page, a copy, the publication, the home page and the deletion in each row menu', async (): Promise<void> => {
     const { root, settle, action } = await list(
       [project('a', 'published'), project('b', 'draft')],
       [FRENCH_BUILD],
@@ -2535,21 +2677,31 @@ describe('AdminProjectsPageComponent', (): void => {
     expect(menuItems().map((item: HTMLElement): string => item.textContent?.trim() ?? '')).toEqual([
       'Modifier',
       'Voir la page',
+      'Dupliquer',
       'Dépublier',
+      'Mettre en avant',
+      'SupprimerDépubliez-le d’abord',
     ]);
     expect(menuItems()[0]?.getAttribute('href')).toBe('/admin/articles/a');
     expect(menuItems()[1]?.getAttribute('href')).toBe('/fr/articles/a');
     expect(menuItems()[1]?.getAttribute('target')).toBe('_blank');
     // A destructive entry keeps its neutral text and a danger icon (D37).
-    expect(menuItems()[2]?.getAttribute('data-variant')).not.toBe('danger');
-    expect(menuItems()[2]?.querySelector('ng-icon')?.classList).toContain('text-danger-ink');
+    expect(menuItems()[3]?.getAttribute('data-variant')).not.toBe('danger');
+    expect(menuItems()[3]?.querySelector('ng-icon')?.classList).toContain('text-danger-ink');
+    // The keyboard still reaches the entry that a published article refuses, and hears why.
+    expect(menuItems()[5]?.getAttribute('aria-disabled')).toBe('true');
     root.querySelectorAll('tbody tr')[0]?.querySelector<HTMLButtonElement>('button')?.click();
     await settle();
     await action(1, 'Modifier');
     expect(menuItems().map((item: HTMLElement): string => item.textContent?.trim() ?? '')).toEqual([
       'Modifier',
+      'Aperçu',
+      'Dupliquer',
       'Publier',
+      'Mettre en avant',
+      'Supprimer',
     ]);
+    expect(menuItems()[1]?.getAttribute('href')).toBe('/admin/articles/b/preview');
   });
 
   it('opens the English public page from the row menu of the English build', async (): Promise<void> => {
@@ -2564,7 +2716,7 @@ describe('AdminProjectsPageComponent', (): void => {
   it('names the icon-only row menu button and explains it in a tooltip', async (): Promise<void> => {
     const { root, settle } = await list([project('a', 'published')]);
     const trigger: HTMLButtonElement | null = root.querySelector<HTMLButtonElement>(
-      'tbody tr button[aria-label="Actions pour « Titre a »"]',
+      'tbody tr button[aria-label="Actions pour «\u00a0Titre a\u00a0»"]',
     );
     expect(trigger?.getAttribute('data-slot')).toBe('tooltip-trigger');
     trigger?.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
@@ -2588,7 +2740,10 @@ describe('AdminProjectsPageComponent', (): void => {
     });
     await settle();
     expect(toasts()).toEqual([
-      ['warning', 'L’article a été modifié entre-temps : la liste a été rechargée, recommencez.'],
+      [
+        'warning',
+        'L’article a été modifié entre-temps\u00a0: la liste a été rechargée, recommencez.',
+      ],
     ]);
     expect(root.querySelector('[role="alert"]')).toBeNull();
     expect(root.querySelector('tbody tr')?.textContent).toContain('Publié');
@@ -2605,7 +2760,7 @@ describe('AdminProjectsPageComponent', (): void => {
     expect(toasts()).toEqual([['error', 'Le service ne répond pas. Réessayez dans un moment.']]);
   });
 
-  it('toasts the error when the list does not load', async (): Promise<void> => {
+  it('tells a list that does not load from an empty one, and reads it again', async (): Promise<void> => {
     const { backend, harness, navigation } = await open('/admin/articles');
     await navigation;
     backend
@@ -2613,7 +2768,24 @@ describe('AdminProjectsPageComponent', (): void => {
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
     await flush();
     await harness.fixture.whenStable();
-    expect(toasts()).toEqual([['error', 'Le service ne répond pas. Réessayez dans un moment.']]);
+    const root: HTMLElement = harness.routeNativeElement as HTMLElement;
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      'Impossible de charger les articles',
+    );
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      'Le service ne répond pas. Réessayez dans un moment.',
+    );
+    expect(root.textContent).not.toContain('Aucun article');
+    expect(root.querySelector('content-project-list-dataview')).toBeNull();
+    expect(toasts()).toEqual([]);
+    button(root, 'Réessayer').click();
+    backend
+      .expectOne('/api/content/admin/articles')
+      .flush({ member: [project('a', 'draft')], totalItems: 1 });
+    await flush();
+    await harness.fixture.whenStable();
+    expect(root.querySelector('[role="alert"]')).toBeNull();
+    expect(root.querySelector('tbody tr')?.textContent).toContain('Titre a');
   });
 
   it('unpublishes once confirmed, without reloading the list', async (): Promise<void> => {
@@ -2628,11 +2800,13 @@ describe('AdminProjectsPageComponent', (): void => {
     await settle();
     backend.expectNone('/api/content/admin/articles');
     expect(root.querySelector('tbody tr')?.textContent).toContain('Brouillon');
-    expect(toasts()).toEqual([['success', '« Titre a » retiré du site public.']]);
+    expect(toasts()).toEqual([['success', '«\u00a0Titre a\u00a0» retiré du site public.']]);
     expect(descriptions()).toEqual([
       'Le site sera mis à jour automatiquement après les modifications.',
     ]);
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Actions pour « Titre a »');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Actions pour «\u00a0Titre a\u00a0»',
+    );
   });
 
   it('asks a danger-toned confirmation naming the project, and keeps it published when declined', async (): Promise<void> => {
@@ -2651,7 +2825,7 @@ describe('AdminProjectsPageComponent', (): void => {
     await settle();
     expect(asked).toEqual([
       expect.objectContaining({
-        title: 'Dépublier « Titre a » ?',
+        title: 'Dépublier «\u00a0Titre a\u00a0»\u00a0?',
         confirmLabel: 'Dépublier',
         tone: 'danger',
       }),
@@ -2659,7 +2833,9 @@ describe('AdminProjectsPageComponent', (): void => {
     backend.expectNone('/api/content/admin/articles/a/unpublish');
     expect(root.querySelector('tbody tr')?.textContent).toContain('Publié');
     // The menu item that opened the dialog is gone: the row's menu button takes the focus back.
-    expect(asked[0]?.restoreFocus?.getAttribute('aria-label')).toBe('Actions pour « Titre a »');
+    expect(asked[0]?.restoreFocus?.getAttribute('aria-label')).toBe(
+      'Actions pour «\u00a0Titre a\u00a0»',
+    );
   });
 
   it('shows the cover, the title, the summary and the status of each article', async (): Promise<void> => {
@@ -2679,7 +2855,11 @@ describe('AdminProjectsPageComponent', (): void => {
       '[data-slot="project-thumbnail"]',
     );
     expect(placeholder?.querySelector('img')).toBeNull();
-    expect(placeholder?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
+    // Without a cover, a quiet empty well: no pictogram, no frame, nothing read out.
+    expect(placeholder?.childElementCount).toBe(0);
+    expect(placeholder?.textContent).toBe('');
+    expect(placeholder?.classList).toContain('bg-surface-hover');
+    expect(placeholder?.className).not.toMatch(/\bborder\b/);
     expect(published?.querySelector('td[data-column="titre"] p')?.textContent).toBe('Résumé');
     // The star beside the title carries its meaning in text and in a tooltip.
     const star: Element | null | undefined = published?.querySelector(
@@ -2703,7 +2883,7 @@ describe('AdminProjectsPageComponent', (): void => {
     );
     const title: Element | null | undefined = draft?.querySelector('td[data-column="titre"]');
     expect(title?.querySelector('content-project-status')?.classList).toContain(
-      '@min-[641px]:hidden',
+      '@min-[640px]:hidden',
     );
     expect(status(title)).toEqual(['Brouillon', 'À compléter']);
     // Plain tags in the interface font.
@@ -2759,10 +2939,9 @@ describe('AdminProjectsPageComponent', (): void => {
     expect(cell(1, 'accueil')?.querySelector('[data-slot="data-table-empty-cell"]')).not.toBeNull();
     expect(cell(0, 'completude')?.textContent?.trim()).toBe('Complet');
     expect(cell(1, 'completude')?.textContent?.trim()).toBe('2 à compléter');
-    // The slug is an identifier, in a filled badge in the mono face; the revision is a number.
-    const slug: Element | null | undefined = cell(0, 'slug')?.querySelector('[data-slot="badge"]');
+    // The slug is an identifier, in the mono face; the revision is a number.
+    const slug: Element | null | undefined = cell(0, 'slug')?.querySelector('.font-mono');
     expect(slug?.textContent?.trim()).toBe('/a');
-    expect(slug?.classList).toContain('font-mono');
     expect(cell(0, 'version')?.textContent?.trim()).toBe('4');
     expect(cell(0, 'version')?.querySelector('.font-mono')).toBeNull();
   });
@@ -2814,7 +2993,9 @@ describe('AdminProjectsPageComponent', (): void => {
     };
     await unpublish('a');
     expect(root.querySelectorAll('tbody tr')).toHaveLength(1);
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Actions pour « Titre b »');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(
+      'Actions pour «\u00a0Titre b\u00a0»',
+    );
     await unpublish('b');
     expect(document.activeElement?.getAttribute('href')).toBe('/admin/articles/new');
   });
@@ -2839,7 +3020,9 @@ describe('AdminProjectsPageComponent', (): void => {
     expect(root.querySelector('tbody tr')?.textContent).toContain('Titre b');
     expect(TestBed.inject(Router).url).toBe('/admin/articles?statut=brouillon');
     root
-      .querySelector<HTMLButtonElement>('button[aria-label="Retirer le filtre Statut : Brouillon"]')
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="Retirer le filtre Statut\u00a0: Brouillon"]',
+      )
       ?.click();
     await settle();
     expect(root.querySelectorAll('tbody tr')).toHaveLength(2);
@@ -3008,8 +3191,8 @@ describe('AdminProjectsPageComponent', (): void => {
     root.querySelector<HTMLButtonElement>('[data-bulk-action="publish"]')?.click();
     await settle();
     const dialog: Element | null = document.querySelector('[data-slot="alert-dialog-content"]');
-    expect(dialog?.textContent).toContain('Publier 2 articles ?');
-    expect(dialog?.textContent).toContain("1 article sélectionné n'est pas concerné.");
+    expect(dialog?.textContent).toContain('Publier 2 articles\u00a0?');
+    expect(dialog?.textContent).toContain('1 article sélectionné n’est pas concerné.');
     answer('Publier');
     await settle();
     const first: TestRequest = backend.expectOne('/api/content/admin/articles/a/publish');
@@ -3041,7 +3224,7 @@ describe('AdminProjectsPageComponent', (): void => {
     root.querySelector<HTMLButtonElement>('[data-bulk-action="unpublish"]')?.click();
     await settle();
     expect(document.querySelector('[data-slot="alert-dialog-content"]')?.textContent).toContain(
-      'Dépublier 2 articles ?',
+      'Dépublier 2 articles\u00a0?',
     );
     answer('Dépublier');
     await settle();
@@ -3056,12 +3239,63 @@ describe('AdminProjectsPageComponent', (): void => {
     backend.expectNone('/api/content/admin/articles');
     expect(toasts()).toEqual([['warning', '1 article dépublié sur 2.']]);
     expect(TestBed.inject<ToastService>(ToastService).toasts()[0]?.description).toBe(
-      '1 échec : Le service ne répond pas. Réessayez dans un moment. Le site sera mis à jour automatiquement après les modifications.',
+      '1 échec\u00a0: Le service ne répond pas. Réessayez dans un moment. Le site sera mis à jour automatiquement après les modifications.',
     );
     expect(root.querySelector('[data-slot="selection-bar-count"]')?.textContent?.trim()).toBe(
       '1 sélectionné',
     );
     expect(root.querySelector('tbody tr[data-state="selected"] a')?.textContent).toBe('Titre b');
+  });
+
+  it('gives the focus back to the button of a bulk action that failed', async (): Promise<void> => {
+    const { backend, root, settle } = await list([project('a', 'draft'), project('b', 'draft')]);
+    (root.querySelector('tbody ui-checkbox input') as HTMLInputElement).click();
+    await settle();
+    // No confirmation, whose dialog would give the focus back by itself.
+    const pressed: HTMLButtonElement = root.querySelector(
+      '[data-bulk-action="feature"]',
+    ) as HTMLButtonElement;
+    pressed.focus();
+    pressed.click();
+    await settle();
+    // A browser drops the focus of a button that is disabled under it. jsdom keeps it there and ignores `blur()`:
+    // another element takes the focus, then leaves with it.
+    const other: HTMLButtonElement = document.body.appendChild(document.createElement('button'));
+    other.focus();
+    other.remove();
+    expect(document.activeElement).toBe(document.body);
+    backend
+      .expectOne('/api/content/admin/articles/a')
+      .flush(null, { status: 500, statusText: 'Internal Server Error' });
+    await settle();
+    expect(document.activeElement?.getAttribute('data-bulk-action')).toBe('feature');
+  });
+
+  it('gives the focus to the creation link when a bulk action takes the rows out of the filter', async (): Promise<void> => {
+    const { backend, root, settle } = await list(
+      [project('a', 'published'), project('b', 'published')],
+      [],
+      '/admin/articles?statut=publie',
+    );
+    const box: HTMLInputElement = root.querySelector('tbody ui-checkbox input') as HTMLInputElement;
+    box.focus();
+    box.click();
+    await settle();
+    const pressed: HTMLButtonElement = root.querySelector(
+      '[data-bulk-action="unpublish"]',
+    ) as HTMLButtonElement;
+    pressed.focus();
+    pressed.click();
+    await settle();
+    answer('Dépublier');
+    await settle();
+    backend
+      .expectOne('/api/content/admin/articles/a/unpublish')
+      .flush({ ...project('a', 'draft'), version: 5 });
+    await settle();
+    expect(root.querySelector('[data-slot="selection-bar-panel"]')).toBeNull();
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(1);
+    expect(document.activeElement?.getAttribute('href')).toBe('/admin/articles/new');
   });
 
   it('features drafts without a confirmation, through a revision of each', async (): Promise<void> => {
@@ -3096,9 +3330,9 @@ describe('AdminProjectsPageComponent', (): void => {
     root.querySelector<HTMLButtonElement>('[data-bulk-action="unfeature"]')?.click();
     await settle();
     expect(document.querySelector('[data-slot="alert-dialog-content"]')?.textContent).toContain(
-      "Retirer « Titre a » de l'accueil ?",
+      'Retirer «\u00a0Titre a\u00a0» de l’accueil\u00a0?',
     );
-    answer("Retirer de l'accueil");
+    answer('Retirer de l’accueil');
     await settle();
     backend
       .expectOne('/api/content/admin/articles/a')
@@ -3114,7 +3348,7 @@ describe('AdminProjectsPageComponent', (): void => {
     await settle();
     expect(toasts()).toEqual([['error', 'Aucun article modifié sur 1.']]);
     expect(descriptions()).toEqual([
-      '1 échec : Un article a été modifié entre-temps : la liste a été rechargée, recommencez.',
+      '1 échec\u00a0: Un article a été modifié entre-temps\u00a0: la liste a été rechargée, recommencez.',
     ]);
     // The failed project stays selected, in its reloaded version.
     expect(root.querySelector('[data-slot="selection-bar-count"]')?.textContent?.trim()).toBe(
@@ -3160,11 +3394,11 @@ describe('ADMIN_CONTENT_ROUTES', (): void => {
     expect(write.request.body.title.en).toHaveLength(4000);
     write.flush(project('a', 'draft'));
   });
-  it('lists the projects at the root, creates one on new and edits one by id', (): void => {
+  it('lists the projects at the root, edits one, new or saved, and previews it by id', (): void => {
     expect(ADMIN_CONTENT_ROUTES.map((route): string | undefined => route.path)).toEqual([
       '',
-      'new',
       ':id',
+      ':id/preview',
     ]);
   });
   it('reuses the editor for another ID but clears its old projection before the new answer', async (): Promise<void> => {
@@ -3181,6 +3415,16 @@ describe('ADMIN_CONTENT_ROUTES', (): void => {
     expect(
       harness.routeNativeElement?.querySelector<HTMLInputElement>('#edit-title-fr')?.value,
     ).toBe('Titre b');
+    // The address of a new article empties it.
+    await harness.navigateByUrl('/admin/articles/new');
+    await flush();
+    await harness.fixture.whenStable();
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent?.trim()).toBe(
+      'Nouvel article',
+    );
+    expect(
+      harness.routeNativeElement?.querySelector<HTMLInputElement>('#edit-title-fr')?.value,
+    ).toBe('');
   });
 
   it('protects dirty navigation, browser exit and an accepted pending write', async (): Promise<void> => {

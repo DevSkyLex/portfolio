@@ -2,11 +2,14 @@
   <h1 uiPageHeaderTitle i18n="@@admin.security.title">Sécurité</h1>
 </ui-page-header>
 
-<div
-  class="flex w-full min-w-0 flex-1 flex-col px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-8 @max-[640px]:px-4 @max-[640px]:py-6"
->
+<div class="flex w-full min-w-0 flex-1 flex-col gutter py-6 @max-[640px]:py-4">
   <div [class]="settings.layout">
-    <section [class]="settings.section" aria-labelledby="sign-in-title">
+    <section
+      uiTile
+      class="animate-arrive motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="sign-in-title"
+    >
       <header [class]="settings.header">
         <h2 id="sign-in-title" [class]="settings.title" i18n="@@admin.security.signIn.title">
           Connexion
@@ -23,14 +26,14 @@
 
       <div class="flex min-w-0 flex-col gap-6">
         @if (store.loadCallState().error; as error) {
-          <div uiAlert variant="danger" class="px-3 py-2.5 text-[13px]/5">
-            <ng-icon [svg]="icons.error" size="14" aria-hidden="true" />
-            <p class="col-start-2">{{ error.message }}</p>
-            <div class="col-start-2 mt-1.5">
+          <div uiAlert variant="danger" class="self-start" [class]="settings.alert">
+            <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+            <p uiAlertTitle>{{ error.message }}</p>
+            <div uiAlertDescription>
               <button
                 uiBtn
-                size="xs"
-                class="pointer-coarse:h-10"
+                size="sm"
+                class="mt-2 pointer-coarse:h-10"
                 variant="secondary"
                 type="button"
                 [disabled]="store.loading()"
@@ -49,36 +52,43 @@
           <div [class]="setting.list">
             <div [class]="setting.row" data-slot="setting-row">
               <div [class]="setting.text">
-                <h3
-                  id="two-factor-title"
-                  [class]="setting.title"
-                  i18n="@@admin.security.twoFactor.title"
-                >
-                  Double authentification
-                </h3>
-                @if (enabled === null) {
-                  <div class="flex h-5 items-center" role="status">
-                    <span class="sr-only" i18n="@@admin.security.loading">Chargement…</span>
-                    <span uiSkeleton class="h-3 w-20 rounded-full"></span>
-                  </div>
-                } @else if (enabled) {
-                  <p [class]="setting.status">
+                <div [class]="setting.heading">
+                  <h3
+                    id="two-factor-title"
+                    [class]="setting.title"
+                    i18n="@@admin.security.twoFactor.title"
+                  >
+                    Double authentification
+                  </h3>
+                  @if (enabled === null) {
+                    <span role="status">
+                      <span class="sr-only" i18n="@@admin.security.loading">Chargement…</span>
+                      <span uiSkeleton class="block h-5 w-20 rounded-xs"></span>
+                    </span>
+                  } @else if (enabled) {
+                    <span
+                      uiBadge
+                      dot
+                      variant="success"
+                      appearance="ghost"
+                      class="-ms-1.5"
+                      i18n="@@admin.security.twoFactor.onBadge"
+                      >Activée</span
+                    >
+                  } @else {
                     <span
                       uiBadge
                       dot
                       appearance="ghost"
-                      variant="success"
-                      class="h-5 px-0 ps-0 text-[13px]/5 font-normal"
-                      i18n="@@admin.security.twoFactor.onBadge"
-                      >Activée</span
+                      class="-ms-1.5"
+                      i18n="@@admin.security.twoFactor.off"
+                      >Désactivée</span
                     >
-                  </p>
-                } @else {
-                  <p [class]="setting.status" i18n="@@admin.security.twoFactor.off">Désactivée</p>
-                }
+                  }
+                </div>
               </div>
               @if (enabled === null) {
-                <span uiSkeleton class="h-7 w-20 shrink-0 rounded-full"></span>
+                <span uiSkeleton class="h-9 w-24 shrink-0 rounded-full"></span>
               } @else {
                 <!--
                   One button for both states, never `disabled`: it takes the focus back when its dialog
@@ -86,7 +96,7 @@
                 -->
                 <button
                   uiBtn
-                  size="xs"
+                  size="sm"
                   class="shrink-0 pointer-coarse:h-10"
                   type="button"
                   aria-describedby="two-factor-title"
@@ -110,7 +120,7 @@
                   Appareils approuvés
                 </h3>
                 @if (enabled === null) {
-                  <div class="flex h-5 items-center">
+                  <div class="flex h-6 items-center">
                     <span uiSkeleton class="h-3 w-80 max-w-full rounded-full"></span>
                   </div>
                 } @else if (enabled) {
@@ -145,39 +155,29 @@
 
 <ng-template #enroll>
   <div uiDialogHeader variant="bar">
-    <h2
-      uiDialogTitle
-      class="font-sans text-[16px]/6 font-semibold"
-      i18n="@@admin.security.enable.title"
-    >
-      Activer la double authentification
-    </h2>
+    <h2 uiDialogTitle i18n="@@admin.security.enable.title">Activer la double authentification</h2>
     @if (material()) {
-      <p uiDialogDescription class="text-[13px]/5" i18n="@@admin.security.enable.scanDescription">
+      <p uiDialogDescription i18n="@@admin.security.enable.scanDescription">
         Scannez le QR code avec votre application d’authentification, ou saisissez la clé à la main,
         puis entrez le code qu’elle affiche.
       </p>
     } @else {
-      <p
-        uiDialogDescription
-        class="text-[13px]/5"
-        i18n="@@admin.security.enable.passwordDescription"
-      >
+      <p uiDialogDescription i18n="@@admin.security.enable.passwordDescription">
         Une nouvelle clé est générée après la confirmation du mot de passe.
       </p>
     }
   </div>
   @if (material(); as enrollment) {
-    <div class="flex items-start gap-4 max-sm:flex-col">
+    <div class="flex items-center gap-6 max-sm:flex-col max-sm:items-start">
       <identity-qr-code
-        class="size-40 shrink-0 overflow-hidden rounded-lg border border-border"
+        class="size-44 shrink-0 overflow-hidden rounded-xl"
         label="QR code de la clé, à scanner avec l’application d’authentification"
         i18n-label="@@admin.security.enable.qrLabel"
         [value]="enrollment.provisioningUri"
       />
       <div class="flex min-w-0 flex-col gap-1.5">
         <p
-          class="text-[13px]/5 font-medium text-fg"
+          class="text-sm/5 font-medium text-fg"
           id="two-factor-secret-label"
           i18n="@@admin.security.enable.keyLabel"
         >
@@ -185,7 +185,7 @@
         </p>
         <div class="flex items-start gap-1">
           <code
-            class="min-w-0 font-mono text-[13px]/6 break-words text-fg"
+            class="min-w-0 font-mono text-sm/6 break-words text-fg"
             aria-labelledby="two-factor-secret-label"
             >{{ secretGroups() }}</code
           >
@@ -201,7 +201,7 @@
             i18n-uiTooltip="@@admin.security.enable.copyKeyTooltip"
             (click)="copySecret()"
           >
-            <ng-icon [svg]="icons.copy" size="14" aria-hidden="true" />
+            <ng-icon [svg]="icons.copy" size="16" strokeWidth="2.25" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -224,14 +224,10 @@
 
 <ng-template #remove>
   <div uiDialogHeader variant="bar">
-    <h2
-      uiDialogTitle
-      class="font-sans text-[16px]/6 font-semibold"
-      i18n="@@admin.security.disable.title"
-    >
+    <h2 uiDialogTitle i18n="@@admin.security.disable.title">
       Désactiver la double authentification
     </h2>
-    <p uiDialogDescription class="text-[13px]/5" i18n="@@admin.security.disable.description">
+    <p uiDialogDescription i18n="@@admin.security.disable.description">
       La connexion ne demandera plus que le mot de passe. La clé est supprimée et les appareils
       approuvés sont oubliés.
     </p>

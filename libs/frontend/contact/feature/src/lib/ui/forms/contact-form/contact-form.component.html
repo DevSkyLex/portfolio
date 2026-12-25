@@ -12,24 +12,30 @@
     [required]="true"
     [error]="error('subject')"
   >
-    <!-- Bound by hand: [formField] would flag the select before the visitor has touched it. -->
+    <!-- Bound by hand: [formField] would flag the select before the visitor has touched it. The list takes the width of its
+         field and a height for which one side of the field has room; a long name goes on several lines. -->
     <ui-select
       triggerId="contact-subject"
       i18n-placeholder="@@contact.field.subject.placeholder"
       placeholder="Choisir un objet"
       [required]="true"
       [ariaDescribedby]="describedBy('subject') ?? undefined"
+      panelClass="max-h-[min(20rem,40dvh)] w-0 min-w-full"
       [value]="contactForm.subject().value()"
       (valueChange)="choose($event)"
       (touch)="contactForm.subject().markAsTouched()"
     >
-      @for (subject of subjects; track subject.value) {
-        <ui-select-option [value]="subject.value">{{ subject.label }}</ui-select-option>
+      @for (subject of subjects(); track subject.value) {
+        <ui-select-option
+          class="shrink-0 py-2 wrap-anywhere whitespace-normal in-[[data-text],[data-spacing],[data-font]]:hyphens-auto [&>span]:whitespace-normal"
+          [value]="subject.value"
+          >{{ subject.label }}</ui-select-option
+        >
       }
     </ui-select>
   </ui-field>
 
-  <div class="grid gap-x-5 gap-y-5 @min-[520px]:grid-cols-2">
+  <div class="grid gap-x-5 gap-y-5 @min-[32.5rem]:grid-cols-2">
     <ui-field
       i18n-label="@@contact.field.name"
       label="Nom"
@@ -42,6 +48,8 @@
         id="contact-name"
         type="text"
         autocomplete="name"
+        i18n-placeholder="@@contact.field.name.placeholder"
+        placeholder="Camille Martin"
         aria-required="true"
         [formField]="contactForm.name"
         [attr.aria-invalid]="error('name') ? 'true' : null"
@@ -61,6 +69,8 @@
         type="email"
         autocomplete="email"
         inputmode="email"
+        i18n-placeholder="@@contact.field.email.placeholder"
+        placeholder="camille.martin@example.com"
         aria-required="true"
         [formField]="contactForm.email"
         [attr.aria-invalid]="error('email') ? 'true' : null"
@@ -80,13 +90,15 @@
       uiTextarea
       id="contact-message"
       rows="5"
+      i18n-placeholder="@@contact.field.message.placeholder"
+      placeholder="Décrivez votre projet ou le poste, et vos délais."
       aria-required="true"
       [formField]="contactForm.message"
       [attr.aria-invalid]="error('message') ? 'true' : null"
       [attr.aria-describedby]="describedBy('message')"
     ></textarea>
     <p
-      class="ml-auto text-[13px]/5 whitespace-nowrap text-fg-faint tabular-nums"
+      class="ml-auto text-[0.8125rem]/5 whitespace-nowrap text-fg-faint tabular-nums"
       uiFieldAside
       aria-hidden="true"
     >
@@ -108,9 +120,12 @@
 
   <div class="flex flex-col items-start gap-5">
     <button
-      class="@max-[520px]:w-full"
+      class="@max-[32.5rem]:w-full"
       uiBtn
       type="submit"
+      [class]="
+        texts()?.send ? 'h-auto min-h-10 max-w-full py-2 wrap-anywhere whitespace-normal' : ''
+      "
       [attr.aria-busy]="pending()"
       [disabled]="pending()"
     >
@@ -121,13 +136,13 @@
         ></span>
         <ng-container i18n="@@contact.sending">Envoi en cours</ng-container>
       } @else {
-        <ng-container i18n="@@contact.send">Envoyer le message</ng-container>
+        <ng-container>{{ texts()?.send ?? sendLabel }}</ng-container>
       }
     </button>
     <p class="max-w-measure text-sm text-pretty text-fg-muted">
       <ng-container i18n="@@contact.privacy"
-        >Vos informations servent uniquement à vous répondre ; le message est supprimé au bout de
-        trois ans.</ng-container
+        >Vos informations servent uniquement à vous répondre&nbsp;; le message est supprimé au bout
+        de trois ans.</ng-container
       >&ngsp;<a
         class="text-fg underline decoration-border-hover underline-offset-4 hover:decoration-current"
         routerLink="/privacy"

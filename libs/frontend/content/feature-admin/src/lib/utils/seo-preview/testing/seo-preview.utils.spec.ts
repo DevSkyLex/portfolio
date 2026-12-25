@@ -38,6 +38,8 @@ describe('seoPreview', (): void => {
     expect(seoPreview({ ...blank, title: { fr: '', en: '' } }, 'fr', 'library-trails').title).toBe(
       'Valentin Fortin',
     );
+    // A new article has no address before its title.
+    expect(seoPreview(blank, 'fr', '').breadcrumb).toBe('valentin-fortin.pro › fr › articles');
   });
 
   it('shows the custom texts as they are, trimmed', (): void => {

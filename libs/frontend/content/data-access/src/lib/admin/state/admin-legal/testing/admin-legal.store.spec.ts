@@ -119,14 +119,30 @@ describe('AdminLegalStore', (): void => {
     expect(store.documents()?.notice.version).toBe(5);
   });
 
-  it('keeps a failed reload visible, and ignores a read answered after the page left', async (): Promise<void> => {
+  it('keeps the conflict when the reload fails, with the reason of the failure', async (): Promise<void> => {
     const { store, backend } = await setup();
+    const saving: Promise<AdminLegalDocument | null> = store.save(
+      'privacy',
+      dto('privacy', 1).body,
+    );
+    backend
+      .expectOne({ method: 'PUT', url: `${BASE}/privacy` })
+      .flush(
+        { status: 412, code: 'content.version-mismatch', title: 'Changed.' },
+        { status: 412, statusText: 'Precondition Failed' },
+      );
+    await saving;
     const reloading: Promise<AdminLegalDocument | null> = store.reload('privacy');
     backend.expectOne(`${BASE}/privacy`).flush(null, { status: 503, statusText: 'Unavailable' });
     expect(await reloading).toBeNull();
-    expect(store.writeError()?.status).toBe(503);
+    expect(store.conflict()).toBe('privacy');
+    expect(store.loadCallState().error?.status).toBe(503);
     store.resetWriteState();
     expect(store.writeKind()).toBeNull();
+  });
+
+  it('ignores a read answered after the page left', async (): Promise<void> => {
+    const { store, backend } = await setup();
     const loading: Promise<unknown> = store.load();
     store.cancelRead();
     backend.expectOne(`${BASE}/notice`).flush(dto('notice', 9));

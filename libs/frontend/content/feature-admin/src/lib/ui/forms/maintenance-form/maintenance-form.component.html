@@ -1,13 +1,18 @@
 <!-- Focusable from code: the save bar hands it the focus of the buttons it removes. -->
 <form
   id="maintenance-form"
-  class="flex flex-1 flex-col gap-6 outline-none"
+  class="flex flex-1 flex-col gap-5 outline-none"
   tabindex="-1"
   novalidate
   (submit)="onSubmit($event)"
 >
   <div [class]="settings.layout">
-    <section [class]="settings.section" aria-labelledby="maintenance-state">
+    <section
+      uiTile
+      class="animate-arrive motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="maintenance-state"
+    >
       <header [class]="settings.header">
         <h2 id="maintenance-state" [class]="settings.title" i18n="@@admin.maintenance.form.state">
           État du site
@@ -22,7 +27,7 @@
         [class]="settings.fields"
         [disabled]="pending()"
       >
-        <div class="flex min-w-0 items-start gap-3">
+        <div class="flex min-w-0 items-start gap-4">
           <button
             id="maintenance-enabled"
             uiSwitch
@@ -32,9 +37,9 @@
             [formField]="maintenanceForm.enabled"
           ></button>
           <div class="flex min-w-0 flex-col gap-1">
-            <div class="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
+            <div class="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
               <label
-                class="text-[13px]/5 font-medium text-fg"
+                class="text-[0.9375rem]/6 font-medium text-fg"
                 for="maintenance-enabled"
                 i18n="@@admin.maintenance.form.enabled"
                 >Mode maintenance</label
@@ -44,6 +49,7 @@
                 <span
                   uiBadge
                   dot
+                  appearance="ghost"
                   variant="warning"
                   id="maintenance-enabled-status"
                   i18n="@@admin.maintenance.form.siteDown"
@@ -53,6 +59,7 @@
                 <span
                   uiBadge
                   dot
+                  appearance="ghost"
                   variant="success"
                   id="maintenance-enabled-status"
                   i18n="@@admin.maintenance.form.siteUp"
@@ -62,7 +69,7 @@
             </div>
             <p
               id="maintenance-enabled-description"
-              class="text-[13px]/5 text-fg-muted"
+              class="max-w-[70ch] text-sm/6 text-pretty text-fg-muted"
               i18n="@@admin.maintenance.form.enabledEffect"
             >
               Activé, il affiche l’écran de maintenance sur toutes les pages publiques (HTTP 503,
@@ -73,7 +80,12 @@
       </fieldset>
     </section>
 
-    <section [class]="settings.section" aria-labelledby="maintenance-screen">
+    <section
+      uiTile
+      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
+      [class]="settings.section"
+      aria-labelledby="maintenance-screen"
+    >
       <header [class]="settings.header">
         <h2 id="maintenance-screen" [class]="settings.title" i18n="@@admin.maintenance.form.screen">
           Écran de maintenance
@@ -82,6 +94,11 @@
           Le message est facultatif et s’affiche sous le titre de l’écran. Sans message, l’écran
           affiche «&nbsp;Le site revient très vite.&nbsp;» Sans texte anglais, le français est
           repris.
+        </p>
+        <p [class]="settings.description" i18n="@@admin.maintenance.form.screenLinks">
+          L’écran montre aussi l’adresse e-mail et les liens de la page
+          <a routerLink="/admin/information" [class]="link">Informations</a>. Son titre se modifie
+          dans <a routerLink="/admin/site" [class]="link" [queryParams]="{ tab: 'texts' }">Site</a>.
         </p>
       </header>
       <fieldset
@@ -94,8 +111,8 @@
         @let id = 'maintenance-message-' + lang;
         @let error = messageError(lang);
         @let length = messageLength(lang);
-        <ui-field size="sm" [label]="label" [controlId]="id" [error]="error">
-          <content-locale-switch
+        <ui-field [label]="label" [controlId]="id" [error]="error">
+          <ui-locale-switch
             uiFieldLabelAside
             [label]="label"
             [states]="localeStates()"
@@ -104,10 +121,8 @@
           />
           <textarea
             uiInput
-            size="sm"
             multiline
             rows="4"
-            class="text-[14px]/5.5"
             [id]="id"
             [attr.aria-label]="fieldName(label, lang)"
             [attr.lang]="lang"
@@ -116,10 +131,11 @@
           ></textarea>
           <span
             uiFieldAside
-            class="ms-auto shrink-0 text-[12px]/4 tabular-nums"
+            class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
             [class]="length > max ? 'text-danger-ink' : 'text-fg-muted'"
             [id]="id + '-count'"
-            ><span class="sr-only" i18n="@@admin.maintenance.form.characters">Caractères : </span
+            ><span class="sr-only" i18n="@@admin.maintenance.form.characters"
+              >Caractères&nbsp;: </span
             >{{ length }} / {{ max }}</span
           >
         </ui-field>
@@ -127,5 +143,5 @@
     </section>
   </div>
 
-  <content-save-bar [dirty]="dirty()" [pending]="pending()" (discarded)="discard()" />
+  <ui-save-bar [dirty]="dirty()" [pending]="pending()" (discarded)="discard()" />
 </form>

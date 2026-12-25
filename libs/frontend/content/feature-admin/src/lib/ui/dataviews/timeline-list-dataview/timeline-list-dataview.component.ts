@@ -20,25 +20,31 @@ import {
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideEllipsis, lucidePencil, lucideTrash2 } from '@ng-icons/lucide';
-import type { AdminTimelineEntry, TimelineKind } from '@vfortin/content-web-data-access/admin';
+import type {
+  AdminMedia,
+  AdminTimelineEntry,
+  TimelineKind,
+} from '@vfortin/content-web-data-access/admin';
 import { techDefinition } from '@vfortin/content-web-ui';
 import {
   BadgeDirective,
   ButtonDirective,
+  DATA_TABLE_INITIAL_STATE,
   DataTableCellDirective,
-  DataTableEmptyCellComponent,
   DataTableComponent,
+  DataTableEmptyCellComponent,
   DataTableEmptyDirective,
   DropdownMenuContentDirective,
   DropdownMenuItemDirective,
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
+  KeyComponent,
   SelectionBarComponent,
   TooltipDirective,
+  bindPunctuation,
   type DataTableColumn,
   type DataTableFacet,
-  DATA_TABLE_INITIAL_STATE,
   type DataTableLabels,
   type DataTableState,
   type DataTableSearchPredicate,
@@ -82,6 +88,7 @@ import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/u
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     RouterLink,
     SelectionBarComponent,
@@ -246,6 +253,19 @@ export class TimelineListDataviewComponent {
   );
 
   /**
+   * Property illustrated
+   * @readonly
+   *
+   * @description
+   * Whether an entry of the list has a logo, so that every title starts on the same edge.
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly illustrated: Signal<boolean> = computed<boolean>((): boolean =>
+    this.entries().some((entry: AdminTimelineEntry): boolean => this.logo(entry) !== null),
+  );
+
+  /**
    * Property labels
    * @readonly
    *
@@ -355,6 +375,17 @@ export class TimelineListDataviewComponent {
   protected readonly period: typeof timelinePeriod = timelinePeriod;
 
   /**
+   * Property bind
+   * @readonly
+   *
+   * @description
+   * Keeps the French punctuation with its word: a wrapped title never starts a line with its question mark.
+   *
+   * @type {typeof bindPunctuation}
+   */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
+  /**
    * Property icons
    * @readonly
    *
@@ -422,7 +453,21 @@ export class TimelineListDataviewComponent {
    * @returns {string} Label naming the entry by its French title.
    */
   protected actionsLabel(entry: AdminTimelineEntry): string {
-    return $localize`:@@admin.timeline.row.actions:Actions pour « ${entry.title.fr}:title: »`;
+    return $localize`:@@admin.timeline.row.actions:Actions pour «\u00a0${entry.title.fr}:title:\u00a0»`;
+  }
+
+  /**
+   * Method logo
+   * @method logo
+   *
+   * @description
+   * Address of the logo of an entry.
+   *
+   * @param {AdminTimelineEntry} entry - Entry of the row.
+   * @returns {string | null} Address of the picture, `null` without one.
+   */
+  protected logo(entry: AdminTimelineEntry): string | null {
+    return entry.media.find(({ id }: AdminMedia): boolean => id === entry.logo)?.src ?? null;
   }
 
   /**

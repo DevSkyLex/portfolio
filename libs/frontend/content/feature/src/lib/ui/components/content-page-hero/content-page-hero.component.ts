@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, type InputSignal } from '@angular/core';
-import type { Params } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  type InputSignal,
+  type Signal,
+} from '@angular/core';
+import { bindPunctuation } from '@vfortin/ui';
 import { BackLinkComponent } from '@internal/content-web-feature/lib/ui/components/back-link/back-link.component';
 
 /**
@@ -12,19 +19,21 @@ import { BackLinkComponent } from '@internal/content-web-feature/lib/ui/componen
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="wrap pt-10 pb-16 @max-[768px]/page:pt-3 @max-[768px]/page:pb-12">
-      <content-back-link
-        [link]="backLink()"
-        [queryParams]="backQueryParams()"
-        [label]="backLabel()"
-      />
+    <section class="wrap pt-10 pb-16 @max-[48rem]/page:pt-3 @max-[48rem]/page:pb-12">
+      <content-back-link [link]="backLink()" [label]="backLabel()" />
       <header
-        class="mt-7 flex flex-col items-start gap-7 @max-[768px]/page:mt-4 @max-[768px]/page:gap-5"
+        class="mt-7 flex flex-col items-start gap-7 @max-[48rem]/page:mt-4 @max-[48rem]/page:gap-5"
       >
+        <!-- As wide as the page when the owner wrote it: its longest word stays whole on a phone, or breaks. -->
         <h1
-          class="max-w-[18ch] font-display text-hero text-balance text-fg @max-[768px]/page:text-hero-sm"
+          class="max-w-[18ch] animate-arrive font-display text-hero text-balance text-fg motion-reduce:animate-none @max-[48rem]/page:text-hero-sm"
+          [class]="
+            ownerTitle() === null
+              ? ''
+              : 'w-full wrap-break-word @max-[48rem]/page:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9)]/[1.15]'
+          "
         >
-          {{ title() }}
+          {{ heading() }}
         </h1>
         <ng-content />
       </header>
@@ -35,10 +44,15 @@ export class ContentPageHeroComponent {
   // #region Properties
   public readonly title: InputSignal<string> = input.required<string>();
 
+  /** Title that the owner wrote in place of the one of the site, which `null` keeps. */
+  public readonly ownerTitle: InputSignal<string | null> = input<string | null>(null);
+
   public readonly backLink: InputSignal<string> = input.required<string>();
 
-  public readonly backQueryParams: InputSignal<Params | null> = input<Params | null>(null);
-
   public readonly backLabel: InputSignal<string> = input.required<string>();
+
+  protected readonly heading: Signal<string> = computed<string>((): string =>
+    bindPunctuation(this.ownerTitle() ?? this.title()),
+  );
   // #endregion
 }

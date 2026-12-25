@@ -125,7 +125,10 @@ export class FieldComponent implements FieldHost {
    * @type {Signal<string>}
    */
   protected readonly labelClasses: Signal<string> = computed<string>(
-    () => ({ sm: 'text-[13px]/5', md: 'text-[14px]/5', lg: 'text-[15px]/5' })[this.size()],
+    () =>
+      ({ sm: 'text-[0.8125rem]/5', md: 'text-[0.875rem]/5', lg: 'text-[0.9375rem]/5' })[
+        this.size()
+      ],
   );
 
   /**
@@ -138,7 +141,7 @@ export class FieldComponent implements FieldHost {
    * @type {Signal<string>}
    */
   protected readonly messageClasses: Signal<string> = computed<string>(() =>
-    this.size() === 'sm' ? 'text-[12px]/4' : 'text-sm',
+    this.size() === 'sm' ? 'text-[0.75rem]/4' : 'text-sm',
   );
 
   /**

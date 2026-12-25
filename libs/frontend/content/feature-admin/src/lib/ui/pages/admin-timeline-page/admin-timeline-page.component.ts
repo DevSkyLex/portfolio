@@ -18,19 +18,18 @@ import {
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucidePlus } from '@ng-icons/lucide';
+import { lucidePlus } from '@ng-icons/lucide';
 import {
   type AdminTimelineEntry,
   AdminTimelineStore,
   type TimelineKind,
 } from '@vfortin/content-web-data-access/admin';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
   ButtonDirective,
   ConfirmDialogService,
+  FormAlertsComponent,
   PAGE_HEADER_IMPORTS,
+  restoreFocus,
   ToastService,
 } from '@vfortin/ui';
 import { TIMELINE_KIND_TEXTS } from '@internal/content-web-feature-admin/lib/constants/timeline-kind-texts.constants';
@@ -56,7 +55,7 @@ import { timelineDocumentTitle } from '@internal/content-web-feature-admin/lib/u
  * order, D36 timeline selection revision), offers « Nouvelle expérience » / « Nouvelle formation » in
  * the page header (D43), opens the editor of an activated row, deletes after a danger confirmation
  * (focus back on the row's menu button, or on the next row's once it is gone), and toasts each outcome with the site rebuild notice. A
- * version conflict reloads the list and warns; a failed load stays an inline alert offering to retry.
+ * version conflict reloads the list and warns; a failed load leaves a tile offering to retry.
  * The selection bar deletes the checked entries after one danger confirmation, one after the other,
  * each with its own version (every deletion answers the remaining list and its new version); one
  * toast gives the count, a partial failure as a warning that keeps the failed entries selected, and a
@@ -66,10 +65,8 @@ import { timelineDocumentTitle } from '@internal/content-web-feature-admin/lib/u
 @Component({
   selector: 'content-admin-timeline-page',
   imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
     ButtonDirective,
+    FormAlertsComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     RouterLink,
@@ -179,10 +176,8 @@ export class AdminTimelinePageComponent {
    */
   protected readonly icons: {
     readonly create: typeof lucidePlus;
-    readonly error: typeof lucideCircleAlert;
   } = {
     create: lucidePlus,
-    error: lucideCircleAlert,
   } as const;
 
   /**
@@ -323,8 +318,28 @@ export class AdminTimelinePageComponent {
    *
    * @returns {Promise<void>} Completion after the load.
    */
-  protected reload(): Promise<void> {
+  private reload(): Promise<void> {
     return this.store.load(this.kind());
+  }
+
+  /**
+   * Method retry
+   * @method retry
+   *
+   * @description
+   * Loads the list again after a failure. The button pressed leaves with its alert: the focus goes to that of the
+   * next failure, else to the first control of the list; the search field is
+   * passed over, because it would open the keyboard of a phone.
+   *
+   * @returns {Promise<void>} Completion after the load.
+   */
+  protected async retry(): Promise<void> {
+    await this.reload();
+    restoreFocus(
+      this.host,
+      'ui-form-alerts button, content-timeline-list-dataview :is(a, button)',
+      this.injector,
+    );
   }
 
   /**
@@ -354,7 +369,7 @@ export class AdminTimelinePageComponent {
   protected async remove(entry: AdminTimelineEntry): Promise<void> {
     const trigger: HTMLButtonElement | null = this.dataview()?.actionsTrigger(entry) ?? null;
     const confirmed: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.timeline.confirm.delete.title:Supprimer « ${entry.title.fr}:title: » ?`,
+      title: $localize`:@@admin.timeline.confirm.delete.title:Supprimer «\u00a0${entry.title.fr}:title:\u00a0»\u00a0?`,
       description: $localize`:@@admin.timeline.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.timeline.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.timeline.action.cancel:Annuler`,
@@ -370,9 +385,8 @@ export class AdminTimelinePageComponent {
       this.injector,
     );
     if (await this.store.remove(entry)) {
-      keepFocus();
       this.toasts.success(
-        $localize`:@@admin.timeline.toast.deleted:« ${entry.title.fr}:title: » supprimée.`,
+        $localize`:@@admin.timeline.toast.deleted:«\u00a0${entry.title.fr}:title:\u00a0» supprimée.`,
         {
           description: withSiteRebuildNotice(),
         },
@@ -380,6 +394,7 @@ export class AdminTimelinePageComponent {
     } else {
       await this.reportFailure();
     }
+    keepFocus();
   }
 
   /**
@@ -401,8 +416,8 @@ export class AdminTimelinePageComponent {
     const one: boolean = entries.length === 1;
     const confirmed: boolean = await this.confirmations.confirm({
       title: one
-        ? $localize`:@@admin.timeline.confirm.delete.title:Supprimer « ${entries[0]?.title.fr}:title: » ?`
-        : $localize`:@@admin.timeline.confirm.deleteMany.title:Supprimer ${timelineCount(texts, entries.length, this.locale)}:count: ?`,
+        ? $localize`:@@admin.timeline.confirm.delete.title:Supprimer «\u00a0${entries[0]?.title.fr}:title:\u00a0»\u00a0?`
+        : $localize`:@@admin.timeline.confirm.deleteMany.title:Supprimer ${timelineCount(texts, entries.length, this.locale)}:count:\u00a0?`,
       description: one
         ? $localize`:@@admin.timeline.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`
         : $localize`:@@admin.timeline.confirm.deleteMany.consequence:Elles disparaîtront du site public. Cette action est définitive.`,
@@ -438,6 +453,8 @@ export class AdminTimelinePageComponent {
     this.selection.set(
       this.store.entries().filter((e: AdminTimelineEntry): boolean => kept.has(e.id)),
     );
+    // A disabled button loses the focus: the bar that stays open for the failures gives it back.
+    restoreFocus(this.host, '[data-bulk-action="delete"]', this.injector);
   }
 
   /**
@@ -470,7 +487,7 @@ export class AdminTimelinePageComponent {
     const reason: string = conflict
       ? texts.listConflict
       : (message ?? $localize`:@@admin.timeline.toast.requestFailed:La requête a échoué.`);
-    const description: string = $localize`:@@admin.timeline.toast.failureReason:${timelineFailures(failures, this.locale)}:failures: : ${reason}:reason:`;
+    const description: string = $localize`:@@admin.timeline.toast.failureReason:${timelineFailures(failures, this.locale)}:failures:\u00a0: ${reason}:reason:`;
     if (failures === total) {
       this.toasts.error(texts.noneDeleted(total), { description });
     } else {
@@ -496,7 +513,7 @@ export class AdminTimelinePageComponent {
   private async reportFailure(): Promise<void> {
     if (this.store.conflict()) {
       this.toasts.warning(
-        $localize`:@@admin.timeline.toast.listChanged:La liste a été modifiée entre-temps : elle a été rechargée, recommencez.`,
+        $localize`:@@admin.timeline.toast.listChanged:La liste a été modifiée entre-temps\u00a0: elle a été rechargée, recommencez.`,
       );
       await this.reload();
       this.store.resetWriteState();

@@ -12,13 +12,15 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NgIcon } from '@ng-icons/core';
 import type { WebVitalsData } from '@vfortin/content-web-data-access/admin';
 import {
-  EMPTY_IMPORTS,
-  DataTableEmptyDirective,
   DataTableCellDirective,
   DataTableComponent,
   DataTableEmptyCellComponent,
+  DataTableEmptyDirective,
   DumbbellChartComponent,
+  EMPTY_IMPORTS,
+  KeyComponent,
   StackedBarsComponent,
+  TileDirective,
   TooltipDirective,
   type ChartLegendEntry,
   type DataTableColumn,
@@ -31,6 +33,7 @@ import {
   SEO_STRATEGY_LABELS,
   SEO_VITAL_CATEGORY_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
@@ -145,19 +148,24 @@ function pathOf(url: string): string {
     DataTableEmptyDirective,
     DumbbellChartComponent,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     NgTemplateOutlet,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
     StackedBarsComponent,
+    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-10' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './seo-web-vitals-panel.component.html',
 })
 export class SeoWebVitalsPanelComponent {
   // #region Properties
+  /** Classes of a tile, of its title and of its table. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
+
   /**
    * Property icons
    * @readonly
@@ -349,41 +357,41 @@ export class SeoWebVitalsPanelComponent {
       header: $localize`:@@admin.dashboard.searchConsole.page:Page`,
       cell: (row: VitalsRow): string => row.path,
       sortable: true,
-      width: 240,
+      width: 192,
       minWidth: 160,
       maxWidth: 1200,
     },
     {
       id: 'strategy',
-      width: 104,
+      width: 96,
       header: $localize`:@@admin.dashboard.vitals.strategy:Appareil`,
       cell: (row: VitalsRow): string => row.strategy,
       sortable: true,
     },
     {
       id: 'lcp',
-      width: 136,
+      width: 100,
       header: 'LCP',
       sortValue: (row: VitalsRow): number | null => this.p75(row, 'lcp'),
       sortable: true,
     },
     {
       id: 'inp',
-      width: 136,
+      width: 100,
       header: 'INP',
       sortValue: (row: VitalsRow): number | null => this.p75(row, 'inp'),
       sortable: true,
     },
     {
       id: 'cls',
-      width: 136,
+      width: 100,
       header: 'CLS',
       sortValue: (row: VitalsRow): number | null => this.p75(row, 'cls'),
       sortable: true,
     },
     {
       id: 'score',
-      width: 136,
+      width: 124,
       header: $localize`:@@admin.dashboard.vitals.score:Score labo`,
       sortValue: (row: VitalsRow): number | null => row.scoreValue,
       sortable: true,

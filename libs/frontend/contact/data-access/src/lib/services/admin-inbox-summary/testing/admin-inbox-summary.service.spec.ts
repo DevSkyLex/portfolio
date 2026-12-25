@@ -24,6 +24,7 @@ const message: AdminMessage = {
   status: 'received',
   receivedAt: '2026-01-01T00:00:00Z',
   purgeAt: '2027-01-01T00:00:00Z',
+  answeredAt: null,
   version: 1,
 };
 

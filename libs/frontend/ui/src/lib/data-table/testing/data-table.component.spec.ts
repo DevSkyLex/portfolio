@@ -243,6 +243,8 @@ describe('DataTableComponent', (): void => {
     // The heading is its text and its arrow.
     expect(button.querySelectorAll('ng-icon')).toHaveLength(1);
     expect(button.classList).toContain('group/sort');
+    // 24 px high, 40 px on a touch screen.
+    expect(button.classList).toContain('pointer-coarse:after:-inset-y-2');
     // Transparent, not removed: it keeps its room.
     for (const name of [
       'opacity-0',
@@ -317,7 +319,7 @@ describe('DataTableComponent', (): void => {
     await stable();
     expect(host.state().facets).toEqual({ status: ['active'] });
     expect(element.querySelector('[data-slot="data-table-filter-chip"]')?.textContent).toContain(
-      'Statut : Actif',
+      'Statut\u00a0: Actif',
     );
     // The chip names the value, the facet button counts it.
     const facet: HTMLElement | null = element.querySelector(
@@ -342,7 +344,7 @@ describe('DataTableComponent', (): void => {
 
     (document.querySelector('[data-slot="popover-content"] input') as HTMLInputElement).click();
     await stable();
-    button('Retirer le filtre Statut : Actif').click();
+    button('Retirer le filtre Statut\u00a0: Actif').click();
     await stable();
     expect(host.state().facets).toEqual({});
     expect(element.querySelector('[data-slot="data-table-filter-chip"]')).toBeNull();
@@ -459,10 +461,14 @@ describe('DataTableComponent', (): void => {
     const box: HTMLElement | null = element.querySelector('[data-slot="data-table-empty"]');
     expect(box?.className).toContain('border-b');
     expect(box?.textContent?.trim()).toBe('Aucune donnée.');
-    // A framed table keeps its own border: the state's box adds none.
+    expect(element.querySelector('[data-slot="tile"]')).toBeNull();
+    // A framed table stands on its tile, which closes it: the state's box adds no line.
     fixture.componentRef.setInput('framed', true);
     await fixture.whenStable();
     expect(element.querySelector('[data-slot="data-table-empty"]')?.className).toBe('contents');
+    expect(
+      element.querySelector('[data-slot="tile"] [data-slot="data-table-empty"]'),
+    ).not.toBeNull();
   });
 
   it('renders skeleton rows matching the visible columns while loading', async (): Promise<void> => {
@@ -523,13 +529,13 @@ describe('DataTableComponent', (): void => {
     host.state.update((state) => ({ ...state, page: 9 }));
     await stable();
     expect(names()).toEqual(['Zoé', 'Bruno']);
-    // The page size is the catalogue's `ui-select`, an h-8 trigger named by its label (D43).
+    // The page size is the catalogue's `ui-select` in its small size, a trigger named by its label (D43).
     const trigger: HTMLButtonElement = element.querySelector(
       '[data-slot="data-table-page-size"] button[role="combobox"]',
     ) as HTMLButtonElement;
     expect(element.querySelector('select')).toBeNull();
-    expect(trigger.className).toContain('h-8');
-    expect(trigger.className).toContain('rounded-sm');
+    expect(trigger.className).toContain('h-9');
+    expect(trigger.className).toContain('rounded-md');
     expect(trigger.textContent?.trim()).toBe('2');
     const labelId: string | null = trigger.getAttribute('aria-labelledby');
     expect(labelId && document.getElementById(labelId)?.textContent).toBe('Lignes par page');
@@ -582,8 +588,8 @@ describe('DataTableComponent', (): void => {
   it('keeps the page-size padding on its trigger, not on its host', async (): Promise<void> => {
     const { element } = await setup();
     const select: HTMLElement | null = element.querySelector('[data-slot="data-table-page-size"]');
-    expect(select?.classList).not.toContain('ps-2.5');
-    expect(select?.querySelector('button')?.classList).toContain('ps-2.5');
+    expect(select?.classList).not.toContain('ps-3');
+    expect(select?.querySelector('button')?.classList).toContain('ps-3');
   });
 
   it('hides and shows the hideable columns from the "Colonnes" menu', async (): Promise<void> => {
@@ -779,7 +785,7 @@ describe('DataTableComponent options', (): void => {
     await fixture.whenStable();
     const element: HTMLElement = fixture.nativeElement;
     expect(element.querySelector('ui-data-table')?.getAttribute('data-density')).toBe('compact');
-    expect(element.querySelector('table')?.className).toContain('text-[13px]');
+    expect(element.querySelector('table')?.className).toContain('text-sm/5');
     expect(element.querySelector('thead')?.className).toContain('sticky');
     expect(element.querySelector('input[type="search"]')).toBeNull();
     // Only a hideable column would bring the toolbar.
@@ -788,6 +794,11 @@ describe('DataTableComponent options', (): void => {
     expect(element.querySelector('tbody tr')?.hasAttribute('tabindex')).toBe(false);
     expect(element.querySelectorAll('tbody input')[2]?.getAttribute('aria-label')).toBe(
       'Sélectionner la ligne 3',
+    );
+    // The marks take the colour of the site.
+    expect(element.querySelector('tbody ui-checkbox')?.className).toContain('brand');
+    expect(element.querySelector('tbody ui-checkbox')?.classList).toContain(
+      'pointer-coarse:[&>input]:after:-inset-3',
     );
     const actions: HTMLTableCellElement | undefined = element.querySelectorAll('th')[2];
     expect(actions?.querySelector('.sr-only')?.textContent).toBe('Actions');
@@ -972,14 +983,14 @@ describe('DataTableComponent column resizing', (): void => {
     const cols: HTMLElement[] = [...element.querySelectorAll<HTMLElement>('colgroup > col')];
     // The selection column is fixed, the name column fills the room the others leave.
     expect(cols.map((c: HTMLElement): string => c.style.width)).toEqual([
-      '40px',
+      '48px',
       '',
       '120px',
       '60px',
     ]);
     expect(col('name')?.style.width).toBe('');
     // Selection, the fill column at its 200 px minimum, the fixed columns.
-    expect(table().style.minWidth).toBe('420px');
+    expect(table().style.minWidth).toBe('428px');
     expect(table().style.width).toBe('');
     const city: HTMLElement = handle('Ville');
     expect(city.getAttribute('aria-orientation')).toBe('vertical');
@@ -1009,7 +1020,7 @@ describe('DataTableComponent column resizing', (): void => {
       [...element.querySelectorAll<HTMLElement>('colgroup > col')].map(
         (c: HTMLElement): string => c.style.width,
       );
-    expect(widths()).toEqual(['40px', '', '150px', '60px']);
+    expect(widths()).toEqual(['48px', '', '150px', '60px']);
     // A pointer the browser cannot capture still drags.
     const capture: PropertyDescriptor | undefined = Object.getOwnPropertyDescriptor(
       Element.prototype,
@@ -1029,7 +1040,7 @@ describe('DataTableComponent column resizing', (): void => {
     }
     await fixture.whenStable();
     expect(handle('Ville').hasAttribute('data-dragging')).toBe(true);
-    expect(widths()).toEqual(['40px', '', '150px', '60px']);
+    expect(widths()).toEqual(['48px', '', '150px', '60px']);
     pointer(handle('Ville'), 'pointerup', 500);
     await fixture.whenStable();
     expect(col('city')?.style.width).toBe('150px');
@@ -1063,7 +1074,7 @@ describe('DataTableComponent column resizing', (): void => {
     expect(col('city')?.style.width).toBe('120px');
     frames();
     expect(col('city')?.style.width).toBe('160px');
-    expect(table(element).style.minWidth).toBe('460px');
+    expect(table(element).style.minWidth).toBe('468px');
     // Several moves within a frame make one update, at the latest position.
     const before: number = pending();
     pointer(city, 'pointermove', 470);
@@ -1088,9 +1099,9 @@ describe('DataTableComponent column resizing', (): void => {
   });
 
   it('stops the drag at the bounds and where the fill column would go below its minimum', async (): Promise<void> => {
-    // Under a sticky heading the frame cannot scroll: 460 px of frame leave 40 px above the 420 px
+    // Under a sticky heading the frame cannot scroll: 468 px of frame leave 40 px above the 428 px
     // the columns need.
-    const narrow: ResizableHarness = await resizable(460, (host: ResizableHostComponent): void =>
+    const narrow: ResizableHarness = await resizable(468, (host: ResizableHostComponent): void =>
       host.sticky.set(true),
     );
     const city: HTMLElement = narrow.handle('Ville');
@@ -1140,16 +1151,16 @@ describe('DataTableComponent column resizing', (): void => {
     frames();
     expect(col('city')?.style.width).toBe('200px');
     expect(scrollLeft).toBe(120);
-    // Narrowing widens the fill column: the table keeps the 420 px it started with.
+    // Narrowing widens the fill column: the table keeps the 428 px it started with.
     pointer(city, 'pointermove', 540);
     frames();
     expect(col('city')?.style.width).toBe('80px');
     expect(scrollLeft).toBe(80);
-    expect(table(fixture.nativeElement).style.minWidth).toBe('420px');
+    expect(table(fixture.nativeElement).style.minWidth).toBe('428px');
     pointer(city, 'pointerup', 540);
     await fixture.whenStable();
-    // Released, the table needs 380 px again.
-    expect(table(fixture.nativeElement).style.minWidth).toBe('380px');
+    // Released, the table needs 388 px again.
+    expect(table(fixture.nativeElement).style.minWidth).toBe('388px');
     expect(scrollLeft).toBe(80);
   });
 
@@ -1301,9 +1312,24 @@ describe('DataTableComponent column resizing', (): void => {
     expect(again.col('city')?.style.width).toBe('120px');
   });
 
+  it('stands on a tile that stays put while the frame scrolls, its stuck heading opaque and rounded', async (): Promise<void> => {
+    const { element, frame } = await resizable(1000, (host: ResizableHostComponent): void =>
+      host.sticky.set(true),
+    );
+    const tile: HTMLElement | null = element.querySelector('[data-slot="tile"]');
+    expect(frame().parentElement).toBe(tile);
+    // Clipped on both axes, not hidden: a hidden overflow would make the frame the scroller the
+    // heading sticks to.
+    expect(frame().className).toContain('overflow-x-clip');
+    expect(frame().className).toContain('overflow-y-clip');
+    expect(frame().className).toContain('rounded-[inherit]');
+    expect(frame().className).not.toMatch(/\bborder\b/);
+    expect(element.querySelector('thead')?.className).toContain('bg-surface-raised');
+  });
+
   it('scrolls the frame once the columns need more room than it has, the heading sticking to it', async (): Promise<void> => {
     const narrow: ResizableHarness = await resizable(300);
-    expect(narrow.table().style.minWidth).toBe('420px');
+    expect(narrow.table().style.minWidth).toBe('428px');
     expect(narrow.frame().className).toContain('overflow-x-auto');
     narrow.fixture.componentInstance.sticky.set(true);
     await narrow.fixture.whenStable();
@@ -1349,7 +1375,7 @@ describe('DataTableComponent column resizing', (): void => {
           { id: 'status', header: 'Statut', cell: (p) => p.status, width: 60 },
         ]),
     );
-    expect(table().style.minWidth).toBe('360px');
+    expect(table().style.minWidth).toBe('368px');
     // Its dividers go with it: Nom | Âge resizes Âge, and no handle resizes the hidden Ville.
     const dividers: (string | null | undefined)[][] = [
       ...element.querySelectorAll('[role="separator"]'),
@@ -1387,7 +1413,7 @@ describe('DataTableComponent column resizing', (): void => {
           columns.map((column) => (column.id === 'name' ? { ...column, width: 160 } : column)),
         ),
     );
-    expect(table().style.width).toBe('380px');
+    expect(table().style.width).toBe('388px');
     expect(table().style.minWidth).toBe('');
     expect(col('name')?.style.width).toBe('160px');
     expect(handle('Nom').dataset['side']).toBe('end');
@@ -1396,7 +1422,7 @@ describe('DataTableComponent column resizing', (): void => {
     press(handle('Ville'), 'ArrowRight');
     await fixture.whenStable();
     expect(col('city')?.style.width).toBe('136px');
-    expect(table().style.width).toBe('396px');
+    expect(table().style.width).toBe('404px');
   });
 
   it('spreads the frame over columns that all have a width, pins it on the first resize and resets back', async (): Promise<void> => {
@@ -1410,10 +1436,10 @@ describe('DataTableComponent column resizing', (): void => {
       },
     );
     const width = (id: string): number => Number.parseFloat(col(id)?.style.width ?? '0');
-    // 1000 px less the 40 px selection column, in proportion to 160, 120 and 60 px; the city stops
+    // 1000 px less the 48 px selection column, in proportion to 160, 120 and 60 px; the city stops
     // at its 200 px maximum and its share goes to the others.
     expect(width('city')).toBe(200);
-    expect(width('name') + width('city') + width('age')).toBe(960);
+    expect(width('name') + width('city') + width('age')).toBe(952);
     expect(width('name') / width('age')).toBeCloseTo(160 / 60, 1);
     expect(element.querySelector('[data-slot="data-table-spacer"]')).toBeNull();
     expect(table().style.width).toBe('1000px');
@@ -1460,7 +1486,7 @@ describe('DataTableComponent column resizing', (): void => {
       );
     });
     expect(col('name')?.style.width).toBe('160px');
-    expect(table().style.width).toBe('380px');
+    expect(table().style.width).toBe('388px');
     expect(element.querySelector('[data-slot="data-table-spacer"]')).toBeNull();
   });
 

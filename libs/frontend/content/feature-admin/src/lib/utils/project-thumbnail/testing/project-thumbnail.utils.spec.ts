@@ -14,7 +14,15 @@ const cover: AdminProject['cover'] = { media: 'm1', alt: { fr: '' } };
  * @returns {AdminMedia} Media.
  */
 function media(fields: Partial<AdminMedia> = {}): AdminMedia {
-  return { id: 'm1', kind: 'image', src: '/media/m1.webp', width: 1600, height: 900, ...fields };
+  return {
+    id: 'm1',
+    kind: 'image',
+    src: '/media/m1.webp',
+    width: 1600,
+    height: 900,
+    bytes: 1000,
+    ...fields,
+  };
 }
 
 describe('projectThumbnail', (): void => {

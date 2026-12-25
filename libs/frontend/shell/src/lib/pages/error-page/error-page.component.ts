@@ -16,7 +16,9 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideArrowLeft, lucideMail, lucideRotateCw } from '@ng-icons/lucide';
-import { ButtonDirective } from '@vfortin/ui';
+import { SiteCopyService, SiteLinksService } from '@vfortin/content-web-data-access';
+import { ButtonDirective, bindPunctuation } from '@vfortin/ui';
+import { ErrorKeysComponent } from '@internal/web-shell/lib/pages/error-page/components/error-keys/error-keys.component';
 import { ERROR_COPY } from '@internal/web-shell/lib/pages/error-page/constants/error-copy.constants';
 import {
   ERROR_CODES,
@@ -29,39 +31,65 @@ import {
  *
  * @description
  * Says what went wrong in the page's language and offers the way out: retry for transient failures,
- * the home page, an e-mail. It starts where the home page does; the shell keeps its footer at the bottom.
+ * the home page, the e-mail of the profile when the content could be read. The code stands beside the words, on three keys of the first screen. It starts where the home page does; the shell keeps its footer at the bottom.
+ * The owner may write the title and the text of the 404 (D61).
  */
 @Component({
   selector: 'app-error-page',
-  imports: [ButtonDirective, NgIcon, RouterLink],
+  imports: [ButtonDirective, ErrorKeysComponent, NgIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block pt-28 pb-22 @max-[768px]:pt-18 @max-[768px]:pb-18' },
+  host: { class: 'block pt-28 pb-22 @max-[48rem]:pt-18 @max-[48rem]:pb-18' },
   template: `
-    <div class="wrap">
-      <h1 class="font-display text-hero text-balance text-fg @max-[768px]:text-hero-sm">
-        <span class="sr-only" i18n="@@error.label">Erreur {{ known() }} : </span>{{ copy().title }}
-      </h1>
-      <p
-        class="mt-7 max-w-[34em] text-lead text-balance text-fg-muted @max-[768px]:mt-5 @max-[768px]:text-lead-sm"
-      >
-        {{ copy().text }}
-      </p>
-      <div class="mt-10 flex flex-wrap gap-3 @max-[768px]:mt-8 @max-[768px]:flex-col">
-        @if (copy().retry) {
-          <button uiBtn size="lg" type="button" (click)="retry()">
-            <ng-icon [svg]="icons.retry" size="18" strokeWidth="1.75" aria-hidden="true" />
-            <ng-container i18n="@@error.retry">Réessayer</ng-container>
-          </button>
-        }
-        <a uiBtn size="lg" [variant]="copy().retry ? 'secondary' : 'primary'" routerLink="/">
-          <ng-icon [svg]="icons.home" size="18" strokeWidth="1.75" aria-hidden="true" />
-          <ng-container i18n="@@error.backHome">Retour à l’accueil</ng-container>
-        </a>
-        <a uiBtn variant="secondary" size="lg" href="mailto:contact@valentin-fortin.pro">
-          <ng-icon [svg]="icons.mail" size="18" strokeWidth="1.75" aria-hidden="true" />
-          <ng-container i18n="@@error.contact">Me contacter</ng-container>
-        </a>
+    <!-- The longest word of an owner's title stays whole: beside the keys, which leave it room, and on a phone. -->
+    <div
+      class="wrap grid grid-cols-[minmax(0,1fr)] items-center gap-x-16 gap-y-14"
+      [class]="
+        owned()
+          ? '@min-[62.5rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,38cqw)] @min-[80rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,500px)]'
+          : '@min-[62.5rem]:grid-cols-[minmax(0,1fr)_minmax(0,38cqw)] @min-[80rem]:grid-cols-[minmax(0,1fr)_500px]'
+      "
+    >
+      <div>
+        <h1
+          class="font-display text-hero text-balance text-fg @max-[48rem]:text-hero-sm"
+          [class]="
+            owned()
+              ? 'wrap-break-word @max-[48rem]:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9)]/[1.15] @min-[62.5rem]:max-w-[60cqw]'
+              : ''
+          "
+        >
+          <span class="sr-only" i18n="@@error.label">Erreur {{ known() }}&nbsp;: </span
+          >{{ bind(copy().title) }}
+        </h1>
+        <p
+          class="mt-7 max-w-[34em] text-lead text-balance text-fg-muted @max-[48rem]:mt-5 @max-[48rem]:text-lead-sm"
+          [class.wrap-anywhere]="owned()"
+        >
+          {{ bind(copy().text) }}
+        </p>
+        <div class="mt-10 flex flex-wrap gap-3 @max-[48rem]:mt-8 @max-[48rem]:flex-col">
+          @if (copy().retry) {
+            <button uiBtn size="lg" type="button" (click)="retry()">
+              <ng-icon [svg]="icons.retry" size="18" strokeWidth="1.75" aria-hidden="true" />
+              <ng-container i18n="@@error.retry">Réessayer</ng-container>
+            </button>
+          }
+          <a uiBtn size="lg" [variant]="copy().retry ? 'secondary' : 'primary'" routerLink="/">
+            <ng-icon [svg]="icons.home" size="18" strokeWidth="1.75" aria-hidden="true" />
+            <ng-container i18n="@@error.backHome">Retour à l’accueil</ng-container>
+          </a>
+          @if (links.email(); as email) {
+            <a uiBtn variant="secondary" size="lg" [href]="email.href">
+              <ng-icon [svg]="icons.mail" size="18" strokeWidth="1.75" aria-hidden="true" />
+              <ng-container i18n="@@error.contact">Me contacter</ng-container>
+            </a>
+          }
+        </div>
       </div>
+      <app-error-keys
+        class="mx-auto w-full max-w-75 @min-[48rem]:mx-0 @min-[48rem]:max-w-105 @min-[62.5rem]:max-w-none"
+        [code]="known()"
+      />
     </div>
   `,
 })
@@ -101,6 +129,31 @@ export class ErrorPageComponent {
   private readonly title: Title = inject<Title>(Title);
 
   /**
+   * Property links
+   * @readonly
+   *
+   * @description
+   * Public links of the profile, whose e-mail is the way to write to the owner; empty when the content is unavailable.
+   *
+   * @type {SiteLinksService}
+   */
+  protected readonly links: SiteLinksService = inject<SiteLinksService>(SiteLinksService);
+
+  /**
+   * Property site
+   * @readonly
+   *
+   * @description
+   * Texts of the owner, none when the content is unavailable.
+   *
+   * @type {SiteCopyService}
+   */
+  private readonly site: SiteCopyService = inject<SiteCopyService>(SiteCopyService);
+
+  /** Keeps a mark of the owner's texts with its word; those of the site already do. */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
+  /**
    * Property icons
    * @readonly
    *
@@ -133,11 +186,35 @@ export class ErrorPageComponent {
    * @readonly
    *
    * @description
-   * Localized content and retry metadata associated with the resolved error code.
+   * Localized content and retry metadata associated with the resolved error code; a text of the owner replaces the one
+   * of the 404.
    *
    * @type {Signal<ErrorCopy>}
    */
-  protected readonly copy: Signal<ErrorCopy> = computed<ErrorCopy>(() => ERROR_COPY[this.known()]);
+  protected readonly copy: Signal<ErrorCopy> = computed<ErrorCopy>((): ErrorCopy => {
+    const copy: ErrorCopy = ERROR_COPY[this.known()];
+    if (!this.owned()) return copy;
+    return {
+      ...copy,
+      title: this.site.text('notFound.title') ?? copy.title,
+      text: this.site.text('notFound.text') ?? copy.text,
+    };
+  });
+
+  /**
+   * Property owned
+   * @readonly
+   *
+   * @description
+   * Whether the page shows a text of the owner, in which a word may be wider than its column.
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly owned: Signal<boolean> = computed<boolean>(
+    (): boolean =>
+      this.known() === '404' &&
+      (this.site.text('notFound.title') ?? this.site.text('notFound.text')) !== null,
+  );
   // #endregion
 
   // #region Constructor

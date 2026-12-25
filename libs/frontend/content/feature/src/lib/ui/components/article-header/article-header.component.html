@@ -1,69 +1,19 @@
-@let item = article();
 <header
-  class="wrap pt-2 pb-14 @min-[640px]/page:pt-6 @min-[640px]/page:pb-18 @min-[1024px]/page:pb-22"
+  class="wrap pt-2 pb-14 @min-[40rem]/page:pt-6 @min-[40rem]/page:pb-18 @min-[64rem]/page:pb-22"
 >
   <content-back-link
-    class="mb-1 @min-[640px]/page:mb-3"
+    class="mb-1 @min-[40rem]/page:mb-3"
     link="/articles"
     [queryParams]="backQueryParams()"
     [label]="backLabel()"
   />
-
-  <!-- In the dark theme a capture has the colour of the page: the hairline keeps the edges of the panel. -->
-  <div
-    class="relative grid grid-cols-[minmax(0,1fr)] overflow-clip rounded-2xl bg-surface-raised after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:inset-ring after:inset-ring-border @min-[880px]/page:grid-cols-2"
-    [class]="places().panel"
-  >
-    <div
-      class="flex flex-col items-start justify-center px-6 py-7 @min-[640px]/page:p-10 @min-[880px]/page:py-12 @min-[880px]/page:pl-12 @min-[1280px]/page:py-14 @min-[1280px]/page:pl-14"
-      [class]="places().text"
-    >
-      <h1
-        class="-ml-[0.04em] max-w-full font-display text-hero-sm text-balance wrap-break-word text-fg @min-[640px]/page:text-d1"
-        [class]="titleClasses()"
-      >
-        {{ item.title }}
-      </h1>
-      <p
-        class="mt-3 max-w-[34em] text-body text-pretty wrap-break-word text-fg-muted @max-[640px]/page:tracking-[-0.01em] @min-[640px]/page:mt-5 @min-[640px]/page:text-lead-sm @min-[640px]/page:text-balance @min-[1120px]/page:text-lead"
-        [class]="places().lead"
-      >
-        {{ lead() }}
-      </p>
-      @if (item.site; as site) {
-        <a class="mt-6 @min-[640px]/page:mt-8" [class]="places().site" uiBtn [href]="site.url"
-          ><span i18n="@@project.visit">Voir le site</span
-          ><span class="sr-only"> {{ site.label }}</span
-          ><ng-icon [svg]="externalIcon" size="16" strokeWidth="1.75" aria-hidden="true"
-        /></a>
-      }
-    </div>
-    @if (item.cover) {
-      <content-article-cover [article]="item" />
-    }
-  </div>
-
-  @if (facts().length > 0 || techs()) {
-    <!-- From 1024 px the first fact is as wide as the contents list: the second one starts with the text. -->
-    <dl
-      class="mt-7 grid grid-cols-[minmax(0,1fr)] gap-2 text-small @min-[640px]/page:mt-9 @min-[640px]/page:grid-cols-[fit-content(210px)_repeat(3,auto)] @min-[640px]/page:justify-start @min-[640px]/page:gap-x-10 @min-[640px]/page:gap-y-5 @min-[960px]/page:grid-cols-4 @min-[960px]/page:gap-x-0 @min-[1024px]/page:flex @min-[1024px]/page:flex-wrap @min-[1024px]/page:gap-x-14 @min-[1024px]/page:gap-y-6"
-    >
-      @for (fact of facts(); track fact.label) {
-        <div
-          class="grid min-w-0 grid-cols-[104px_minmax(0,1fr)] @min-[640px]/page:block @min-[960px]/page:pr-5 @min-[1024px]/page:pr-0 @min-[1024px]/page:first:mr-2 @min-[1024px]/page:first:w-55"
-        >
-          <dt class="text-fg-muted">{{ fact.label }}</dt>
-          <dd class="text-pretty wrap-break-word text-fg">{{ fact.value }}</dd>
-        </div>
-      }
-      @if (techs(); as names) {
-        <div
-          class="grid min-w-0 grid-cols-[104px_minmax(0,1fr)] @min-[640px]/page:col-span-full @min-[640px]/page:block @min-[640px]/page:w-0 @min-[640px]/page:min-w-full @min-[1024px]/page:w-auto @min-[1024px]/page:min-w-0 @min-[1024px]/page:flex-[1_1_280px]"
-        >
-          <dt class="text-fg-muted" i18n="@@section.techs">Technologies</dt>
-          <dd class="text-pretty wrap-break-word text-fg">{{ names }}</dd>
-        </div>
-      }
-    </dl>
-  }
+  <content-article-panel
+    i18n-visitLabel="@@project.visit"
+    visitLabel="Voir le site"
+    i18n-techsLabel="@@section.techs"
+    techsLabel="Technologies"
+    [article]="article()"
+    [lead]="lead()"
+    [facts]="facts()"
+  />
 </header>

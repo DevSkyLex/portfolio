@@ -1,6 +1,6 @@
+import type { ContentLocale } from '@vfortin/ui';
 import { PROJECT_SEO_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-seo-limits.constants';
 import { SEO_PREVIEW_SITE } from '@internal/content-web-feature-admin/lib/constants/seo-preview-site.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
 import type { SeoPreview } from '@internal/content-web-feature-admin/lib/models/seo-preview/seo-preview.interface';
 import type { ProjectFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-form-values.model';
 
@@ -49,6 +49,7 @@ export function seoPreview(
   return {
     title: customTitle || (title ? `${title} — ${SEO_PREVIEW_SITE.name}` : SEO_PREVIEW_SITE.name),
     description: snippet(values.seo.description[locale].trim() || values.summary[locale].trim()),
-    breadcrumb: [SEO_PREVIEW_SITE.host, locale, 'articles', slug].join(' › '),
+    // An article without a title yet has no address of its own.
+    breadcrumb: [SEO_PREVIEW_SITE.host, locale, 'articles', slug].filter(Boolean).join(' › '),
   };
 }

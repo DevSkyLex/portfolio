@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   booleanAttribute,
@@ -29,6 +30,7 @@ import {
 } from '@angular/forms/signals';
 import { NgIcon } from '@ng-icons/core';
 import { lucideCircleAlert } from '@ng-icons/lucide';
+import type { AdminMedia } from '@vfortin/content-web-data-access/admin';
 import {
   AlertDirective,
   AlertTitleDirective,
@@ -37,25 +39,31 @@ import {
   FieldComponent,
   FieldErrorDirective,
   FieldSetDirective,
+  focusFirstError,
   InputDirective,
+  localeFieldStates,
+  LocaleSwitchComponent,
+  localizedFieldName,
   PeriodPickerComponent,
+  refusedSave,
+  SaveBarComponent,
+  SETTINGS_SECTION,
   TagsInputComponent,
+  TileDirective,
+  ToastService,
+  type ContentLocale,
+  type LocaleFieldReading,
+  type LocaleFieldState,
   type PeriodBound,
 } from '@vfortin/ui';
 import { techKey } from '@vfortin/content-web-ui';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { TIMELINE_ENTRY_LIMITS } from '@internal/content-web-feature-admin/lib/constants/timeline-entry-limits.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
-import type { LocaleFieldReading } from '@internal/content-web-feature-admin/lib/models/locale-field-reading/locale-field-reading.interface';
-import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import type { TimelineKindTexts } from '@internal/content-web-feature-admin/lib/models/timeline-kind-texts/timeline-kind-texts.interface';
-import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
-import { SaveBarComponent } from '@internal/content-web-feature-admin/lib/ui/components/save-bar/save-bar.component';
+import type { ArticleImageUpload } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-image-upload.type';
+import { ImageSlotComponent } from '@internal/content-web-feature-admin/lib/ui/components/image-slot/image-slot.component';
 import type { TimelineEntryFormModel } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/models/timeline-entry-form-model.model';
 import type { TimelineEntryFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/models/timeline-entry-form-values.model';
-import { focusFirstError } from '@internal/content-web-feature-admin/lib/utils/focus-error/focus-error.utils';
-import { localeFieldStates } from '@internal/content-web-feature-admin/lib/utils/locale-field-states/locale-field-states.utils';
-import { localizedFieldName } from '@internal/content-web-feature-admin/lib/utils/localized-field-name/localized-field-name.utils';
+import { imageFileError } from '@internal/content-web-feature-admin/lib/utils/image-file/image-file.utils';
 import {
   toTimelineFormModel,
   toTimelineFormValues,
@@ -83,10 +91,10 @@ type FormError = { kind: string; message: string } | null;
  * @class TimelineEntryFormComponent
  *
  * @description
- * Bilingual timeline entry editor in two `SETTINGS_SECTION` sections: « Contenu » with the title, place
- * and description (counters within the contract bounds), each field switching between its French and
- * English text with the language toggle of its label row, and « Période et technos », shared by both
- * languages; then the `content-save-bar` (« Abandonner » after a confirmation, « Enregistrer » with
+ * Bilingual timeline entry editor in three `SETTINGS_SECTION` sections: « Contenu » with the title,
+ * place and description (counters within the contract bounds), each field switching between its French
+ * and English text with the language toggle of its label row, « Période et technos », shared by both
+ * languages, and the optional « Logo », whose upload holds the save back until it ends; then the `ui-save-bar` (« Abandonner » after a confirmation, « Enregistrer » with
  * Ctrl/Cmd+S from the page). An entry is public at once, so both languages are required; the period is
  * one `ui-period-picker` of months, « En cours » leaving the end empty. Server field errors stay on
  * their fields until the value sent changes. Copy is French source with English targets.
@@ -101,12 +109,14 @@ type FormError = { kind: string; message: string } | null;
     FieldErrorDirective,
     FieldSetDirective,
     FormField,
+    ImageSlotComponent,
     InputDirective,
     LocaleSwitchComponent,
     NgIcon,
     PeriodPickerComponent,
     SaveBarComponent,
     TagsInputComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './timeline-entry-form.component.html',
@@ -176,6 +186,32 @@ export class TimelineEntryFormComponent {
   public readonly placeSuggestions: InputSignal<
     Readonly<Record<ContentLocale, readonly string[]>>
   > = input<Readonly<Record<ContentLocale, readonly string[]>>>({ fr: [], en: [] });
+
+  /**
+   * Property upload
+   * @readonly
+   *
+   * @description
+   * Image upload supplied by the page, for the logo.
+   *
+   * @type {InputSignal<ArticleImageUpload | null>}
+   */
+  public readonly upload: InputSignal<ArticleImageUpload | null> = input<ArticleImageUpload | null>(
+    null,
+  );
+
+  /**
+   * Property media
+   * @readonly
+   *
+   * @description
+   * Media known to the page (the entry's or uploaded since), by id, to display the logo.
+   *
+   * @type {InputSignal<ReadonlyMap<string, AdminMedia>>}
+   */
+  public readonly media: InputSignal<ReadonlyMap<string, AdminMedia>> = input<
+    ReadonlyMap<string, AdminMedia>
+  >(new Map<string, AdminMedia>());
 
   /**
    * Property serverErrors
@@ -376,6 +412,41 @@ export class TimelineEntryFormComponent {
     inject<ConfirmDialogService>(ConfirmDialogService);
 
   /**
+   * Property toasts
+   * @readonly
+   *
+   * @description
+   * Reports a refused or failed upload of the logo.
+   *
+   * @type {ToastService}
+   */
+  private readonly toasts: ToastService = inject<ToastService>(ToastService);
+
+  /**
+   * Property logoUpload
+   * @readonly
+   *
+   * @description
+   * Running upload of the logo, `null` at rest: an answer that is no longer the running one is dropped.
+   *
+   * @type {WritableSignal<File | null>}
+   */
+  private readonly logoUpload: WritableSignal<File | null> = signal<File | null>(null);
+
+  /**
+   * Property uploading
+   * @readonly
+   *
+   * @description
+   * Whether the logo is being uploaded, which holds the save back.
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly uploading: Signal<boolean> = computed<boolean>(
+    (): boolean => this.logoUpload() !== null,
+  );
+
+  /**
    * Property sentValues
    * @readonly
    *
@@ -402,6 +473,7 @@ export class TimelineEntryFormComponent {
     description: { fr: '', en: '' },
     period: null,
     techs: [],
+    logo: '',
   });
 
   /**
@@ -425,7 +497,7 @@ export class TimelineEntryFormComponent {
                 message:
                   locale === 'fr'
                     ? $localize`:@@admin.timeline.form.error.frRequired:Le texte français est obligatoire.`
-                    : $localize`:@@admin.timeline.form.error.enRequired:Le texte anglais est obligatoire : l’entrée est publiée dès son enregistrement.`,
+                    : $localize`:@@admin.timeline.form.error.enRequired:Le texte anglais est obligatoire\u00a0: l’entrée est publiée dès son enregistrement.`,
               };
             if (text.length > field.max)
               return {
@@ -441,7 +513,7 @@ export class TimelineEntryFormComponent {
       metadata(path.place.fr, REQUIRED, (): boolean => true);
       metadata(path.place.en, REQUIRED, (): boolean => true);
       required(path.period, {
-        message: $localize`:@@admin.timeline.form.error.period:Choisissez le début, puis la fin ou « En cours ».`,
+        message: $localize`:@@admin.timeline.form.error.period:Choisissez le début, puis la fin ou «\u00a0En cours\u00a0».`,
       });
       // The picker keeps the end after the start; the API's start and end errors land here.
       validate(path.period, ({ value }): FormError => this.serverError('period', value()));
@@ -457,6 +529,7 @@ export class TimelineEntryFormComponent {
           };
         return this.serverError('techs', value());
       });
+      validate(path.logo, ({ value }): FormError => this.serverError('logo', value()));
     });
 
   /**
@@ -473,24 +546,40 @@ export class TimelineEntryFormComponent {
   );
 
   /**
+   * Property refused
+   * @readonly
+   *
+   * @description
+   * Whether a save met errors that are not all corrected yet.
+   *
+   * @type {WritableSignal<boolean>}
+   */
+  private readonly refused: WritableSignal<boolean> = refusedSave((): boolean =>
+    this.entryForm().invalid(),
+  );
+
+  /**
    * Property summary
    * @readonly
    *
    * @description
-   * Message above the form once a submission found errors; it names the period and the technologies
-   * when only they are wrong.
+   * Message above the form once a save was refused; it names the period and the technologies, or the
+   * logo, when only they are wrong.
    *
    * @type {Signal<string | null>}
    */
   protected readonly summary: Signal<string | null> = computed<string | null>((): string | null => {
-    const state: FieldState<TimelineEntryFormModel, string | number> = this.entryForm();
-    if (!state.touched() || !state.invalid()) return null;
+    if (!this.refused()) return null;
     const textsInvalid: boolean = this.fields.some(
       (field): boolean =>
         this.entryForm[field.key].fr().invalid() || this.entryForm[field.key].en().invalid(),
     );
-    return textsInvalid
-      ? $localize`:@@admin.timeline.form.summary.texts:Corrigez les champs signalés, en français et en anglais, avant d’enregistrer.`
+    if (textsInvalid)
+      return $localize`:@@admin.timeline.form.summary.texts:Corrigez les champs signalés, en français et en anglais, avant d’enregistrer.`;
+    return this.entryForm.logo().invalid() &&
+      !this.entryForm.period().invalid() &&
+      !this.entryForm.techs().invalid()
+      ? $localize`:@@admin.timeline.form.summary.logo:Remplacez ou retirez le logo avant d’enregistrer.`
       : $localize`:@@admin.timeline.form.summary.shared:Corrigez la période ou les technos avant d’enregistrer.`;
   });
   // #endregion
@@ -501,17 +590,20 @@ export class TimelineEntryFormComponent {
    * @constructor
    *
    * @description
-   * Resets the form, and forgets the last submission, whenever new values arrive; shows the fields
-   * refused by the API in the language in error.
+   * Resets the form, and forgets the last submission and the running upload, whenever new values
+   * arrive; shows the fields refused by the API in the language in error.
    */
   public constructor() {
     effect((): void => {
       const values: TimelineEntryFormValues = this.values();
       untracked((): void => {
         this.entryForm().reset(toTimelineFormModel(values));
+        this.refused.set(false);
         this.sentValues.set(null);
+        this.logoUpload.set(null);
       });
     });
+    inject<DestroyRef>(DestroyRef).onDestroy((): void => this.logoUpload.set(null));
     // A refused write shows each field in the language its error is in.
     effect((): void => {
       if (this.serverErrors().length > 0) untracked((): void => this.revealErrors());
@@ -525,10 +617,11 @@ export class TimelineEntryFormComponent {
    * @method submit
    *
    * @description
-   * Emits the values when valid; otherwise shows every error and opens a language in error.
+   * Emits the values when valid; otherwise shows every error and opens a language in error. Waits for
+   * the running upload of the logo, which the values do not hold yet.
    */
   public submit(): void {
-    if (this.pending()) return;
+    if (this.pending() || this.uploading()) return;
     const state: FieldState<TimelineEntryFormModel, string | number> = this.entryForm();
     if (state.invalid()) {
       this.revealErrors();
@@ -564,14 +657,78 @@ export class TimelineEntryFormComponent {
   protected async discard(): Promise<void> {
     if (this.pending() || !this.dirty()) return;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.timeline.confirm.discard.title:Abandonner les modifications ?`,
+      title: $localize`:@@admin.timeline.confirm.discard.title:Abandonner les modifications\u00a0?`,
       description: $localize`:@@admin.timeline.confirm.changesLost:Les modifications de cette entrée seront perdues.`,
       confirmLabel: $localize`:@@admin.timeline.confirm.discard.confirm:Abandonner`,
       cancelLabel: $localize`:@@admin.timeline.confirm.keepEditing:Continuer la modification`,
       tone: 'danger',
     });
     if (!accepted || this.pending()) return;
+    this.logoUpload.set(null);
     this.entryForm().reset(toTimelineFormModel(this.values()));
+    this.refused.set(false);
+  }
+
+  /**
+   * Method logoSrc
+   * @method logoSrc
+   *
+   * @description
+   * URL of the logo, `null` without one or when its media is unknown to the page.
+   *
+   * @returns {string | null} The URL, or `null`.
+   */
+  protected logoSrc(): string | null {
+    return this.media().get(this.entryForm.logo().value())?.src ?? null;
+  }
+
+  /**
+   * Method pickLogo
+   * @method pickLogo
+   *
+   * @description
+   * Uploads the image chosen as logo, then puts it in its place; a refused file or a failed upload is
+   * toasted and the current logo is kept. The answer is dropped, failure included, when the logo was
+   * removed, the changes discarded, or the entry reloaded or left meanwhile.
+   *
+   * @param {File} file - Chosen file.
+   *
+   * @returns {Promise<void>} Completion after the upload.
+   */
+  protected async pickLogo(file: File): Promise<void> {
+    const upload: ArticleImageUpload | null = this.upload();
+    if (!upload || this.pending() || this.uploading()) return;
+    const refusal: string | null = imageFileError(file);
+    if (refusal) {
+      this.toasts.error(refusal);
+      return;
+    }
+    this.logoUpload.set(file);
+    try {
+      const media: AdminMedia = await upload(file);
+      if (this.logoUpload() !== file) return;
+      this.setLogo(media.id);
+    } catch (error) {
+      if (this.logoUpload() !== file) return;
+      this.toasts.error(
+        $localize`:@@admin.project.form.coverUploadFailed:L’image n’a pas été envoyée.`,
+        error instanceof Error && error.message ? { description: error.message } : {},
+      );
+    } finally {
+      if (this.logoUpload() === file) this.logoUpload.set(null);
+    }
+  }
+
+  /**
+   * Method removeLogo
+   * @method removeLogo
+   *
+   * @description
+   * Leaves the entry without logo, whatever a running upload answers.
+   */
+  protected removeLogo(): void {
+    this.logoUpload.set(null);
+    this.setLogo('');
   }
 
   /**
@@ -654,11 +811,11 @@ export class TimelineEntryFormComponent {
    * @description
    * Visible error of a shared setting.
    *
-   * @param {'period' | 'techs'} key - Field.
+   * @param {'period' | 'techs' | 'logo'} key - Field.
    *
    * @returns {string | null} Message, or `null`.
    */
-  protected settingError(key: 'period' | 'techs'): string | null {
+  protected settingError(key: 'period' | 'techs' | 'logo'): string | null {
     return this.visibleError(this.entryForm[key]());
   }
 
@@ -679,20 +836,33 @@ export class TimelineEntryFormComponent {
   }
 
   /**
+   * Method setLogo
+   * @method setLogo
+   *
+   * @description
+   * Changes the logo as an edit of the owner.
+   *
+   * @param {string} media - Media identifier, or an empty string.
+   */
+  private setLogo(media: string): void {
+    const field: FieldState<string, string | number> = this.entryForm.logo();
+    field.value.set(media);
+    field.markAsDirty();
+  }
+
+  /**
    * Method visibleError
    * @method visibleError
    *
    * @description
-   * First error of a field once touched or after a refused write.
+   * First error of a field once touched.
    *
    * @param {FieldState<unknown, string | number>} state - Field state.
    *
    * @returns {string | null} Message, or `null`.
    */
   private visibleError(state: FieldState<unknown, string | number>): string | null {
-    return state.touched() || this.serverErrors().length > 0
-      ? (state.errors()[0]?.message ?? null)
-      : null;
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
   }
 
   /**
@@ -705,6 +875,7 @@ export class TimelineEntryFormComponent {
    */
   private revealErrors(): void {
     this.entryForm().markAsTouched();
+    this.refused.set(this.entryForm().invalid());
     const shown: Record<TextKey, ContentLocale> = { ...this.shown() };
     for (const field of this.fields) {
       const current: ContentLocale = shown[field.key];
@@ -726,7 +897,7 @@ export class TimelineEntryFormComponent {
    * @description
    * Server error of a field while its value is still the one sent.
    *
-   * @param {string} field - Form path (`title.en`, `period`, `techs`).
+   * @param {string} field - Form path (`title.en`, `period`, `techs`, `logo`).
    * @param {unknown} value - Current value.
    *
    * @returns {FormError} Error, or `null`.

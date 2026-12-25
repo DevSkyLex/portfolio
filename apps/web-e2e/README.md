@@ -22,8 +22,11 @@ finds the interface, the API and the database it draws; four questions, one more
 and no fact in the English profile, so that one server shows the home page with its about section (`/fr/`)
 and without it (`/en/`).
 
-Set `E2E_PORT` to an available dedicated localhost port when 4200 is occupied. It must be an integer
-between 1 and 65535; the same value configures the browser URL, readiness probe and preview server.
+A second server, on the next port, serves the same build for an owner who changed every setting of the site (D61, D62):
+`support/preview/owner-settings.mjs` holds them, and the `owner-*` specs open it through `CUSTOMISED_URL`.
+
+Set `E2E_PORT` to an available dedicated localhost port when 4200 is occupied, the next one being free too. It must be an
+integer between 1 and 65534; the same value configures the browser URL, readiness probe and preview server.
 With `BASE_URL` set, tests use that existing endpoint and do not start a preview server.
 
 The preview server and disposable-stack runner live in this project's `support/` folder. Their Node

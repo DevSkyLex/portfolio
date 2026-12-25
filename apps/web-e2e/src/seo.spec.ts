@@ -217,6 +217,20 @@ test('updates metadata between project details and the project list', async ({
   await expect(page.locator('meta[property="og:type"]')).toHaveAttribute('content', 'website');
 });
 
+for (const path of ['/fr/legal-notice', '/en/privacy', '/fr/articles', '/en/faq']) {
+  test(`describes ${path} to the search engines`, async ({
+    page,
+  }: {
+    page: Page;
+  }): Promise<void> => {
+    // From the server: without scripts nothing else could write it.
+    const html: string = (await (await page.goto(path))?.text()) ?? '';
+    expect(html).toContain(`rel="canonical" href="${ORIGIN}${path}"`);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{40}/);
+    await expect(page.locator('link[rel="alternate"]')).toHaveCount(3);
+  });
+}
+
 test('serves a sitemap listing every page in both languages', async ({
   request,
 }: {

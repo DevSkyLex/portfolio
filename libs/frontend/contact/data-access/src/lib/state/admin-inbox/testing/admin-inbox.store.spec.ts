@@ -31,6 +31,7 @@ const message = (id: string): AdminMessage => ({
   status: 'received',
   receivedAt: '2026-11-02T10:00:00.000Z',
   purgeAt: '2029-11-02T10:00:00.000Z',
+  answeredAt: null,
   version: 1,
 });
 
@@ -114,6 +115,16 @@ const countCall: (backend: HttpTestingController) => TestRequest = (
   );
 
 describe('AdminInboxStore', () => {
+  it('puts an answered message in its row without a reload', async () => {
+    const { store, backend }: ReturnType<typeof setup> = setup();
+    void store.load();
+    listCall(backend, null, 1).flush({ member: [message('a'), message('b')], totalItems: 2 });
+    await flush();
+    store.replace({ ...message('b'), status: 'read', version: 2 });
+    expect(store.messages().map((m) => m.version)).toEqual([1, 2]);
+    backend.expectNone('/api/contact/admin/messages');
+  });
+
   it('reads the owner unread count, unknown until the summary answers', () => {
     const { store }: ReturnType<typeof setup> = setup();
     expect(store.unread()).toBeNull();
@@ -146,6 +157,36 @@ describe('AdminInboxStore', () => {
     await first;
     expect(store.error()).toBeNull();
     expect(store.messages()).toHaveLength(1);
+  });
+
+  it('leaves no row of the former filter or page above a failure, and keeps those of a reload', async () => {
+    const { store, backend }: ReturnType<typeof setup> = setup();
+    const refuse = (status: string | null, page: number): void =>
+      listCall(backend, status, page).flush(null, { status: 503, statusText: 'Unavailable' });
+    const loading: Promise<void> = store.load();
+    listCall(backend, null, 1).flush({
+      member: [message('m1')],
+      totalItems: INBOX_PAGE_SIZE + 1,
+    });
+    await loading;
+
+    const reloading: Promise<void> = store.load();
+    refuse(null, 1);
+    await reloading;
+    expect(store.messages()).toHaveLength(1);
+
+    const paging: Promise<void> = store.goTo(2);
+    refuse(null, 2);
+    await paging;
+    expect(store.messages()).toEqual([]);
+    expect(store.pages()).toBe(2);
+
+    const filtering: Promise<void> = store.filter('archived');
+    refuse('archived', 1);
+    await filtering;
+    expect(store.messages()).toEqual([]);
+    expect(store.total()).toBe(0);
+    expect(store.error()).not.toBeNull();
   });
 
   it('goes back one page when the last message of the last page leaves', async () => {

@@ -7,10 +7,45 @@ import { provideContentSnapshotLoader } from '@internal/content-web-data-access/
 import { provideContentSnapshotValidation } from '@internal/content-web-data-access/lib/providers/content-snapshot-validation/content-snapshot-validation.provider';
 import { provideContentSnapshots } from '@internal/content-web-data-access/lib/providers/content-snapshots/content-snapshots.provider';
 import { SiteContentService } from '@internal/content-web-data-access/lib/services/site-content/site-content.service';
+import { SiteCopyService } from '@internal/content-web-data-access/lib/services/site-copy/site-copy.service';
 import { SiteLinksService } from '@internal/content-web-data-access/lib/services/site-links/site-links.service';
 import { SiteSectionsService } from '@internal/content-web-data-access/lib/services/site-sections/site-sections.service';
 import { loadSiteContent } from '@internal/content-web-data-access/lib/providers/content-snapshot-loader/load-site-content';
 import { contentSnapshotStateKey } from '@internal/content-web-data-access/lib/tokens/content-snapshot/content-snapshot-state-key';
+
+/** Address of an uploaded logo. */
+const LOGO: string = '/media/0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f.webp';
+
+/** Address of an uploaded CV. */
+const CV: string = '/media/0b5c3f9e-1a2b-4c3d-8e9f-000000000004.pdf';
+
+/** Section of the settings, as the contract writes it. */
+type Section = ContentSnapshot['site']['sections'][number];
+
+/** Order of the sections of a site that its owner has not changed. */
+const ORDER: readonly Section['key'][] = [
+  'projects',
+  'skills',
+  'about',
+  'journey',
+  'faq',
+  'contact',
+];
+
+/** Sections of the settings in an order, with the texts of the site; `fields` changes some of them. */
+const sections = (
+  order: readonly Section['key'][] = ORDER,
+  fields: Readonly<Partial<Record<Section['key'], Partial<Section>>>> = {},
+): Section[] =>
+  order.map((key: Section['key']): Section => ({
+    key,
+    visible: true,
+    title: null,
+    menu: null,
+    intro: null,
+    link: null,
+    ...fields[key],
+  }));
 
 /**
  * Constant base
@@ -23,6 +58,14 @@ import { contentSnapshotStateKey } from '@internal/content-web-data-access/lib/t
 const base: Omit<ContentSnapshot, 'locale' | 'projects'> = {
   revision: 3,
   maintenance: { enabled: false, message: '' },
+  site: {
+    sections: sections(ORDER, { faq: { title: 'Vos questions' } }),
+    copy: { 'hero.hello': 'Bonjour' },
+    heroTechs: ['vue'],
+    socialImage: null,
+    cv: null,
+    availability: null,
+  },
   profile: {
     heroIntro: 'Intro',
     aboutStatement: 'Phrase',
@@ -70,6 +113,17 @@ const base: Omit<ContentSnapshot, 'locale' | 'projects'> = {
       description: 'd',
       start: { year: 2021, month: 9 },
       end: { year: 2023, month: 6 },
+      techs: [],
+      logo: { src: LOGO, small: null, width: 256, height: 256 },
+    },
+    {
+      id: 'internship',
+      kind: 'experience',
+      title: 'Stage',
+      place: 'Ville-Exemple',
+      description: 'd',
+      start: { year: 2023, month: 3 },
+      end: { year: 2023, month: 4 },
       techs: [],
     },
   ],
@@ -185,6 +239,43 @@ describe('SiteContentService', (): void => {
     expect(links.profiles()).toEqual([]);
   });
 
+  it('serves the site settings and hands them over to the pages without a snapshot', (): void => {
+    const service: SiteContentService = setup('fr');
+    const copy: SiteCopyService = TestBed.inject<SiteCopyService>(SiteCopyService);
+    expect(service.site().heroTechs).toEqual(['vue']);
+    expect(copy.settings()).toEqual(service.site());
+    expect(copy.text('hero.hello')).toBe('Bonjour');
+    expect(copy.section('faq').title).toBe('Vos questions');
+  });
+
+  it('names the CV with its format and its size', (): void => {
+    /** Name of the link to a CV of this size, in the spaces that a keyboard types. */
+    const named = (bytes: number): string | undefined => {
+      TestBed.resetTestingModule();
+      const site: ContentSnapshot['site'] = { ...base.site, cv: { url: CV, bytes } };
+      TestBed.configureTestingModule({
+        providers: [
+          { provide: LOCALE_ID, useValue: 'fr' },
+          provideContentSnapshots({
+            fr: { ...base, locale: 'fr', projects: [], site },
+            en: { ...base, locale: 'en', projects: [] },
+          }),
+        ],
+      });
+      const cv: ReturnType<SiteContentService['cv']> =
+        TestBed.inject<SiteContentService>(SiteContentService).cv();
+      expect([cv?.href, cv?.label]).toEqual([CV, 'Voir mon CV']);
+      return cv?.name.replace(/\s/g, ' ');
+    };
+    expect(named(241_664)).toBe('Voir mon CV (PDF, 242 ko)');
+    expect(named(1_250_000)).toBe('Voir mon CV (PDF, 1,3 Mo)');
+    expect(named(300)).toBe('Voir mon CV (PDF, 1 ko)');
+  });
+
+  it('has no link to a CV while the owner published none', (): void => {
+    expect(setup('fr').cv()).toBeNull();
+  });
+
   it('serves the questions and publishes the sections the snapshot fills', (): void => {
     const faq: ContentSnapshot['faq'] = [
       { id: 'availability', question: 'Êtes-vous disponible ?', answer: 'Oui.' },
@@ -233,6 +324,35 @@ describe('SiteContentService', (): void => {
     ]);
   });
 
+  it('publishes the sections in the order of the owner, without those they hide', (): void => {
+    const faq: ContentSnapshot['faq'] = [
+      { id: 'availability', question: 'Êtes-vous disponible ?', answer: 'Oui.' },
+    ];
+    const site: ContentSnapshot['site'] = {
+      ...base.site,
+      sections: sections(['faq', 'journey', 'about', 'projects', 'skills', 'contact'], {
+        faq: { visible: false },
+        skills: { visible: false },
+      }),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: LOCALE_ID, useValue: 'fr' },
+        provideContentSnapshotValidation(),
+        provideContentSnapshots({
+          fr: { ...base, locale: 'fr', projects: HOME, faq, site },
+          en: { ...base, locale: 'en', projects: [] },
+        }),
+      ],
+    });
+    TestBed.inject<SiteContentService>(SiteContentService);
+    const published: SiteSectionsService = TestBed.inject<SiteSectionsService>(SiteSectionsService);
+    // « À propos » has no fact: the order of the owner does not bring an empty section back.
+    expect(published.optional()).toEqual(['journey', 'projects']);
+    // The questions keep their page and its link.
+    expect(published.faqPage()).toBe(true);
+  });
+
   it('publishes no section the snapshot leaves empty', (): void => {
     TestBed.configureTestingModule({
       providers: [
@@ -244,11 +364,12 @@ describe('SiteContentService', (): void => {
         }),
       ],
     });
-    const sections: SiteSectionsService = TestBed.inject<SiteSectionsService>(SiteSectionsService);
+    const published: SiteSectionsService = TestBed.inject<SiteSectionsService>(SiteSectionsService);
     // An error page, rendered without the snapshot, keeps its link to the projects.
-    expect(sections.optional()).toEqual(['projects']);
+    expect(published.optional()).toEqual(['projects']);
     expect(TestBed.inject<SiteContentService>(SiteContentService).faq()).toEqual([]);
-    expect(sections.optional()).toEqual([]);
+    expect(published.optional()).toEqual([]);
+    expect(published.faqPage()).toBe(false);
   });
 
   it('separates the featured project from the others', (): void => {
@@ -291,6 +412,12 @@ describe('SiteContentService', (): void => {
     expect(service.timeline().map((s): string => s.dateLabel)).toEqual([
       'Depuis 2023',
       '2021 – 2023',
+      'mars – avril 2023',
+    ]);
+    expect(service.timeline().map((s): string | undefined => s.logo?.src)).toEqual([
+      undefined,
+      LOGO,
+      undefined,
     ]);
     expect(service.project('accessibility-notebook')?.site).toEqual({
       url: 'https://example.com/fr/',

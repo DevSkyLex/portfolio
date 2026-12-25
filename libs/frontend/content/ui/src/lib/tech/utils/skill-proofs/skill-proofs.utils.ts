@@ -6,15 +6,15 @@ import { techKey } from '@internal/content-web-ui/lib/tech/utils/tech-key/tech-k
  * Function skillProofs
  *
  * @description
- * Project that shows each row at work: the first one, in the order given, that carries the row. Carrying it
+ * Project that shows each column at work: the first one, in the order given, that carries the column. Carrying it
  * takes at least half as many of its technologies as the project that uses the most: one technology in
  * common, a container for example, would lead to a case study that says nothing of the work. A project
- * proves a second row only when no other carries it, and then the one that uses the most is chosen.
+ * proves a second column only when no other carries it, and then the one that uses the most is chosen.
  *
- * @param {readonly SkillColumn[]} rows - Rows of the skills section.
+ * @param {readonly SkillColumn[]} rows - Columns of the skills section.
  * @param {readonly ProjectSummary[]} projects - Published projects, in the order of preference.
  *
- * @returns {Map<string, ProjectSummary>} Project of each row by its id; a row that no project uses is left out.
+ * @returns {Map<string, ProjectSummary>} Project of each column by its id; a column that no project uses is left out.
  */
 export function skillProofs(
   rows: readonly SkillColumn[],

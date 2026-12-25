@@ -11,16 +11,17 @@ import {
   untracked,
   viewChild,
   type InputSignal,
+  type InputSignalWithTransform,
   type Signal,
   type WritableSignal,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import {
+  type AdminMedia,
   type AdminTimelineEntry,
   type AdminTimelineList,
+  AdminMediaApiService,
   AdminTimelineApiService,
   AdminTimelineStore,
   type TimelineKind,
@@ -28,37 +29,37 @@ import {
   toTimelineEntryDraft,
 } from '@vfortin/content-web-data-access/admin';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
   ButtonDirective,
   ConfirmDialogService,
+  FormAlertsComponent,
+  modalOpen,
   PAGE_HEADER_IMPORTS,
+  savedId,
   SkeletonDirective,
   ToastService,
 } from '@vfortin/ui';
-import { SETTINGS_SECTION } from '@internal/content-web-feature-admin/lib/constants/settings-section.constants';
 import { TIMELINE_KIND_TEXTS } from '@internal/content-web-feature-admin/lib/constants/timeline-kind-texts.constants';
 import type { TimelineKindTexts } from '@internal/content-web-feature-admin/lib/models/timeline-kind-texts/timeline-kind-texts.interface';
+import type { ArticleImageUpload } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-image-upload.type';
 import type { TimelineEntryFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/models/timeline-entry-form-values.model';
 import { TimelineEntryFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/timeline-entry-form/timeline-entry-form.component';
-import { ConflictAlertDirective } from '@internal/content-web-feature-admin/lib/ui/directives/conflict-alert/conflict-alert.directive';
-import { modalOpen } from '@internal/content-web-feature-admin/lib/utils/modal-open/modal-open.utils';
+import { mediaUploadError } from '@internal/content-web-feature-admin/lib/utils/media-upload-error/media-upload-error.utils';
 import { timelineDocumentTitle } from '@internal/content-web-feature-admin/lib/utils/timeline-document-title/timeline-document-title.utils';
 import { timelinePeriod } from '@internal/content-web-feature-admin/lib/utils/timeline-period/timeline-period.utils';
 import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/utils/site-rebuild/site-rebuild.utils';
 import { timelinePlaces } from '@internal/content-web-feature-admin/lib/utils/timeline-places/timeline-places.utils';
-import { type Subscription, forkJoin } from 'rxjs';
+import { type Subscription, firstValueFrom, forkJoin } from 'rxjs';
 
 /**
  * Component AdminTimelineEditPageComponent
  * @class AdminTimelineEditPageComponent
  *
  * @description
- * Editor of an education or experience entry, or of a new one on the `new` route: the page header with
+ * Editor of an education or experience entry, or of a new one at `new`: the page header with
  * the link back to the list, the title, the period and version, and « Supprimer », then the form in
- * settings sections. Saves with `If-Match` (Ctrl/Cmd+S, the save bar), creates then moves to the new
- * entry's address, deletes after a danger confirmation and asks before leaving a dirty form. The save
+ * settings sections. Uploads the logo and keeps its media beside the entry's, so that a new one shows
+ * before saving. Saves with `If-Match` (Ctrl/Cmd+S, the save bar), gives the page the address of an
+ * entry it creates without moving it, deletes after a danger confirmation and asks before leaving a dirty form. The save
  * bar says that a save succeeded, toasts report a creation, a deletion and every failure; a version
  * conflict stays an inline alert offering to reload, a missing entry (404) links back to the list. Copy
  * is French source with English targets.
@@ -66,12 +67,8 @@ import { type Subscription, forkJoin } from 'rxjs';
 @Component({
   selector: 'content-admin-timeline-edit-page',
   imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
     ButtonDirective,
-    ConflictAlertDirective,
-    NgIcon,
+    FormAlertsComponent,
     PAGE_HEADER_IMPORTS,
     RouterLink,
     SkeletonDirective,
@@ -105,11 +102,14 @@ export class AdminTimelineEditPageComponent {
    * @readonly
    *
    * @description
-   * Entry identifier from the route; absent on the `new` route.
+   * Entry identifier from the route, none for an entry that is not saved yet.
    *
-   * @type {InputSignal<string | undefined>}
+   * @type {InputSignalWithTransform<string | undefined, string | undefined>}
    */
-  public readonly id: InputSignal<string | undefined> = input<string | undefined>(undefined);
+  public readonly id: InputSignalWithTransform<string | undefined, string | undefined> = input<
+    string | undefined,
+    string | undefined
+  >(undefined, { transform: savedId });
 
   /**
    * Property store
@@ -140,11 +140,13 @@ export class AdminTimelineEditPageComponent {
    * @readonly
    *
    * @description
-   * Whether the page creates an entry.
+   * Whether the page holds an entry that is not saved yet; its first save ends it, before the address changes.
    *
    * @type {Signal<boolean>}
    */
-  protected readonly creating: Signal<boolean> = computed<boolean>((): boolean => !this.id());
+  protected readonly creating: Signal<boolean> = computed<boolean>(
+    (): boolean => !this.id() && !this.entry(),
+  );
 
   /**
    * Property texts
@@ -195,6 +197,33 @@ export class AdminTimelineEditPageComponent {
     });
 
   /**
+   * Property serverErrors
+   * @readonly
+   *
+   * @description
+   * Fields refused by the last write. The API names no field when it refuses the media of a logo
+   * (purged since its upload, or a video): the error is put on the logo here.
+   *
+   * @access protected
+   * @type {Signal<readonly { readonly field: string; readonly message: string }[]>}
+   */
+  protected readonly serverErrors: Signal<
+    readonly { readonly field: string; readonly message: string }[]
+  > = computed<readonly { readonly field: string; readonly message: string }[]>(
+    (): readonly { readonly field: string; readonly message: string }[] => {
+      const error: ReturnType<typeof this.store.writeError> = this.store.writeError();
+      return error?.code === 'content.media-not-found' || error?.code === 'content.cover-not-image'
+        ? [
+            {
+              field: 'logo',
+              message: $localize`:@@admin.timeline.form.error.logo:Cette image n’est plus utilisable. Envoyez-la de nouveau.`,
+            },
+          ]
+        : (error?.fieldErrors ?? []);
+    },
+  );
+
+  /**
    * Property period
    * @readonly
    *
@@ -207,29 +236,6 @@ export class AdminTimelineEditPageComponent {
     const entry: AdminTimelineEntry | null = this.entry();
     return entry ? timelinePeriod(entry.start, entry.end) : '';
   });
-
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Lucide icons of the alerts.
-   */
-  protected readonly icons: {
-    readonly conflict: typeof lucideTriangleAlert;
-    readonly error: typeof lucideCircleAlert;
-  } = { conflict: lucideTriangleAlert, error: lucideCircleAlert } as const;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes, for the skeleton.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property form
@@ -261,7 +267,7 @@ export class AdminTimelineEditPageComponent {
    * Property leaving
    *
    * @description
-   * Set once a creation or a deletion succeeded, so that its own navigation passes the leave guard.
+   * Set while a creation or a deletion moves to its address, so that it passes the leave guard.
    *
    * @type {boolean}
    */
@@ -292,6 +298,71 @@ export class AdminTimelineEditPageComponent {
    */
   private readonly api: AdminTimelineApiService =
     inject<AdminTimelineApiService>(AdminTimelineApiService);
+
+  /**
+   * Property mediaApi
+   * @readonly
+   *
+   * @description
+   * Uploads the logo.
+   *
+   * @type {AdminMediaApiService}
+   */
+  private readonly mediaApi: AdminMediaApiService =
+    inject<AdminMediaApiService>(AdminMediaApiService);
+
+  /**
+   * Property uploaded
+   * @readonly
+   *
+   * @description
+   * Media uploaded on this page, by id, until a saved entry lists them.
+   *
+   * @type {WritableSignal<ReadonlyMap<string, AdminMedia>>}
+   */
+  private readonly uploaded: WritableSignal<ReadonlyMap<string, AdminMedia>> = signal<
+    ReadonlyMap<string, AdminMedia>
+  >(new Map<string, AdminMedia>());
+
+  /**
+   * Property media
+   * @readonly
+   *
+   * @description
+   * Media known to the editor: the entry's and the ones uploaded since it loaded.
+   *
+   * @type {Signal<ReadonlyMap<string, AdminMedia>>}
+   */
+  protected readonly media: Signal<ReadonlyMap<string, AdminMedia>> = computed<
+    ReadonlyMap<string, AdminMedia>
+  >((): ReadonlyMap<string, AdminMedia> => {
+    const known: Map<string, AdminMedia> = new Map<string, AdminMedia>(this.uploaded());
+    for (const item of this.entry()?.media ?? []) known.set(item.id, item);
+    return known;
+  });
+
+  /**
+   * Property upload
+   * @readonly
+   *
+   * @description
+   * Image upload given to the form: stores the file, remembers the media and resolves to it, or rejects
+   * with a readable reason.
+   *
+   * @type {ArticleImageUpload}
+   */
+  protected readonly upload: ArticleImageUpload = async (file: File): Promise<AdminMedia> => {
+    try {
+      const media: AdminMedia = await firstValueFrom(this.mediaApi.upload(file));
+      this.uploaded.update(
+        (known: ReadonlyMap<string, AdminMedia>): ReadonlyMap<string, AdminMedia> =>
+          new Map<string, AdminMedia>(known).set(media.id, media),
+      );
+      return media;
+    } catch (error) {
+      throw new Error(mediaUploadError(error));
+    }
+  };
 
   /**
    * Property router
@@ -369,6 +440,7 @@ export class AdminTimelineEditPageComponent {
         active = false;
       });
       untracked((): void => {
+        if (id !== undefined && id === this.entry()?.id) return;
         this.entry.set(null);
         this.store.resetWriteState();
         if (id === undefined) return;
@@ -406,7 +478,7 @@ export class AdminTimelineEditPageComponent {
     if (this.store.writing()) return false;
     if (!this.dirty()) return true;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.timeline.confirm.leave.title:Quitter sans enregistrer ?`,
+      title: $localize`:@@admin.timeline.confirm.leave.title:Quitter sans enregistrer\u00a0?`,
       description: $localize`:@@admin.timeline.confirm.changesLost:Les modifications de cette entrée seront perdues.`,
       confirmLabel: $localize`:@@admin.timeline.confirm.leave.confirm:Quitter`,
       cancelLabel: $localize`:@@admin.timeline.confirm.keepEditing:Continuer la modification`,
@@ -471,8 +543,8 @@ export class AdminTimelineEditPageComponent {
    * @method save
    *
    * @description
-   * Creates the entry, then moves to its address, or saves it with `If-Match`: the answer resets the
-   * form and the save bar confirms it. A toast reports a creation or a failure.
+   * Creates the entry, then gives the page its address, or saves it with `If-Match`: the answer resets the
+   * form, which stays with its focus, and the save bar confirms it. A toast reports a creation or a failure.
    *
    * @param {TimelineEntryFormValues} values - Valid values from the form.
    *
@@ -488,13 +560,19 @@ export class AdminTimelineEditPageComponent {
         return;
       }
       this.toasts.success(
-        $localize`:@@admin.timeline.toast.created:« ${created.title.fr}:title: » ajoutée.`,
+        $localize`:@@admin.timeline.toast.created:«\u00a0${created.title.fr}:title:\u00a0» ajoutée.`,
         {
           description: withSiteRebuildNotice(),
         },
       );
+      this.entry.set(created);
       this.leaving = true;
-      await this.router.navigate(['..', created.id], { relativeTo: this.route, replaceUrl: true });
+      await this.router.navigate(['..', created.id], {
+        relativeTo: this.route,
+        replaceUrl: true,
+        scroll: 'manual',
+      });
+      this.leaving = false;
       return;
     }
     if (!current) return;
@@ -519,7 +597,7 @@ export class AdminTimelineEditPageComponent {
     const entry: AdminTimelineEntry | null = this.entry();
     if (!entry || this.store.writing()) return;
     const confirmed: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.timeline.confirm.delete.title:Supprimer « ${entry.title.fr}:title: » ?`,
+      title: $localize`:@@admin.timeline.confirm.delete.title:Supprimer «\u00a0${entry.title.fr}:title:\u00a0»\u00a0?`,
       description: $localize`:@@admin.timeline.confirm.delete.consequence:Elle disparaîtra du site public. Cette action est définitive.`,
       confirmLabel: $localize`:@@admin.timeline.action.delete:Supprimer`,
       cancelLabel: $localize`:@@admin.timeline.action.cancel:Annuler`,
@@ -528,7 +606,7 @@ export class AdminTimelineEditPageComponent {
     if (!confirmed) return;
     if (await this.store.remove(entry)) {
       this.toasts.success(
-        $localize`:@@admin.timeline.toast.deleted:« ${entry.title.fr}:title: » supprimée.`,
+        $localize`:@@admin.timeline.toast.deleted:«\u00a0${entry.title.fr}:title:\u00a0» supprimée.`,
         {
           description: withSiteRebuildNotice(),
         },
@@ -570,6 +648,8 @@ export class AdminTimelineEditPageComponent {
   private followTitle(): void {
     const title: Title = inject<Title>(Title);
     effect((): void => {
+      // The router puts the title of the route at each address.
+      this.id();
       const texts: TimelineKindTexts = this.texts();
       const current: AdminTimelineEntry | null = this.entry();
       const missing: boolean = !current && this.store.loadCallState().error?.status === 404;

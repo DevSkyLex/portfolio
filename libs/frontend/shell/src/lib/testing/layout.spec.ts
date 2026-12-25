@@ -219,7 +219,7 @@ describe('SiteLayoutComponent', () => {
     const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
     const link: Element | null = doc.querySelector('header a[href="/#contact"]');
     expect(link?.textContent?.trim()).toBe('Me contacter');
-    expect(link?.classList).toContain('@max-[375px]:hidden');
+    expect(link?.classList).toContain('@max-[23.4375rem]:hidden');
     expect(link?.classList).toContain('pointer-coarse:h-10');
     // The menu button and the entry that takes its place stay at every width under 1024 px.
     expect(doc.querySelector('button[aria-controls="site-menu"]')?.className).not.toContain(
@@ -234,10 +234,21 @@ describe('SiteLayoutComponent', () => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
     const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
     const skip: HTMLAnchorElement | null =
-      doc.querySelector<HTMLAnchorElement>('a[href="#content"]');
+      doc.querySelector<HTMLAnchorElement>('a[href$="#content"]');
     expect(skip?.getAttribute('tabindex')).toBe('0');
     expect(skip?.textContent).toContain('Aller au contenu');
     expect(doc.getElementById('content')).not.toBeNull();
+  });
+
+  it('keeps the skip link on its own page, whose base would send a bare fragment to the home page', async () => {
+    const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
+    const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
+    const skip = (): string | null =>
+      doc.querySelector('a[href$="#content"]')?.getAttribute('href') ?? null;
+    expect(skip()).toBe('/legal-notice#content');
+    await harness.navigateByUrl('/privacy?from=footer#cookies');
+    await harness.fixture.whenStable();
+    expect(skip()).toBe('/privacy?from=footer#content');
   });
 
   it('names the current language in the footer menu of the English build', async () => {
@@ -680,14 +691,18 @@ describe('admin area', () => {
       'projects',
       'projects/:id',
       'articles',
+      'skills',
       'experiences',
       'education',
       'faq',
+      'site',
       'information',
       'legal',
       'maintenance',
       'messages',
+      'mails',
       'security',
+      '**',
     ]);
     // The dashboard is the administration's landing page.
     expect(children[0]?.redirectTo).toBe('dashboard');
