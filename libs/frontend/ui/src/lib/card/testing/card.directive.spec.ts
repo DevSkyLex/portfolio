@@ -23,7 +23,77 @@ import { CARD_IMPORTS } from '@internal/ui/lib/card/constants/card.imports';
 })
 class HostComponent {}
 
+/**
+ * Component SizeHostComponent
+ * @class SizeHostComponent
+ *
+ * @description
+ * A dense outline card whose content holds a table, flush or inset, beside a card of the default size.
+ */
+@Component({
+  imports: [CARD_IMPORTS],
+  template: `<div uiCard variant="outline" size="sm" id="dense">
+      <div uiCardHeader><h2 uiCardTitle>Messages</h2></div>
+      <div uiCardContent id="flush" flush><table></table></div>
+      <div uiCardContent id="inset" [flush]="false">Contenu</div>
+      <div uiCardFooter>Pied</div>
+    </div>
+    <div uiCard id="default"><h2 uiCardTitle>Titre</h2></div>`,
+})
+class SizeHostComponent {}
+
 describe('Card', () => {
+  it('gives the card and its parts one inset, 24 px or 20 px in a dense page', async () => {
+    const fixture: ComponentFixture<SizeHostComponent> = TestBed.createComponent(SizeHostComponent);
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const dense: HTMLElement = root.querySelector('#dense') as HTMLElement;
+    const plain: HTMLElement = root.querySelector('#default') as HTMLElement;
+    expect(dense.getAttribute('data-size')).toBe('sm');
+    expect(plain.getAttribute('data-size')).toBe('md');
+    for (const name of ['[--card-space:1.25rem]', '@max-[640px]:[--card-space:1rem]']) {
+      expect(dense.classList).toContain(name);
+    }
+    expect(plain.classList).toContain('[--card-space:1.5rem]');
+    for (const card of [dense, plain]) {
+      expect(card.classList).toContain('py-(--card-space)');
+      expect(card.classList).toContain('gap-(--card-space)');
+    }
+    for (const slot of ['card-header', 'card-footer']) {
+      expect(dense.querySelector(`[data-slot="${slot}"]`)?.classList).toContain(
+        'px-(--card-space)',
+      );
+    }
+    expect(dense.querySelector('h2')?.classList).toContain('group-data-[size=sm]/card:text-base/6');
+  });
+
+  it('draws the outline variant as a border without a ground', async () => {
+    const fixture: ComponentFixture<SizeHostComponent> = TestBed.createComponent(SizeHostComponent);
+    await fixture.whenStable();
+    const dense: HTMLElement = fixture.nativeElement.querySelector('#dense');
+    expect(dense.classList).toContain('border');
+    expect(dense.classList).toContain('border-border');
+    expect(dense.className).not.toMatch(/(^|\s)(bg-surface\S*|grain|shadow\S*)(\s|$)/);
+  });
+
+  it('runs a flush content to the edges, its edge cells taking the inset', async () => {
+    const fixture: ComponentFixture<SizeHostComponent> = TestBed.createComponent(SizeHostComponent);
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const flush: HTMLElement = root.querySelector('#flush') as HTMLElement;
+    const inset: HTMLElement = root.querySelector('#inset') as HTMLElement;
+    expect(flush.classList).not.toContain('px-(--card-space)');
+    for (const name of [
+      'last:-mb-(--card-space)',
+      '[&_tr>:first-child]:ps-(--card-space)',
+      '[&_tr>:last-child]:pe-(--card-space)',
+    ]) {
+      expect(flush.classList).toContain(name);
+    }
+    expect(inset.classList).toContain('px-(--card-space)');
+    expect(inset.classList).not.toContain('last:-mb-(--card-space)');
+  });
+
   it('keeps the native elements, so headings and landmarks stay meaningful', async () => {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     await fixture.whenStable();

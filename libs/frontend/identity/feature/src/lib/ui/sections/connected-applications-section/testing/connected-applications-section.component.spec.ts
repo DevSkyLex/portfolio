@@ -133,20 +133,16 @@ describe('ConnectedApplicationsSectionComponent', () => {
     await settle(fixture);
     expect(root.querySelector('h2')?.textContent?.trim()).toBe('Applications connectées');
     expect(
-      [...root.querySelectorAll('[data-slot="no-application"] p')].map((p) =>
-        p.textContent?.trim(),
-      ),
+      [...root.querySelectorAll('[data-slot="item"] p')].map((p) => p.textContent?.trim()),
     ).toEqual([
       'Aucune application connectée',
       'Une application apparaît ici une fois autorisée depuis son écran de connexion.',
     ]);
-    // On the tile of the section: no framed empty state, and no list without a row.
-    expect(root.querySelector('section')?.getAttribute('data-slot')).toBe('tile');
+    // A borderless row of the settings section: no framed empty state, and no list without a row.
+    expect(root.querySelector('section')?.getAttribute('data-slot')).toBe('settings-section');
+    expect(root.querySelector('[data-slot="item"]')?.classList).toContain('border-0');
     expect(root.querySelector('[data-slot="empty"]')).toBeNull();
     expect(root.querySelector('ul')).toBeNull();
-    expect(root.querySelector('section')?.className).toContain(
-      '@4xl/settings:grid-cols-[17rem_minmax(0,1fr)]',
-    );
   });
 
   it('lists each application with its host, scopes, dates and trust', async () => {
@@ -171,7 +167,8 @@ describe('ConnectedApplicationsSectionComponent', () => {
     const revoke: HTMLButtonElement | null | undefined = rows[1]?.querySelector('button');
     expect(revoke?.getAttribute('aria-label')).toBe('Révoquer 127.0.0.1');
     // The action ends the row, neutral: the red one is the confirmation.
-    expect(rows[1]?.lastElementChild).toBe(revoke);
+    expect(rows[1]?.lastElementChild?.getAttribute('data-slot')).toBe('item-actions');
+    expect(rows[1]?.lastElementChild?.firstElementChild).toBe(revoke);
     expect(revoke?.className).not.toContain('danger');
   });
 
@@ -212,9 +209,10 @@ describe('ConnectedApplicationsSectionComponent', () => {
     call.flush(null, { status: 204, statusText: 'No Content' });
     await settle(fixture);
     expect(toastMessages()).toContain('Accès révoqué.');
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector('[data-slot="no-application"]'),
-    ).not.toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('li')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      'Aucune application connectée',
+    );
   });
 
   it('keeps the focus in the section: the next « Révoquer », then the heading', async () => {

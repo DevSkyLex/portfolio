@@ -38,7 +38,7 @@ export class PageHeaderTitleDirective {
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'max-w-full shrink-0 truncate font-display text-d3 leading-6.5 text-fg @max-[640px]:text-lg/6 [&>span]:ms-2 [&>span]:font-normal [&>span]:text-fg-muted',
+      'max-w-full shrink-0 truncate text-base/6 font-semibold text-fg [&>span]:ms-2 [&>span]:font-normal [&>span]:text-fg-muted',
       this.class(),
     ),
   );

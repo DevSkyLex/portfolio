@@ -16,13 +16,13 @@ import {
   type Signal,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { lucideGripVertical, lucideStar } from '@ng-icons/lucide';
+import { lucideGripVertical, lucideImage, lucideStar } from '@ng-icons/lucide';
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
 import {
   ButtonDirective,
+  ITEM_IMPORTS,
   SkeletonDirective,
   SORTABLE_IMPORTS,
-  TileDirective,
   TooltipDirective,
   bindPunctuation,
   type SortableMove,
@@ -51,8 +51,8 @@ interface OrderGroup {
  * @class ProjectOrderDataviewComponent
  *
  * @description
- * Every publication in the order of the site, on one tile that first says what this order changes there. The rows
- * move by their grip, with the pointer or its arrow keys (`uiSortableList`), the focus staying on the grip after a
+ * Every publication in the order of the site, under a line that first says what this order changes there. The rows,
+ * edge to edge and apart by hairlines, move by their grip, with the pointer or its arrow keys (`uiSortableList`), the focus staying on the grip after a
  * keyboard move. The site lists the articles before the projects whatever their places in the stored order: when there
  * are both, each part is a list of its own, named, so that no move is without effect. It reports the moves in the
  * places of the complete list; the page stores them.
@@ -61,11 +61,11 @@ interface OrderGroup {
   selector: 'content-project-order-dataview',
   imports: [
     ButtonDirective,
+    ITEM_IMPORTS,
     NgIcon,
     ProjectStatusComponent,
     SORTABLE_IMPORTS,
     SkeletonDirective,
-    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -190,7 +190,8 @@ export class ProjectOrderDataviewComponent {
   protected readonly icons: {
     readonly featured: typeof lucideStar;
     readonly grip: typeof lucideGripVertical;
-  } = { featured: lucideStar, grip: lucideGripVertical } as const;
+    readonly image: typeof lucideImage;
+  } = { featured: lucideStar, grip: lucideGripVertical, image: lucideImage } as const;
 
   /**
    * Property skeletonWidths

@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { CreateShortcutsComponent } from '@internal/content-web-feature-admin/lib/ui/components/create-shortcuts/create-shortcuts.component';
 
 describe('CreateShortcutsComponent', (): void => {
-  it('opens a new entry of each section, its key left to the eye', async (): Promise<void> => {
+  it('opens a new entry of each section, its icon left to the eye', async (): Promise<void> => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture: ComponentFixture<CreateShortcutsComponent> =
       TestBed.createComponent(CreateShortcutsComponent);
@@ -21,10 +21,10 @@ describe('CreateShortcutsComponent', (): void => {
       ['Formation', '/admin/education/new'],
       ['Question', '/admin/faq/new'],
     ]);
-    // The word names the link; the key beside it is decorative.
+    // Catalogue buttons: the word names the link, the icon beside it is decorative.
     for (const link of links) {
-      expect(link.querySelectorAll('ui-key')).toHaveLength(1);
-      expect(link.querySelector('ui-key')?.getAttribute('aria-hidden')).toBe('true');
+      expect(link.querySelectorAll('ng-icon')).toHaveLength(1);
+      expect(link.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
     }
   });
 });

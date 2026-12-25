@@ -6,6 +6,7 @@ import {
   CollapsibleContentComponent,
   CollapsibleDirective,
   CollapsibleTriggerDirective,
+  ItemDirective,
   type ContentLocale,
 } from '@vfortin/ui';
 import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/models/seo-generated-tag/seo-generated-tag.interface';
@@ -26,6 +27,7 @@ import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/mo
     CollapsibleContentComponent,
     CollapsibleDirective,
     CollapsibleTriggerDirective,
+    ItemDirective,
     NgIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,10 +55,7 @@ import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/mo
         >
       </button>
       <ui-collapsible-content>
-        <dl
-          class="flex flex-col gap-1 rounded-xl border border-border-field bg-surface-field px-5 py-4"
-          [attr.lang]="language()"
-        >
+        <dl uiItem variant="muted" class="flex-col items-stretch gap-1" [attr.lang]="language()">
           @for (tag of tags(); track tag.name) {
             <div
               class="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] items-baseline gap-x-4 @max-[640px]:grid-cols-1"

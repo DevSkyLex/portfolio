@@ -26,7 +26,6 @@ import {
   DialogService,
   EMPTY_IMPORTS,
   KbdHintComponent,
-  KeyComponent,
   type DialogRef,
 } from '@vfortin/ui';
 import { ADMIN_ESCAPE_KEYS } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-keys.constants';
@@ -44,14 +43,7 @@ import type { AdminLink } from '@internal/web-shell/lib/admin/layouts/admin-layo
  */
 @Component({
   selector: 'app-command-palette',
-  imports: [
-    CommandImports,
-    DialogFooterDirective,
-    EMPTY_IMPORTS,
-    KbdHintComponent,
-    KeyComponent,
-    NgIcon,
-  ],
+  imports: [CommandImports, DialogFooterDirective, EMPTY_IMPORTS, KbdHintComponent, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:keydown.control.k)': 'shortcut($event)',

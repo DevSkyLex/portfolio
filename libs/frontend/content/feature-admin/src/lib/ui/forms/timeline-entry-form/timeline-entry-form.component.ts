@@ -47,9 +47,8 @@ import {
   PeriodPickerComponent,
   refusedSave,
   SaveBarComponent,
-  SETTINGS_SECTION,
+  SETTINGS_IMPORTS,
   TagsInputComponent,
-  TileDirective,
   ToastService,
   type ContentLocale,
   type LocaleFieldReading,
@@ -91,7 +90,7 @@ type FormError = { kind: string; message: string } | null;
  * @class TimelineEntryFormComponent
  *
  * @description
- * Bilingual timeline entry editor in three `SETTINGS_SECTION` sections: « Contenu » with the title,
+ * Bilingual timeline entry editor in three `SETTINGS_IMPORTS` sections: « Contenu » with the title,
  * place and description (counters within the contract bounds), each field switching between its French
  * and English text with the language toggle of its label row, « Période et technos », shared by both
  * languages, and the optional « Logo », whose upload holds the save back until it ends; then the `ui-save-bar` (« Abandonner » after a confirmation, « Enregistrer » with
@@ -102,6 +101,7 @@ type FormError = { kind: string; message: string } | null;
 @Component({
   selector: 'content-timeline-entry-form',
   imports: [
+    SETTINGS_IMPORTS,
     AlertDirective,
     AlertTitleDirective,
     AutocompleteComponent,
@@ -116,7 +116,6 @@ type FormError = { kind: string; message: string } | null;
     PeriodPickerComponent,
     SaveBarComponent,
     TagsInputComponent,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './timeline-entry-form.component.html',
@@ -354,17 +353,6 @@ export class TimelineEntryFormComponent {
   protected readonly icons: { readonly alert: typeof lucideCircleAlert } = {
     alert: lucideCircleAlert,
   } as const;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property fieldName

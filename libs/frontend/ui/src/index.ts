@@ -136,7 +136,6 @@ export * from '@internal/ui/lib/form-editor/components/locale-switch/locale-swit
 export * from '@internal/ui/lib/form-editor/components/save-bar/save-bar.component';
 export * from '@internal/ui/lib/form-editor/constants/content-locale-labels.constants';
 export * from '@internal/ui/lib/form-editor/constants/save-bar-notice.constants';
-export * from '@internal/ui/lib/form-editor/constants/settings-section.constants';
 export * from '@internal/ui/lib/form-editor/directives/conflict-alert/conflict-alert.directive';
 export * from '@internal/ui/lib/form-editor/models/content-locale/content-locale.type';
 export * from '@internal/ui/lib/form-editor/models/locale-field-reading/locale-field-reading.interface';
@@ -240,6 +239,9 @@ export * from '@internal/ui/lib/select/select.component';
 export * from '@internal/ui/lib/selection-bar/selection-bar.component';
 export * from '@internal/ui/lib/separator/models/separator/separator-orientation.type';
 export * from '@internal/ui/lib/separator/separator.directive';
+export * from '@internal/ui/lib/settings/constants/settings.imports';
+export * from '@internal/ui/lib/settings/constants/settings.variants';
+export * from '@internal/ui/lib/settings/settings.directive';
 export * from '@internal/ui/lib/sheet/models/sheet/sheet-options.interface';
 export * from '@internal/ui/lib/sheet/directives/sheet-parts/sheet-parts.directive';
 export * from '@internal/ui/lib/sheet/directives/sheet-trigger/sheet-trigger.directive';

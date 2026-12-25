@@ -14,6 +14,7 @@ import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import { SidebarService } from '@internal/ui/lib/sidebar/services/sidebar/sidebar.service';
 import {
   type SidebarMenuButtonSize,
+  type SidebarMenuButtonVariant,
   sidebarMenuButtonVariants,
 } from '@internal/ui/lib/sidebar/constants/sidebar-menu-button.variants';
 import { booleanAttribute } from '@internal/ui/lib/boolean-attribute/boolean-attribute.utils';
@@ -320,7 +321,8 @@ export class SidebarFooterDirective {
  * @class SidebarContentDirective
  *
  * @description
- * Styles the scrollable middle section and hides overflow when the sidebar is icon-only.
+ * Styles the scrollable middle section. Icon-only, it still scrolls on a low window, without a scrollbar, which would
+ * push the icons aside.
  */
 @Directive({
   selector: '[uiSidebarContent]',
@@ -350,8 +352,8 @@ export class SidebarContentDirective {
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'flex min-h-0 flex-1 flex-col gap-2 overflow-auto group-data-[collapsible=icon]/sidebar:overflow-hidden',
-      '[scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--ink)_24%,transparent)_transparent]',
+      'flex min-h-0 flex-1 flex-col gap-2 overflow-x-hidden overflow-y-auto',
+      '[scrollbar-width:thin] [scrollbar-color:color-mix(in_srgb,var(--ink)_24%,transparent)_transparent] group-data-[collapsible=icon]/sidebar:[scrollbar-width:none]',
       this.class(),
     ),
   );
@@ -402,7 +404,8 @@ export class SidebarGroupDirective {
  * @class SidebarGroupLabelDirective
  *
  * @description
- * Styles a group title and fades it out when the sidebar is collapsed to icons. Reference its id
+ * Styles a group title and fades it out when the sidebar is collapsed to icons, where it lies over the entry above
+ * and lets its clicks through. Reference its id
  * from the group with `aria-labelledby` when it provides the group's accessible name.
  */
 @Directive({
@@ -427,15 +430,15 @@ export class SidebarGroupLabelDirective {
    * @readonly
    *
    * @description
-   * Monospace title styling and collapse transition classes.
+   * Quiet 13 px title and collapse transition classes.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'flex h-8 shrink-0 items-center px-2 font-mono text-label text-fg-faint uppercase',
+      'flex h-7 shrink-0 items-center px-2 text-[0.8125rem]/5 text-fg-faint',
       'transition-[margin,opacity] duration-(--dur-roll) ease-orbit motion-reduce:transition-none',
-      'group-data-[collapsible=icon]/sidebar:-mt-8 group-data-[collapsible=icon]/sidebar:opacity-0',
+      'group-data-[collapsible=icon]/sidebar:pointer-events-none group-data-[collapsible=icon]/sidebar:-mt-7 group-data-[collapsible=icon]/sidebar:opacity-0',
       this.class(),
     ),
   );
@@ -557,6 +560,18 @@ export class SidebarMenuButtonDirective {
   });
 
   /**
+   * Property variant
+   * @readonly
+   *
+   * @description
+   * Surface of the entry: plain, or `outline` for one drawn as a field.
+   *
+   * @type {InputSignal<SidebarMenuButtonVariant>}
+   */
+  public readonly variant: InputSignal<SidebarMenuButtonVariant> =
+    input<SidebarMenuButtonVariant>('default');
+
+  /**
    * Property size
    * @readonly
    *
@@ -595,12 +610,12 @@ export class SidebarMenuButtonDirective {
    * @readonly
    *
    * @description
-   * Menu-button classes combining the size variant and caller-provided utilities.
+   * Menu-button classes combining the surface, the size and caller-provided utilities.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
-    cn(sidebarMenuButtonVariants({ size: this.size() }), this.class()),
+    cn(sidebarMenuButtonVariants({ variant: this.variant(), size: this.size() }), this.class()),
   );
   // #endregion
 }
@@ -634,14 +649,14 @@ export class SidebarMenuBadgeDirective {
    * @readonly
    *
    * @description
-   * Right-edge badge layout with monospace count styling and icon-mode visibility.
+   * Right-edge badge layout with tabular count styling and icon-mode visibility.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'pointer-events-none absolute top-1/2 right-1 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-xs px-1',
-      'font-mono text-label text-fg-muted tabular-nums select-none peer-data-active/menu-button:text-fg',
+      'pointer-events-none absolute top-1/2 right-2 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-xs px-1',
+      'text-[0.8125rem]/5 text-fg-muted tabular-nums select-none peer-data-active/menu-button:text-fg',
       'group-data-[collapsible=icon]/sidebar:hidden',
       this.class(),
     ),

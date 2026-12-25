@@ -27,14 +27,12 @@ import {
   type OAuthConsentStoreType,
 } from '@vfortin/identity-web-data-access';
 import {
-  AlertDescriptionDirective,
-  AlertDirective,
-  AlertTitleDirective,
+  ALERT_IMPORTS,
   BadgeDirective,
   ButtonDirective,
-  KeyComponent,
+  CARD_IMPORTS,
+  ITEM_IMPORTS,
   SkeletonDirective,
-  TileDirective,
 } from '@vfortin/ui';
 import {
   OAUTH_SCOPE_TEXTS,
@@ -95,16 +93,14 @@ const SCOPE_ICONS: Readonly<Record<McpScopeName, string>> = {
 @Component({
   selector: 'identity-oauth-consent-page',
   imports: [
-    AlertDescriptionDirective,
-    AlertDirective,
-    AlertTitleDirective,
+    ALERT_IMPORTS,
     BadgeDirective,
     ButtonDirective,
-    KeyComponent,
+    CARD_IMPORTS,
+    ITEM_IMPORTS,
     NgIcon,
     RouterLink,
     SkeletonDirective,
-    TileDirective,
   ],
   providers: [OAuthConsentStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

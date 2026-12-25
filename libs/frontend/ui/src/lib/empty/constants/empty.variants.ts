@@ -56,3 +56,31 @@ export type EmptyLayout = NonNullable<VariantProps<typeof emptyVariants>['layout
  * @type {NonNullable<VariantProps<typeof emptyVariants>['appearance']>}
  */
 export type EmptyAppearance = NonNullable<VariantProps<typeof emptyVariants>['appearance']>;
+
+/**
+ * Constant emptyMediaVariants
+ *
+ * @description
+ * Look of the picture of an empty state: `default` leaves it as it is, `icon` frames one 20 px icon with a
+ * hairline, the look of the administration (D36).
+ */
+export const emptyMediaVariants = cva('mb-4 flex shrink-0 items-center justify-center', {
+  variants: {
+    variant: {
+      default: '',
+      icon: 'size-10 rounded-md border border-border bg-surface text-fg-muted',
+    },
+  },
+  defaultVariants: { variant: 'default' },
+});
+
+/**
+ * Type EmptyMediaVariant
+ * @type EmptyMediaVariant
+ *
+ * @description
+ * Look of the picture of an empty state: `default` or `icon` (`emptyMediaVariants`).
+ *
+ * @type {NonNullable<VariantProps<typeof emptyMediaVariants>['variant']>}
+ */
+export type EmptyMediaVariant = NonNullable<VariantProps<typeof emptyMediaVariants>['variant']>;

@@ -1,6 +1,6 @@
 <!-- Rows reorder by dragging their grip, or with its arrow keys. The contact closes the page: it stands still. -->
 <ul
-  class="-my-2 flex flex-col divide-y divide-border"
+  class="flex flex-col gap-2"
   role="list"
   uiSortableList
   [disabled]="pending()"
@@ -8,10 +8,14 @@
 >
   @for (row of movable(); track row.key) {
     <li
-      class="[&.cdk-drag-preview]:h-auto! [&.cdk-drag-preview]:py-0!"
+      uiItem
+      variant="outline"
+      size="sm"
+      class="py-0 [&.cdk-drag-preview]:h-auto! [&.cdk-drag-preview]:py-0!"
       [uiSortableItem]="row.index"
     >
       <content-fold-row
+        class="w-full"
         indented
         [rowId]="row.id"
         [name]="row.name"
@@ -57,8 +61,9 @@
     </li>
   }
   @if (contact(); as row) {
-    <li>
+    <li uiItem variant="outline" size="sm" class="py-0">
       <content-fold-row
+        class="w-full"
         indented
         [rowId]="row.id"
         [name]="row.name"

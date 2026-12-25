@@ -1,111 +1,122 @@
 @if (projects().length > 0) {
-  <div uiTile class="w-full animate-arrive motion-reduce:animate-none">
-    <p
-      class="max-w-[68ch] px-7 pt-6 pb-5 text-[0.9375rem]/6 text-pretty text-fg-muted @max-[640px]:px-5 @max-[640px]:pt-5 @max-[640px]:pb-4"
-      data-slot="order-hint"
-    >
-      {{ hint() }}
-    </p>
-    @for (group of groups(); track group.kind) {
-      @if (groups().length > 1) {
-        <h2
-          class="border-t border-border px-7 pt-6 pb-3 font-display text-lg/6 text-fg @max-[640px]:px-5 [p+&]:border-t-0 [p+&]:pt-2"
-          [id]="'order-' + group.kind"
-        >
-          {{ group.label }}
-        </h2>
-      }
-      <ol
-        class="flex w-full flex-col divide-y divide-border border-t border-border last:overflow-hidden last:rounded-b-[inherit]"
-        role="list"
-        uiSortableList
-        [attr.aria-label]="group.label"
-        [disabled]="writing()"
-        (moved)="move(group, $event)"
+  <p
+    class="border-b border-border gutter py-4 text-sm/6 text-pretty text-fg-muted"
+    data-slot="order-hint"
+  >
+    {{ hint() }}
+  </p>
+  @for (group of groups(); track group.kind) {
+    @if (groups().length > 1) {
+      <h2
+        class="border-b border-border gutter pt-6 pb-2 text-sm/6 font-semibold text-fg"
+        [id]="'order-' + group.kind"
       >
-        @for (project of group.projects; track project.id; let i = $index) {
-          <li
-            class="flex min-h-15 items-center gap-3 py-2.5 ps-4.5 pe-7 transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover motion-reduce:transition-none @max-[640px]:gap-2.5 @max-[640px]:ps-2.5 @max-[640px]:pe-5 [&.cdk-drag-preview]:ps-4.25! [&.cdk-drag-preview]:pe-6.75!"
-            data-slot="order-row"
-            [uiSortableItem]="i"
+        {{ group.label }}
+      </h2>
+    }
+    <ol
+      uiItemGroup
+      uiSortableList
+      [attr.aria-label]="group.label"
+      [disabled]="writing()"
+      (moved)="move(group, $event)"
+    >
+      @for (project of group.projects; track project.id; let i = $index) {
+        <li
+          uiItem
+          variant="row"
+          size="sm"
+          class="min-h-15 flex-nowrap gap-3 py-2.5 ps-3.5 pe-6 hover:bg-surface-hover @max-[640px]:gap-2.5 @max-[640px]:ps-1.5 @max-[640px]:pe-4 [&.cdk-drag-preview]:ps-3.25! [&.cdk-drag-preview]:pe-5.75!"
+          data-slot="order-row"
+          [uiSortableItem]="i"
+        >
+          <button
+            uiBtn
+            uiSortableHandle
+            variant="ghost"
+            size="icon-sm"
+            type="button"
+            class="size-9 text-fg-faint hover:text-fg pointer-coarse:size-10"
+            uiTooltip="Glisser, ou flèches haut et bas"
+            i18n-uiTooltip="@@admin.articles.order.moveHint"
+            [attr.aria-label]="moveLabel(project)"
+            [attr.data-entry-handle]="project.id"
+            [attr.aria-disabled]="writing() ? 'true' : null"
           >
-            <button
-              uiBtn
-              uiSortableHandle
-              variant="ghost"
-              size="icon-sm"
-              type="button"
-              class="size-9 text-fg-faint hover:text-fg pointer-coarse:size-10"
-              uiTooltip="Glisser, ou flèches haut et bas"
-              i18n-uiTooltip="@@admin.articles.order.moveHint"
-              [attr.aria-label]="moveLabel(project)"
-              [attr.data-entry-handle]="project.id"
-              [attr.aria-disabled]="writing() ? 'true' : null"
-            >
-              <ng-icon [svg]="icons.grip" size="16" strokeWidth="2.25" aria-hidden="true" />
-            </button>
+            <ng-icon [svg]="icons.grip" size="16" strokeWidth="2.25" aria-hidden="true" />
+          </button>
+          <span
+            uiItemMedia
+            class="relative aspect-video w-16 overflow-hidden rounded-sm bg-surface-hover"
+            data-slot="project-thumbnail"
+          >
+            @if (thumbnail(project); as src) {
+              <img
+                class="size-full rounded-[inherit] object-cover"
+                alt=""
+                width="64"
+                height="36"
+                loading="lazy"
+                decoding="async"
+                [src]="src"
+              />
+              <!-- A dark capture would melt into a dark page without its edge. -->
+              <span class="absolute inset-0 rounded-[inherit] inset-ring inset-ring-fg/10"></span>
+            } @else {
+              <ng-icon
+                class="absolute inset-0 m-auto text-fg-faint"
+                [svg]="icons.image"
+                size="16"
+                aria-hidden="true"
+              />
+            }
+          </span>
+          <!-- On a phone the status goes under the title, which wraps. -->
+          <span
+            uiItemContent
+            class="min-w-0 flex-row items-center gap-x-4 @max-[640px]:flex-col @max-[640px]:items-start"
+          >
             <span
-              class="relative block aspect-video w-16 shrink-0 overflow-hidden rounded-sm bg-surface-hover"
-              data-slot="project-thumbnail"
-            >
-              @if (thumbnail(project); as src) {
-                <img
-                  class="size-full rounded-[inherit] object-cover"
-                  alt=""
-                  width="64"
-                  height="36"
-                  loading="lazy"
-                  decoding="async"
-                  [src]="src"
-                />
-                <!-- A dark capture would melt into a dark tile without its edge. -->
-                <span class="absolute inset-0 rounded-[inherit] inset-ring inset-ring-fg/10"></span>
-              }
-            </span>
-            <!-- On a phone the status goes under the title, which wraps. -->
-            <span
-              class="flex min-w-0 flex-1 items-center gap-x-4 @max-[640px]:flex-col @max-[640px]:items-start"
+              uiItemTitle
+              class="w-auto max-w-full min-w-0 flex-1 gap-1.5 text-[0.9375rem]/6 font-medium @max-[640px]:flex-none @max-[640px]:leading-5"
             >
               <span
-                class="flex max-w-full min-w-0 flex-1 items-center gap-1.5 text-[0.9375rem]/6 font-medium text-fg @max-[640px]:flex-none @max-[640px]:leading-5"
+                class="truncate wrap-break-word @max-[640px]:line-clamp-3 @max-[640px]:whitespace-normal"
+                data-slot="order-title"
+                >{{ bind(project.title.fr) }}</span
               >
+              @if (project.featured) {
                 <span
-                  class="truncate wrap-break-word @max-[640px]:line-clamp-3 @max-[640px]:whitespace-normal"
-                  data-slot="order-title"
-                  >{{ bind(project.title.fr) }}</span
+                  class="inline-flex shrink-0 text-fg-muted"
+                  uiTooltip="Mis en avant"
+                  i18n-uiTooltip="@@admin.projects.heading.featured"
                 >
-                @if (project.featured) {
-                  <span
-                    class="inline-flex shrink-0 text-fg-muted"
-                    uiTooltip="Mis en avant"
-                    i18n-uiTooltip="@@admin.projects.heading.featured"
-                  >
-                    <ng-icon [svg]="icons.featured" size="14" aria-hidden="true" />
-                    <span class="sr-only" i18n="@@admin.projects.heading.featured"
-                      >Mis en avant</span
-                    >
-                  </span>
-                }
-              </span>
-              @if (project.status === 'draft') {
-                <content-project-status class="shrink-0" status="draft" />
+                  <ng-icon [svg]="icons.featured" size="14" aria-hidden="true" />
+                  <span class="sr-only" i18n="@@admin.projects.heading.featured">Mis en avant</span>
+                </span>
               }
             </span>
-          </li>
-        }
-      </ol>
-    }
-  </div>
+            @if (project.status === 'draft') {
+              <content-project-status class="shrink-0" status="draft" />
+            }
+          </span>
+        </li>
+      }
+    </ol>
+  }
 } @else if (loading()) {
   <span class="sr-only" role="status" i18n="@@admin.projects.table.loading"
     >Chargement des articles…</span
   >
-  <div uiTile class="flex w-full flex-col divide-y divide-border" aria-hidden="true">
-    <div class="px-7 pt-7 pb-6 @max-[640px]:px-5">
+  <div aria-hidden="true">
+    <div class="border-b border-border gutter py-5">
       <span uiSkeleton shape="text" class="w-3/5"></span>
     </div>
     @for (width of skeletonWidths; track $index) {
-      <div class="flex h-15 items-center gap-3 ps-16.5 pe-7 @max-[640px]:ps-15 @max-[640px]:pe-5">
+      <!-- The room of the handle first, so that nothing moves when the articles arrive. -->
+      <div
+        class="flex h-15 items-center gap-3 border-b border-border ps-15.5 pe-6 @max-[640px]:ps-13 @max-[640px]:pe-4"
+      >
         <span uiSkeleton class="h-9 w-16 shrink-0 rounded-sm"></span>
         <span uiSkeleton shape="text" [class]="width"></span>
       </div>

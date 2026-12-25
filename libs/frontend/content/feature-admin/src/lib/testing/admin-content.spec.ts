@@ -1133,24 +1133,22 @@ describe('ProjectFormComponent', (): void => {
     expect(form?.querySelector('section p')?.textContent).toBe(
       'Le titre et le résumé forment la carte de l’accueil\u00a0; le chapô ouvre l’article.',
     );
-    // One type scale: titles of a settings form above 14 px field labels, in every section.
+    // One type scale: every section title is the one of the settings, above 14 px field labels.
     for (const heading of form?.querySelectorAll('h2') ?? []) {
-      expect(heading.classList).toContain('font-display');
-      expect(heading.classList).toContain('text-d3');
+      expect(heading.getAttribute('data-slot')).toBe('settings-title');
     }
     for (const label of form?.querySelectorAll('ui-field > label') ?? []) {
       expect(label.classList).not.toContain('text-[13px]/5');
     }
-    // One tile per section, 20 px apart: no divider between two of them, no tile in a tile.
+    // One stack of sections apart by hairlines: every section in it, no box around any.
     const sections: readonly HTMLElement[] = [...(form?.querySelectorAll('section') ?? [])];
-    expect(form?.classList).toContain('gap-5');
-    expect(sections.map((section: HTMLElement): boolean => section.hasAttribute('uiTile'))).toEqual(
-      [true, true, true, true, true],
-    );
+    const stack: HTMLElement | null = sections[0]?.parentElement ?? null;
+    expect(stack?.getAttribute('data-slot')).toBe('settings');
+    expect(stack?.classList).toContain('divide-y');
     expect(
-      sections.some((section: HTMLElement): boolean => section.classList.contains('border-t')),
-    ).toBe(false);
-    expect(form?.querySelector('[uiTile] [uiTile]')).toBeNull();
+      sections.map((section: HTMLElement): boolean => section.parentElement === stack),
+    ).toEqual([true, true, true, true, true]);
+    expect(form?.querySelector('[uiTile], [uiCard]')).toBeNull();
     expect(form?.querySelector('legend')).toBeNull();
     expect(
       [...(form?.querySelectorAll('header, h2') ?? [])].some(
@@ -1564,8 +1562,8 @@ describe('AdminProjectEditPageComponent', (): void => {
     expect(handle?.getAttribute('aria-valuemin')).toBe('67');
     expect(handle?.getAttribute('aria-valuemax')).toBe('79');
     expect(handle?.className).toContain('focus-visible:outline-accent/55');
-    // At rest only the 20 px between the tiles shows; the panel sticks under the page header, which spans both.
-    expect(handle?.classList).toContain('bg-transparent');
+    // At rest the separator is the hairline of the panel, which sticks under the page header that spans both.
+    expect(handle?.classList).toContain('bg-border');
     expect(propertiesPanel?.className).toContain('sticky top-24');
     expect(root.querySelector('[uiResizablePanel] ui-page-header')).toBeNull();
   });
@@ -1897,7 +1895,16 @@ describe('AdminProjectEditPageComponent', (): void => {
     // The facts come last, in one list with a single 88 px label column whatever the panel width.
     const facts: HTMLElement | null = aside?.querySelector('dl') ?? null;
     expect(facts?.classList).toContain('grid-cols-[88px_minmax(0,1fr)]');
-    expect(facts?.hasAttribute('uiTile')).toBe(true);
+    expect(facts?.getAttribute('data-slot')).toBe('settings-section');
+    // The panel is the stack whose hairline stands between the shared settings and the facts, and the
+    // fieldset of the settings is a stack of its own, so that theirs stay.
+    const panel: HTMLElement | null = facts?.parentElement ?? null;
+    expect(panel?.getAttribute('data-size')).toBe('sm');
+    expect(panel?.classList).toContain('divide-y');
+    const settings: Element | null = panel?.firstElementChild ?? null;
+    expect(settings?.tagName).toBe('FIELDSET');
+    expect(settings?.classList).toContain('divide-y');
+    expect(settings?.classList).toContain('not-last:border-b');
     expect(
       [...(facts?.querySelectorAll('dt') ?? [])].map((term: HTMLElement): string =>
         term.textContent.trim(),
@@ -2203,7 +2210,9 @@ describe('AdminProjectEditPageComponent', (): void => {
       expect(place?.getAttribute('aria-hidden')).toBe('true');
       expect(place?.querySelector('[data-slot="skeleton"]')).not.toBeNull();
     }
-    expect(root.querySelectorAll('[uiTile] [data-slot="skeleton"].h-10')).toHaveLength(2);
+    expect(
+      root.querySelectorAll('[data-slot="settings-fields"] [data-slot="skeleton"].h-10'),
+    ).toHaveLength(2);
     backend
       .expectOne('/api/content/admin/articles/a')
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
@@ -2212,7 +2221,7 @@ describe('AdminProjectEditPageComponent', (): void => {
     expect(
       root.querySelector('[role="alert"] [data-slot="alert-title"]')?.textContent?.trim(),
     ).toBe('Impossible de charger l’article');
-    expect(root.querySelector('ui-form-alerts [uiTile] [role="alert"]')).not.toBeNull();
+    expect(root.querySelector('ui-form-alerts > [role="alert"]')).not.toBeNull();
     expect(root.querySelector('[role="alert"]')?.textContent).toContain(
       'Le service ne répond pas. Réessayez dans un moment.',
     );
@@ -2855,8 +2864,9 @@ describe('AdminProjectsPageComponent', (): void => {
       '[data-slot="project-thumbnail"]',
     );
     expect(placeholder?.querySelector('img')).toBeNull();
-    // Without a cover, a quiet empty well: no pictogram, no frame, nothing read out.
-    expect(placeholder?.childElementCount).toBe(0);
+    // Without a cover, a quiet well with a faint picture icon: no frame, nothing read out.
+    expect(placeholder?.childElementCount).toBe(1);
+    expect(placeholder?.querySelector('ng-icon')?.getAttribute('aria-hidden')).toBe('true');
     expect(placeholder?.textContent).toBe('');
     expect(placeholder?.classList).toContain('bg-surface-hover');
     expect(placeholder?.className).not.toMatch(/\bborder\b/);

@@ -128,6 +128,8 @@ describe('FormAlertsComponent', (): void => {
       'Recharger remplace vos modifications.',
     );
     expect(textOf(fixture, 'button')).toBe('Recharger');
+    // A plain alert, in no box of its own.
+    expect(rootOf(fixture).firstElementChild?.getAttribute('data-slot')).toBe('alert');
     expect(reloads(fixture)).toBe(1);
   });
 
@@ -169,14 +171,16 @@ describe('FormAlertsComponent', (): void => {
     form.remove();
   });
 
-  it('announces the loading over one skeleton tile per section', async (): Promise<void> => {
+  it('announces the loading over one skeleton per section', async (): Promise<void> => {
     const fixture: ComponentFixture<FormAlertsComponent> = await render({
       ready: false,
       sections: 3,
     });
     expect(textOf(fixture, '[role="status"]')).toBe('Chargement');
     expect(
-      rootOf(fixture).querySelectorAll('[aria-hidden="true"] > [data-slot="tile"]'),
+      rootOf(fixture).querySelectorAll(
+        '[data-slot="settings"][aria-hidden="true"] > [data-slot="settings-section"]',
+      ),
     ).toHaveLength(3);
   });
 
@@ -188,6 +192,7 @@ describe('FormAlertsComponent', (): void => {
     expect(textOf(fixture, '[data-slot="alert-title"]')).toBe('Lecture impossible');
     expect(textOf(fixture, '[data-slot="alert-description"] p')).toBe('Serveur injoignable.');
     expect(rootOf(fixture).querySelector('[role="status"], [data-slot="skeleton"]')).toBeNull();
+    expect(rootOf(fixture).firstElementChild?.getAttribute('data-slot')).toBe('alert');
     expect(textOf(fixture, 'button')).toBe('Réessayer');
     expect(reloads(fixture)).toBe(1);
   });

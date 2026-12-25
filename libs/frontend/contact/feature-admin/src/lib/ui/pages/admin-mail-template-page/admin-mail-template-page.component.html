@@ -79,7 +79,7 @@
       (reloaded)="reload()"
     />
     @if (loading()) {
-      <div uiTile class="flex min-w-0 flex-col gap-5 p-7 @max-[640px]:p-5" aria-hidden="true">
+      <div class="flex min-w-0 flex-col gap-5" aria-hidden="true">
         <div class="flex min-w-0 flex-col gap-2">
           <span uiSkeleton class="h-6 w-24"></span>
           <span uiSkeleton class="h-6 w-64 max-w-full"></span>
@@ -94,6 +94,7 @@
     <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
     <contact-mail-template-form
       class="flex flex-1 flex-col"
+      [attr.data-under-alert]="store.conflict() ? '' : null"
       [kind]="kind()"
       [values]="initial"
       [variables]="variables()"

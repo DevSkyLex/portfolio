@@ -64,15 +64,18 @@
   </div>
 </ui-page-header>
 
-<div class="flex min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+<!-- No inset: the table and the order view run edge to edge under the header. -->
+<div class="flex min-w-0 flex-1 flex-col">
   @if (loadFailed()) {
-    <ui-form-alerts
-      failureTitle="Impossible de charger les articles"
-      i18n-failureTitle="@@admin.articles.loadFailed"
-      [ready]="false"
-      [failure]="store.loadCallState().error"
-      (reloaded)="retry()"
-    />
+    <div class="gutter py-6 @max-[640px]:py-4">
+      <ui-form-alerts
+        failureTitle="Impossible de charger les articles"
+        i18n-failureTitle="@@admin.articles.loadFailed"
+        [ready]="false"
+        [failure]="store.loadCallState().error"
+        (reloaded)="retry()"
+      />
+    </div>
   } @else if (ordering()) {
     <content-project-order-dataview
       [projects]="store.projects()"

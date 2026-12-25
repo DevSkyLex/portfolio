@@ -1072,7 +1072,7 @@ describe('AdminTimelinePageComponent', (): void => {
       .flush(null, { status: 503, statusText: 'Service Unavailable' });
     await opened.settle();
     expect(opened.root().textContent).toContain('Impossible de charger les expériences');
-    expect(opened.root().querySelector('[uiTile] > [data-slot="alert"]')).not.toBeNull();
+    expect(opened.root().querySelector('ui-form-alerts > [data-slot="alert"]')).not.toBeNull();
     // The count stays out of the title while it is unknown: no false zero.
     expect(opened.root().querySelector('[data-slot="timeline-count"]')).toBeNull();
     button(opened.root(), 'Réessayer').click();

@@ -4,7 +4,7 @@ import type { SiteCopyField } from '@internal/content-web-feature-admin/lib/mode
  * Constant SITE_COPY_FIELDS
  *
  * @description
- * Replaceable texts of the « Site » form by tile, in the order the reader of the site meets them. The
+ * Replaceable texts of the « Site » form by section, in the order the reader of the site meets them. The
  * end of a current experience (`timeline.today`) stands in the row of its section and the search texts
  * (`seo.*`) in the row of their page.
  *

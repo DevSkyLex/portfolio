@@ -14,7 +14,7 @@ export const dialogHeaderClasses: string = 'flex flex-col gap-2 pr-8 text-left';
  * @description
  * Header flush with the panel's top and side edges, for a panel whose own inset is zero: negative
  * margins cancel the panel's `--dialog-inset` padding and give it back as the header's own. Space alone
- * separates it from the body, as in the dialogs of the site (D36 tiles revision).
+ * separates it from the body, as in the dialogs of the site (D36).
  *
  * @type {string}
  */
@@ -25,7 +25,7 @@ export const dialogHeaderBarClasses: string =
  * Constant dialogTitleClasses
  *
  * @description
- * Display typography of a dialog's title, one step under the title of a page or of a tile.
+ * Display typography of a dialog's title, one step under the title of a page.
  *
  * @type {string}
  */

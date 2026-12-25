@@ -65,7 +65,7 @@ test.describe('the video of an article', (): void => {
     await expect(video).toHaveJSProperty('paused', true);
     await expect(video).toHaveJSProperty('controls', false);
     await player.getByRole('button', { name: 'Lire la vidéo' }).press('Enter');
-    // The key goes away: its focus goes to the button that takes its place.
+    // The button goes away: its focus goes to the button that takes its place.
     const pause: Locator = player.getByRole('button', { name: 'Pause' });
     await expect(pause).toBeFocused();
     await expect(video).toHaveJSProperty('muted', true);

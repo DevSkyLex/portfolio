@@ -17,11 +17,13 @@
   }
 </span>
 @if (media()) {
-  <div class="flex min-w-0 items-center gap-4">
-    <ui-key size="md" [icon]="icons.document" />
-    <div class="flex min-w-0 flex-col">
-      <h3 class="text-[0.9375rem]/6 font-medium text-fg" [id]="id + '-label'">{{ label() }}</h3>
-      <p class="text-sm/5 text-fg-muted">
+  <div uiItem variant="outline" size="sm">
+    <div uiItemMedia variant="icon">
+      <ng-icon [svg]="icons.document" size="16" aria-hidden="true" />
+    </div>
+    <div uiItemContent class="min-w-32">
+      <h3 uiItemTitle [id]="id + '-label'">{{ label() }}</h3>
+      <p uiItemDescription>
         @if (uploading()) {
           <ng-container i18n="@@admin.document.uploading">Envoi…</ng-container>
         } @else if (current) {
@@ -31,52 +33,52 @@
         }
       </p>
     </div>
-  </div>
-  <div class="flex flex-wrap items-center gap-2">
-    @if (current) {
-      <a
+    <div uiItemActions class="flex-wrap">
+      @if (current) {
+        <a
+          uiBtn
+          variant="secondary"
+          size="sm"
+          class="pointer-coarse:h-10"
+          target="_blank"
+          rel="noopener"
+          [href]="current.src"
+        >
+          <ng-container i18n="@@admin.document.open">Ouvrir</ng-container>&ngsp;<span
+            class="sr-only"
+            i18n="@@admin.document.openNamed"
+            >{{ label() }}, dans un nouvel onglet</span
+          >
+        </a>
+      }
+      <button
+        #choice
         uiBtn
         variant="secondary"
         size="sm"
         class="pointer-coarse:h-10"
-        target="_blank"
-        rel="noopener"
-        [href]="current.src"
+        type="button"
+        [attr.aria-describedby]="describedBy()"
+        [attr.aria-disabled]="uploading() ? 'true' : null"
+        [attr.aria-invalid]="error() ? 'true' : null"
+        (click)="choose(picker)"
+        i18n="@@admin.document.replace"
       >
-        <ng-container i18n="@@admin.document.open">Ouvrir</ng-container>&ngsp;<span
-          class="sr-only"
-          i18n="@@admin.document.openNamed"
-          >{{ label() }}, dans un nouvel onglet</span
-        >
-      </a>
-    }
-    <button
-      #choice
-      uiBtn
-      variant="secondary"
-      size="sm"
-      class="pointer-coarse:h-10"
-      type="button"
-      [attr.aria-describedby]="describedBy()"
-      [attr.aria-disabled]="uploading() ? 'true' : null"
-      [attr.aria-invalid]="error() ? 'true' : null"
-      (click)="choose(picker)"
-      i18n="@@admin.document.replace"
-    >
-      Remplacer
-    </button>
-    <button
-      uiBtn
-      variant="ghost"
-      size="sm"
-      class="pointer-coarse:h-10"
-      type="button"
-      [attr.aria-describedby]="id + '-label'"
-      (click)="removed.emit()"
-      i18n="@@admin.document.remove"
-    >
-      Retirer
-    </button>
+        Remplacer
+      </button>
+      <button
+        uiBtn
+        variant="ghost"
+        size="sm"
+        class="pointer-coarse:h-10"
+        type="button"
+        [attr.aria-describedby]="id + '-label'"
+        (click)="removed.emit()"
+        i18n="@@admin.document.remove"
+      >
+        Retirer
+      </button>
+    </div>
   </div>
 } @else {
   <h3 class="text-[0.875rem]/5 font-medium text-fg" [id]="id + '-label'">{{ label() }}</h3>

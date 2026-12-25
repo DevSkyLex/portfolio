@@ -1,10 +1,5 @@
-<!-- The figures and their curve share the first tile, as in the overview. -->
-<section
-  uiTile
-  class="animate-arrive motion-reduce:animate-none"
-  [class]="tile.tile"
-  aria-labelledby="ga-traffic"
->
+<!-- The figures, then their curve, as in the overview. -->
+<section class="flex flex-col gap-4" aria-labelledby="ga-traffic">
   <content-seo-section-header
     headingId="ga-traffic"
     heading="Fréquentation"
@@ -12,123 +7,143 @@
     [description]="comparison()"
   />
   <content-seo-figure-list [figures]="kpis()" [stale]="stale()" />
-  <section class="mt-4 flex flex-col gap-5" aria-labelledby="ga-daily">
-    <h3 id="ga-daily" class="text-sm/5 font-medium text-fg">
-      <ng-container i18n="@@admin.dashboard.analytics.dailyTraffic"
-        >Visiteurs, sessions et pages vues par jour</ng-container
-      >
-    </h3>
-    <ui-line-chart
-      size="tall"
-      label="Visiteurs, sessions et pages vues par jour"
-      i18n-label="@@admin.dashboard.analytics.dailyTraffic"
-      [series]="daily()"
-      [formatTick]="format.compact"
-      [stale]="stale()"
-    />
+  <section uiCard variant="outline" size="sm" aria-labelledby="ga-daily">
+    <div uiCardHeader>
+      <h3 uiCardTitle id="ga-daily">
+        <ng-container i18n="@@admin.dashboard.analytics.dailyTraffic"
+          >Visiteurs, sessions et pages vues par jour</ng-container
+        >
+      </h3>
+    </div>
+    <div uiCardContent>
+      <ui-line-chart
+        size="tall"
+        label="Visiteurs, sessions et pages vues par jour"
+        i18n-label="@@admin.dashboard.analytics.dailyTraffic"
+        [series]="daily()"
+        [formatTick]="format.compact"
+        [stale]="stale()"
+      />
+    </div>
   </section>
 </section>
 
 <section aria-labelledby="ga-origin">
-  <!-- Each tile names its report: the group is named for assistive technologies only. -->
+  <!-- Each card names its report: the group is named for assistive technologies only. -->
   <h2 id="ga-origin" class="sr-only" i18n="@@admin.dashboard.analytics.origin">
     Provenance des visites
   </h2>
-  <!-- Short windows have few weeks: the calendar is a third tile; a year takes a row of its own. -->
+  <!-- Short windows have few weeks: the calendar is a third card; a year takes a row of its own. -->
   <div
-    class="grid gap-5 @min-[40rem]/dashboard:grid-cols-2"
+    class="grid gap-4 @min-[40rem]/dashboard:grid-cols-2"
     [class]="yearly() ? '' : '@min-[60rem]/dashboard:grid-cols-3'"
   >
-    <section
-      uiTile
-      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
-      [class]="tile.tile"
-      aria-labelledby="ga-channels"
-    >
-      <h3 id="ga-channels" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.analytics.channels">Sessions par canal</ng-container>
-      </h3>
-      <ui-bar-list
-        label="Sessions par canal"
-        i18n-label="@@admin.dashboard.analytics.channels"
-        [items]="channels()"
-        [stale]="stale()"
-      />
+    <section uiCard variant="outline" size="sm" aria-labelledby="ga-channels">
+      <div uiCardHeader>
+        <h3 uiCardTitle id="ga-channels">
+          <ng-container i18n="@@admin.dashboard.analytics.channels"
+            >Sessions par canal</ng-container
+          >
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-bar-list
+          label="Sessions par canal"
+          i18n-label="@@admin.dashboard.analytics.channels"
+          [items]="channels()"
+          [stale]="stale()"
+        />
+      </div>
+    </section>
+    <section uiCard variant="outline" size="sm" aria-labelledby="ga-countries">
+      <div uiCardHeader>
+        <h3 uiCardTitle id="ga-countries">
+          <ng-container i18n="@@admin.dashboard.analytics.countries"
+            >Sessions par pays</ng-container
+          >
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-bar-list
+          label="Sessions par pays"
+          i18n-label="@@admin.dashboard.analytics.countries"
+          [items]="countries()"
+          [stale]="stale()"
+        />
+      </div>
     </section>
     <section
-      uiTile
-      class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
-      [class]="tile.tile"
-      aria-labelledby="ga-countries"
-    >
-      <h3 id="ga-countries" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.analytics.countries">Sessions par pays</ng-container>
-      </h3>
-      <ui-bar-list
-        label="Sessions par pays"
-        i18n-label="@@admin.dashboard.analytics.countries"
-        [items]="countries()"
-        [stale]="stale()"
-      />
-    </section>
-    <section
-      uiTile
-      class="animate-arrive [animation-delay:240ms] motion-reduce:animate-none @min-[40rem]/dashboard:col-span-2"
-      [class]="yearly() ? tile.tile : tile.tile + ' @min-[60rem]/dashboard:col-span-1'"
+      uiCard
+      variant="outline"
+      size="sm"
+      [class]="
+        yearly()
+          ? '@min-[40rem]/dashboard:col-span-2'
+          : '@min-[40rem]/dashboard:col-span-2 @min-[60rem]/dashboard:col-span-1'
+      "
       aria-labelledby="ga-weekdays"
     >
-      <h3 id="ga-weekdays" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.analytics.weekdays"
-          >Sessions par jour de la semaine</ng-container
-        >
-      </h3>
-      <ui-heatmap
-        label="Sessions par jour de la semaine"
-        i18n-label="@@admin.dashboard.analytics.weekdays"
-        [rows]="calendar().rows"
-        [columns]="calendar().columns"
-        [stale]="stale()"
-      />
+      <div uiCardHeader>
+        <h3 uiCardTitle id="ga-weekdays">
+          <ng-container i18n="@@admin.dashboard.analytics.weekdays"
+            >Sessions par jour de la semaine</ng-container
+          >
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-heatmap
+          label="Sessions par jour de la semaine"
+          i18n-label="@@admin.dashboard.analytics.weekdays"
+          [rows]="calendar().rows"
+          [columns]="calendar().columns"
+          [stale]="stale()"
+        />
+      </div>
     </section>
   </div>
 </section>
 
-<section uiTile [class]="tile.tile" aria-labelledby="ga-pages">
-  <content-seo-section-header
-    headingId="ga-pages"
-    heading="Pages les plus vues"
-    i18n-heading="@@admin.dashboard.analytics.topPages"
-    description="Les pages du site les plus consultées de la période et leurs visiteurs."
-    i18n-description="@@admin.dashboard.analytics.topPagesHint"
-  />
-  <ui-data-table
-    resizableColumns
-    distributeColumns
-    columnWidthsKey="portfolio.admin.table.seo-audience-pages"
-    density="comfortable"
-    [framed]="false"
-    caption="Pages les plus vues"
-    i18n-caption="@@admin.dashboard.analytics.topPages"
-    [class]="stale() ? tile.table + ' opacity-50' : tile.table"
-    [data]="data().pages"
-    [columns]="pageColumns"
-    [rowKey]="pageKey"
-    [searchable]="false"
-    [columnMenu]="false"
-    [paginated]="false"
-  >
-    <ng-template uiDataTableEmpty let-layout>
-      <div uiEmpty [layout]="layout">
-        <div uiEmptyHeader>
-          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.page" /></div>
-          <p uiEmptyTitle i18n="@@admin.dashboard.analytics.pages.empty.title">
-            Aucune page vue sur la période
-          </p>
-          <p uiEmptyDescription i18n="@@admin.dashboard.analytics.pages.empty.description">
-            Google Analytics n’a enregistré aucune visite consentie pendant ces jours.
-          </p>
+<section uiCard variant="outline" size="sm" aria-labelledby="ga-pages">
+  <div uiCardHeader>
+    <h2 uiCardTitle id="ga-pages">
+      <ng-container i18n="@@admin.dashboard.analytics.topPages">Pages les plus vues</ng-container>
+    </h2>
+    <p uiCardDescription i18n="@@admin.dashboard.analytics.topPagesHint">
+      Les pages du site les plus consultées de la période et leurs visiteurs.
+    </p>
+  </div>
+  <div uiCardContent flush>
+    <ui-data-table
+      resizableColumns
+      distributeColumns
+      columnWidthsKey="portfolio.admin.table.seo-audience-pages"
+      density="comfortable"
+      [framed]="false"
+      caption="Pages les plus vues"
+      i18n-caption="@@admin.dashboard.analytics.topPages"
+      [class]="stale() ? 'opacity-50' : ''"
+      [data]="data().pages"
+      [columns]="pageColumns"
+      [rowKey]="pageKey"
+      [searchable]="false"
+      [columnMenu]="false"
+      [paginated]="false"
+    >
+      <ng-template uiDataTableEmpty let-layout>
+        <div uiEmpty [layout]="layout">
+          <div uiEmptyHeader>
+            <div uiEmptyMedia variant="icon">
+              <ng-icon [svg]="icons.page" size="20" aria-hidden="true" />
+            </div>
+            <p uiEmptyTitle i18n="@@admin.dashboard.analytics.pages.empty.title">
+              Aucune page vue sur la période
+            </p>
+            <p uiEmptyDescription i18n="@@admin.dashboard.analytics.pages.empty.description">
+              Google Analytics n’a enregistré aucune visite consentie pendant ces jours.
+            </p>
+          </div>
         </div>
-      </div>
-    </ng-template>
-  </ui-data-table>
+      </ng-template>
+    </ui-data-table>
+  </div>
 </section>

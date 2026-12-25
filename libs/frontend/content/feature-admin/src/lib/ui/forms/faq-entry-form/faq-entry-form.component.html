@@ -7,26 +7,17 @@
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div uiTile [class]="settings.notice">
-      <div uiAlert variant="danger" [class]="settings.alert">
-        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
-        <p uiAlertTitle>{{ message }}</p>
-      </div>
+    <div uiAlert variant="danger">
+      <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+      <p uiAlertTitle>{{ message }}</p>
     </div>
   }
 
-  <div [class]="settings.layout">
-    <section
-      uiTile
-      class="animate-arrive motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="edit-faq-content"
-    >
-      <header [class]="settings.header">
-        <h2 id="edit-faq-content" [class]="settings.title" i18n="@@admin.faq.form.content">
-          Contenu
-        </h2>
-        <p [class]="settings.description" i18n="@@admin.faq.form.contentNote">
+  <div uiSettings>
+    <section uiSettingsSection aria-labelledby="edit-faq-content">
+      <header uiSettingsHeader>
+        <h2 id="edit-faq-content" uiSettingsTitle i18n="@@admin.faq.form.content">Contenu</h2>
+        <p uiSettingsDescription i18n="@@admin.faq.form.contentNote">
           Publié tel quel dans la FAQ, en français et en anglais. La réponse est du texte
           simple&nbsp;; ses retours à la ligne sont gardés.
         </p>
@@ -34,7 +25,7 @@
       <fieldset
         uiFieldSet
         aria-labelledby="edit-faq-content"
-        [class]="settings.fields"
+        uiSettingsFields
         [disabled]="pending()"
       >
         @for (field of fields; track field.key) {

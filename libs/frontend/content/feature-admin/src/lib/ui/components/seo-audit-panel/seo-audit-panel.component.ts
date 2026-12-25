@@ -14,14 +14,13 @@ import { lucideCircleCheck, lucideTriangleAlert } from '@ng-icons/lucide';
 import type { SeoAudit, SeoAuditIssue } from '@vfortin/content-web-data-access/admin';
 import {
   BarListComponent,
+  CARD_IMPORTS,
   CONTENT_LOCALE_LABELS,
   DataTableCellDirective,
   DataTableComponent,
   DataTableEmptyDirective,
   EMPTY_IMPORTS,
-  KeyComponent,
   StackedBarsComponent,
-  TileDirective,
   type BarListItem,
   type ChartLegendEntry,
   type DataTableColumn,
@@ -32,7 +31,6 @@ import {
   SEO_AUDIT_CODE_LABELS,
   SEO_SEVERITY_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
-import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
@@ -83,7 +81,7 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = { error: 0, warning: 1
  * @class SeoAuditPanelComponent
  *
  * @description
- * Internal SEO audit tab of the « Tableau de bord » (D47, D51): one card of figures (findings per
+ * Internal SEO audit tab of the « Tableau de bord » (D47, D51): a row of figure cards (findings per
  * severity, published articles and drafts, the next sitemap's URLs); when there are findings, each
  * article's findings split by severity as stacked bars on one scale and the findings counted by kind;
  * then a table with one row per finding, the most serious first, with its severity (icon and word), its
@@ -93,28 +91,24 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = { error: 0, warning: 1
 @Component({
   selector: 'content-seo-audit-panel',
   imports: [
+    CARD_IMPORTS,
     BarListComponent,
     DataTableCellDirective,
     DataTableComponent,
     DataTableEmptyDirective,
     EMPTY_IMPORTS,
-    KeyComponent,
     NgIcon,
     RouterLink,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
     StackedBarsComponent,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-5' },
+  host: { class: 'flex flex-col gap-4' },
   templateUrl: './seo-audit-panel.component.html',
 })
 export class SeoAuditPanelComponent {
   // #region Properties
-  /** Classes of a tile, of its title and of its table. */
-  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
-
   /**
    * Property audit
    * @readonly

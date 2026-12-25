@@ -164,7 +164,7 @@ async function press(rendered: Rendered, label: string): Promise<void> {
  * Function titles
  *
  * @description
- * Titles of the tiles.
+ * Titles of the sections.
  *
  * @param {Element} root - Form.
  *
@@ -334,10 +334,13 @@ describe('MailTemplateFormComponent', (): void => {
     form.submit();
     await rendered.set({});
     expect(root.querySelector('[data-slot="alert-title"]')).not.toBeNull();
+    // The line of the preview then starts under the alert.
+    expect(root.querySelector('[data-under-alert]')).not.toBeNull();
     // The values given back still lack a name, which nobody has asked for yet.
     await press(rendered, 'Abandonner');
     await rendered.set({});
     expect(root.querySelector('[data-slot="alert-title"]')).toBeNull();
+    expect(root.querySelector('[data-under-alert]')).toBeNull();
     expect(root.querySelector('#mail-template-name-error')).toBeNull();
   });
 

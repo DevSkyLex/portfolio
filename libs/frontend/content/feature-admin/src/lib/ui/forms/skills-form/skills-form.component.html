@@ -8,18 +8,11 @@
 >
   <p class="sr-only" role="status">{{ notice() }}</p>
 
-  <div [class]="settings.layout">
-    <section
-      uiTile
-      class="animate-arrive motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="edit-skills-groups"
-    >
-      <header [class]="settings.header">
-        <h2 id="edit-skills-groups" [class]="settings.title" i18n="@@admin.skills.groups.title">
-          Groupes
-        </h2>
-        <p [class]="settings.description" i18n="@@admin.skills.groups.shown">
+  <div uiSettings>
+    <section uiSettingsSection aria-labelledby="edit-skills-groups">
+      <header uiSettingsHeader>
+        <h2 id="edit-skills-groups" uiSettingsTitle i18n="@@admin.skills.groups.title">Groupes</h2>
+        <p uiSettingsDescription i18n="@@admin.skills.groups.shown">
           Chaque groupe est un bloc de la section «&nbsp;Ce que je fais&nbsp;» de l’accueil, dans
           cet ordre. Le titre de la section se modifie dans
           <a routerLink="/admin/site" [class]="link">Site</a>.
@@ -27,14 +20,15 @@
       </header>
       <fieldset
         uiFieldSet
-        class="@container/rows gap-5"
+        class="@container/rows"
         aria-labelledby="edit-skills-groups"
+        uiSettingsFields
         [disabled]="pending()"
       >
         @if (rows().length > 0) {
-          <!-- Rows reorder by dragging their grip, or with its arrow keys. Beside the title of the tile, the first name is level with it. -->
+          <!-- Rows reorder by dragging their grip, or with its arrow keys. -->
           <ul
-            class="-my-2 flex flex-col divide-y divide-border @4xl/settings:-mt-0.5"
+            class="flex flex-col gap-2"
             role="list"
             uiSortableList
             [class]="still() ? '[&_[data-slot=collapsible-content]]:transition-none' : ''"
@@ -48,12 +42,15 @@
                 @let toFix = !open && failed(group);
                 <!-- Its own container: the dragged copy of the row leaves the list. That copy stays folded. -->
                 <li
-                  class="@container/row [&.cdk-drag-placeholder_[data-slot=collapsible-content]]:hidden [&.cdk-drag-preview]:h-auto! [&.cdk-drag-preview_[data-slot=collapsible-content]]:hidden"
+                  uiItem
+                  variant="outline"
+                  size="sm"
+                  class="@container/row py-0 [&.cdk-drag-placeholder_[data-slot=collapsible-content]]:hidden [&.cdk-drag-preview]:h-auto! [&.cdk-drag-preview_[data-slot=collapsible-content]]:hidden"
                   [id]="id"
                   [uiSortableItem]="i"
                 >
                   <div
-                    class="group/row"
+                    class="group/row w-full min-w-0"
                     uiCollapsible
                     [open]="open"
                     (openChange)="toggle(row.key, $event)"
@@ -199,7 +196,7 @@
               }
             }
           </ul>
-          <div class="flex items-center gap-4 @xl/rows:ps-8 @xl/rows:pointer-coarse:ps-9">
+          <div class="flex items-center gap-4">
             <button
               uiBtn
               variant="secondary"
@@ -222,7 +219,9 @@
         } @else {
           <div uiEmpty>
             <div uiEmptyHeader>
-              <div uiEmptyMedia><ui-key size="lg" [icon]="icons.groups" /></div>
+              <div uiEmptyMedia variant="icon">
+                <ng-icon [svg]="icons.groups" size="20" aria-hidden="true" />
+              </div>
               <p uiEmptyTitle i18n="@@admin.skills.empty.title">Aucun groupe</p>
               <p uiEmptyDescription i18n="@@admin.skills.empty.description">
                 Sans groupe, le site reprend les technologies des projets publiés et les classe

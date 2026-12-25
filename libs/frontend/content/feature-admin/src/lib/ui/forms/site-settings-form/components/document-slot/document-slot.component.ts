@@ -24,7 +24,7 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import { lucideFileText, lucideUpload } from '@ng-icons/lucide';
 import { ADMIN_MEDIA_LIMITS, type AdminMedia } from '@vfortin/content-web-data-access/admin';
-import { ButtonDirective, FieldErrorDirective, KeyComponent } from '@vfortin/ui';
+import { ButtonDirective, FieldErrorDirective, ITEM_IMPORTS } from '@vfortin/ui';
 import { fileSize } from '@internal/content-web-feature-admin/lib/utils/file-size/file-size.utils';
 
 /**
@@ -39,7 +39,7 @@ import { fileSize } from '@internal/content-web-feature-admin/lib/utils/file-siz
  */
 @Component({
   selector: 'content-document-slot',
-  imports: [ButtonDirective, FieldErrorDirective, KeyComponent, NgIcon],
+  imports: [ButtonDirective, FieldErrorDirective, ITEM_IMPORTS, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-w-0 flex-col gap-3', 'data-slot': 'document-slot' },
   templateUrl: './document-slot.component.html',

@@ -186,6 +186,79 @@ describe('Sidebar (desktop)', (): void => {
   });
 });
 
+/**
+ * Component EntriesComponent
+ * @class EntriesComponent
+ *
+ * @description
+ * Menu buttons of every surface and size.
+ */
+@Component({
+  imports: [SidebarMenuButtonDirective],
+  template: `<button uiSidebarMenuButton id="plain" type="button">Messages</button>
+    <button uiSidebarMenuButton id="field" type="button" variant="outline">Rechercher</button>
+    <button uiSidebarMenuButton id="small" type="button" size="sm">Brouillons</button>
+    <button uiSidebarMenuButton id="large" type="button" size="lg">
+      <span data-slot="sidebar-menu-icon">V</span><span>Valentin Fortin</span>
+    </button>`,
+})
+class EntriesComponent {}
+
+describe('SidebarMenuButtonDirective', (): void => {
+  /**
+   * Function entries
+   *
+   * @description
+   * Renders the entries and finds one by its id.
+   *
+   * @returns {Promise<(id: string) => HTMLElement>} Finder of an entry.
+   */
+  async function entries(): Promise<(id: string) => HTMLElement> {
+    const fixture: ComponentFixture<EntriesComponent> = TestBed.createComponent(EntriesComponent);
+    await fixture.whenStable();
+    return (id: string): HTMLElement =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`#${id}`) as HTMLElement;
+  }
+
+  it('draws a plain entry, or a field-like one with the outline variant', async (): Promise<void> => {
+    const entry: (id: string) => HTMLElement = await entries();
+    expect(entry('plain').classList).toContain('border-transparent');
+    expect(entry('plain').classList).not.toContain('bg-surface-field');
+    for (const name of ['border-border-field', 'bg-surface-field', 'hover:border-border-hover']) {
+      expect(entry('field').classList).toContain(name);
+    }
+    expect(entry('field').classList).not.toContain('border-transparent');
+  });
+
+  it('gives 32 px rows, 40 px under a finger, and two other sizes', async (): Promise<void> => {
+    const entry: (id: string) => HTMLElement = await entries();
+    expect(entry('plain').getAttribute('data-size')).toBe('md');
+    expect(entry('plain').classList).toContain('h-8');
+    expect(entry('plain').classList).toContain('pointer-coarse:h-10');
+    expect(entry('small').classList).toContain('h-7');
+    expect(entry('large').classList).toContain('h-10');
+  });
+
+  it('keeps the icon or the mark alone in the rail, the rest left to assistive technology', async (): Promise<void> => {
+    const entry: (id: string) => HTMLElement = await entries();
+    expect(entry('large').classList).toContain('group-data-[collapsible=icon]/sidebar:size-8!');
+    expect(entry('large').classList).toContain(
+      'group-data-[collapsible=icon]/sidebar:[&>:not(ng-icon,[data-slot=sidebar-menu-icon])]:sr-only',
+    );
+    // The hidden text stays the name.
+    expect(entry('large').textContent).toContain('Valentin Fortin');
+  });
+
+  it('shows the selected and the open entry on a surface, never on a tint of the ink', async (): Promise<void> => {
+    const entry: (id: string) => HTMLElement = await entries();
+    expect(entry('plain').classList).toContain('data-active:bg-surface-selected');
+    expect(entry('plain').classList).toContain('aria-expanded:bg-surface-hover');
+    // Without the colour too: a weight, and a border where the system chooses the colours.
+    expect(entry('plain').classList).toContain('data-active:font-semibold');
+    expect(entry('plain').classList).toContain('forced-colors:data-active:border-[Highlight]');
+  });
+});
+
 describe('Sidebar (mobile)', (): void => {
   it('opens the content in a modal drawer and closes it with Escape', async (): Promise<void> => {
     const { fixture, trigger, host } = await setup(true);

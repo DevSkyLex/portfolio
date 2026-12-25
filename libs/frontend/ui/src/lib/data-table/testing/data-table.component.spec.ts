@@ -378,6 +378,11 @@ describe('DataTableComponent', (): void => {
     expect(element.querySelector('[data-slot="data-table-no-results"]')?.textContent).toContain(
       'Modifiez la recherche ou retirez des filtres.',
     );
+    expect(
+      element.querySelector('[data-slot="data-table-no-results"] [data-slot="empty-media"]')
+        ?.classList,
+    ).toContain('border');
+    expect(element.querySelector('ui-key')).toBeNull();
     expect(element.querySelector('[role="status"]')?.textContent?.trim()).toBe('Aucun résultat.');
     expect(element.querySelector('ui-data-table-pagination')).toBeNull();
     // Below the heading row, not in a spanning cell, with the reset as its action.
@@ -461,14 +466,38 @@ describe('DataTableComponent', (): void => {
     const box: HTMLElement | null = element.querySelector('[data-slot="data-table-empty"]');
     expect(box?.className).toContain('border-b');
     expect(box?.textContent?.trim()).toBe('Aucune donnée.');
-    expect(element.querySelector('[data-slot="tile"]')).toBeNull();
-    // A framed table stands on its tile, which closes it: the state's box adds no line.
+    expect(element.querySelector('[data-slot="data-table-box"]')).toBeNull();
+    // A framed table closes in its bordered box: the state's own box adds no line.
     fixture.componentRef.setInput('framed', true);
     await fixture.whenStable();
     expect(element.querySelector('[data-slot="data-table-empty"]')?.className).toBe('contents');
     expect(
-      element.querySelector('[data-slot="tile"] [data-slot="data-table-empty"]'),
+      element.querySelector('[data-slot="data-table-box"] [data-slot="data-table-empty"]'),
     ).not.toBeNull();
+  });
+
+  it('draws one bordered box around framed rows, and flush rows with the page gutter', async (): Promise<void> => {
+    const fixture: ComponentFixture<DataTableComponent<Person>> =
+      TestBed.createComponent<DataTableComponent<Person>>(DataTableComponent);
+    fixture.componentRef.setInput('data', [{ id: 1, name: 'Ada' }]);
+    fixture.componentRef.setInput('columns', [
+      { id: 'name', header: 'Nom', cell: (p: Person): string => p.name },
+    ]);
+    fixture.componentRef.setInput('rowKey', (p: Person): number => p.id);
+    await fixture.whenStable();
+    const element: HTMLElement = fixture.nativeElement;
+    const box: HTMLElement | null = element.querySelector('[data-slot="data-table-box"]');
+    for (const name of ['border', 'border-border', 'rounded-lg']) {
+      expect(box?.classList).toContain(name);
+    }
+    expect(box?.className).not.toMatch(/grain|bg-surface|shadow/);
+    expect(element.querySelector('tbody td')?.classList).toContain('first:ps-4');
+
+    fixture.componentRef.setInput('framed', false);
+    await fixture.whenStable();
+    expect(element.querySelector('[data-slot="data-table-box"]')).toBeNull();
+    expect(element.querySelector('tbody td')?.classList).toContain('first:ps-6');
+    expect(element.querySelector('tbody td')?.classList).toContain('@max-[640px]:first:ps-4');
   });
 
   it('renders skeleton rows matching the visible columns while loading', async (): Promise<void> => {
@@ -1312,19 +1341,22 @@ describe('DataTableComponent column resizing', (): void => {
     expect(again.col('city')?.style.width).toBe('120px');
   });
 
-  it('stands on a tile that stays put while the frame scrolls, its stuck heading opaque and rounded', async (): Promise<void> => {
+  it('stands in a box that stays put while the frame scrolls, its stuck heading opaque and rounded', async (): Promise<void> => {
     const { element, frame } = await resizable(1000, (host: ResizableHostComponent): void =>
       host.sticky.set(true),
     );
-    const tile: HTMLElement | null = element.querySelector('[data-slot="tile"]');
-    expect(frame().parentElement).toBe(tile);
+    const box: HTMLElement | null = element.querySelector('[data-slot="data-table-box"]');
+    expect(frame().parentElement).toBe(box);
     // Clipped on both axes, not hidden: a hidden overflow would make the frame the scroller the
     // heading sticks to.
     expect(frame().className).toContain('overflow-x-clip');
     expect(frame().className).toContain('overflow-y-clip');
     expect(frame().className).toContain('rounded-[inherit]');
     expect(frame().className).not.toMatch(/\bborder\b/);
-    expect(element.querySelector('thead')?.className).toContain('bg-surface-raised');
+    // Opaque, since the rows pass under it, with the corners of the box.
+    expect(element.querySelector('thead')?.classList).toContain('bg-surface');
+    expect(element.querySelector('thead')?.classList).toContain('rounded-t-[inherit]');
+    expect(element.querySelector('thead')?.className).not.toContain('grain');
   });
 
   it('scrolls the frame once the columns need more room than it has, the heading sticking to it', async (): Promise<void> => {

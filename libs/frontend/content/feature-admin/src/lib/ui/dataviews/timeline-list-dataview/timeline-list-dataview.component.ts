@@ -39,7 +39,6 @@ import {
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
-  KeyComponent,
   SelectionBarComponent,
   TooltipDirective,
   bindPunctuation,
@@ -65,7 +64,7 @@ import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/u
  * @class TimelineListDataviewComponent
  *
  * @description
- * Table of one timeline kind, most recent first (D36 timeline selection revision: the public
+ * Flush table of one timeline kind, from edge to edge of the page, most recent first (D36 timeline selection revision: the public
  * timeline places the entries by date, so the list has no manual order): title (the row's link),
  * period (under the title on a narrow page), place, the first technologies, and a row menu
  * « Modifier », « Supprimer ». The toolbar searches and
@@ -88,7 +87,6 @@ import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/u
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
-    KeyComponent,
     NgIcon,
     RouterLink,
     SelectionBarComponent,

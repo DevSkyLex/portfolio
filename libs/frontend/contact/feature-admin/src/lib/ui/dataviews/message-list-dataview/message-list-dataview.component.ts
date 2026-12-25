@@ -18,7 +18,7 @@ import {
 import { NgIcon } from '@ng-icons/core';
 import { lucideChevronLeft, lucideChevronRight, lucideReply } from '@ng-icons/lucide';
 import type { AdminMessage } from '@vfortin/contact-web-data-access';
-import { BadgeDirective, ButtonDirective } from '@vfortin/ui';
+import { BadgeDirective, ButtonDirective, ITEM_IMPORTS } from '@vfortin/ui';
 import { MESSAGE_SUBJECTS } from '@internal/contact-web-feature-admin/lib/constants/message-subjects.constants';
 import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/relative-date/relative-date.utils';
 
@@ -27,8 +27,8 @@ import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/rela
  * @class MessageListDataviewComponent
  *
  * @description
- * Left pane of the two-pane inbox (D36): one row per message on three lines (sender and date, subject,
- * start of the message), set apart by room alone. The state stands after the sender: a dot in the colour of the
+ * Left pane of the two-pane inbox (D36): one `uiItem` row per message on three lines (sender and date,
+ * subject, start of the message), edge to edge and apart by hairlines. The state stands after the sender: a dot in the colour of the
  * site for an unread row, whose sender is in semibold, or the arrow of a reply for an answered one, each with a
  * spoken label, so that it is neither colour nor shape alone. A row whose reply was started and not sent says so
  * at the end of its subject. The open row rests on the selected surface, one element that slides from row to row.
@@ -37,7 +37,7 @@ import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/rela
  */
 @Component({
   selector: 'contact-message-list-dataview',
-  imports: [BadgeDirective, ButtonDirective, NgIcon],
+  imports: [BadgeDirective, ButtonDirective, ITEM_IMPORTS, NgIcon],
   templateUrl: './message-list-dataview.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   // `min-w-0` lets the rows shrink to the pane, so the time stays visible and the previews truncate.

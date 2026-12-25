@@ -10,7 +10,9 @@
       <div uiCommandEmpty class="px-0 py-0">
         <div uiEmpty layout="inline" class="px-2.5">
           <div uiEmptyHeader>
-            <div uiEmptyMedia><ui-key size="lg" [icon]="icons.search" /></div>
+            <div uiEmptyMedia variant="icon">
+              <ng-icon [svg]="icons.search" size="20" aria-hidden="true" />
+            </div>
             <p uiEmptyTitle i18n="@@admin.shell.palette.empty">Aucun résultat</p>
             <p uiEmptyDescription i18n="@@admin.shell.palette.emptyHint">
               Cherchez une section, le titre d’un article ou une action, comme «&nbsp;Voir le

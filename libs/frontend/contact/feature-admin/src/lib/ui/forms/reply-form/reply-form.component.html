@@ -137,7 +137,7 @@
 <ng-template #actions>
   <div class="flex w-full max-w-3xl flex-col gap-4" data-slot="reply-actions">
     @if (refusal(); as why) {
-      <div uiAlert variant="danger" class="rounded-none border-0 bg-transparent p-0">
+      <div uiAlert variant="danger">
         <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
         <p uiAlertTitle i18n="@@admin.inbox.reply.refusal.title">La réponse n’est pas partie.</p>
         <p uiAlertDescription>{{ why }}</p>

@@ -229,18 +229,32 @@ The mockup's control borders (`--line`, 1.22:1 on the page) left outline buttons
 
 ## D36 — Admin screens in a dense product style
 
-The administration (login, sidebar shell, project list and editor, inbox) follows a dense product-tool layout in the manner of Linear rather than the public site's editorial one: Geist at 13 to 15 px for the controls and lists, a 232 px sidebar with 36 px entries, one sticky bar per page, tables on a tile, the properties beside the article editor, a two-pane inbox, and keyboard use: Ctrl/Cmd+K opens a command palette (pages, articles, actions), Ctrl/Cmd+S saves the open form, J/K, R and E move through, answer and archive messages (a message shown for one second is marked read, 2026-11-04). Destructive actions confirm in an alert dialog rather than `window.confirm`, and the sidebar displays the inbox owner's unread summary, refreshed on navigation and invalidated by message mutations. It keeps the Orbite tokens and the D35 state scale. The logo and the small marks (a checked box, the dot of a filter in use, of an unread message) take the hue of the site (`--brand`, D59), selection takes the ink and statuses the D37 families. The admin stays client-rendered and is localized like the site (D18 revision).
+The administration (login, sidebar shell, project list and editor, inbox) follows a dense product-tool layout in the manner of Linear rather than the public site's editorial one: Geist at 13 to 15 px for the controls and lists, a 232 px bordered sidebar with 32 px entries, one sticky bar per page, tables from edge to edge, the properties beside the article editor, a two-pane inbox, and keyboard use: Ctrl/Cmd+K opens a command palette (pages, articles, actions), Ctrl/Cmd+S saves the open form, J/K, R and E move through, answer and archive messages (a message shown for one second is marked read, 2026-11-04). Destructive actions confirm in an alert dialog rather than `window.confirm`, and the sidebar displays the inbox owner's unread summary, refreshed on navigation and invalidated by message mutations. It keeps the Orbite tokens and the D35 state scale. The logo and the small marks (a checked box, the dot of a filter in use, of an unread message) take the hue of the site (`--brand`, D59), selection takes the ink and statuses the D37 families. The admin stays client-rendered and is localized like the site (D18 revision).
 
-Cards revision (2026-11-21, owner request). Admin content no longer runs edge to edge between hairlines. The
-header and the content of a page share one container: centred at 96 rem with a gutter of at least 32 px (16 px
-below 640 px), computed as `max(2rem, (100% - 96rem) / 2 + 2rem)` (2026-11-22: from 80 rem and 24 px, whose
-margins grew to ~230 px at 1920 px). Each block stands on one tile (tiles revision below; hairline cards and
-frames until 2026-12-24), and a box never sits inside another. The article editor, the one page with a side
-panel, is two columns of tiles under one header.
+Hairline revision (2026-12-25, owner request: « remets des bordures pour la sidebar, évite les cards avec grain
+pour rien, là où tu n'utilises pas de composant et tu réinventes la roue évite, corrige les marges trop grandes
+sur le contenu du layout »). It replaces the cards revision of 2026-11-21 (a container centred at 96 rem) and the
+tiles revision of 2026-12-24 (every block on a `uiTile`): the staging of the public site read as decoration in a
+tool, and left 110 px of empty room on each side at 1920 px.
+
+- **Shell**: one hairline runs between the sidebar and the page, one under the 56 px bar on both sides at the
+  same height, one above the foot of the sidebar. Everything stands on `surface`; the current entry takes
+  `surface-selected`, without a mark that slides.
+- **Width**: the content takes the whole width of the page, with the 24 px of the `gutter` utility (16 px below
+  640 px of container). Only what is read or typed keeps a measure: the fields of a section (84rem), a message, an
+  article.
+- **Blocks**: a page that is one list is that list, from edge to edge under the bar (`ui-data-table` with
+  `[framed]="false"`). A page of settings or a form is a stack of sections apart by hairlines, without a box
+  (`uiSettings`, `uiSettingsSection`). Reports of the dashboard, the sign-in and the consent are plain bordered cards
+  (`uiCard variant="outline"`). Rows are `uiItem`, an alert is `uiAlert` on the page itself, and a box never sits
+  inside another. `uiTile` belongs to the public site, and nothing arrives with an animation.
+- **Catalogue**: the sidebar is made of the catalogue's own parts (`uiSidebarHeader`, `uiSidebarGroup`,
+  `uiSidebarMenuButton`, `uiSidebarMenuBadge`…) in the resizable panel, and what a screen misses is added to
+  `@vfortin/ui`, never written by hand in a page.
 
 Redesign revision (2026-12-22, owner request). The administration read as heavy: a context bar above a title
 band named every page twice, and frames, icons and badges competed with the content. Each screen now has one
-hierarchy (the title of the page, 22 px titles for the tiles, 14 to 15 px text, 13 px for counters and the
+hierarchy (the 16 px title of the page, 15 px semibold titles for the sections, 14 to 15 px text, 13 px for counters and the
 headings of columns), one primary button, and no icon where the word is enough.
 
 - **Page bar**: `ui-page-header` is the only bar of a page, sticky, 56 px high and 96 px with its row of tabs
@@ -248,9 +262,10 @@ headings of columns), one primary button, and no icon where the word is enough.
 - **Navigation**: ten entries in one list gave the daily and the occasional pages the same weight. The sidebar
   has three groups: « Tableau de bord » and « Messages » without a title, « Contenu » (Articles, Ce que je fais,
   Expériences, Formations, FAQ) and « Réglages » (Site, Informations, Mails, Légal, Maintenance, Sécurité). Only
-  the groups scroll. The footer is « Voir le site », then the theme, the language and the logout as icon buttons
-  on one row. The unread count is a plain figure at the end of its row. Below 1024 px the sidebar is one 56 px
-  bar (workspace, search, « Menu ») whose menu unfolds the same groups and footer; a navigation closes it.
+  the groups scroll. The mark and the name at the top open one menu: the theme, the language, the keyboard
+  shortcuts and the logout (2026-12-25). The foot is « Voir le site ». The unread count is a plain figure at the end
+  of its row. Below 1024 px the page has no second bar: the trigger of the page bar opens the same sidebar in a
+  sheet on the left, which a navigation closes.
 - **Tables**: the headings are quiet (13 px `fg-muted`, no icon) and the rows 52 px high, 72 px for the
   articles, which show a cover thumbnail and the summary under the title, and for the timeline. A title of
   these two lists or of the FAQ wraps on three lines at most and its row grows. A column of
@@ -268,8 +283,7 @@ headings of columns), one primary button, and no icon where the word is enough.
   (unsaved changes, a creation, a save in progress, told by a spinner), then « Enregistré » for 2.5 s. It keeps
   its room in the page, so nothing moves when it comes or goes, its status region stays mounted for assistive
   technology, and the focus it held returns to the form. Ctrl/Cmd+S saves; « Abandonner » confirms first.
-- **Inbox**: the list stands on the page and the message on a tile; the resize handle between them shows only
-  under the pointer, the focus or a drag. A row is the sender, the subject, one line of the message and a
+- **Inbox**: the list and the message are two panes apart by one hairline, which is the resize handle. A row is the sender, the subject, one line of the message and a
   date with its hour, unread told by a dot in `--brand` after the sender, a weight and a spoken « Non lu »; an arrow
   marks an answered message, « Brouillon » a text not sent. The open row rests on one `surface-selected` surface that
   slides to the next. The message reads at 16 px on lines of about 68 characters (54ch), with its status, language and
@@ -328,12 +342,12 @@ arrows by 16 px, Home and End, double click to reset), under the fixed layout fr
 the widths kept per viewer in `localStorage`. The page size is the catalogue `ui-select`, not a native
 select.
 
-Sidebar collapse revision (2026-11-04). From 1024 px up the sidebar collapses to a 56 px icon rail rather
+Sidebar collapse revision (2026-11-04). From 1024 px up the sidebar collapses to a 48 px icon rail rather
 than hiding, as in a product tool: the sections stay one click away and the unread count stays visible.
-The rail keeps the workspace mark, the search, the section icons and the footer's buttons, stacked (and
-the retry buttons as icons), each named by its visually hidden label and by a tooltip on its right on
-hover or focus; a short hairline stands for each group title, and the unread count becomes a dot on the
-inbox icon's corner. The 56 px are the 12 px inset plus a 32 px entry, so the icons do not move. The state
+The rail keeps the workspace mark, the search, the section icons and the link to the site (and the retry button
+as an icon), each named by its visually hidden label and by a tooltip on its right on hover or focus; the group
+titles leave, and the unread count becomes a dot on the inbox icon's corner. The 48 px are the 8 px inset around
+a 32 px entry, so the icons do not move. The state
 lives in the shell's `AdminSidebarStateService`, kept per viewer in `localStorage`
 (`portfolio.admin.layout.sidebar-collapsed`, only `true` collapses; a missing, invalid or unreadable value
 expands). Features may not import the shell (`docs/architecture/boundaries.md`), so the toggle is the
@@ -344,12 +358,12 @@ bar, an icon button named « Réduire la barre latérale » or « Déployer la b
 `aria-expanded`, `aria-controls` on the `aside` and a tooltip with its shortcut. The shortcut is `[`
 outside fields and dialogs (listed in the shortcuts help): Ctrl/Cmd+B is the article editor's bold, and
 Ctrl/Cmd+\ needs AltGr on a French keyboard, where AltGr itself reports Ctrl; `[` is matched on the
-character produced, so AltGr+5 works. Collapsed, an important `flex: 0 0 56px` overrides the panel's flex,
-the separator leaves (the rail keeps its 1 px `border` hairline in the same place, drawn by a
-pseudo-element, so nothing shifts), and the group keeps the stored width, which expanding restores. The
+character produced, so AltGr+5 works. Collapsed, an important `flex: 0 0 49px` overrides the panel's flex,
+the separator leaves (the rail draws its own 1 px `border` in the same place, so nothing shifts), and the group
+keeps the stored width, which expanding restores. The
 flex transitions with `--dur-roll` and `ease-orbit` only during a toggle (dragging and window resizes
-follow at once) and never under reduced motion. Below 1024 px the trigger renders nothing; a collapsed
-state waits for a wider window.
+follow at once) and never under reduced motion. Below 1024 px the trigger opens the side sheet instead; a
+collapsed state waits for a wider window.
 
 Column resizing revision (2026-11-04). The table fed the widths it measured back into its `colgroup`, the title
 included, so no column took the free room: the browser spread it over every column, a drag started from the
@@ -377,18 +391,18 @@ within their bounds; the projects table stores them under a new key, the earlier
 the old model. The actions keep 64 px without a handle.
 
 Settings layout (2026-11-04 for « Sécurité », shared since 2026-12-22). A narrow block of settings against the
-sidebar left a wide empty area on the right. Each topic is its own section, on its own tile: title, description
-and, where useful, a short factual note in a 17rem column, its fields or rows beside it from 56rem of container
-width, stacked below (`SETTINGS_SECTION`). Every section uses the same grid, so titles and fields line up across
-sections. Every settings page and every form of a content entry shares it. The rows of « Sécurité » stand on the
-tile of their section, divided by hairlines: a title with its state beside it (D37), a description and one
-action at the end.
+sidebar left a wide empty area on the right. Each topic is its own section, apart from the next by a hairline:
+title, description and, where useful, a short factual note in an 18rem column, its fields or rows beside it from
+56rem of container width, stacked below (`uiSettings`, `uiSettingsSection`). Every section uses the same grid, so
+titles and fields line up across sections. Every settings page and every form of a content entry shares it; the
+article editor, which has a side panel, stacks them (`layout="stacked"`). The rows of « Sécurité » are `uiItem`: a
+title with its state beside it (D37), a description and one action at the end.
 
 Empty state revision (2026-11-04). Empty states had grown one by one: the table's empty cell (« Aucune donnée. », a 96 px row),
 list blocks with ad-hoc paddings (`py-10`, `py-16`), a round mark from the public mockup,
 display-size titles overridden in each consumer, a one-line palette message and a dashed cover box. They are now
-one catalogue composition, `uiEmpty` (shadcn « Empty »): an optional icon of the section on a large key
-(`uiEmptyMedia` with `ui-key size="lg"`, D59), a 16 px medium title, a 15 px muted description of at most 60ch
+one catalogue composition, `uiEmpty` (shadcn « Empty »): an optional icon of the section in a bordered square
+(`uiEmptyMedia variant="icon"`), a 16 px medium title, a 15 px muted description of at most 60ch
 and a row of actions (the primary one first, `sm` buttons), left-aligned like every text of the admin (D37). Its
 height follows its position, through `layout`:
 
@@ -414,7 +428,7 @@ file picker, the accepted formats under it. The security page's
 trusted-device row stays a settings row: it describes a setting's state, not an empty collection.
 
 Empty state centring (2026-11-04). The owner asked for centred empty states (« J'aimerais centrer les empty
-states »), an explicit exception to the left-aligned text of D37. `uiEmpty` centres its key, title, description
+states »), an explicit exception to the left-aligned text of D37. `uiEmpty` centres its icon, title, description
 (still 60ch at most, `mx-auto`) and actions horizontally in every layout; `fill` and `panel` also centre the
 content vertically (`justify-center`) instead of the top-third spacers, `fill` keeping its 18rem minimum, while
 `inline` stays compact. Only the catalogue's empty-state files may centre text (`design.spec.ts` allow-list);
@@ -445,25 +459,18 @@ the home page shows « À propos », D59) and « Liens » (up to 8 rows: a kind 
 label; an e-mail is typed without `mailto:`). Both lists read as tables, their headings written once, and
 reorder by dragging a grip or with its arrow keys. « Légal » puts the document tabs (« Mentions légales »,
 « Confidentialité ») in its header, with the shown document's « Dernière mise à jour » (Paris time) and version as
-meta; each document is one full-width tile that holds the article editor without image, its text as wide as the
+meta; each document is one full-width section that holds the article editor without image, its text as wide as the
 public page (760 px), both panels staying mounted so that switching keeps the edits. Server field errors stay on
 their field until it changes, a 412 is an inline alert reloading that document only, and leaving with changes
 asks first. Every text is required in both languages, since these pages are public as soon as they are saved.
 
-Tiles revision (2026-12-24, owner request: « améliore grandement le visuel en t'inspirant de la page
-publique »). The administration takes the language of the site (D59): every block of a page stands on a tile (`uiTile`:
-the raised surface, its grain, 20 px corners, the light of the edge beside the pointer), 20 px from the next,
-with 28 px of padding (20 px below 640 px). A tile holds a report of the dashboard, a table or a list, a section
-of a form, the message that is read. Inside it rows are divided by hairlines and nothing has a box of its own.
-What the site shows as a key is a key here too (`ui-key`): the logo of an employer, the icon of an empty state.
-The hue of the site marks what is checked, open, unread or measured, never a text; it is drawn when the
-administration is opened first, and follows the key left down on the site otherwise. The tiles of a page arrive
-one after the other, once, 80 ms apart, and not at all with less motion. The sign-in, the code step and the
-consent of an application are one tile in the middle of the window, under the logo and the name of the owner.
+The keys of the site (`ui-key`) stay on the site (2026-12-25): here an icon or the logo of an employer sits in a
+bordered square, and the current page of the sidebar takes the selected surface. The hue of the site marks what is checked, unread or measured, never a text; it is drawn when the
+administration is opened first, and follows the key left down on the site otherwise.
 
 The parts of a form that both contexts use are in the catalogue (`@vfortin/ui`, `form-editor`): the save bar,
-the language switch, the alerts of a loading that failed or of a conflict, the grid of a section and the move of
-the focus to the first error. The contact context writes its mails with the same ones as the content.
+the language switch, the alerts of a loading that failed or of a conflict and the move of the focus to the first
+error; the grid of a section is `settings`. The contact context writes its mails with the same ones as the content.
 
 A dialog of the administration looks like the one of the cookies on the site: no line between its title, its body
 and its actions, a semibold 18 px title, a 14 px description under it, 36 px buttons (40 px on a touch
@@ -765,7 +772,7 @@ only), which left the facet filter at the 16 px popover padding: such templates 
 A page of the administration has one bar, `ui-page-header` (2026-12-22; a 48 px context bar and a title band
 used to repeat the name of the page). It sticks to the top on the page surface, above one hairline, and is 56 px
 high, or 96 px with its row of tabs. It renders the sidebar trigger itself, then the link to the parent list
-(`uiPageHeaderBack`), the `h1` (`uiPageHeaderTitle`, 22 px on one line, 18 px on a phone), one muted meta line
+(`uiPageHeaderBack`), the `h1` (`uiPageHeaderTitle`, 16 px semibold on one line), one muted meta line
 (`uiPageHeaderMeta`) beside it while both fit there whole, else under it in the same height (2026-12-25: beside a
 long title, a date used to be cut down to a few letters), the actions at the end (`uiPageHeaderActions`) and the tabs
 (`uiPageHeaderTabs`, a 40 px row that scrolls sideways instead of widening the page). Content without a slot is
@@ -1156,17 +1163,17 @@ header too, the collection date in its meta line, and a source whose collection 
 a dot. There is no side panel nor details sheet: it repeated what the header and the tabs already say.
 
 - **Overview** (2026-12-22, owner request): five reports side by side answered no question first. Four figures
-  (visitors, page views, clicks, average position) share one tile with the single chart that the pressed one
-  chooses. Then « À traiter » lists at most five things to act on, errors before warnings (a source that failed
+  (visitors, page views, clicks, average position) stand in one row of cards above the single chart, which the pressed
+  one chooses. Then « À traiter » lists at most five things to act on, errors before warnings (a source that failed
   or waits for its configuration, and the audit, one row per article and problem, without its information
   notes), each a link to the place that fixes it, followed by the most viewed pages, the Google searches, the
-  keys that add to the site and the state of each source.
+  buttons that add to the site and the state of each source.
 - **Readable names**: a page is listed by its name on the site instead of its path, the addresses of one
   page in one language merged, the English one marked « (anglais) »; an unknown path stays as it is. A
   missing value is said in words, and so is a change of position (« 1,3 place gagnée »): a smaller
   position is better, which an arrow would show the wrong way round.
-- **Source tabs**: each report stands on a tile (D36), 20 px apart; the first one holds the figures of the tab,
-  and its main chart if it has one; the tables have no frame of their own. A source to configure, or waiting for
+- **Source tabs**: each report is a bordered card (D36), 16 px apart; the figures of the tab come first, one card each,
+  then its main chart if it has one; the tables have no frame of their own. A source to configure, or waiting for
   its first collection, fills its tab. Search Console keeps 16 months, so the previous year the one-year window
   compares with is only partly covered.
 
@@ -1337,8 +1344,8 @@ third-party player (no cookies, no consent, no CSP exception).
   `preload="metadata"`, sized by its width and height and labelled by the alternative text. It never
   plays on its own. WebM, posters and remote video import are out of scope.
 - **Player** (owner review, 2026-12-24): `content-article-video` replaces the controls of the browser once the
-  scripts run; without them the browser keeps its own. At rest it shows one frame and a key of the first screen,
-  lit from under in the colour of the key that is down; then a bar with play, the line of time, the sound of a
+  scripts run; without them the browser keeps its own. At rest it shows one frame and a plain round button,
+  the primary one of the catalogue (the owner refused a key there, 2026-12-25); then a bar with play, the line of time, the sound of a
   video that has one and the full screen, dark in both themes since it stands on the picture. The bar leaves a
   playing video alone under a still pointer, never while it is paused or while the keyboard is on it. K, M, F,
   the space bar and the arrows (5 s) act only while the focus is in the player (WCAG 2.1.4). A finger on the
@@ -1490,8 +1497,8 @@ progressive enhancement of D32 still do.
 - **Articles**: from 1024 px the contents list has a 220 px column where every title wraps in full, since a cut
   title names nothing. One bar marks the section being read and slides from one title to the next instead of
   appearing beside it (`content-article-contents`, owner review, 2026-12-24); it moves at once under reduced
-  motion. Images, code blocks and diagrams share one hairline frame; a video takes the corners of a tile and the
-  light of its edge beside the pointer (D57). A diagram rests on the raised surface with its nodes on the page
+  motion. Images, code blocks and diagrams share one hairline frame; a video takes the same one with the corners of a
+  tile, without a light under the pointer (owner request, 2026-12-25, D57). A diagram rests on the raised surface with its nodes on the page
   surface (D40).
 - **List of the articles** (`/articles`, owner review, 2026-12-24): from 1024 px its search and its filters stand in the same 220 px
   column on the left, in view while the list scrolls, every value with its number of articles. They were pills over the list, each

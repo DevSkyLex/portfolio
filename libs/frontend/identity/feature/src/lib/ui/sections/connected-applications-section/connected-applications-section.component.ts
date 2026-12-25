@@ -23,14 +23,12 @@ import {
   BadgeDirective,
   ButtonDirective,
   ConfirmDialogService,
-  KeyComponent,
-  SETTINGS_SECTION,
+  ITEM_IMPORTS,
+  SETTINGS_IMPORTS,
   SkeletonDirective,
-  TileDirective,
   ToastService,
 } from '@vfortin/ui';
 import { OAUTH_SCOPE_TEXTS } from '@internal/identity-web-feature/lib/constants/oauth-scopes.constants';
-import { SETTING_ROW } from '@internal/identity-web-feature/lib/constants/setting-row.constants';
 import { knownClientLogo } from '@internal/identity-web-feature/lib/utils/known-client-logo/known-client-logo.utils';
 
 /**
@@ -39,26 +37,27 @@ import { knownClientLogo } from '@internal/identity-web-feature/lib/utils/known-
  *
  * @description
  * « Applications connectées » section of the security page (D36 settings revision, D45): the MCP
- * clients the owner authorized, one setting row each (logo or icon tile, name, an « Non vérifiée »
- * badge for a dynamic registration, host and scopes, consent and last-use dates) with « Révoquer » at
- * its end, confirmed in an alert dialog; one plain sentence when none. It is the last section of the
- * page's settings layout, on the same grid as the others, and owns its store.
+ * clients the owner authorized, one item row each (logo or icon, name, an « Non vérifiée » badge for a
+ * dynamic registration, host and scopes, consent and last-use dates) with « Révoquer » at its end,
+ * confirmed in an alert dialog; one plain sentence when none. It is the last section of the page's
+ * settings stack, with the same layout as the others, and owns its store.
  */
 @Component({
   selector: 'identity-connected-applications-section',
   imports: [
+    SETTINGS_IMPORTS,
     ALERT_IMPORTS,
     BadgeDirective,
     ButtonDirective,
     DatePipe,
-    KeyComponent,
+    ITEM_IMPORTS,
     NgIcon,
     SkeletonDirective,
-    TileDirective,
   ],
   providers: [ConnectedApplicationsStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  // The host is the child of the settings stack: it holds the block spacing its only section drops.
+  host: { class: 'block py-(--settings-space) first:pt-0 last:pb-0' },
   templateUrl: './connected-applications-section.component.html',
 })
 export class ConnectedApplicationsSectionComponent {
@@ -157,27 +156,6 @@ export class ConnectedApplicationsSectionComponent {
     readonly error: typeof lucideCircleAlert;
   } = { app: lucideBlocks, error: lucideCircleAlert } as const;
 
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Classes of the settings sections.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
-
-  /**
-   * Property setting
-   * @readonly
-   *
-   * @description
-   * Classes of the setting rows.
-   *
-   * @type {typeof SETTING_ROW}
-   */
-  protected readonly setting: typeof SETTING_ROW = SETTING_ROW;
   // #endregion
 
   // #region Constructor

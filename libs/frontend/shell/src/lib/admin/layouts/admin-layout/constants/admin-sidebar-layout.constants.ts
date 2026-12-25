@@ -23,7 +23,7 @@ export const ADMIN_SIDEBAR_LAYOUT = {
  * Constant ADMIN_SIDEBAR_COLLAPSED_KEY
  *
  * @description
- * `localStorage` key of the sidebar's collapsed state, per viewer: `true` keeps the 56 px icon rail
+ * `localStorage` key of the sidebar's collapsed state, per viewer: `true` keeps the icon rail
  * (D36), anything else, missing or unreadable expands the sidebar to its stored width.
  *
  * @type {string}

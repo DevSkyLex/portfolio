@@ -39,7 +39,6 @@ import {
   ConfirmDialogService,
   CountBadgeComponent,
   EMPTY_IMPORTS,
-  KeyComponent,
   PAGE_HEADER_IMPORTS,
   ResizableHandleComponent,
   ResizableLayoutService,
@@ -53,7 +52,6 @@ import {
   TabsDirective,
   TabsListDirective,
   TabsTriggerDirective,
-  TileDirective,
   ToastService,
   TooltipDirective,
   restoreFocus,
@@ -88,9 +86,9 @@ import {
  * parameter), the open message, marking it read once shown, the mail-client shortcuts, the deletion
  * confirmation and the outcome toasts; the list and the reading pane only render. The replies and the
  * texts being written belong to `InboxConversationService`, and leaving the page with one asks first.
- * Wide screens show the list on the page and the message on a tile beside it, over its whole height,
- * split by a separator that shows under the pointer or the focus and whose position is remembered per
- * viewer; below 1024 px the list fills the page and a message opens in a right sheet.
+ * Wide screens show the list and the message side by side under the page header, edge to edge over the
+ * whole height, apart by the hairline of a resize separator whose position is remembered per viewer; below
+ * 1024 px the list fills the page and a message opens in a right sheet.
  */
 @Component({
   selector: 'contact-admin-inbox-page',
@@ -99,7 +97,6 @@ import {
     ButtonDirective,
     CountBadgeComponent,
     EMPTY_IMPORTS,
-    KeyComponent,
     MessageDetailComponent,
     MessageListDataviewComponent,
     MessageRepliesComponent,
@@ -117,7 +114,6 @@ import {
     TabsDirective,
     TabsListDirective,
     TabsTriggerDirective,
-    TileDirective,
     TooltipDirective,
   ],
   templateUrl: './admin-inbox-page.component.html',
@@ -125,7 +121,7 @@ import {
   providers: [AdminInboxStore, AdminRepliesStore, AdminMailStore, InboxConversationService],
   host: {
     // One window high beside the sidebar, where each pane scrolls; below 1024 px the page fills the
-    // room under the layout's top bar and grows with the list.
+    // window and grows with the list.
     class: 'flex min-w-0 flex-1 flex-col @min-[1024px]:h-dvh @min-[1024px]:flex-none',
     '(window:keydown)': 'shortcut($event)',
     '(window:beforeunload)': 'beforeUnload($event)',

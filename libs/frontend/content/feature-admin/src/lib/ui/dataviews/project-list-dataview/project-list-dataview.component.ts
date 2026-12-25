@@ -26,6 +26,7 @@ import {
   lucideEyeOff,
   lucideFolderKanban,
   lucideGlobe,
+  lucideImage,
   lucidePencil,
   lucideStar,
   lucideStarOff,
@@ -46,7 +47,6 @@ import {
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
-  KeyComponent,
   SelectionBarComponent,
   TooltipDirective,
   bindPunctuation,
@@ -87,7 +87,7 @@ import {
  * @class ProjectListDataviewComponent
  *
  * @description
- * Article table of the admin (D36, hairline rows of 60 px): cover thumbnail, title (a star when it is
+ * Article table of the admin (D36, hairline rows of 60 px, edge to edge under the page header): cover thumbnail, title (a star when it is
  * featured) over its summary, category, status with « À compléter » while fields are missing, the first
  * tags, on a wide page the slug and the revision, and the "…" menu (edit, preview or public page, copy, publication,
  * home page, deletion of a draft). « Mis en avant » and « Complétude » are columns too, hidden until checked in « Colonnes ».
@@ -112,7 +112,6 @@ import {
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
-    KeyComponent,
     NgIcon,
     ProjectStatusComponent,
     RouterLink,
@@ -472,6 +471,7 @@ export class ProjectListDataviewComponent {
     readonly edit: typeof lucidePencil;
     readonly empty: typeof lucideFolderKanban;
     readonly featured: typeof lucideStar;
+    readonly image: typeof lucideImage;
     readonly missing: typeof lucideTriangleAlert;
     readonly more: typeof lucideEllipsis;
     readonly open: typeof lucideExternalLink;
@@ -486,6 +486,7 @@ export class ProjectListDataviewComponent {
     edit: lucidePencil,
     empty: lucideFolderKanban,
     featured: lucideStar,
+    image: lucideImage,
     missing: lucideTriangleAlert,
     more: lucideEllipsis,
     open: lucideExternalLink,

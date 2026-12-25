@@ -55,7 +55,7 @@ import { timelineDocumentTitle } from '@internal/content-web-feature-admin/lib/u
  * order, D36 timeline selection revision), offers « Nouvelle expérience » / « Nouvelle formation » in
  * the page header (D43), opens the editor of an activated row, deletes after a danger confirmation
  * (focus back on the row's menu button, or on the next row's once it is gone), and toasts each outcome with the site rebuild notice. A
- * version conflict reloads the list and warns; a failed load leaves a tile offering to retry.
+ * version conflict reloads the list and warns; a failed load leaves an alert offering to retry.
  * The selection bar deletes the checked entries after one danger confirmation, one after the other,
  * each with its own version (every deletion answers the remaining list and its new version); one
  * toast gives the count, a partial failure as a warning that keeps the failed entries selected, and a

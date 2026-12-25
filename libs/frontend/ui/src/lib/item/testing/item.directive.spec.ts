@@ -22,6 +22,7 @@ import { ITEM_IMPORTS } from '@internal/ui/lib/item/constants/item.imports';
       </div>
       <hr uiItemSeparator />
       <div uiItem variant="muted" size="sm">Nx</div>
+      <div uiItem variant="row">Vitest</div>
     </div>
     <a uiItem href="/projets">Projets</a>`,
 })
@@ -39,6 +40,7 @@ describe('Item', () => {
     expect(Array.from(items).map((item) => item.getAttribute('role'))).toEqual([
       'listitem',
       'listitem',
+      'listitem',
     ]);
     expect(root.querySelector('[data-slot="item-separator"]')?.getAttribute('role')).toBe('none');
   });
@@ -54,10 +56,12 @@ describe('Item', () => {
   it('applies variants and sizes', async () => {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
-    const [outline, muted] = fixture.nativeElement.querySelectorAll('[data-slot="item"]');
+    const [outline, muted, row] = fixture.nativeElement.querySelectorAll('[data-slot="item"]');
     expect(outline.className).toContain('border-border');
     expect(outline.className).toContain('p-4');
     expect(muted.className).toContain('bg-surface-raised');
     expect(muted.className).toContain('py-3');
+    for (const name of ['rounded-none', 'border-x-0', 'border-t-0', 'border-b-border'])
+      expect(row.classList).toContain(name);
   });
 });

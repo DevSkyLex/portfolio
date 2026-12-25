@@ -1,6 +1,18 @@
-import { Directive, computed, input, type InputSignal, type Signal } from '@angular/core';
+import {
+  Directive,
+  computed,
+  input,
+  type InputSignal,
+  type InputSignalWithTransform,
+  type Signal,
+} from '@angular/core';
+import { booleanAttribute } from '@internal/ui/lib/boolean-attribute/boolean-attribute.utils';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
-import { type CardVariant, cardVariants } from '@internal/ui/lib/card/constants/card.variants';
+import {
+  type CardSize,
+  type CardVariant,
+  cardVariants,
+} from '@internal/ui/lib/card/constants/card.variants';
 
 /**
  * Directive CardDirective
@@ -11,7 +23,7 @@ import { type CardVariant, cardVariants } from '@internal/ui/lib/card/constants/
  */
 @Directive({
   selector: '[uiCard]',
-  host: { '[class]': 'classes()', 'data-slot': 'card' },
+  host: { '[class]': 'classes()', '[attr.data-size]': 'size()', 'data-slot': 'card' },
 })
 export class CardDirective {
   // #region Properties
@@ -25,6 +37,17 @@ export class CardDirective {
    * @type {InputSignal<CardVariant>}
    */
   public readonly variant: InputSignal<CardVariant> = input<CardVariant>('default');
+
+  /**
+   * Property size
+   * @readonly
+   *
+   * @description
+   * Inset shared by the card and its parts, and size of its title: `sm` in a dense page.
+   *
+   * @type {InputSignal<CardSize>}
+   */
+  public readonly size: InputSignal<CardSize> = input<CardSize>('md');
 
   /**
    * Property class
@@ -47,7 +70,7 @@ export class CardDirective {
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
-    cn(cardVariants({ variant: this.variant() }), this.class()),
+    cn(cardVariants({ variant: this.variant(), size: this.size() }), this.class()),
   );
   // #endregion
 }
@@ -87,7 +110,7 @@ export class CardHeaderDirective {
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
     cn(
-      '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-6 has-[[data-slot=card-action]]:grid-cols-[minmax(0,1fr)_auto]',
+      '@container/card-header grid auto-rows-min grid-rows-[auto_auto] items-start gap-1.5 px-(--card-space) has-[[data-slot=card-action]]:grid-cols-[minmax(0,1fr)_auto]',
       this.class(),
     ),
   );
@@ -128,7 +151,10 @@ export class CardTitleDirective {
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
-    cn('text-lg/[26px] font-semibold text-balance text-fg', this.class()),
+    cn(
+      'text-lg/[26px] font-semibold text-balance text-fg group-data-[size=sm]/card:text-base/6',
+      this.class(),
+    ),
   );
   // #endregion
 }
@@ -216,7 +242,9 @@ export class CardActionDirective {
  * @class CardContentDirective
  *
  * @description
- * Applies the standard horizontal inset to the main card content area.
+ * Applies the inset of the card to its content. A `flush` content runs to both edges, for a table without
+ * a frame of its own: its edge cells, its toolbar and its empty state take the inset instead, and its last
+ * row closes the card.
  */
 @Directive({
   selector: '[uiCardContent]',
@@ -224,6 +252,20 @@ export class CardActionDirective {
 })
 export class CardContentDirective {
   // #region Properties
+  /**
+   * Property flush
+   * @readonly
+   *
+   * @description
+   * Whether the content runs to the edges of the card, down to its foot when it comes last.
+   *
+   * @type {InputSignalWithTransform<boolean, boolean | ''>}
+   */
+  public readonly flush: InputSignalWithTransform<boolean, boolean | ''> = input<
+    boolean,
+    boolean | ''
+  >(false, { transform: booleanAttribute });
+
   /**
    * Property class
    * @readonly
@@ -244,7 +286,19 @@ export class CardContentDirective {
    *
    * @type {Signal<string>}
    */
-  protected readonly classes: Signal<string> = computed<string>(() => cn('px-6', this.class()));
+  protected readonly classes: Signal<string> = computed<string>(() =>
+    cn(
+      this.flush()
+        ? [
+            'min-w-0 overflow-hidden last:-mb-(--card-space) last:rounded-b-[inherit]',
+            'last:[&_tr:last-child>td]:border-b-0 [&_tr>:first-child]:ps-(--card-space) [&_tr>:last-child]:pe-(--card-space)',
+            '[&_[data-slot=data-table-filters]>div>div]:px-(--card-space) [&_[data-slot=data-table-toolbar]]:px-(--card-space)',
+            '[&_[data-slot=data-table-empty]]:px-(--card-space) last:[&_[data-slot=data-table-empty]]:border-b-0 [&_[data-slot=data-table-foot]]:px-(--card-space)',
+          ]
+        : 'px-(--card-space)',
+      this.class(),
+    ),
+  );
   // #endregion
 }
 
@@ -282,7 +336,7 @@ export class CardFooterDirective {
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
-    cn('flex items-center gap-3 px-6', this.class()),
+    cn('flex items-center gap-3 px-(--card-space)', this.class()),
   );
   // #endregion
 }

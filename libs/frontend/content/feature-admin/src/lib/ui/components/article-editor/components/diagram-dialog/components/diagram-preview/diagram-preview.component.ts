@@ -19,7 +19,7 @@ import {
   ArticleArchitectureComponent,
   ArticleDiagramFrameComponent,
 } from '@vfortin/content-web-ui';
-import { ButtonDirective, EMPTY_IMPORTS, KeyComponent } from '@vfortin/ui';
+import { ButtonDirective, EMPTY_IMPORTS } from '@vfortin/ui';
 import type { DiagramPicture } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/diagram-picture.type';
 import type { LiveDrawing } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/live-drawing.interface';
 
@@ -38,7 +38,6 @@ import type { LiveDrawing } from '@internal/content-web-feature-admin/lib/ui/com
     ArticleDiagramFrameComponent,
     ButtonDirective,
     EMPTY_IMPORTS,
-    KeyComponent,
     NgIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

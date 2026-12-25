@@ -22,17 +22,16 @@ import type {
 import {
   AreaChartComponent,
   BarListComponent,
+  CARD_IMPORTS,
   ButtonDirective,
   EMPTY_IMPORTS,
   LineChartComponent,
-  TileDirective,
   ToggleGroupDirective,
   ToggleGroupItemDirective,
   type BarListItem,
   type ChartSeries,
   type ToggleGroupValue,
 } from '@vfortin/ui';
-import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import type {
   SeoMeasure,
@@ -78,16 +77,17 @@ const LISTED_ROWS: number = 5;
  * @class SeoOverviewPanelComponent
  *
  * @description
- * « Vue d’ensemble », the tab the « Tableau de bord » opens on: four selectable figures (visitors, page
- * views, clicks from Google, average position) over the daily curve of the chosen one, in the colour of the
- * site, with the period compared written once; then what to fix, the most viewed pages and the main Google
- * queries; last, the keys that add to the site and when each source was collected. Each stands on a tile
- * (D59). Everything comes from the dashboard already loaded. A source without a report says so in words
- * where its figures would be, and leaves the rest of the tab usable.
+ * « Vue d’ensemble », the tab the « Tableau de bord » opens on: a row of four selectable figure cards
+ * (visitors, page views, clicks from Google, average position), then the daily curve of the chosen one, in
+ * the colour of the site, with the period compared written once; then what to fix, the most viewed pages
+ * and the main Google queries; last, the links that add to the site and when each source was collected.
+ * Everything comes from the dashboard already loaded. A source without a report says so in words where its
+ * figures would be, and leaves the rest of the tab usable.
  */
 @Component({
   selector: 'content-seo-overview-panel',
   imports: [
+    CARD_IMPORTS,
     AreaChartComponent,
     BarListComponent,
     ButtonDirective,
@@ -97,12 +97,11 @@ const LISTED_ROWS: number = 5;
     SeoKpiTileComponent,
     SeoSourceListComponent,
     SeoTaskListComponent,
-    TileDirective,
     ToggleGroupDirective,
     ToggleGroupItemDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-5' },
+  host: { class: 'flex flex-col gap-4' },
   templateUrl: './seo-overview-panel.component.html',
 })
 export class SeoOverviewPanelComponent {
@@ -302,21 +301,30 @@ export class SeoOverviewPanelComponent {
     readonly SeoSourceStatus[]
   >((): readonly SeoSourceStatus[] => seoSourceStatuses(this.dashboard(), this.format));
 
-  /** Classes shared by the reports under the curve. */
-  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
-
   /**
    * Property measureClasses
    * @readonly
    *
    * @description
-   * Selectable figure, without a ground of its own: the one drawn is in full ink beside a dot of the colour of
-   * the curve, the others are quiet (`SeoKpiTileComponent`). Its focus ring stays inside.
+   * Toggle item of a figure, without a box of its own: the card it holds is its surface. Its focus ring
+   * stays inside.
    *
    * @type {string}
    */
   protected readonly measureClasses: string =
     'flex h-auto min-w-0 flex-col items-stretch justify-start gap-0 rounded-xl border-0 p-0 text-start whitespace-normal outline-2 -outline-offset-2 hover:bg-transparent focus-visible:outline-accent/55 active:scale-100 aria-pressed:bg-transparent';
+
+  /**
+   * Property measureCardClasses
+   * @readonly
+   *
+   * @description
+   * Card of a figure: the one drawn in the chart takes the selected surface and a stronger border.
+   *
+   * @type {string}
+   */
+  protected readonly measureCardClasses: string =
+    'h-full w-full transition-colors duration-(--dur-pop) motion-reduce:transition-none in-[[aria-pressed=false]:hover]:bg-surface-hover in-[[aria-pressed=true]]:border-fg-faint in-[[aria-pressed=true]]:bg-surface-selected';
   // #endregion
 
   // #region Methods

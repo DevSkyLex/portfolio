@@ -6,42 +6,26 @@
   novalidate
   (submit)="onSubmit($event)"
 >
-  <div [class]="settings.layout">
-    <section
-      uiTile
-      class="animate-arrive motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="maintenance-state"
-    >
-      <header [class]="settings.header">
-        <h2 id="maintenance-state" [class]="settings.title" i18n="@@admin.maintenance.form.state">
+  <div uiSettings>
+    <section uiSettingsSection aria-labelledby="maintenance-state">
+      <header uiSettingsHeader>
+        <h2 id="maintenance-state" uiSettingsTitle i18n="@@admin.maintenance.form.state">
           État du site
         </h2>
-        <p [class]="settings.description" i18n="@@admin.maintenance.form.stateHint">
+        <p uiSettingsDescription i18n="@@admin.maintenance.form.stateHint">
           Appliqué dès l’enregistrement, sans publication.
         </p>
       </header>
       <fieldset
         uiFieldSet
         aria-labelledby="maintenance-state"
-        [class]="settings.fields"
+        uiSettingsFields
         [disabled]="pending()"
       >
-        <div class="flex min-w-0 items-start gap-4">
-          <button
-            id="maintenance-enabled"
-            uiSwitch
-            aria-label="Mode maintenance"
-            i18n-aria-label="@@admin.maintenance.form.enabled"
-            aria-describedby="maintenance-enabled-status maintenance-enabled-description"
-            [formField]="maintenanceForm.enabled"
-          ></button>
-          <div class="flex min-w-0 flex-col gap-1">
+        <div uiItem variant="outline">
+          <div uiItemContent class="min-w-0">
             <div class="flex min-h-6 flex-wrap items-center gap-x-3 gap-y-1">
-              <label
-                class="text-[0.9375rem]/6 font-medium text-fg"
-                for="maintenance-enabled"
-                i18n="@@admin.maintenance.form.enabled"
+              <label uiItemTitle for="maintenance-enabled" i18n="@@admin.maintenance.form.enabled"
                 >Mode maintenance</label
               >
               <!-- The stored state: the switch only changes the site once saved. -->
@@ -68,34 +52,40 @@
               }
             </div>
             <p
+              uiItemDescription
               id="maintenance-enabled-description"
-              class="max-w-[70ch] text-sm/6 text-pretty text-fg-muted"
+              class="line-clamp-none max-w-[70ch] text-pretty"
               i18n="@@admin.maintenance.form.enabledEffect"
             >
               Activé, il affiche l’écran de maintenance sur toutes les pages publiques (HTTP 503,
               non indexé). L’administration reste accessible.
             </p>
           </div>
+          <div uiItemActions>
+            <button
+              id="maintenance-enabled"
+              uiSwitch
+              aria-label="Mode maintenance"
+              i18n-aria-label="@@admin.maintenance.form.enabled"
+              aria-describedby="maintenance-enabled-status maintenance-enabled-description"
+              [formField]="maintenanceForm.enabled"
+            ></button>
+          </div>
         </div>
       </fieldset>
     </section>
 
-    <section
-      uiTile
-      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="maintenance-screen"
-    >
-      <header [class]="settings.header">
-        <h2 id="maintenance-screen" [class]="settings.title" i18n="@@admin.maintenance.form.screen">
+    <section uiSettingsSection aria-labelledby="maintenance-screen">
+      <header uiSettingsHeader>
+        <h2 id="maintenance-screen" uiSettingsTitle i18n="@@admin.maintenance.form.screen">
           Écran de maintenance
         </h2>
-        <p [class]="settings.description" i18n="@@admin.maintenance.form.screenNote">
+        <p uiSettingsDescription i18n="@@admin.maintenance.form.screenNote">
           Le message est facultatif et s’affiche sous le titre de l’écran. Sans message, l’écran
           affiche «&nbsp;Le site revient très vite.&nbsp;» Sans texte anglais, le français est
           repris.
         </p>
-        <p [class]="settings.description" i18n="@@admin.maintenance.form.screenLinks">
+        <p uiSettingsDescription i18n="@@admin.maintenance.form.screenLinks">
           L’écran montre aussi l’adresse e-mail et les liens de la page
           <a routerLink="/admin/information" [class]="link">Informations</a>. Son titre se modifie
           dans <a routerLink="/admin/site" [class]="link" [queryParams]="{ tab: 'texts' }">Site</a>.
@@ -104,7 +94,7 @@
       <fieldset
         uiFieldSet
         aria-labelledby="maintenance-screen"
-        [class]="settings.fields"
+        uiSettingsFields
         [disabled]="pending()"
       >
         @let lang = shown();

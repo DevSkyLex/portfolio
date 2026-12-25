@@ -12,15 +12,14 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NgIcon } from '@ng-icons/core';
 import type { WebVitalsData } from '@vfortin/content-web-data-access/admin';
 import {
+  CARD_IMPORTS,
   DataTableCellDirective,
   DataTableComponent,
   DataTableEmptyCellComponent,
   DataTableEmptyDirective,
   DumbbellChartComponent,
   EMPTY_IMPORTS,
-  KeyComponent,
   StackedBarsComponent,
-  TileDirective,
   TooltipDirective,
   type ChartLegendEntry,
   type DataTableColumn,
@@ -33,7 +32,6 @@ import {
   SEO_STRATEGY_LABELS,
   SEO_VITAL_CATEGORY_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
-import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
@@ -131,7 +129,7 @@ function pathOf(url: string): string {
  * @class SeoWebVitalsPanelComponent
  *
  * @description
- * Core Web Vitals tab of the « Tableau de bord » (D47, D51): one card of figures
+ * Core Web Vitals tab of the « Tableau de bord » (D47, D51): a row of figure cards
  * (measures, failed measures, median lab score per strategy); the share of measures in each category
  * per metric as status-toned stacked bars, named by their legend; each page's mobile and desktop lab
  * scores as a dumbbell on the 0–100 scale; then one table row per key URL and strategy: the field
@@ -142,30 +140,26 @@ function pathOf(url: string): string {
 @Component({
   selector: 'content-seo-web-vitals-panel',
   imports: [
+    CARD_IMPORTS,
     DataTableCellDirective,
     DataTableComponent,
     DataTableEmptyCellComponent,
     DataTableEmptyDirective,
     DumbbellChartComponent,
     EMPTY_IMPORTS,
-    KeyComponent,
     NgIcon,
     NgTemplateOutlet,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
     StackedBarsComponent,
-    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-5' },
+  host: { class: 'flex flex-col gap-4' },
   templateUrl: './seo-web-vitals-panel.component.html',
 })
 export class SeoWebVitalsPanelComponent {
   // #region Properties
-  /** Classes of a tile, of its title and of its table. */
-  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
-
   /**
    * Property icons
    * @readonly

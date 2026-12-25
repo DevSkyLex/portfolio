@@ -26,7 +26,7 @@ import {
   lucideVolumeX,
 } from '@ng-icons/lucide';
 import type { ProjectVideo } from '@vfortin/content-web-model';
-import { ButtonDirective, followEdgeLight, SpinnerComponent } from '@vfortin/ui';
+import { ButtonDirective, SpinnerComponent } from '@vfortin/ui';
 import { mediaTime } from '@internal/content-web-ui/lib/article/components/article-video/utils/media-time/media-time.utils';
 
 /**
@@ -58,7 +58,7 @@ interface BrowserVideo extends HTMLVideoElement {
  *
  * @description
  * Player of a video of an article (D57): played on demand, without sound until the reader asks for it, and looped. At rest
- * it shows one frame and a key of the first screen; then a bar with the line of time, the sound of a video that has one,
+ * it shows one frame and a round button; then a bar with the line of time, the sound of a video that has one,
  * its volume and the full screen, which leaves the picture alone while it plays under a still pointer. The controls are those of
  * the dark theme on every page, since they stand on the picture. Without scripts the browser shows its own controls.
  *
@@ -76,7 +76,7 @@ interface BrowserVideo extends HTMLVideoElement {
     tabindex: '-1',
     'data-theme': 'dark',
     class:
-      'group/player @container relative isolate block overflow-clip rounded-2xl bg-surface-raised text-fg outline-none [--straighten-corner:var(--radius-2xl)] [&:fullscreen]:rounded-none [&:fullscreen]:bg-surface-sunk',
+      '@container relative isolate block overflow-clip rounded-2xl bg-surface-raised text-fg outline-none [--straighten-corner:var(--radius-2xl)] [&:fullscreen]:rounded-none [&:fullscreen]:bg-surface-sunk',
     '[attr.aria-label]': 'labels.player',
     '(document:fullscreenchange)': 'onFullChange()',
     '(focusin)': 'onFocus($event.target)',
@@ -233,7 +233,6 @@ export class ArticleVideoComponent {
 
   // #region Constructor
   public constructor() {
-    followEdgeLight(this.host, (): HTMLElement => this.host);
     // The reader may have used it with the controls of the browser before the scripts ran.
     const served: HTMLVideoElement | null = this.host.querySelector('video');
     if (served) {

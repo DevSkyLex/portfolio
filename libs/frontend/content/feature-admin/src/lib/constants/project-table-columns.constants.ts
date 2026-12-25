@@ -16,7 +16,7 @@ import { localizedArticleCategory } from '@internal/content-web-feature-admin/li
  * its heading and widest cell need) within its bounds, and the title, without one, fills the room left
  * down to 180 px, its cell truncating through its own `w-0 min-w-full` wrapper; its body cells make the
  * rows 72 px high, for the cover of the article. The actions keep 64 px: the menu button, 40 px on a touch
- * screen, whose icon stands on the padding of the tile.
+ * screen, whose icon stands on the gutter of the page.
  *
  * @type {readonly DataTableColumn<AdminProject>[]}
  */

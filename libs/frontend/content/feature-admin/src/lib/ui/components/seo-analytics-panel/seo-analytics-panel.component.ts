@@ -13,20 +13,19 @@ import {
 import type { AnalyticsData } from '@vfortin/content-web-data-access/admin';
 import {
   BarListComponent,
+  CARD_IMPORTS,
   DataTableComponent,
   DataTableEmptyDirective,
   EMPTY_IMPORTS,
   HeatmapComponent,
-  KeyComponent,
   LineChartComponent,
-  TileDirective,
   type BarListItem,
   type ChartPoint,
   type ChartSeries,
   type DataTableColumn,
 } from '@vfortin/ui';
+import { NgIcon } from '@ng-icons/core';
 import { lucideFileText } from '@ng-icons/lucide';
-import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
@@ -71,7 +70,7 @@ type AudienceShare = AnalyticsData['channels'][number];
  *
  * @description
  * Google Analytics 4 tab of the « Tableau de bord » (D47, D48, D51): the period compared, written once;
- * one card of five figures (visitors, sessions, page views, engagement rate, average engagement time)
+ * a row of five figure cards (visitors, sessions, page views, engagement rate, average engagement time)
  * and the three daily counts on one line chart (one unit, one scale); sessions per channel and per
  * country as bars with their share, then by weekday and week as a heatmap; last, the top pages as a
  * sortable table. `stale` dims it while another window loads.
@@ -79,26 +78,23 @@ type AudienceShare = AnalyticsData['channels'][number];
 @Component({
   selector: 'content-seo-analytics-panel',
   imports: [
+    NgIcon,
+    CARD_IMPORTS,
     BarListComponent,
     DataTableComponent,
     DataTableEmptyDirective,
     EMPTY_IMPORTS,
     HeatmapComponent,
-    KeyComponent,
     LineChartComponent,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-5' },
+  host: { class: 'flex flex-col gap-4' },
   templateUrl: './seo-analytics-panel.component.html',
 })
 export class SeoAnalyticsPanelComponent {
   // #region Properties
-  /** Classes of a tile, of its title and of its table. */
-  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
-
   /**
    * Property icons
    * @readonly

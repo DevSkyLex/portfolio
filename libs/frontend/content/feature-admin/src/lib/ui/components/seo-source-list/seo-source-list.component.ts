@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, type InputSignal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
+import { ITEM_IMPORTS } from '@vfortin/ui';
 import type { SeoSourceStatus } from '@internal/content-web-feature-admin/lib/models/seo-source-status/seo-source-status.interface';
 
 /**
@@ -9,23 +10,23 @@ import type { SeoSourceStatus } from '@internal/content-web-feature-admin/lib/mo
  * @description
  * Sources of the dashboard, at the end of the overview (D51): for each, the icon of its state, its name
  * and the sentence saying when it was last collected or why it was not. The sentence carries the
- * state, so the icon stays decorative. The list has no frame: it only dates the figures above it.
+ * state, so the icon stays decorative. The rows have no frame: they sit in the card of the overview.
  */
 @Component({
   selector: 'content-seo-source-list',
-  imports: [NgIcon],
+  imports: [ITEM_IMPORTS, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <ul class="grid gap-x-8 gap-y-6 @min-[36rem]/dashboard:grid-cols-2">
+    <ul uiItemGroup class="grid gap-x-6 gap-y-4 @min-[36rem]/dashboard:grid-cols-2">
       @for (source of sources(); track source.id) {
-        <li class="flex min-w-0 items-start gap-3">
-          <span class="mt-0.5" [class]="source.status.classes">
+        <li uiItem size="sm" class="min-w-0 flex-nowrap items-start gap-3 p-0">
+          <span uiItemMedia [class]="'mt-0.5 ' + source.status.classes">
             <ng-icon [svg]="source.status.icon" size="16" aria-hidden="true" />
           </span>
-          <div class="flex min-w-0 flex-col gap-0.5">
-            <span class="text-[0.9375rem]/5 font-medium text-fg">{{ source.name }}</span>
-            <span class="text-sm/5 text-fg-muted">{{ source.detail }}</span>
+          <div uiItemContent class="min-w-0 gap-0.5">
+            <span uiItemTitle class="font-medium">{{ source.name }}</span>
+            <span uiItemDescription class="line-clamp-none">{{ source.detail }}</span>
           </div>
         </li>
       }

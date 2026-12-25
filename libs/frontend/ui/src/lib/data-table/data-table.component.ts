@@ -36,10 +36,8 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideArrowDown, lucideArrowUp, lucideArrowUpDown, lucideSearch } from '@ng-icons/lucide';
 import { ButtonDirective } from '@internal/ui/lib/button/button.directive';
 import { CheckboxComponent } from '@internal/ui/lib/checkbox/checkbox.component';
-import { KeyComponent } from '@internal/ui/lib/key/key.component';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import { SkeletonDirective } from '@internal/ui/lib/skeleton/skeleton.directive';
-import { TileDirective } from '@internal/ui/lib/tile/tile.directive';
 import { EMPTY_IMPORTS } from '@internal/ui/lib/empty/constants/empty.imports';
 import {
   matchesSearch,
@@ -150,11 +148,9 @@ interface DataTableResizeHandle<T> {
     DataTableFilterBarComponent,
     DataTablePaginationComponent,
     EMPTY_IMPORTS,
-    KeyComponent,
     NgIcon,
     NgTemplateOutlet,
     SkeletonDirective,
-    TileDirective,
   ],
   templateUrl: './data-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -375,7 +371,7 @@ export class DataTableComponent<T> {
    * @readonly
    *
    * @description
-   * Stands the table on a tile, its rows apart by one hairline; `false` gives rows without a ground, whose
+   * Closes the table in a bordered box, its rows apart by one hairline; `false` gives edge-to-edge rows, whose
    * toolbar, first and last cells and footer take the page gutter.
    *
    * @type {InputSignalWithTransform<boolean, unknown>}
@@ -1017,7 +1013,7 @@ export class DataTableComponent<T> {
   protected readonly classes: Signal<string> = computed<string>(() =>
     cn(
       'flex min-w-0 flex-col',
-      // Twice between the toolbar and the tile: the closed bar of the active filters stands between them.
+      // Twice between the toolbar and the box: the closed bar of the active filters stands between them.
       this.framed() ? 'gap-2.5' : 'gap-0',
       this.fillsEmpty() && 'flex-1',
       this.class(),
@@ -1025,16 +1021,19 @@ export class DataTableComponent<T> {
   );
 
   /**
-   * Property tileClasses
+   * Property boxClasses
    * @readonly
    *
    * @description
-   * Tile of a framed table. Its lit edge passes over the sticky heading, that is opaque.
+   * Bordered box of a framed table.
    *
    * @type {Signal<string>}
    */
-  protected readonly tileClasses: Signal<string> = computed<string>((): string =>
-    cn('w-full min-w-0 after:z-2', this.fillsEmpty() && 'flex flex-1 flex-col'),
+  protected readonly boxClasses: Signal<string> = computed<string>((): string =>
+    cn(
+      'w-full min-w-0 rounded-lg border border-border',
+      this.fillsEmpty() && 'flex flex-1 flex-col',
+    ),
   );
 
   /**
@@ -1056,7 +1055,7 @@ export class DataTableComponent<T> {
    * Table wrapper. A sticky heading needs the page to scroll, so the frame clips sideways while the
    * columns fit; once resizable columns need more room than the frame has, the frame scrolls on both
    * axes within the viewport height below `--data-table-sticky-top`, and the heading sticks to its top.
-   * Without a sticky heading the frame scrolls sideways. On a tile it takes its corners, so that a row
+   * Without a sticky heading the frame scrolls sideways. In a box it takes its corners, so that a row
    * under the pointer never squares them: `clip` on both axes, unlike `hidden`, leaves the heading its page.
    *
    * @type {Signal<string>}
@@ -1589,23 +1588,17 @@ export class DataTableComponent<T> {
    *
    * @description
    * Heading row group, sticky below `--data-table-sticky-top` when asked, or at the top of the frame
-   * while the frame scrolls. On a tile it takes the ground of the tile, grain included, and its corners.
+   * while the frame scrolls. It is opaque: the rows pass under it.
    *
    * @type {Signal<string>}
    */
   protected readonly headClasses: Signal<string> = computed<string>(() => {
     if (!this.stickyHeader()) return '';
-    const scrolls: boolean = this.scrolls();
     return cn(
       'sticky z-1',
-      scrolls ? 'top-0' : 'top-[var(--data-table-sticky-top,0px)]',
-      this.framed()
-        ? 'bg-surface-raised before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:grain'
-        : 'bg-surface',
-      // The rows pass under the corners once the top of the tile has left: the page colour covers them.
-      this.framed() &&
-        !scrolls &&
-        'after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:h-5 after:bg-[radial-gradient(circle_at_100%_100%,transparent_20px,var(--surface)_20.5px),radial-gradient(circle_at_0_100%,transparent_20px,var(--surface)_20.5px)] after:bg-size-[20px_20px] after:bg-position-[0_0,100%_0] after:bg-no-repeat forced-colors:after:hidden',
+      this.scrolls() ? 'top-0' : 'top-[var(--data-table-sticky-top,0px)]',
+      'bg-surface',
+      this.framed() && 'rounded-t-[inherit]',
     );
   });
 
@@ -1638,8 +1631,8 @@ export class DataTableComponent<T> {
     cn(
       'border-b border-border align-middle',
       this.framed()
-        ? // The edge cells take the padding of the tile.
-          'group-last/row:border-b-0 first:ps-7 last:pe-7 @max-[640px]:first:ps-5 @max-[640px]:last:pe-5'
+        ? // The edge cells take the padding of the box.
+          'group-last/row:border-b-0 first:ps-4 last:pe-4'
         : 'first:ps-6 last:pe-6 @max-[640px]:first:ps-4 @max-[640px]:last:pe-4',
     ),
   );

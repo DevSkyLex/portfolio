@@ -7,41 +7,29 @@
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div uiTile [class]="settings.notice">
-      <div uiAlert variant="danger" [class]="settings.alert">
-        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
-        <p uiAlertTitle>{{ message }}</p>
-      </div>
+    <div uiAlert variant="danger">
+      <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+      <p uiAlertTitle>{{ message }}</p>
     </div>
   }
 
-  <div [class]="columns">
-    <!-- Not the container of `settings.layout`: the padding of a tile follows the page, not this column. -->
-    <div class="flex min-w-0 flex-col gap-5">
+  <div [class]="columns" [attr.data-under-alert]="summary() ? '' : null">
+    <div uiSettings>
       @switch (kind()) {
         @case ('reply') {
-          <section
-            uiTile
-            class="animate-arrive motion-reduce:animate-none"
-            [class]="settings.section"
-            aria-labelledby="mail-template-model"
-          >
-            <header [class]="settings.header">
-              <h2
-                id="mail-template-model"
-                [class]="settings.title"
-                i18n="@@admin.mails.form.model.title"
-              >
+          <section uiSettingsSection layout="stacked" aria-labelledby="mail-template-model">
+            <header uiSettingsHeader>
+              <h2 id="mail-template-model" uiSettingsTitle i18n="@@admin.mails.form.model.title">
                 Modèle
               </h2>
-              <p [class]="settings.description" i18n="@@admin.mails.form.model.note">
+              <p uiSettingsDescription i18n="@@admin.mails.form.model.note">
                 Point de départ d’une réponse&nbsp;: vous modifiez le texte avant de l’envoyer.
               </p>
             </header>
             <fieldset
               uiFieldSet
               aria-labelledby="mail-template-model"
-              [class]="settings.fields"
+              uiSettingsFields
               [disabled]="pending()"
             >
               @let problem = nameError();
@@ -96,16 +84,11 @@
           </section>
         }
         @case ('acknowledgement') {
-          <section
-            uiTile
-            class="animate-arrive motion-reduce:animate-none"
-            [class]="settings.section"
-            aria-labelledby="mail-template-sending"
-          >
-            <div class="flex items-center justify-between gap-4">
+          <section uiSettingsSection layout="stacked" aria-labelledby="mail-template-sending">
+            <div class="flex w-full items-center justify-between gap-4">
               <h2
                 id="mail-template-sending"
-                [class]="settings.title"
+                uiSettingsTitle
                 i18n="@@admin.mails.form.sending.title"
               >
                 Envoi
@@ -137,7 +120,7 @@
             <fieldset
               uiFieldSet
               aria-labelledby="mail-template-sending"
-              [class]="settings.fields"
+              uiSettingsFields
               [disabled]="pending()"
             >
               <div class="flex min-w-0 items-start gap-4">
@@ -184,19 +167,10 @@
         }
       }
 
-      <section
-        uiTile
-        class="animate-arrive motion-reduce:animate-none"
-        [class]="
-          kind() === 'notification'
-            ? settings.section
-            : settings.section + ' [animation-delay:80ms]'
-        "
-        aria-labelledby="mail-template-text"
-      >
-        <header [class]="settings.header">
-          <div class="flex items-center justify-between gap-4">
-            <h2 id="mail-template-text" [class]="settings.title">{{ textTitle }}</h2>
+      <section uiSettingsSection layout="stacked" aria-labelledby="mail-template-text">
+        <header uiSettingsHeader>
+          <div class="flex w-full items-center justify-between gap-4">
+            <h2 id="mail-template-text" uiSettingsTitle>{{ textTitle }}</h2>
             @if (translated()) {
               <ui-locale-switch
                 [label]="textTitle"
@@ -207,12 +181,12 @@
             }
           </div>
           @if (translated()) {
-            <p [class]="settings.description" i18n="@@admin.mails.form.text.note">
+            <p uiSettingsDescription i18n="@@admin.mails.form.text.note">
               Texte simple&nbsp;: une ligne vide sépare deux paragraphes, une adresse https devient
               un lien.
             </p>
           } @else {
-            <p [class]="settings.description" i18n="@@admin.mails.form.text.notification">
+            <p uiSettingsDescription i18n="@@admin.mails.form.text.notification">
               Vous recevez ce mail à chaque message, en français. Texte simple&nbsp;: une ligne vide
               sépare deux paragraphes.
             </p>
@@ -221,7 +195,7 @@
         <fieldset
           uiFieldSet
           aria-labelledby="mail-template-text"
-          [class]="settings.fields"
+          uiSettingsFields
           [disabled]="pending()"
         >
           @let lang = shown();

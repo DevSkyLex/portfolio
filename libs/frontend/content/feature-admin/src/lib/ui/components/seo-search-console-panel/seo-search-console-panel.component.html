@@ -1,19 +1,21 @@
-<section class="flex flex-col gap-5" aria-labelledby="sc-performance">
-  <!-- The figures and the clicks they open on share the first tile, as in the overview. -->
-  <div uiTile class="animate-arrive motion-reduce:animate-none" [class]="tile.tile">
-    <content-seo-section-header
-      headingId="sc-performance"
-      heading="Performance dans Google"
-      i18n-heading="@@admin.dashboard.searchConsole.performance"
-      [description]="comparison()"
-    />
-    <content-seo-figure-list [figures]="kpis()" [stale]="stale()" />
-    <section class="mt-4 flex flex-col gap-5" aria-labelledby="sc-clicks">
-      <h3 id="sc-clicks" class="text-sm/5 font-medium text-fg">
+<section class="flex flex-col gap-4" aria-labelledby="sc-performance">
+  <!-- The figures, then the clicks they open on, as in the overview. -->
+  <content-seo-section-header
+    headingId="sc-performance"
+    heading="Performance dans Google"
+    i18n-heading="@@admin.dashboard.searchConsole.performance"
+    [description]="comparison()"
+  />
+  <content-seo-figure-list [figures]="kpis()" [stale]="stale()" />
+  <section uiCard variant="outline" size="sm" aria-labelledby="sc-clicks">
+    <div uiCardHeader>
+      <h3 uiCardTitle id="sc-clicks">
         <ng-container i18n="@@admin.dashboard.searchConsole.clicksPerDay"
           >Clics par jour</ng-container
         >
       </h3>
+    </div>
+    <div uiCardContent>
       <ui-column-chart
         size="tall"
         tone="brand"
@@ -25,221 +27,248 @@
         [formatTick]="format.compact"
         [stale]="stale()"
       />
-    </section>
-  </div>
+    </div>
+  </section>
 
-  <div class="grid gap-5 @min-[40rem]/dashboard:grid-cols-2 @min-[60rem]/dashboard:grid-cols-3">
+  <div class="grid gap-4 @min-[40rem]/dashboard:grid-cols-2 @min-[60rem]/dashboard:grid-cols-3">
     <section
-      uiTile
-      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none @min-[40rem]/dashboard:col-span-2 @min-[60rem]/dashboard:col-span-1"
-      [class]="tile.tile"
+      uiCard
+      variant="outline"
+      size="sm"
+      class="@min-[40rem]/dashboard:col-span-2 @min-[60rem]/dashboard:col-span-1"
       aria-labelledby="sc-impressions"
     >
-      <h3 id="sc-impressions" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.searchConsole.impressionsPerDay"
-          >Impressions par jour</ng-container
-        >
-      </h3>
-      <ui-area-chart
-        tone="brand"
-        label="Impressions par jour"
-        i18n-label="@@admin.dashboard.searchConsole.impressionsPerDay"
-        valueHeader="Impressions"
-        i18n-valueHeader="@@admin.dashboard.searchConsole.impressions"
-        [points]="impressions()"
-        [formatTick]="format.compact"
-        [stale]="stale()"
-      />
+      <div uiCardHeader>
+        <h3 uiCardTitle id="sc-impressions">
+          <ng-container i18n="@@admin.dashboard.searchConsole.impressionsPerDay"
+            >Impressions par jour</ng-container
+          >
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-area-chart
+          tone="brand"
+          label="Impressions par jour"
+          i18n-label="@@admin.dashboard.searchConsole.impressionsPerDay"
+          valueHeader="Impressions"
+          i18n-valueHeader="@@admin.dashboard.searchConsole.impressions"
+          [points]="impressions()"
+          [formatTick]="format.compact"
+          [stale]="stale()"
+        />
+      </div>
     </section>
-    <section
-      uiTile
-      class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
-      [class]="tile.tile"
-      aria-labelledby="sc-ctr"
-    >
-      <h3 id="sc-ctr" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.searchConsole.ctrPerDay">CTR par jour</ng-container>
-      </h3>
-      <ui-line-chart
-        label="CTR par jour"
-        i18n-label="@@admin.dashboard.searchConsole.ctrPerDay"
-        [series]="ctr()"
-        [formatTick]="format.percent"
-        [stale]="stale()"
-      />
+    <section uiCard variant="outline" size="sm" aria-labelledby="sc-ctr">
+      <div uiCardHeader>
+        <h3 uiCardTitle id="sc-ctr">
+          <ng-container i18n="@@admin.dashboard.searchConsole.ctrPerDay">CTR par jour</ng-container>
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-line-chart
+          label="CTR par jour"
+          i18n-label="@@admin.dashboard.searchConsole.ctrPerDay"
+          [series]="ctr()"
+          [formatTick]="format.percent"
+          [stale]="stale()"
+        />
+      </div>
     </section>
-    <section
-      uiTile
-      class="animate-arrive [animation-delay:240ms] motion-reduce:animate-none"
-      [class]="tile.tile"
-      aria-labelledby="sc-position"
-    >
-      <h3 id="sc-position" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.searchConsole.positionPerDay"
-          >Position moyenne par jour</ng-container
+    <section uiCard variant="outline" size="sm" aria-labelledby="sc-position">
+      <div uiCardHeader>
+        <h3 uiCardTitle id="sc-position">
+          <ng-container i18n="@@admin.dashboard.searchConsole.positionPerDay"
+            >Position moyenne par jour</ng-container
+          >
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-line-chart
+          label="Position moyenne par jour"
+          i18n-label="@@admin.dashboard.searchConsole.positionPerDay"
+          invert
+          [series]="position()"
+          [formatTick]="format.decimal"
+          [stale]="stale()"
+        />
+        <!-- A note of the axis, under it: beside the title it would push this plot below the two others. -->
+        <p
+          class="mt-1 text-end text-xs/4 text-fg-faint"
+          i18n="@@admin.dashboard.searchConsole.positionHint"
         >
-      </h3>
-      <ui-line-chart
-        label="Position moyenne par jour"
-        i18n-label="@@admin.dashboard.searchConsole.positionPerDay"
-        invert
-        [series]="position()"
-        [formatTick]="format.decimal"
-        [stale]="stale()"
-      />
-      <!-- A note of the axis, under it: beside the title it would push this plot below the two others. -->
-      <p
-        class="-mt-4 text-end text-xs/4 text-fg-faint"
-        i18n="@@admin.dashboard.searchConsole.positionHint"
-      >
-        Plus haut est meilleur
-      </p>
+          Plus haut est meilleur
+        </p>
+      </div>
     </section>
   </div>
 </section>
 
 <section aria-labelledby="sc-reach">
-  <!-- Each tile names its report: the group is named for assistive technologies only. -->
+  <!-- Each card names its report: the group is named for assistive technologies only. -->
   <h2 id="sc-reach" class="sr-only" i18n="@@admin.dashboard.searchConsole.reach">
     Requêtes et appareils
   </h2>
-  <div class="grid gap-5 @min-[60rem]/dashboard:grid-cols-3">
+  <div class="grid gap-4 @min-[60rem]/dashboard:grid-cols-3">
     <section
-      uiTile
+      uiCard
+      variant="outline"
+      size="sm"
       class="@min-[60rem]/dashboard:col-span-2"
-      [class]="tile.tile"
       aria-labelledby="sc-opportunities"
     >
-      <div class="flex flex-col gap-1">
-        <h3 id="sc-opportunities" [class]="tile.title">
+      <div uiCardHeader>
+        <h3 uiCardTitle id="sc-opportunities">
           <ng-container i18n="@@admin.dashboard.searchConsole.ctrByPosition"
             >CTR selon la position, par requête</ng-container
           >
         </h3>
-        <p [class]="tile.note" i18n="@@admin.dashboard.searchConsole.ctrByPositionHint">
+        <p uiCardDescription i18n="@@admin.dashboard.searchConsole.ctrByPositionHint">
           Une requête bien placée mais peu cliquée appelle un meilleur titre ou une meilleure
           description.
         </p>
       </div>
-      <ui-scatter-chart
-        size="tall"
-        tone="brand"
-        label="CTR selon la position, par requête"
-        i18n-label="@@admin.dashboard.searchConsole.ctrByPosition"
-        nameHeader="Requête"
-        i18n-nameHeader="@@admin.dashboard.searchConsole.query"
-        xHeader="Position"
-        i18n-xHeader="@@admin.dashboard.searchConsole.positionShort"
-        yHeader="CTR"
-        i18n-yHeader="@@admin.dashboard.searchConsole.ctr"
-        [points]="opportunities()"
-        [formatY]="format.percent"
-        [stale]="stale()"
-      />
+      <div uiCardContent>
+        <ui-scatter-chart
+          size="tall"
+          tone="brand"
+          label="CTR selon la position, par requête"
+          i18n-label="@@admin.dashboard.searchConsole.ctrByPosition"
+          nameHeader="Requête"
+          i18n-nameHeader="@@admin.dashboard.searchConsole.query"
+          xHeader="Position"
+          i18n-xHeader="@@admin.dashboard.searchConsole.positionShort"
+          yHeader="CTR"
+          i18n-yHeader="@@admin.dashboard.searchConsole.ctr"
+          [points]="opportunities()"
+          [formatY]="format.percent"
+          [stale]="stale()"
+        />
+      </div>
     </section>
-    <section uiTile [class]="tile.tile" aria-labelledby="sc-devices">
-      <h3 id="sc-devices" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.searchConsole.devices"
-          >Clics par appareil</ng-container
-        >
-      </h3>
-      <ui-bar-list
-        label="Clics par appareil"
-        i18n-label="@@admin.dashboard.searchConsole.devices"
-        [items]="deviceClicks()"
-        [stale]="stale()"
-      />
-      <h3 class="mt-3" [class]="tile.title">
-        <ng-container i18n="@@admin.dashboard.searchConsole.deviceImpressions"
-          >Impressions par appareil</ng-container
-        >
-      </h3>
-      <ui-bar-list
-        label="Impressions par appareil"
-        i18n-label="@@admin.dashboard.searchConsole.deviceImpressions"
-        [items]="deviceImpressions()"
-        [stale]="stale()"
-      />
+    <section uiCard variant="outline" size="sm" aria-labelledby="sc-devices">
+      <div uiCardHeader>
+        <h3 uiCardTitle id="sc-devices">
+          <ng-container i18n="@@admin.dashboard.searchConsole.devices"
+            >Clics par appareil</ng-container
+          >
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-bar-list
+          label="Clics par appareil"
+          i18n-label="@@admin.dashboard.searchConsole.devices"
+          [items]="deviceClicks()"
+          [stale]="stale()"
+        />
+      </div>
+      <div uiCardHeader>
+        <h3 uiCardTitle>
+          <ng-container i18n="@@admin.dashboard.searchConsole.deviceImpressions"
+            >Impressions par appareil</ng-container
+          >
+        </h3>
+      </div>
+      <div uiCardContent>
+        <ui-bar-list
+          label="Impressions par appareil"
+          i18n-label="@@admin.dashboard.searchConsole.deviceImpressions"
+          [items]="deviceImpressions()"
+          [stale]="stale()"
+        />
+      </div>
     </section>
   </div>
 </section>
 
-<section uiTile [class]="tile.tile" aria-labelledby="sc-queries">
-  <content-seo-section-header
-    headingId="sc-queries"
-    heading="Requêtes principales"
-    i18n-heading="@@admin.dashboard.searchConsole.topQueries"
-    description="Les requêtes les plus cliquées de la période, avec leurs impressions, leur taux de clic et leur position."
-    i18n-description="@@admin.dashboard.searchConsole.topQueriesHint"
-  />
-  <ui-data-table
-    resizableColumns
-    distributeColumns
-    columnWidthsKey="portfolio.admin.table.seo-queries"
-    density="comfortable"
-    [framed]="false"
-    caption="Requêtes principales"
-    i18n-caption="@@admin.dashboard.searchConsole.topQueries"
-    [class]="stale() ? tile.table + ' opacity-50' : tile.table"
-    [data]="data().queries"
-    [columns]="queryColumns"
-    [rowKey]="rowKey"
-    [searchable]="false"
-    [columnMenu]="false"
-    [paginated]="false"
-  >
-    <ng-template uiDataTableEmpty let-layout>
-      <div uiEmpty [layout]="layout">
-        <div uiEmptyHeader>
-          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.query" /></div>
-          <p uiEmptyTitle i18n="@@admin.dashboard.searchConsole.queries.empty.title">
-            Aucune requête sur la période
-          </p>
-          <p uiEmptyDescription i18n="@@admin.dashboard.searchConsole.queries.empty.description">
-            Search Console n’a relevé aucune recherche menant au site pendant ces jours.
-          </p>
+<section uiCard variant="outline" size="sm" aria-labelledby="sc-queries">
+  <div uiCardHeader>
+    <h2 uiCardTitle id="sc-queries">
+      <ng-container i18n="@@admin.dashboard.searchConsole.topQueries"
+        >Requêtes principales</ng-container
+      >
+    </h2>
+    <p uiCardDescription i18n="@@admin.dashboard.searchConsole.topQueriesHint">
+      Les requêtes les plus cliquées de la période, avec leurs impressions, leur taux de clic et
+      leur position.
+    </p>
+  </div>
+  <div uiCardContent flush>
+    <ui-data-table
+      resizableColumns
+      distributeColumns
+      columnWidthsKey="portfolio.admin.table.seo-queries"
+      density="comfortable"
+      [framed]="false"
+      caption="Requêtes principales"
+      i18n-caption="@@admin.dashboard.searchConsole.topQueries"
+      [class]="stale() ? 'opacity-50' : ''"
+      [data]="data().queries"
+      [columns]="queryColumns"
+      [rowKey]="rowKey"
+      [searchable]="false"
+      [columnMenu]="false"
+      [paginated]="false"
+    >
+      <ng-template uiDataTableEmpty let-layout>
+        <div uiEmpty [layout]="layout">
+          <div uiEmptyHeader>
+            <div uiEmptyMedia variant="icon">
+              <ng-icon [svg]="icons.query" size="20" aria-hidden="true" />
+            </div>
+            <p uiEmptyTitle i18n="@@admin.dashboard.searchConsole.queries.empty.title">
+              Aucune requête sur la période
+            </p>
+            <p uiEmptyDescription i18n="@@admin.dashboard.searchConsole.queries.empty.description">
+              Search Console n’a relevé aucune recherche menant au site pendant ces jours.
+            </p>
+          </div>
         </div>
-      </div>
-    </ng-template>
-  </ui-data-table>
+      </ng-template>
+    </ui-data-table>
+  </div>
 </section>
 
-<section uiTile [class]="tile.tile" aria-labelledby="sc-pages">
-  <content-seo-section-header
-    headingId="sc-pages"
-    heading="Pages principales"
-    i18n-heading="@@admin.dashboard.searchConsole.topPages"
-    description="Les pages du site qui reçoivent le plus de clics depuis Google."
-    i18n-description="@@admin.dashboard.searchConsole.topPagesHint"
-  />
-  <ui-data-table
-    resizableColumns
-    distributeColumns
-    columnWidthsKey="portfolio.admin.table.seo-search-pages"
-    density="comfortable"
-    [framed]="false"
-    caption="Pages principales"
-    i18n-caption="@@admin.dashboard.searchConsole.topPages"
-    [class]="stale() ? tile.table + ' opacity-50' : tile.table"
-    [data]="data().pages"
-    [columns]="pageColumns"
-    [rowKey]="rowKey"
-    [searchable]="false"
-    [columnMenu]="false"
-    [paginated]="false"
-  >
-    <ng-template uiDataTableEmpty let-layout>
-      <div uiEmpty [layout]="layout">
-        <div uiEmptyHeader>
-          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.page" /></div>
-          <p uiEmptyTitle i18n="@@admin.dashboard.searchConsole.pages.empty.title">
-            Aucune page sur la période
-          </p>
-          <p uiEmptyDescription i18n="@@admin.dashboard.searchConsole.pages.empty.description">
-            Aucune page du site n’est apparue dans les résultats de Google pendant ces jours.
-          </p>
+<section uiCard variant="outline" size="sm" aria-labelledby="sc-pages">
+  <div uiCardHeader>
+    <h2 uiCardTitle id="sc-pages">
+      <ng-container i18n="@@admin.dashboard.searchConsole.topPages">Pages principales</ng-container>
+    </h2>
+    <p uiCardDescription i18n="@@admin.dashboard.searchConsole.topPagesHint">
+      Les pages du site qui reçoivent le plus de clics depuis Google.
+    </p>
+  </div>
+  <div uiCardContent flush>
+    <ui-data-table
+      resizableColumns
+      distributeColumns
+      columnWidthsKey="portfolio.admin.table.seo-search-pages"
+      density="comfortable"
+      [framed]="false"
+      caption="Pages principales"
+      i18n-caption="@@admin.dashboard.searchConsole.topPages"
+      [class]="stale() ? 'opacity-50' : ''"
+      [data]="data().pages"
+      [columns]="pageColumns"
+      [rowKey]="rowKey"
+      [searchable]="false"
+      [columnMenu]="false"
+      [paginated]="false"
+    >
+      <ng-template uiDataTableEmpty let-layout>
+        <div uiEmpty [layout]="layout">
+          <div uiEmptyHeader>
+            <div uiEmptyMedia variant="icon">
+              <ng-icon [svg]="icons.page" size="20" aria-hidden="true" />
+            </div>
+            <p uiEmptyTitle i18n="@@admin.dashboard.searchConsole.pages.empty.title">
+              Aucune page sur la période
+            </p>
+            <p uiEmptyDescription i18n="@@admin.dashboard.searchConsole.pages.empty.description">
+              Aucune page du site n’est apparue dans les résultats de Google pendant ces jours.
+            </p>
+          </div>
         </div>
-      </div>
-    </ng-template>
-  </ui-data-table>
+      </ng-template>
+    </ui-data-table>
+  </div>
 </section>

@@ -1,7 +1,5 @@
-import type { MockInstance } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -20,7 +18,6 @@ import { provideAdminSession } from '@vfortin/identity-web-data-access/session';
 import { SidebarTriggerComponent } from '@vfortin/ui';
 import { type CallState, successCallState } from '@vfortin/web-http';
 import { AdminLayoutComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/admin-layout.component';
-import { ThemeService } from '@internal/web-shell/lib/theme/theme.service';
 
 /**
  * Interface FakeMediaQuery
@@ -68,7 +65,8 @@ const flush: () => Promise<unknown> = (): Promise<unknown> =>
  * Function stubWidth
  *
  * @description
- * Replaces `matchMedia` with a query of the given width class whose change listener can be fired.
+ * Replaces `matchMedia` with a query of the given width class whose change listener can be fired;
+ * the listeners of other queries, such as the colour scheme's, are dropped.
  *
  * @param {boolean} matches - Whether the window starts narrow.
  *
@@ -82,10 +80,10 @@ function stubWidth(matches: boolean): FakeMediaQuery {
       return query.matches;
     },
     addEventListener: (_: string, callback: (event: { matches: boolean }) => void): void => {
-      query.listener = callback;
+      if (media === '(max-width: 1023.98px)') query.listener = callback;
     },
     removeEventListener: (): void => {
-      query.listener = null;
+      if (media === '(max-width: 1023.98px)') query.listener = null;
     },
   }));
   return query;
@@ -219,7 +217,10 @@ async function openPage(): Promise<{
   root: HTMLElement;
   trigger: () => HTMLButtonElement | null;
 }> {
-  const { fixture, root } = await setup([{ path: 'admin/articles', component: PageComponent }]);
+  const { fixture, root } = await setup([
+    { path: 'admin/articles', component: PageComponent },
+    { path: 'admin/messages', component: PageComponent },
+  ]);
   await TestBed.inject(Router).navigateByUrl('/admin/articles');
   await fixture.whenStable();
   return {
@@ -245,73 +246,63 @@ function help(): HTMLElement | undefined {
 }
 
 /**
- * Function watchNavigation
+ * Function sheet
  *
  * @description
- * Gives the layout a document whose `location.assign` is recorded (jsdom's own is not configurable)
- * and otherwise forwards to the real document, its methods bound to it.
+ * Finds the side sheet of the narrow window.
  *
- * @returns {string[]} Addresses the layout loaded, in order.
+ * @returns {HTMLElement | null} The sheet panel, if open.
  */
-function watchNavigation(): string[] {
-  const loaded: string[] = [];
-  const location: Pick<Location, 'assign'> = {
-    assign: (url: string | URL): void => {
-      loaded.push(String(url));
-    },
-  };
-  const proxy: Document = new Proxy<Document>(document, {
-    get: (target: Document, property: string | symbol): unknown => {
-      if (property === 'location') return location;
-      const value: unknown = Reflect.get(target, property);
-      return typeof value === 'function' ? value.bind(target) : value;
-    },
-  });
-  TestBed.overrideComponent(AdminLayoutComponent, {
-    add: { providers: [{ provide: DOCUMENT, useValue: proxy }] },
-  });
-  return loaded;
+function sheet(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('[data-slot="sheet-content"]');
 }
 
 /**
- * Function languageMenu
+ * Function chooseInWorkspaceMenu
  *
  * @description
- * Opens the sidebar's « Langue » menu and returns its trigger and radio items.
+ * Opens the menu at the head of the sidebar and activates one of its actions.
  *
  * @param {ComponentFixture<AdminLayoutComponent>} fixture - Rendered layout.
- * @param {HTMLElement} root - Layout element.
- * @returns Trigger button and the menu's radio items.
+ * @param {ParentNode} sidebar - The `aside`, or the side sheet.
+ * @param {string} label - Text of the action.
  */
-async function languageMenu(
+async function chooseInWorkspaceMenu(
   fixture: ComponentFixture<AdminLayoutComponent>,
-  root: HTMLElement,
-): Promise<{ trigger: HTMLButtonElement | undefined; items: HTMLElement[] }> {
-  const trigger: HTMLButtonElement | undefined = [
-    ...root.querySelectorAll<HTMLButtonElement>('aside button'),
-  ].find((button) => button.getAttribute('aria-label')?.includes('Langue\u00a0: '));
-  trigger?.click();
+  sidebar: ParentNode,
+  label: string,
+): Promise<void> {
+  sidebar.querySelector<HTMLButtonElement>('[data-slot="sidebar-header"] button')?.click();
   await fixture.whenStable();
-  return { trigger, items: [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')] };
+  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    .find((item) => item.textContent?.includes(label))
+    ?.click();
+  await fixture.whenStable();
 }
 
 /**
- * Function siteLink
+ * Function openSheet
  *
  * @description
- * Finds the sidebar entry opening the public site in a new tab.
+ * Renders the layout of a narrow window on a routed page and opens the sidebar from the page trigger,
+ * focused as under a keyboard.
  *
- * @param {HTMLElement} root - Layout element.
- * @returns {HTMLAnchorElement | undefined} The « Voir le site » link.
+ * @returns Fixture, root element and trigger of {@link openPage}.
  */
-function siteLink(root: HTMLElement): HTMLAnchorElement | undefined {
-  return [...root.querySelectorAll<HTMLAnchorElement>('aside a[target="_blank"]')].find((link) =>
-    link.textContent?.includes('Voir le site'),
-  );
+async function openSheet(): ReturnType<typeof openPage> {
+  const page: Awaited<ReturnType<typeof openPage>> = await openPage();
+  page.trigger()?.focus();
+  page.trigger()?.click();
+  await page.fixture.whenStable();
+  await flush();
+  return page;
 }
 
 describe('AdminLayoutComponent', () => {
   afterEach(() => {
+    // Overlays outlive a failed test: the sheet and the dialogs are attached to the document.
+    TestBed.resetTestingModule();
+    document.querySelector('.cdk-overlay-container')?.remove();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     localStorage.clear();
@@ -335,8 +326,8 @@ describe('AdminLayoutComponent', () => {
     expect(handle?.getAttribute('aria-valuenow')).toBe('18');
     expect(handle?.getAttribute('aria-valuemin')).toBe('14');
     expect(handle?.getAttribute('aria-valuemax')).toBe('25');
-    // No line at rest between the sidebar and the page (D59).
-    expect(handle?.classList).toContain('bg-transparent');
+    // The hairline between the sidebar and the page (D36).
+    expect(handle?.classList).toContain('bg-border');
     expect(handle?.classList).toContain('hover:bg-border-hover');
     expect(handle?.classList).toContain('focus-visible:bg-fg');
     expect(handle?.className).toContain('focus-visible:outline-accent/55');
@@ -419,14 +410,9 @@ describe('AdminLayoutComponent', () => {
     await flush();
     await fixture.whenStable();
     expect(messages()?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Messages 1 non lu');
-    // A plain figure at the end of the row, after a dot, capped at 99+.
-    const count: Element | null | undefined = messages()?.querySelector(
-      '[data-slot="count-badge"]',
-    );
-    expect(count?.classList).toContain('bg-transparent');
-    expect(count?.classList).toContain('tabular-nums');
-    expect(count?.previousElementSibling?.classList).toContain('ms-auto');
-    expect(count?.previousElementSibling?.classList).toContain('bg-brand');
+    expect(
+      messages()?.parentElement?.querySelector('[data-slot="sidebar-menu-badge"]')?.textContent,
+    ).toBe('1');
 
     await TestBed.inject(Router).navigateByUrl('/admin/login?again');
     await fixture.whenStable();
@@ -471,33 +457,150 @@ describe('AdminLayoutComponent', () => {
     expect(skip?.getAttribute('href')).toBe(`#${root.querySelector('main')?.id}`);
   });
 
-  it('unfolds the narrow menu from its button and folds it on navigation or a wide window', async () => {
+  it('opens the sidebar in a named side sheet from the page trigger below 1024 px', async () => {
+    localStorage.setItem('portfolio.admin.layout.sidebar-collapsed', 'true');
+    stubWidth(true);
+    const { fixture, root, trigger } = await openPage();
+    const aside: HTMLElement = root.querySelector('aside') as HTMLElement;
+    // Not rendered twice, and the stored rail waits for a wider window.
+    expect(aside.childElementCount).toBe(0);
+    expect(aside.hasAttribute('data-collapsible')).toBe(false);
+    expect(aside.className).toContain('@max-[1024px]:hidden');
+    expect(sheet()).toBeNull();
+    expect(trigger()?.getAttribute('aria-label')).toBe('Déployer la barre latérale');
+    expect(trigger()?.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger()?.hasAttribute('aria-controls')).toBe(false);
+
+    trigger()?.click();
+    await fixture.whenStable();
+    expect(sheet()?.getAttribute('role')).toBe('dialog');
+    expect(sheet()?.getAttribute('aria-label')).toBe('Menu');
+    expect(sheet()?.querySelector('nav')?.getAttribute('aria-label')).toBe('Administration');
+    expect(sheet()?.querySelector('a[aria-current="page"]')?.textContent?.trim()).toBe('Articles');
+    expect(trigger()?.getAttribute('aria-expanded')).toBe('true');
+    expect(localStorage.getItem('portfolio.admin.layout.sidebar-collapsed')).toBe('true');
+  });
+
+  it('closes the side sheet on Escape and gives the focus back to its trigger', async () => {
+    stubWidth(true);
+    const { fixture, trigger } = await openSheet();
+    expect(sheet()?.contains(document.activeElement)).toBe(true);
+
+    sheet()?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+    );
+    await flush();
+    await fixture.whenStable();
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+    expect(trigger()?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('closes the side sheet on a navigation from one of its entries', async () => {
+    stubWidth(true);
+    const { fixture } = await openSheet();
+    [...(sheet()?.querySelectorAll<HTMLAnchorElement>('nav a') ?? [])]
+      .find((link) => link.getAttribute('href') === '/admin/messages')
+      ?.click();
+    await flush();
+    await fixture.whenStable();
+    expect(sheet()).toBeNull();
+  });
+
+  it('closes the side sheet on the entry of the page already shown', async () => {
+    stubWidth(true);
+    const { fixture } = await openSheet();
+    sheet()?.querySelector<HTMLAnchorElement>('a[aria-current="page"]')?.click();
+    await flush();
+    await fixture.whenStable();
+    expect(sheet()).toBeNull();
+  });
+
+  it('closes the side sheet in a wider window, where the sidebar returns to the page', async () => {
     const query: FakeMediaQuery = stubWidth(true);
-    const { fixture, root } = await setup();
-    const menu: HTMLElement | null = root.querySelector('#admin-menu');
-    const button: () => HTMLButtonElement | null = (): HTMLButtonElement | null =>
-      root.querySelector<HTMLButtonElement>('button[aria-controls="admin-menu"]');
-    expect(menu?.className).toContain('@max-[1024px]:not-data-open:hidden');
-    expect(menu?.querySelector('nav')).not.toBeNull();
-    expect(button()?.getAttribute('aria-expanded')).toBe('false');
-    expect(menu?.hasAttribute('data-open')).toBe(false);
-
-    button()?.click();
-    await fixture.whenStable();
-    expect(button()?.getAttribute('aria-expanded')).toBe('true');
-    expect(menu?.hasAttribute('data-open')).toBe(true);
-
-    await TestBed.inject(Router).navigateByUrl('/admin/login');
-    await fixture.whenStable();
-    expect(menu?.hasAttribute('data-open')).toBe(false);
-
-    button()?.click();
-    await fixture.whenStable();
+    const { fixture, root } = await openSheet();
     query.matches = false;
     query.listener?.({ matches: false });
+    await flush();
     await fixture.whenStable();
-    expect(button()).toBeNull();
-    expect(menu?.hasAttribute('data-open')).toBe(false);
+    expect(sheet()).toBeNull();
+    expect(root.querySelector('aside nav')).not.toBeNull();
+
+    // Narrow again: the sheet does not reopen by itself.
+    query.matches = true;
+    query.listener?.({ matches: true });
+    await fixture.whenStable();
+    expect(sheet()).toBeNull();
+  });
+
+  it('closes the side sheet for the palette, which takes the focus', async () => {
+    stubWidth(true);
+    const { fixture } = await openSheet();
+    [...(sheet()?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
+      .find((button) => button.textContent?.includes('Rechercher'))
+      ?.click();
+    await flush();
+    await fixture.whenStable();
+    TestBed.inject<HttpTestingController>(HttpTestingController)
+      .expectOne('/api/content/admin/articles')
+      .flush({ member: [], totalItems: 0 });
+    await flush();
+    await fixture.whenStable();
+    expect(sheet()).toBeNull();
+    const palette: Element | null = document.querySelector('[aria-label="Palette de commandes"]');
+    expect(palette?.contains(document.activeElement)).toBe(true);
+  });
+
+  it('gives the focus back to the page bar after a palette opened from the side sheet', async () => {
+    stubWidth(true);
+    const { fixture, trigger } = await openSheet();
+    [...(sheet()?.querySelectorAll<HTMLButtonElement>('button') ?? [])]
+      .find((button) => button.textContent?.includes('Rechercher'))
+      ?.click();
+    await flush();
+    await fixture.whenStable();
+    TestBed.inject<HttpTestingController>(HttpTestingController)
+      .expectOne('/api/content/admin/articles')
+      .flush({ member: [], totalItems: 0 });
+    await flush();
+    await fixture.whenStable();
+    document.activeElement?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+    );
+    await flush();
+    await fixture.whenStable();
+    expect(document.querySelector('[aria-label="Palette de commandes"]')).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('closes the side sheet from its own button, for a screen reader without Escape', async () => {
+    stubWidth(true);
+    const { fixture, trigger } = await openSheet();
+    const close: HTMLButtonElement | null | undefined = sheet()?.querySelector<HTMLButtonElement>(
+      '[data-slot="dialog-close"]',
+    );
+    expect(close?.getAttribute('aria-label')).toBe('Fermer');
+    close?.click();
+    await flush();
+    await fixture.whenStable();
+    expect(sheet()).toBeNull();
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it('leaves no side sheet behind when it goes away, as after a logout', async () => {
+    stubWidth(true);
+    const { fixture } = await openSheet();
+    fixture.destroy();
+    await flush();
+    expect(sheet()).toBeNull();
+  });
+
+  it('stops following the width once destroyed', async () => {
+    const query: FakeMediaQuery = stubWidth(true);
+    const { fixture } = await setup();
+    expect(query.listener).not.toBeNull();
+    fixture.destroy();
+    expect(query.listener).toBeNull();
   });
 
   it('renders no separator below the narrow breakpoint', async () => {
@@ -522,9 +625,7 @@ describe('AdminLayoutComponent', () => {
     expect(toasters[0]?.className).toContain('right-4');
     expect(root.querySelector('p[role="alert"]')).toBeNull();
 
-    [...root.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('déconnecter'))
-      ?.click();
+    await chooseInWorkspaceMenu(fixture, root.querySelector('aside') as HTMLElement, 'déconnecter');
     backend.expectOne('/api/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
     await flush();
     await fixture.whenStable();
@@ -673,23 +774,8 @@ describe('AdminLayoutComponent', () => {
       '/admin/security',
     ]);
     expect(entries.every((entry) => entry.querySelector('ng-icon') !== null)).toBe(true);
-    // One list per group, named by its visible title; the daily pages come first, without one.
-    const lists: HTMLUListElement[] = [
-      ...root.querySelectorAll<HTMLUListElement>('nav[aria-label="Administration"] ul'),
-    ];
-    expect(
-      lists.map((list) => {
-        const title: string | null = list.getAttribute('aria-labelledby');
-        return title && document.getElementById(title)?.textContent?.trim();
-      }),
-    ).toEqual([null, 'Contenu', 'Réglages']);
-    expect(lists.map((list) => list.querySelectorAll('li > a').length)).toEqual([2, 5, 6]);
-    // The sections scroll inside the sidebar; the head and the footer stay in place.
-    const nav: HTMLElement | null = root.querySelector('nav[aria-label="Administration"]');
-    for (const scrolling of ['min-h-0', 'flex-1', 'overflow-y-auto']) {
-      expect(nav?.classList).toContain(scrolling);
-    }
-    expect(nav?.contains(siteLink(root) ?? null)).toBe(false);
+    // The sidebar is inside the complementary landmark.
+    expect(root.querySelector('aside nav[aria-label="Administration"]')).not.toBeNull();
 
     press('k', { ctrlKey: true });
     backend.expectOne('/api/content/admin/articles').flush({ member: [], totalItems: 0 });
@@ -702,6 +788,19 @@ describe('AdminLayoutComponent', () => {
       entries.map((entry) => entry.textContent?.trim()),
     );
     expect(options.every((option) => option.querySelector('ng-icon') !== null)).toBe(true);
+  });
+
+  it('opens the public site in the language of the build', async () => {
+    const { root } = await setup([], [{ provide: LOCALE_ID, useValue: 'fr' }]);
+    expect(root.querySelector('aside a[target="_blank"]')?.getAttribute('href')).toBe('/fr/');
+    TestBed.resetTestingModule();
+    const english: Awaited<ReturnType<typeof setup>> = await setup(
+      [],
+      [{ provide: LOCALE_ID, useValue: 'en' }],
+    );
+    expect(english.root.querySelector('aside a[target="_blank"]')?.getAttribute('href')).toBe(
+      '/en/',
+    );
   });
 
   it('tells a draft from a published article by its icon and in words in the palette', async () => {
@@ -800,80 +899,7 @@ describe('AdminLayoutComponent', () => {
     TestBed.inject<HttpTestingController>(HttpTestingController).verify();
   });
 
-  it('names the entries shown as icons in tooltips, and labels the footer in the narrow menu', async () => {
-    const query: FakeMediaQuery = stubWidth(true);
-    const { fixture, root } = await setup();
-    const entry: (label: string) => HTMLElement | undefined = (
-      label: string,
-    ): HTMLElement | undefined =>
-      [...root.querySelectorAll<HTMLElement>('aside a, aside button')].find((element) =>
-        element.textContent?.includes(label),
-      );
-    const tip: (element: HTMLElement | undefined) => Promise<string | null> = async (
-      element: HTMLElement | undefined,
-    ): Promise<string | null> => {
-      element?.dispatchEvent(new FocusEvent('focusin'));
-      await fixture.whenStable();
-      const text: string | null =
-        document.querySelector('[role="tooltip"]')?.firstChild?.textContent?.trim() ?? null;
-      element?.dispatchEvent(new FocusEvent('focusout'));
-      await fixture.whenStable();
-      return text;
-    };
-
-    expect(await tip(entry('Rechercher'))).toBe('Rechercher');
-    entry('Rechercher')?.dispatchEvent(new FocusEvent('focusin'));
-    await fixture.whenStable();
-    expect(
-      [...document.querySelectorAll('[role="tooltip"] kbd')].map((kbd) => kbd.textContent),
-    ).toEqual(['Ctrl', 'K']);
-    entry('Rechercher')?.dispatchEvent(new FocusEvent('focusout'));
-    await fixture.whenStable();
-    // The footer keeps its labels in the narrow menu, in 40 px touch rows and without a tooltip.
-    for (const name of ['Voir le site', 'Thème', 'Langue', 'Se déconnecter']) {
-      expect(await tip(entry(name))).toBeNull();
-      expect(entry(name)?.classList).toContain('@max-[1024px]:h-10');
-    }
-    expect(entry('Articles')?.classList).toContain('@max-[1024px]:h-10');
-
-    query.matches = false;
-    query.listener?.({ matches: false });
-    await fixture.whenStable();
-    expect(await tip(entry('Rechercher'))).toBeNull();
-    expect(await tip(entry('Voir le site'))).toBeNull();
-    // In the sidebar the three actions are icon buttons, their label left to assistive technology.
-    expect(await tip(entry('Thème'))).toMatch(/^Thème\u00a0: /);
-    expect(await tip(entry('Langue'))).toMatch(/^Langue\u00a0: /);
-    expect(await tip(entry('Se déconnecter'))).toBe('Se déconnecter');
-    for (const name of ['Thème', 'Langue', 'Se déconnecter']) {
-      const label: HTMLElement | undefined = [
-        ...(entry(name)?.querySelectorAll<HTMLElement>('span') ?? []),
-      ].find((span) => span.textContent?.trim() === name);
-      expect(label?.classList).toContain('@min-[1024px]:sr-only');
-      expect(label?.classList).toContain('@max-[360px]:sr-only');
-      // 40 px wide on touch, but for the rail, which has room for 32.
-      expect(entry(name)?.classList).toContain('pointer-coarse:min-w-10');
-      expect(entry(name)?.classList).toContain(
-        'pointer-coarse:group-data-collapsed/sidebar:min-w-8',
-      );
-    }
-    // A wide window may be a tablet: every entry is 40 px high under a finger.
-    for (const name of [
-      'Rechercher',
-      'Articles',
-      'Voir le site',
-      'Thème',
-      'Langue',
-      'Se déconnecter',
-    ]) {
-      expect(entry(name)?.classList).toContain('pointer-coarse:h-10');
-    }
-
-    fixture.destroy();
-    expect(query.listener).toBeNull();
-  });
-
-  it('collapses the sidebar to a 56 px rail from the page trigger and back to its width', async () => {
+  it('collapses the sidebar to a 49 px rail from the page trigger and back to its width', async () => {
     localStorage.setItem('portfolio.admin.layout.sidebar', '264');
     measureGroup(1440);
     const { fixture, root, trigger } = await openPage();
@@ -883,15 +909,17 @@ describe('AdminLayoutComponent', () => {
     expect(trigger()?.getAttribute('aria-expanded')).toBe('true');
     expect(trigger()?.getAttribute('aria-controls')).toBe(aside.id);
     expect(trigger()?.getAttribute('aria-keyshortcuts')).toBe('[');
-    expect(aside.hasAttribute('data-collapsed')).toBe(false);
+    expect(aside.hasAttribute('data-collapsible')).toBe(false);
     // The width animates with the duration tokens, never under reduced motion.
-    expect(aside.className).toContain('data-collapsed:flex-[0_0_56px]!');
+    expect(aside.className).toContain('data-[collapsible=icon]:flex-[0_0_49px]!');
+    // Without its separator, the rail draws its own hairline.
+    expect(aside.className).toContain('data-[collapsible=icon]:border-e');
     expect(aside.className).toContain('motion-safe:data-transitioning:transition-[flex]');
     expect(aside.className).toContain('motion-safe:data-transitioning:duration-(--dur-roll)');
 
     trigger()?.click();
     await fixture.whenStable();
-    expect(aside.hasAttribute('data-collapsed')).toBe(true);
+    expect(aside.getAttribute('data-collapsible')).toBe('icon');
     expect(aside.hasAttribute('data-transitioning')).toBe(true);
     expect(root.querySelector('ui-resizable-handle')).toBeNull();
     expect(localStorage.getItem('portfolio.admin.layout.sidebar-collapsed')).toBe('true');
@@ -911,7 +939,7 @@ describe('AdminLayoutComponent', () => {
 
     trigger()?.click();
     await fixture.whenStable();
-    expect(aside.hasAttribute('data-collapsed')).toBe(false);
+    expect(aside.hasAttribute('data-collapsible')).toBe(false);
     expect(root.querySelector('ui-resizable-handle')).not.toBeNull();
     expect(aside.style.flex).toBe(flex);
     expect(localStorage.getItem('portfolio.admin.layout.sidebar-collapsed')).toBe('false');
@@ -921,12 +949,12 @@ describe('AdminLayoutComponent', () => {
   it('starts collapsed only from a stored true', async () => {
     localStorage.setItem('portfolio.admin.layout.sidebar-collapsed', 'true');
     const { root } = await setup();
-    expect(root.querySelector('aside')?.hasAttribute('data-collapsed')).toBe(true);
+    expect(root.querySelector('aside')?.hasAttribute('data-collapsible')).toBe(true);
     expect(root.querySelector('ui-resizable-handle')).toBeNull();
     TestBed.resetTestingModule();
     localStorage.setItem('portfolio.admin.layout.sidebar-collapsed', '"yes"');
     const again: Awaited<ReturnType<typeof setup>> = await setup();
-    expect(again.root.querySelector('aside')?.hasAttribute('data-collapsed')).toBe(false);
+    expect(again.root.querySelector('aside')?.hasAttribute('data-collapsible')).toBe(false);
   });
 
   it('toggles the sidebar on [ outside fields and dialogs, AltGr included', async () => {
@@ -943,20 +971,20 @@ describe('AdminLayoutComponent', () => {
     expect(press('[', { metaKey: true }).defaultPrevented).toBe(false);
     expect(press('[', { repeat: true }).defaultPrevented).toBe(false);
     await fixture.whenStable();
-    expect(aside.hasAttribute('data-collapsed')).toBe(false);
+    expect(aside.hasAttribute('data-collapsible')).toBe(false);
 
     expect(press('[').defaultPrevented).toBe(true);
     await fixture.whenStable();
-    expect(aside.hasAttribute('data-collapsed')).toBe(true);
+    expect(aside.hasAttribute('data-collapsible')).toBe(true);
     // AltGr+5 on a French Windows keyboard reports Ctrl and Alt.
     expect(
       press('[', { ctrlKey: true, altKey: true, modifierAltGraph: true }).defaultPrevented,
     ).toBe(true);
     await fixture.whenStable();
-    expect(aside.hasAttribute('data-collapsed')).toBe(false);
+    expect(aside.hasAttribute('data-collapsible')).toBe(false);
   });
 
-  it('shows the rail as icons named in tooltips beside it, the unread count on the icon', async () => {
+  it('passes the rail and the unread count to the sidebar, and takes the shortcuts help from it', async () => {
     localStorage.setItem('portfolio.admin.layout.sidebar-collapsed', 'true');
     const { backend, fixture, root } = await setup();
     await TestBed.inject(Router).navigateByUrl('/admin/login');
@@ -966,161 +994,40 @@ describe('AdminLayoutComponent', () => {
       .flush({ member: [], totalItems: 3 });
     await flush();
     await fixture.whenStable();
-    const entry = (label: string): HTMLElement | undefined =>
-      [...root.querySelectorAll<HTMLElement>('aside a, aside button')].find((element) =>
-        element.textContent?.includes(label),
-      );
-    const tip = async (element: HTMLElement | undefined): Promise<Element | null> => {
-      element?.dispatchEvent(new FocusEvent('focusin'));
-      await fixture.whenStable();
-      const bubble: Element | null = document.querySelector('[role="tooltip"]');
-      const text: Element | null = bubble ? (bubble.cloneNode(true) as Element) : null;
-      element?.dispatchEvent(new FocusEvent('focusout'));
-      await fixture.whenStable();
-      return text;
-    };
     const aside: HTMLElement = root.querySelector('aside') as HTMLElement;
     expect(aside.className).toContain('group/sidebar');
-    // Labels stay the accessible names, hidden visually in the rail.
-    const label: HTMLElement | null | undefined = entry('Articles')?.querySelector('span');
-    expect(label?.className).toContain('group-data-collapsed/sidebar:sr-only');
-    expect(entry('Rechercher')?.querySelector('kbd')?.className).toContain(
-      'group-data-collapsed/sidebar:hidden',
-    );
-    for (const name of [
-      'Valentin Fortin',
-      'Rechercher',
-      'Articles',
-      'Messages',
-      'Voir le site',
-      'Se déconnecter',
-    ]) {
-      const bubble: Element | null = await tip(entry(name));
-      expect(bubble?.firstChild?.textContent?.trim()).toBe(name);
-    }
-    // Each group title stays the name of its list.
-    const title: HTMLElement | null = root.querySelector('#admin-nav-content');
-    expect(title?.textContent?.trim()).toBe('Contenu');
-    expect(title?.classList).toContain('group-data-collapsed/sidebar:sr-only');
-    // The footer actions stack.
-    expect(entry('Se déconnecter')?.parentElement?.classList).toContain(
-      'group-data-collapsed/sidebar:flex-col',
-    );
-    const messages: HTMLElement | undefined = entry('Messages');
-    expect(messages?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Messages 3 non lus');
-    const badge: Element | null | undefined = messages?.querySelector('[data-slot="count-badge"]');
-    // The figure is read, the dot moves to the corner of the icon.
-    expect(badge?.classList).toContain('group-data-collapsed/sidebar:sr-only');
-    const dot: Element | null | undefined = badge?.previousElementSibling;
-    expect(dot?.classList).toContain('group-data-collapsed/sidebar:absolute');
-    expect(dot?.getAttribute('aria-hidden')).toBe('true');
-
-    // Expanded, the entries keep their visible labels and no tooltip.
-    press('[');
-    await fixture.whenStable();
-    expect(await tip(entry('Articles'))).toBeNull();
-    expect(badge?.textContent?.replace(/\s+/g, ' ').trim()).toBe('3 non lus');
-  });
-
-  it('keeps the top bar below 1024 px, where the trigger and [ do nothing', async () => {
-    localStorage.setItem('portfolio.admin.layout.sidebar-collapsed', 'true');
-    const query: FakeMediaQuery = stubWidth(true);
-    const { fixture, root, trigger } = await openPage();
-    const aside: HTMLElement = root.querySelector('aside') as HTMLElement;
-    expect(aside.hasAttribute('data-collapsed')).toBe(false);
-    expect(trigger()).toBeNull();
-    expect(root.querySelector('main ui-sidebar-trigger')?.className).toContain('hidden');
-    expect(press('[').defaultPrevented).toBe(false);
-    expect(localStorage.getItem('portfolio.admin.layout.sidebar-collapsed')).toBe('true');
-
-    query.matches = false;
-    query.listener?.({ matches: false });
-    await fixture.whenStable();
-    expect(aside.hasAttribute('data-collapsed')).toBe(true);
-    expect(trigger()?.getAttribute('aria-label')).toBe('Déployer la barre latérale');
-  });
-
-  it('opens the chosen theme from the theme menu trigger, as on the public pages', async () => {
-    const { fixture, root } = await setup([]);
-    const set: MockInstance<ThemeService['set']> = vi
-      .spyOn(TestBed.inject(ThemeService), 'set')
-      .mockImplementation(() => undefined);
-    const trigger: HTMLButtonElement | undefined = [
-      ...root.querySelectorAll<HTMLButtonElement>('aside button'),
-    ].find((button) => button.getAttribute('aria-label')?.startsWith('Thème'));
-    trigger?.click();
-    await fixture.whenStable();
-    const light: HTMLElement | undefined = [
-      ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
-    ].find((item) => item.textContent?.trim() === 'Clair');
-    light?.click();
-    await fixture.whenStable();
-    expect(set).toHaveBeenCalledWith('light', trigger);
-  });
-
-  it('offers the languages beside the theme, named in their own language without a flag', async () => {
-    const { fixture, root } = await setup([], [{ provide: LOCALE_ID, useValue: 'fr' }]);
-    const { trigger, items } = await languageMenu(fixture, root);
-    // The name starts with what the trigger shows, for voice control (WCAG 2.5.3).
-    expect(trigger?.getAttribute('aria-label')).toBe('FR Langue\u00a0: Français');
-    // The code on the trigger, the menu's name beside it only when the menu has room for it.
     expect(
-      [...(trigger?.querySelectorAll('span') ?? [])].map((span) => span.textContent?.trim()),
-    ).toEqual(['FR', 'Langue']);
-    // Apart, so that the text on screen is the start of the name word for word.
-    expect(trigger?.textContent?.trim()).toBe('FR Langue');
-    expect(trigger?.previousElementSibling?.getAttribute('aria-label')).toMatch(/^Thème\u00a0: /);
-    expect(trigger?.querySelector('ng-icon')).toBeNull();
-    expect(items.map((item) => item.textContent?.trim())).toEqual(['Français', 'English']);
-    expect(items.map((item) => item.getAttribute('lang'))).toEqual(['fr', 'en']);
-    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false']);
-    // No flag: the only icon is the check of the current choice.
-    expect(
-      items.every((item) =>
-        [...item.querySelectorAll('ng-icon')].every(
-          (icon) => icon.closest('ui-dropdown-menu-item-indicator') !== null,
-        ),
-      ),
-    ).toBe(true);
-    // The public site opens in the administration's language.
-    expect(siteLink(root)?.getAttribute('href')).toBe('/fr/');
+      aside.querySelector('a[href="/admin/messages"]')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Messages 3 non lus');
+    const entry: HTMLElement | null = aside.querySelector('a[href="/admin/articles"]');
+    entry?.dispatchEvent(new FocusEvent('focusin'));
+    await fixture.whenStable();
+    expect(document.querySelector('[role="tooltip"]')?.textContent?.trim()).toBe('Articles');
+    entry?.dispatchEvent(new FocusEvent('focusout'));
+    await fixture.whenStable();
+
+    await chooseInWorkspaceMenu(fixture, aside, 'Raccourcis clavier');
+    expect(help()).toBeDefined();
   });
 
-  it('loads the same admin address from the English build, and nothing for the current one', async () => {
-    const loaded: string[] = watchNavigation();
-    const { fixture, root } = await setup(
-      [{ path: 'admin/articles', component: PageComponent }],
-      [{ provide: LOCALE_ID, useValue: 'fr' }],
+  it('says in the sidebar that the articles of the palette are unavailable, and retries them', async () => {
+    const { backend, fixture, root } = await setup();
+    press('k', { ctrlKey: true });
+    backend
+      .expectOne('/api/content/admin/articles')
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    await flush();
+    await fixture.whenStable();
+    expect(root.querySelector('aside [role="alert"]')?.textContent?.trim()).toBe(
+      'Recherche d’articles indisponible.',
     );
-    await TestBed.inject(Router).navigateByUrl('/admin/articles?statut=publie');
-    await fixture.whenStable();
-    let { items } = await languageMenu(fixture, root);
-    items[0]?.click();
-    await fixture.whenStable();
-    expect(loaded).toEqual([]);
 
-    ({ items } = await languageMenu(fixture, root));
-    items[1]?.click();
+    [...root.querySelectorAll<HTMLButtonElement>('aside button')]
+      .find((button) => button.textContent?.trim() === 'Réessayer les articles')
+      ?.click();
+    backend.expectOne('/api/content/admin/articles').flush({ member: [], totalItems: 0 });
+    await flush();
     await fixture.whenStable();
-    expect(loaded).toEqual(['/en/admin/articles?statut=publie']);
-  });
-
-  it('goes back to the French build from /en/admin, the site link following the language', async () => {
-    const loaded: string[] = watchNavigation();
-    const { fixture, root } = await setup(
-      [{ path: 'admin/messages', children: [] }],
-      [{ provide: LOCALE_ID, useValue: 'en' }],
-    );
-    await TestBed.inject(Router).navigateByUrl('/admin/messages');
-    await fixture.whenStable();
-    expect(siteLink(root)?.getAttribute('href')).toBe('/en/');
-    const { trigger, items } = await languageMenu(fixture, root);
-    // Source copy in tests; the English build reads "EN Language: English".
-    expect(trigger?.getAttribute('aria-label')).toBe('EN Langue\u00a0: English');
-    expect(trigger?.querySelector('span')?.textContent?.trim()).toBe('EN');
-    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['false', 'true']);
-    items[0]?.click();
-    await fixture.whenStable();
-    expect(loaded).toEqual(['/fr/admin/messages']);
+    expect(root.querySelector('aside [role="alert"]')).toBeNull();
   });
 });

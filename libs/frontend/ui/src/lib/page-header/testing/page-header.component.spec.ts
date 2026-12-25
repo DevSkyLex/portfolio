@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest';
 import { Component, signal, type Signal, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter, RouterLink } from '@angular/router';
@@ -162,20 +163,20 @@ describe('PageHeaderComponent', (): void => {
     expect(header.firstElementChild?.classList).toContain('min-h-[calc(3.5rem-1px)]');
   });
 
-  it('shows its hairline once the page has scrolled under it, and no longer at the top', async (): Promise<void> => {
+  it('draws its hairline at rest as under a scrolled page, without following the scroll', async (): Promise<void> => {
+    const listen: MockInstance<typeof window.addEventListener> = vi.spyOn(
+      window,
+      'addEventListener',
+    );
     const { fixture, header } = await render();
-    const scroll = async (top: number): Promise<void> => {
-      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(top);
-      window.dispatchEvent(new Event('scroll'));
-      await fixture.whenStable();
-    };
-    expect(header.classList).toContain('border-transparent');
-    expect(header.classList).toContain('data-scrolled:border-border');
+    expect(header.classList).toContain('border-border');
+    expect(header.classList).not.toContain('border-transparent');
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(120);
+    window.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
     expect(header.hasAttribute('data-scrolled')).toBe(false);
-    await scroll(1);
-    expect(header.hasAttribute('data-scrolled')).toBe(true);
-    await scroll(0);
-    expect(header.hasAttribute('data-scrolled')).toBe(false);
+    expect(header.classList).toContain('border-border');
+    expect(listen.mock.calls.map(([type]): string => type)).not.toContain('scroll');
     vi.restoreAllMocks();
   });
 
@@ -183,11 +184,9 @@ describe('PageHeaderComponent', (): void => {
     const { header } = await render();
     const title: HTMLElement | null = header.querySelector('#title');
     expect(title?.getAttribute('data-slot')).toBe('page-header-title');
-    expect(title?.classList).toContain('font-display');
-    // Two lines of 26 and 20 px stand in the height of the bar.
-    // Not `text-d3/6.5`, which would drop the weight and the letter spacing of the token.
-    expect(title?.classList).toContain('text-d3');
-    expect(title?.classList).toContain('leading-6.5');
+    // Two lines of 24 and 20 px stand in the height of the bar.
+    expect(title?.classList).toContain('text-base/6');
+    expect(title?.classList).toContain('font-semibold');
     expect(title?.classList).toContain('truncate');
     expect(title?.classList).toContain('text-fg-muted');
     expect(title?.classList).not.toContain('text-fg');

@@ -56,14 +56,14 @@ automatic update without claiming that it has happened.
 - The article list is a `ui-data-table` whose search, facets (`statut`, `categorie`, `tag`, `accueil`,
   `completude`), sort (`tri`, `ordre`) and page live in the query parameters, written with
   `replaceUrl`; its default order is the one of the site: the articles, then the projects, each in the
-  stored order. A row shows the cover
-  thumbnail (`projectThumbnail`, the 960 px rendition when there is one), the title with a star when
-  featured, its summary, and the status with « À compléter » while fields are missing; « Mis en avant »
-  and « Complétude » stay hidden until checked in « Colonnes ». Below 640 px the status replaces the
-  summary under the title.
-- « Réorganiser » (`?view=order`, a step of the history) replaces the table by two lists to sort, each move
-  being saved at once. The row menu copies an article into a draft, deletes a draft and puts a project
-  forward on the home page (D62).
+  stored order. The table is flush (`[framed]="false"`), edge to edge
+  under the page header. A row shows the cover thumbnail (`projectThumbnail`, the 960 px rendition when
+  there is one), the title with a star when featured, its summary, and the status with « À compléter »
+  while fields are missing; « Mis en avant » and « Complétude » stay hidden until checked in « Colonnes ».
+  Below 640 px the status replaces the summary under the title.
+- « Réorganiser » (`?view=order`, a step of the history) replaces the table by two lists to sort (`uiItem`
+  rows edge to edge), each move being saved at once. The row menu copies an article into a draft, deletes
+  a draft and puts a project forward on the home page (D62).
 - « Aperçu » (`/admin/articles/:id/preview`) shows the saved version with the parts of the public page, in
   either language, computer or phone, and publishes it once nothing is missing (D62).
 - Dirty and pending edits have an explicit leave decision for route changes and browser exit.
@@ -109,13 +109,14 @@ automatic update without claiming that it has happened.
   architecture, the browser the kinds of Mermaid; a drawing is never stored.
 - The golden fixture `libs/contracts/content/src/lib/testing/article-document.golden.json` is the
   editor's own JSON for every node and mark; the editor spec fails when TipTap changes it.
-- A timeline list is a `ui-data-table` too, its state kept out of the URL, most recent first (start
+- A timeline list is a flush `ui-data-table` too, edge to edge of the page, its state kept out of the URL, most recent first (start
   date, then an ongoing entry and the later end first), the period under the title below 640 px: the
   public timeline places the entries by date, so the list offers no manual order (D36 timeline selection
   revision). « Supprimer », from the row menu or the selection bar, confirms in the danger tone; a
   version conflict reloads the list and warns.
-- The FAQ list is one frame of rows in the public order, reordered by their grips; a click on a row
-  opens its question.
+- The FAQ list is `uiItem` rows in the public order, apart by hairlines from edge to edge without a
+  box, reordered by their grips; a click on a row opens its question. A group repeated in a form (fact,
+  link, skill group, section or page of the site) is a bordered `uiItem` row.
 - The timeline editor is a plain form of three sections: the texts, both languages required since an
   entry is public at once, then the settings they share, the period (`ui-period-picker`, « En cours »
   for no end) and the technologies (`ui-tags-input`), then the optional logo, without alternative text
@@ -130,9 +131,10 @@ automatic update without claiming that it has happened.
 - Forms are built from the form editor parts of the catalogue (`@vfortin/ui`), the FAQ question form being their reference: `ui-locale-switch` in the
   `uiFieldLabelAside` slot of every bilingual field (its dots come from `localeFieldStates`),
   `ui-save-bar` as the last child of the form (shown while there is something to save, the form
-  carrying `tabindex="-1"` to take the focus back) and the `SETTINGS_SECTION` classes (title and
-  description on the left from 56 rem of width, fields on the right). `ui-form-alerts` above the form
-  shows the version conflict, the failed read and the skeleton of the first one.
+  carrying `tabindex="-1"` to take the focus back) and the `uiSettings` parts (sections apart by
+  hairlines; title and description on the left from 56 rem of width, fields on the right, or above them
+  with `layout="stacked"` where the page has a side panel, as in the article editor).
+  `ui-form-alerts` above the form shows the version conflict, the failed read and the skeleton of the first one.
 - Administration copy is localized (`@@admin.dashboard.*`, `admin.projects.*`, `admin.project.*`,
   `admin.article.*`, `admin.articles.*`, `admin.timeline.*`, `admin.faq.*`, `admin.legal.*`,
   `admin.profile.*`, `admin.information.*`, `admin.site.*`, `admin.skills.*`, `admin.maintenance.*`,

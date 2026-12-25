@@ -62,9 +62,9 @@ import {
   savedId,
   SheetHeaderDirective,
   SheetService,
+  SettingsFieldsDirective,
   SheetTitleDirective,
   SkeletonDirective,
-  TileDirective,
   ToastService,
   TooltipDirective,
   type DialogRef,
@@ -74,7 +74,6 @@ import { EMPTY_PROJECT_DRAFT } from '@internal/content-web-feature-admin/lib/con
 import {
   PROJECT_EDITOR_LAYOUT,
   PROJECT_EDITOR_NARROW_QUERY,
-  PROJECT_EDITOR_TILE,
 } from '@internal/content-web-feature-admin/lib/constants/project-editor-layout.constants';
 import { ProjectPropertiesPanelComponent } from '@internal/content-web-feature-admin/lib/ui/components/project-properties-panel/project-properties-panel.component';
 import { ProjectFormComponent } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/project-form.component';
@@ -135,9 +134,9 @@ const PHONE_QUERY: string = '(max-width: 639.98px)';
     RouterLink,
     SectionNavComponent,
     SheetHeaderDirective,
+    SettingsFieldsDirective,
     SheetTitleDirective,
     SkeletonDirective,
-    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -151,9 +150,6 @@ const PHONE_QUERY: string = '(max-width: 639.98px)';
   templateUrl: './admin-project-edit-page.component.html',
 })
 export class AdminProjectEditPageComponent {
-  /** Classes of the tiles. */
-  protected readonly tile: typeof PROJECT_EDITOR_TILE = PROJECT_EDITOR_TILE;
-
   protected readonly collectionLabel: string = $localize`:@@admin.articles.title:Articles`;
   // #region Properties
   /**
@@ -699,8 +695,7 @@ export class AdminProjectEditPageComponent {
    *
    * @description
    * Opens the properties in a narrow right sheet whose title takes the focus first, as the inbox's
-   * reading sheet does: the cover button would otherwise be the first stop. The sheet takes the ground of the page, on
-   * which the tiles of the properties stand.
+   * reading sheet does: the cover button would otherwise be the first stop.
    */
   protected openProperties(): void {
     const template: TemplateRef<unknown> | undefined = this.propertiesTemplate();

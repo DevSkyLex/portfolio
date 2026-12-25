@@ -5,6 +5,7 @@
   resizableColumns
   stickyHeader
   emptyLayout="fill"
+  [framed]="false"
   [columnWidthsKey]="widthsKey()"
   class="[--data-table-sticky-top:3.5rem]"
   [caption]="texts().section"
@@ -28,21 +29,21 @@
 
   <ng-template uiDataTableCell="intitule" [uiDataTableCellRows]="entries()" let-entry>
     <div class="flex w-0 min-w-full items-center gap-4 @max-[640px]:gap-3">
-      <!-- The key of the public « Parcours ». Once an entry has one, the titles of the others keep its room. -->
+      <!-- Once an entry has a logo, the titles of the others keep its room. -->
       @if (illustrated()) {
-        <span class="relative block w-12 shrink-0" aria-hidden="true">
+        <span class="block size-10 shrink-0" aria-hidden="true">
           @if (logo(entry); as src) {
-            <ui-key data-slot="timeline-logo" />
             <span
-              class="absolute inset-x-0.75 top-px h-10.5 overflow-hidden rounded-[10px] bg-logo-face"
+              class="relative block size-full overflow-hidden rounded-md border border-border bg-logo-face"
+              data-slot="timeline-logo"
             >
-              <!-- Its corner, enlarged over the whole face: a logo on a colour reaches the edges of its key. -->
+              <!-- Its corner, enlarged over the whole square: a logo on a colour reaches its edges. -->
               <img class="absolute top-0 left-0 size-[4000%] max-w-none" alt="" [src]="src" />
               <img
                 class="absolute inset-0 size-full object-contain p-1"
                 alt=""
-                width="42"
-                height="42"
+                width="38"
+                height="38"
                 decoding="async"
                 [src]="src"
               />
@@ -139,7 +140,9 @@
   <ng-template uiDataTableEmpty let-layout>
     <div uiEmpty [layout]="layout">
       <div uiEmptyHeader>
-        <div uiEmptyMedia><ui-key size="lg" [icon]="texts().icon" /></div>
+        <div uiEmptyMedia variant="icon">
+          <ng-icon [svg]="texts().icon" size="20" aria-hidden="true" />
+        </div>
         <p uiEmptyTitle>{{ texts().empty }}</p>
         <p uiEmptyDescription>{{ texts().emptyHint }}</p>
       </div>

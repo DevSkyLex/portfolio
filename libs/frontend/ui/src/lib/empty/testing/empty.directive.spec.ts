@@ -1,7 +1,11 @@
 import { Component, signal, type WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { lucideInbox } from '@ng-icons/lucide';
-import type { EmptyAppearance, EmptyLayout } from '@internal/ui/lib/empty/constants/empty.variants';
+import type {
+  EmptyAppearance,
+  EmptyLayout,
+  EmptyMediaVariant,
+} from '@internal/ui/lib/empty/constants/empty.variants';
 import { EMPTY_IMPORTS } from '@internal/ui/lib/empty/constants/empty.imports';
 import { KeyComponent } from '@internal/ui/lib/key/key.component';
 
@@ -21,7 +25,7 @@ import { KeyComponent } from '@internal/ui/lib/key/key.component';
     [appearance]="appearance()"
   >
     <div uiEmptyHeader>
-      <div uiEmptyMedia><ui-key size="lg" [icon]="icon" /></div>
+      <div uiEmptyMedia [variant]="media()"><ui-key size="lg" [icon]="icon" /></div>
       <h2 uiEmptyTitle id="empty-title">Aucun message</h2>
       <p uiEmptyDescription>Les demandes reçues apparaîtront ici.</p>
     </div>
@@ -62,6 +66,17 @@ class HostComponent {
    * @type {typeof lucideInbox}
    */
   protected readonly icon: string = lucideInbox;
+
+  /**
+   * Property media
+   * @readonly
+   *
+   * @description
+   * Appearance of the media, switched to the bordered square of an icon.
+   *
+   * @type {WritableSignal<EmptyMediaVariant>}
+   */
+  public readonly media: WritableSignal<EmptyMediaVariant> = signal<EmptyMediaVariant>('default');
   // #endregion
 }
 
@@ -109,6 +124,16 @@ describe('EmptyDirective', () => {
     expect(root.querySelector('[data-slot="empty-content"]')?.classList).toContain(
       'justify-center',
     );
+  });
+
+  it('frames an icon in a bordered square on demand', async () => {
+    const { fixture, root } = await setup();
+    const media: HTMLElement | null = root.querySelector<HTMLElement>('[data-slot="empty-media"]');
+    expect(media?.classList).not.toContain('border');
+    fixture.componentInstance.media.set('icon');
+    await fixture.whenStable();
+    for (const name of ['size-10', 'rounded-md', 'border', 'border-border'])
+      expect(media?.classList).toContain(name);
   });
 
   it('applies the height rule of its layout', async () => {

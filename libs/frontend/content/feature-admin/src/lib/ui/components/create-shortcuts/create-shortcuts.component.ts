@@ -6,7 +6,8 @@ import {
   lucideGraduationCap,
   lucideMessageCircleQuestionMark,
 } from '@ng-icons/lucide';
-import { KeyComponent } from '@vfortin/ui';
+import { NgIcon } from '@ng-icons/core';
+import { ButtonDirective } from '@vfortin/ui';
 
 /** Page that opens a new entry of the site. */
 interface CreateShortcut {
@@ -44,25 +45,26 @@ const CREATE_SHORTCUTS: readonly CreateShortcut[] = [
  * @class CreateShortcutsComponent
  *
  * @description
- * Keys of the « Tableau de bord » that open a new article, experience, education or question (D51, D59).
+ * Buttons of the « Tableau de bord » that open a new article, experience, education or question (D51).
  */
 @Component({
   selector: 'content-create-shortcuts',
-  imports: [KeyComponent, RouterLink],
+  imports: [ButtonDirective, NgIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <ul
-      class="-mx-2 grid grid-cols-2 gap-1 @min-[40rem]/dashboard:grid-cols-4 @min-[60rem]/dashboard:grid-cols-2"
-    >
+    <ul class="flex flex-wrap gap-2">
       @for (shortcut of shortcuts; track shortcut.path) {
         <li>
           <a
-            class="flex items-center gap-3 rounded-xl p-2 text-[0.9375rem]/5 font-medium text-fg outline-2 -outline-offset-2 outline-transparent focus-visible:outline-accent/55"
+            uiBtn
+            variant="secondary"
+            size="sm"
+            class="pointer-coarse:h-10"
             [routerLink]="shortcut.path"
           >
-            <ui-key [icon]="shortcut.icon" />
-            <span class="min-w-0">{{ shortcut.label }}</span>
+            <ng-icon [svg]="shortcut.icon" size="16" aria-hidden="true" />
+            {{ shortcut.label }}
           </a>
         </li>
       }

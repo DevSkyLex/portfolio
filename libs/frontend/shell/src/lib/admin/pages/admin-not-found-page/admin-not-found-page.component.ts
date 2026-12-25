@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { NgIcon } from '@ng-icons/core';
 import { lucideCompass } from '@ng-icons/lucide';
-import { ButtonDirective, EMPTY_IMPORTS, KeyComponent } from '@vfortin/ui';
+import { ButtonDirective, EMPTY_IMPORTS, PAGE_HEADER_IMPORTS } from '@vfortin/ui';
 
 /**
  * Component AdminNotFoundPageComponent
@@ -13,14 +14,16 @@ import { ButtonDirective, EMPTY_IMPORTS, KeyComponent } from '@vfortin/ui';
  */
 @Component({
   selector: 'app-admin-not-found-page',
-  imports: [ButtonDirective, EMPTY_IMPORTS, KeyComponent, RouterLink],
+  imports: [NgIcon, ButtonDirective, EMPTY_IMPORTS, PAGE_HEADER_IMPORTS, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-h-dvh flex-col' },
   template: `
+    <ui-page-header>
+      <h1 uiPageHeaderTitle i18n="@@admin.notFound.title">Page introuvable</h1>
+    </ui-page-header>
     <div uiEmpty layout="fill">
       <div uiEmptyHeader>
-        <div uiEmptyMedia><ui-key size="lg" [icon]="icon" /></div>
-        <h1 uiEmptyTitle i18n="@@admin.notFound.title">Page introuvable</h1>
+        <div uiEmptyMedia variant="icon"><ng-icon [svg]="icon" size="20" aria-hidden="true" /></div>
         <p uiEmptyDescription i18n="@@admin.notFound.description">
           L’administration n’a pas de page à cette adresse.
         </p>

@@ -5,7 +5,7 @@
   [attr.aria-label]="label()"
 >
   <div
-    class="flex shrink-0 items-center gap-2 px-7 pt-7 pb-2 @max-[640px]:px-5 @max-[640px]:pt-5"
+    class="flex shrink-0 items-center gap-2 px-6 pt-4 pb-2 @max-[640px]:px-4 @max-[640px]:pt-3"
     data-slot="message-actions"
   >
     @if (current.status !== 'archived') {
@@ -67,11 +67,11 @@
       </div>
     </ng-template>
   </div>
-  <!-- The text fades out under the actions and at the foot: no line, and no ground laid over the grain of the tile.
-       What is brought into view, the line being typed first of all, stops clear of the fades. -->
+  <!-- The text fades out under the actions and at the foot. What is brought into view, the line being typed first
+       of all, stops clear of the fades. -->
   <div
     #scroll
-    class="min-h-0 flex-1 scroll-pt-6 scroll-pb-10 overflow-y-auto mask-y-from-[calc(100%-1.5rem)] px-7 py-6 @max-[640px]:px-5 @max-[640px]:pt-4"
+    class="min-h-0 flex-1 scroll-pt-6 scroll-pb-10 overflow-y-auto mask-y-from-[calc(100%-1.5rem)] px-6 py-6 @max-[640px]:px-4 @max-[640px]:pt-4"
     data-slot="message-scroll"
   >
     <div class="flex flex-col gap-8" data-slot="message-column">
@@ -128,10 +128,7 @@
     </div>
   </div>
   <!-- Out of what scrolls: the answer to a long message stays at hand, and so does its sending. -->
-  <footer
-    class="flex shrink-0 flex-col px-7 pt-2 pb-7 @max-[640px]:px-5 @max-[640px]:pb-5"
-    data-slot="message-foot"
-  >
+  <footer class="flex shrink-0 flex-col px-6 pt-2 pb-4 @max-[640px]:px-4" data-slot="message-foot">
     @if (composing()) {
       <ng-container [ngTemplateOutlet]="foot()" />
     } @else {

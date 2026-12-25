@@ -25,6 +25,7 @@ import type {
 } from '@vfortin/content-web-data-access/admin';
 import {
   ButtonDirective,
+  ITEM_IMPORTS,
   SORTABLE_IMPORTS,
   SwitchDirective,
   TooltipDirective,
@@ -65,6 +66,7 @@ type SectionFields = FieldTree<SiteSectionDraft, string | number, 'writable'>;
     ButtonDirective,
     FoldRowComponent,
     FormField,
+    ITEM_IMPORTS,
     NgIcon,
     SectionFieldsComponent,
     SORTABLE_IMPORTS,

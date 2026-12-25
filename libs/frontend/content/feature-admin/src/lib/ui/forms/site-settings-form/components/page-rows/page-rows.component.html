@@ -1,7 +1,8 @@
-<ul class="-my-2 flex flex-col divide-y divide-border" role="list">
+<ul class="flex flex-col gap-2" role="list">
   @for (row of all(); track row.key) {
-    <li>
+    <li uiItem variant="outline" size="sm" class="py-0">
       <content-fold-row
+        class="w-full"
         [rowId]="row.id"
         [name]="row.name"
         [summary]="row.address"

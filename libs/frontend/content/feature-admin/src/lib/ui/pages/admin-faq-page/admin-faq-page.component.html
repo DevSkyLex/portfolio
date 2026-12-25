@@ -17,15 +17,18 @@
   </div>
 </ui-page-header>
 
-<div class="flex min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+<!-- The list runs from edge to edge: only the failure of the read takes the page gutter. -->
+<div class="flex min-w-0 flex-1 flex-col">
   @if (loadFailed()) {
-    <ui-form-alerts
-      failureTitle="Impossible de charger les questions"
-      i18n-failureTitle="@@admin.faq.loadFailed"
-      [ready]="false"
-      [failure]="store.loadCallState().error"
-      (reloaded)="retry()"
-    />
+    <div class="gutter py-6 @max-[640px]:py-4">
+      <ui-form-alerts
+        failureTitle="Impossible de charger les questions"
+        i18n-failureTitle="@@admin.faq.loadFailed"
+        [ready]="false"
+        [failure]="store.loadCallState().error"
+        (reloaded)="retry()"
+      />
+    </div>
   } @else {
     <content-faq-list-dataview
       [entries]="store.entries()"

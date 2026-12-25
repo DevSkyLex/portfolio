@@ -4,16 +4,13 @@
 -->
 <aside
   #region
-  uiTile
   tabindex="-1"
-  class="flex min-w-0 animate-arrive flex-col gap-5 p-7 outline-none [animation-delay:160ms] motion-reduce:animate-none @max-[1180px]:**:scroll-mt-28 @max-[1180px]:**:scroll-mb-20 @max-[640px]:p-5 @min-[1180px]:sticky @min-[1180px]:top-19 @min-[1180px]:max-h-[calc(100dvh-10.25rem)] @min-[1180px]:min-h-96"
+  class="flex min-w-0 flex-col gap-5 outline-none @max-[1180px]:**:scroll-mt-28 @max-[1180px]:**:scroll-mb-20 @min-[1180px]:sticky @min-[1180px]:top-20 @min-[1180px]:max-h-[calc(100dvh-10.25rem)] @min-[1180px]:min-h-96"
   aria-labelledby="mail-preview-title"
 >
-  <header [class]="settings.header">
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <h2 id="mail-preview-title" [class]="settings.title" i18n="@@admin.mails.preview.title">
-        Aperçu
-      </h2>
+  <header uiSettingsHeader>
+    <div class="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <h2 id="mail-preview-title" uiSettingsTitle i18n="@@admin.mails.preview.title">Aperçu</h2>
       <div
         uiToggleGroup
         required
@@ -43,7 +40,7 @@
         </button>
       </div>
     </div>
-    <p role="status" [class]="settings.description">
+    <p role="status" uiSettingsDescription>
       @if (failure(); as message) {
         <span class="text-danger-ink" i18n="@@admin.mails.preview.failure"
           >L’aperçu n’est pas à jour. {{ message }}</span
@@ -145,12 +142,11 @@
       </div>
     </div>
   } @else if (stale()) {
-    <p
-      class="rounded-lg border border-border-field bg-surface-field px-6 py-10 text-sm/6 text-pretty text-fg-muted"
-      i18n="@@admin.mails.preview.empty"
-    >
-      L’aperçu apparaît dès que l’objet et le message sont écrits, sans erreur.
-    </p>
+    <div uiEmpty appearance="dashed">
+      <p uiEmptyDescription i18n="@@admin.mails.preview.empty">
+        L’aperçu apparaît dès que l’objet et le message sont écrits, sans erreur.
+      </p>
+    </div>
   } @else if (!failure()) {
     <div
       class="flex flex-col gap-4 rounded-lg border border-border-field bg-surface-field px-6 pt-14 pb-20"

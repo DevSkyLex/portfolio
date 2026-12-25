@@ -379,10 +379,9 @@ describe('AdminInboxPageComponent', () => {
     expect(readingPane?.querySelector('article')?.getAttribute('aria-label')).toBe(
       'Message de Camille Martin',
     );
-    // Beside the list the message is current and rests on the one tile of the page.
+    // Beside the list the message is current, and no box holds the panes.
     expect(listPane?.querySelector('li button')?.getAttribute('aria-current')).toBe('true');
-    expect(root.querySelectorAll('[data-slot="tile"]')).toHaveLength(1);
-    expect(readingPane?.querySelector('[data-slot="tile"] article')).not.toBeNull();
+    expect(root.querySelector('[data-slot="tile"]')).toBeNull();
     // A pane has no padding of its own, which its flex basis would add to the split.
     for (const pane of [listPane, readingPane])
       expect(pane?.className).not.toMatch(/(^|\s)p[xytbse]?-/);
@@ -392,7 +391,10 @@ describe('AdminInboxPageComponent', () => {
     // The list's 320 to 560 px bounds decide the reachable range at 1440 px.
     expect(handle?.getAttribute('aria-valuemin')).toBe('22');
     expect(handle?.getAttribute('aria-valuemax')).toBe('39');
-    expect(handle?.className).toContain('focus-visible:outline-accent/55');
+    // A plain hairline between the panes, which keeps its colour at rest.
+    expect(handle?.classList).toContain('w-px');
+    expect(handle?.classList).toContain('bg-border');
+    expect(handle?.classList).not.toContain('bg-transparent');
   });
 
   it('falls back to 380 px for a percentage layout stored before or an out-of-bounds width', async () => {
@@ -755,11 +757,11 @@ describe('AdminInboxPageComponent', () => {
     const { backend, fixture, root, settle }: ReturnType<typeof setup> = setup();
     fixture.detectChanges();
     expect(root.querySelector('[role="status"]')?.textContent).toContain('Chargement…');
-    // Three rows of three lines at the width of the list, and the tile of the message beside them.
+    // Three rows of three lines at the width of the list, without a box beside them.
     const loading: HTMLElement | null = root.querySelector('[data-slot="inbox-loading"]');
     expect(loading?.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(9);
     expect(loading?.style.maxWidth).toBe('380px');
-    expect(root.querySelectorAll('[data-slot="tile"]')).toHaveLength(1);
+    expect(root.querySelector('[data-slot="tile"]')).toBeNull();
     backend
       .expectOne(list(null))
       .flush({ member: [{ ...message, status: 'archived' }], totalItems: 1 });
@@ -950,7 +952,8 @@ describe('AdminInboxPageComponent', () => {
       root.querySelector('[data-slot="alert"]');
     expect(alert()?.getAttribute('data-variant')).toBe('danger');
     expect(alert()?.getAttribute('role')).toBe('alert');
-    expect(alert()?.parentElement?.hasAttribute('uiTile')).toBe(true);
+    // Its own frame only: no box around it.
+    expect(root.querySelector('[data-slot="tile"]')).toBeNull();
     expect(alert()?.textContent).toContain('Le service ne répond pas.');
     [...(alert()?.querySelectorAll('button') ?? [])]
       .find((b) => b.textContent?.trim() === 'Réessayer')
@@ -1145,7 +1148,7 @@ describe('AdminInboxPageComponent', () => {
     root.querySelectorAll<HTMLButtonElement>('li button')[0]?.click();
     await settle();
     expect(current()).toEqual(['true', 'false']);
-    // One ground, the raised surface of the sheet: neither a tile in it nor a band behind the actions.
+    // One ground, the raised surface of the sheet: neither a box in it nor a band behind the actions.
     expect(sheet()?.className).toContain('bg-surface-raised');
     expect(document.querySelector('[data-slot="tile"]')).toBeNull();
     expect(sheet()?.querySelector('[data-slot="message-actions"]')?.className).not.toMatch(
@@ -1464,7 +1467,8 @@ describe('AdminInboxPageComponent', () => {
       expect(part(row, 'message-subject')?.textContent?.trim()).toBe('Une offre de poste');
       // One line of the message, cut by the pane.
       expect(part(row, 'message-excerpt')?.textContent).toContain('nous recrutons.');
-      expect(part(row, 'message-excerpt')?.classList).toContain('truncate');
+      expect(part(row, 'message-excerpt')?.classList).toContain('line-clamp-1');
+      expect(row?.getAttribute('data-slot')).toBe('item');
       expect(row?.querySelector('[data-slot="avatar"]')).toBeNull();
     }
     // Unread: a dot in the colour of the site beside the sender in semibold, and the state in words, read first.

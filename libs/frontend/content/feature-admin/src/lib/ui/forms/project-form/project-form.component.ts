@@ -61,6 +61,7 @@ import {
   firstError,
   focusError,
   InputDirective,
+  ItemDirective,
   localeFieldStates,
   LocaleSwitchComponent,
   localizedFieldName,
@@ -69,9 +70,8 @@ import {
   SaveBarComponent,
   SelectComponent,
   SelectOptionComponent,
-  SETTINGS_SECTION,
   TagsInputComponent,
-  TileDirective,
+  SETTINGS_IMPORTS,
   ToastService,
   type ComboboxEntry,
   type ContentLocale,
@@ -82,7 +82,6 @@ import {
 import { TechIconComponent } from '@vfortin/content-web-ui';
 import { EMPTY_PROJECT_DRAFT } from '@internal/content-web-feature-admin/lib/constants/empty-project-draft.constants';
 import { INCOMPLETE_ERROR } from '@internal/content-web-feature-admin/lib/constants/incomplete-error.constants';
-import { PROJECT_EDITOR_TILE } from '@internal/content-web-feature-admin/lib/constants/project-editor-layout.constants';
 import { PROJECT_FORM_MESSAGES } from '@internal/content-web-feature-admin/lib/constants/project-form-messages.constants';
 import { PROJECT_SEO_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-seo-limits.constants';
 import { PROJECT_PERIOD_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-period-limits.constants';
@@ -197,6 +196,7 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
     FieldSetDirective,
     FormField,
     InputDirective,
+    ItemDirective,
     LocaleSwitchComponent,
     NgIcon,
     PeriodPickerComponent,
@@ -208,26 +208,13 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
     SocialPreviewComponent,
     TagsInputComponent,
     TechIconComponent,
-    TileDirective,
+    SETTINGS_IMPORTS,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-form.component.html',
 })
 export class ProjectFormComponent {
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
-  /** Classes of the tiles of the form and of its shared settings. */
-  protected readonly tile: typeof PROJECT_EDITOR_TILE = PROJECT_EDITOR_TILE;
-
-  /**
-   * Property noticeTile
-   * @readonly
-   *
-   * @description
-   * Classes of the notice above the sections, which every form of the administration shares.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly noticeTile: typeof SETTINGS_SECTION = SETTINGS_SECTION;
   protected readonly editingTag: WritableSignal<number | null> = signal<number | null>(null);
   private readonly taxonomyLocale: ContentLocale = inject<string>(LOCALE_ID).startsWith('en')
     ? 'en'

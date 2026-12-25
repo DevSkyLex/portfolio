@@ -372,13 +372,18 @@ test.describe('isolated stack acceptance @stack', (): void => {
         .getByRole('button', { name: /Acceptance sender/ }),
     ).toBeVisible();
     await page.route('**/api/auth/logout', (route: Route): Promise<void> => route.abort('failed'));
-    await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
+    // The logout stands in the menu at the head of the sidebar, closed again by each choice.
+    const logOut: () => Promise<void> = async (): Promise<void> => {
+      await page.getByRole('button', { name: 'Valentin Fortin', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Se déconnecter', exact: true }).click();
+    };
+    await logOut();
     await expect(
       page.getByText('La déconnexion n’a pas été confirmée. Réessayez.', { exact: true }),
     ).toBeVisible();
     await expect(page).toHaveURL(/\/admin\/messages\?status=archived$/);
     await page.unroute('**/api/auth/logout');
-    await page.getByRole('button', { name: 'Se déconnecter', exact: true }).click();
+    await logOut();
     await expect(page).toHaveURL(/\/admin\/login$/);
     const revoked: APIResponse<unknown> = await page.request.post('/api/auth/refresh', {
       headers: { 'x-csrf': '1' },

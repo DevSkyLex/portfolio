@@ -1,0 +1,97 @@
+<!-- As high as the bar of the page: one hairline runs across both. In the side sheet it leaves its end to the close button. -->
+<div
+  uiSidebarHeader
+  class="h-14 shrink-0 justify-center border-b border-border py-0 in-data-[slot=sheet-content]:pe-13"
+>
+  <app-admin-workspace-menu
+    [rail]="rail()"
+    (shortcutsRequested)="shortcutsRequested.emit()"
+    (logoutRequested)="logoutRequested.emit()"
+  />
+</div>
+
+<!-- The only scrolling part: on a low window the head and the footer stay. -->
+<div uiSidebarContent class="gap-0 py-2">
+  <div uiSidebarGroup class="py-1">
+    <button
+      uiSidebarMenuButton
+      variant="outline"
+      type="button"
+      uiTooltip="Rechercher"
+      i18n-uiTooltip="@@admin.shell.search"
+      tooltipPosition="right"
+      [attr.aria-keyshortcuts]="modifier.ariaKeys(['Mod', 'K'])"
+      [tooltipShortcut]="modifier.caps(['Mod', 'K'])"
+      [tooltipDisabled]="!rail()"
+      (click)="searchRequested.emit()"
+    >
+      <ng-icon [svg]="icons.search" size="16" aria-hidden="true" />
+      <span class="flex-1" i18n="@@admin.shell.search">Rechercher</span>
+      <kbd uiKbd class="shrink-0 whitespace-nowrap" aria-hidden="true">{{ modifier.key }} K</kbd>
+    </button>
+  </div>
+  <nav aria-label="Administration" i18n-aria-label="@@admin.shell.nav.label">
+    @for (group of groups(); track group.id) {
+      <div
+        uiSidebarGroup
+        class="py-1.5"
+        [attr.aria-labelledby]="group.label ? 'admin-nav-' + group.id : null"
+      >
+        @if (group.label) {
+          <p uiSidebarGroupLabel [id]="'admin-nav-' + group.id">{{ group.label }}</p>
+        }
+        <ul uiSidebarMenu class="gap-0.5">
+          @for (link of group.links; track link.path) {
+            <li uiSidebarMenuItem>
+              <a
+                uiSidebarMenuButton
+                routerLinkActive
+                #current="routerLinkActive"
+                [routerLink]="link.path"
+                [isActive]="current.isActive"
+                [uiTooltip]="link.label"
+                tooltipPosition="right"
+                [tooltipDisabled]="!rail()"
+              >
+                <ng-icon [svg]="link.icon" size="16" aria-hidden="true" />
+                <!-- The space keeps the label apart from the count in the accessible name. -->
+                <span
+                  >{{ link.label }}
+                  @if (link.path === messagesPath && unread(); as count) {
+                    <span class="sr-only">{{ count }} {{ unreadLabel(count) }}</span>
+                  }
+                </span>
+              </a>
+              @if (link.path === messagesPath && unread(); as count) {
+                <span uiSidebarMenuBadge aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
+                <!-- In the rail, a dot on the corner of the icon. -->
+                <span
+                  class="pointer-events-none absolute top-1 right-1 hidden size-2 rounded-full bg-brand group-data-[collapsible=icon]/sidebar:block"
+                  data-slot="sidebar-unread-dot"
+                  aria-hidden="true"
+                ></span>
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </nav>
+  <ng-content />
+</div>
+
+<div uiSidebarFooter class="border-t border-border">
+  <a
+    uiSidebarMenuButton
+    target="_blank"
+    rel="noopener"
+    [href]="siteHref()"
+    uiTooltip="Voir le site"
+    i18n-uiTooltip="@@admin.shell.viewSite"
+    tooltipPosition="right"
+    [tooltipDisabled]="!rail()"
+  >
+    <ng-icon [svg]="icons.site" size="16" aria-hidden="true" />
+    <span i18n="@@admin.shell.viewSite">Voir le site</span>
+  </a>
+</div>

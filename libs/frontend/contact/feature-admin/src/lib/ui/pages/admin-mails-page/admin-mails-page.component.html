@@ -15,18 +15,11 @@
   />
 
   @if (store.settings(); as delivery) {
-    <div [class]="settings.layout">
-      <section
-        uiTile
-        class="animate-arrive motion-reduce:animate-none"
-        [class]="settings.section"
-        aria-labelledby="mails-delivery"
-      >
-        <header [class]="settings.header">
-          <h2 id="mails-delivery" [class]="settings.title" i18n="@@admin.mails.delivery.title">
-            Envoi
-          </h2>
-          <p [class]="settings.description" i18n="@@admin.mails.delivery.note">
+    <div uiSettings>
+      <section uiSettingsSection aria-labelledby="mails-delivery">
+        <header uiSettingsHeader>
+          <h2 id="mails-delivery" uiSettingsTitle i18n="@@admin.mails.delivery.title">Envoi</h2>
+          <p uiSettingsDescription i18n="@@admin.mails.delivery.note">
             Ces réglages se font sur le serveur&nbsp;:
             <code class="font-mono text-[0.8125rem] text-fg">CONTACT_MAIL_TRANSPORT</code> choisit
             SMTP ou Resend. Resend demande aussi
@@ -43,122 +36,118 @@
             <ng-icon [svg]="icons.guide" size="14" strokeWidth="2.25" aria-hidden="true" />
           </a>
         </header>
-        <dl class="grid min-w-0 grid-cols-1 content-start gap-x-8 gap-y-6 @min-[640px]:grid-cols-2">
-          <div class="flex min-w-0 flex-col gap-1">
-            <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.transport">
-              Service d’envoi
-            </dt>
-            <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
-              {{ transports[delivery.transport] }}
-            </dd>
-          </div>
-          <div class="flex min-w-0 flex-col gap-1">
-            <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.from">Expéditeur</dt>
-            <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
-              {{ delivery.from }}
-            </dd>
-          </div>
-          <div class="flex min-w-0 flex-col gap-1">
-            <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.replyTo">
-              Adresse de réponse
-            </dt>
-            <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
-              {{ delivery.replyTo }}
-            </dd>
-          </div>
-          <div class="flex min-w-0 flex-col gap-1">
-            <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.notifyTo">
-              Destinataire des notifications
-            </dt>
-            <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
-              {{ delivery.notifyTo }}
-            </dd>
-          </div>
-        </dl>
+        <div uiSettingsFields>
+          <dl
+            class="grid min-w-0 grid-cols-1 content-start gap-x-8 gap-y-6 @min-[640px]:grid-cols-2"
+          >
+            <div class="flex min-w-0 flex-col gap-1">
+              <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.transport">
+                Service d’envoi
+              </dt>
+              <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
+                {{ transports[delivery.transport] }}
+              </dd>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1">
+              <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.from">Expéditeur</dt>
+              <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
+                {{ delivery.from }}
+              </dd>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1">
+              <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.replyTo">
+                Adresse de réponse
+              </dt>
+              <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
+                {{ delivery.replyTo }}
+              </dd>
+            </div>
+            <div class="flex min-w-0 flex-col gap-1">
+              <dt class="text-sm/6 text-fg-muted" i18n="@@admin.mails.delivery.notifyTo">
+                Destinataire des notifications
+              </dt>
+              <dd class="text-[0.9375rem]/6 font-medium wrap-anywhere text-fg">
+                {{ delivery.notifyTo }}
+              </dd>
+            </div>
+          </dl>
+        </div>
       </section>
 
-      <section
-        uiTile
-        class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
-        [class]="settings.section"
-        aria-labelledby="mails-automatic"
-      >
-        <header [class]="settings.header">
-          <h2 id="mails-automatic" [class]="settings.title" i18n="@@admin.mails.automatic.title">
+      <section uiSettingsSection aria-labelledby="mails-automatic">
+        <header uiSettingsHeader>
+          <h2 id="mails-automatic" uiSettingsTitle i18n="@@admin.mails.automatic.title">
             Mails automatiques
           </h2>
-          <p [class]="settings.description" i18n="@@admin.mails.automatic.note">
+          <p uiSettingsDescription i18n="@@admin.mails.automatic.note">
             Le site les envoie quand un visiteur écrit depuis la page Contact.
           </p>
         </header>
-        <ul role="list" [class]="rows.list" aria-labelledby="mails-automatic">
-          @if (notification(); as mail) {
-            <li [class]="rows.item">
-              <contact-mail-row
-                summary="À vous, pour chaque message reçu, en français."
-                i18n-summary="@@admin.mails.notification.note"
-                [icon]="icons.notification"
-                [link]="['templates', mail.id]"
-                [name]="names.notification"
-              >
-                <span
-                  uiBadge
-                  dot
-                  appearance="ghost"
-                  variant="success"
-                  class="-ms-1.5"
-                  i18n="@@admin.mails.notification.always"
-                  >Toujours envoyée</span
+        <div uiSettingsFields>
+          <ul role="list" [class]="rows.list" aria-labelledby="mails-automatic">
+            @if (notification(); as mail) {
+              <li [class]="rows.item">
+                <contact-mail-row
+                  summary="À vous, pour chaque message reçu, en français."
+                  i18n-summary="@@admin.mails.notification.note"
+                  [icon]="icons.notification"
+                  [link]="['templates', mail.id]"
+                  [name]="names.notification"
                 >
-              </contact-mail-row>
-            </li>
-          }
-          @if (acknowledgement(); as mail) {
-            <li [class]="rows.item">
-              <contact-mail-row
-                summary="Au visiteur, dans sa langue, pour lui dire que son message est arrivé."
-                i18n-summary="@@admin.mails.acknowledgement.note"
-                [icon]="icons.acknowledgement"
-                [link]="['templates', mail.id]"
-                [name]="names.acknowledgement"
-              >
-                @if (mail.enabled) {
                   <span
                     uiBadge
                     dot
                     appearance="ghost"
                     variant="success"
                     class="-ms-1.5"
-                    i18n="@@admin.mails.acknowledgement.on"
-                    >Activé</span
+                    i18n="@@admin.mails.notification.always"
+                    >Toujours envoyée</span
                   >
-                } @else {
-                  <span
-                    uiBadge
-                    dot
-                    appearance="ghost"
-                    class="-ms-1.5"
-                    i18n="@@admin.mails.acknowledgement.off"
-                    >Désactivé</span
-                  >
-                }
-              </contact-mail-row>
-            </li>
-          }
-        </ul>
+                </contact-mail-row>
+              </li>
+            }
+            @if (acknowledgement(); as mail) {
+              <li [class]="rows.item">
+                <contact-mail-row
+                  summary="Au visiteur, dans sa langue, pour lui dire que son message est arrivé."
+                  i18n-summary="@@admin.mails.acknowledgement.note"
+                  [icon]="icons.acknowledgement"
+                  [link]="['templates', mail.id]"
+                  [name]="names.acknowledgement"
+                >
+                  @if (mail.enabled) {
+                    <span
+                      uiBadge
+                      dot
+                      appearance="ghost"
+                      variant="success"
+                      class="-ms-1.5"
+                      i18n="@@admin.mails.acknowledgement.on"
+                      >Activé</span
+                    >
+                  } @else {
+                    <span
+                      uiBadge
+                      dot
+                      appearance="ghost"
+                      class="-ms-1.5"
+                      i18n="@@admin.mails.acknowledgement.off"
+                      >Désactivé</span
+                    >
+                  }
+                </contact-mail-row>
+              </li>
+            }
+          </ul>
+        </div>
       </section>
 
-      <section
-        uiTile
-        class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
-        [class]="settings.section"
-        aria-labelledby="mails-replies"
-      >
-        <header [class]="settings.header">
-          <h2 id="mails-replies" [class]="settings.title" i18n="@@admin.mails.replies.title">
+      <section uiSettingsSection aria-labelledby="mails-replies">
+        <header uiSettingsHeader>
+          <h2 id="mails-replies" uiSettingsTitle i18n="@@admin.mails.replies.title">
             Modèles de réponse
           </h2>
-          <p [class]="settings.description" i18n="@@admin.mails.replies.note">
+          <p uiSettingsDescription i18n="@@admin.mails.replies.note">
             Des textes prêts à compléter, proposés quand vous répondez à un message.
           </p>
           <a
@@ -171,39 +160,43 @@
             >Nouveau modèle</a
           >
         </header>
-        @if (replies().length > 0) {
-          <ul role="list" [class]="rows.list" aria-labelledby="mails-replies">
-            @for (template of replies(); track template.id) {
-              <li [class]="rows.item">
-                <contact-mail-row
-                  [link]="['templates', template.id]"
-                  [name]="template.name"
-                  [summary]="summary(template.subject.fr, template.body.fr)"
-                >
-                  @if (!template.enabled) {
-                    <span
-                      uiBadge
-                      dot
-                      appearance="ghost"
-                      class="-ms-1.5"
-                      i18n="@@admin.mails.replies.off"
-                      >Non proposé</span
-                    >
-                  }
-                </contact-mail-row>
-              </li>
-            }
-          </ul>
-        } @else {
-          <div class="flex min-w-0 flex-col gap-1" data-slot="no-reply-template">
-            <p class="text-[0.9375rem]/6 font-medium text-fg" i18n="@@admin.mails.replies.empty">
-              Aucun modèle de réponse
-            </p>
-            <p class="text-sm/6 text-fg-muted" i18n="@@admin.mails.replies.empty.note">
-              Un modèle créé ici est proposé quand vous répondez à un message.
-            </p>
-          </div>
-        }
+        <div uiSettingsFields>
+          @if (replies().length > 0) {
+            <ul role="list" [class]="rows.list" aria-labelledby="mails-replies">
+              @for (template of replies(); track template.id) {
+                <li [class]="rows.item">
+                  <contact-mail-row
+                    [link]="['templates', template.id]"
+                    [name]="template.name"
+                    [summary]="summary(template.subject.fr, template.body.fr)"
+                  >
+                    @if (!template.enabled) {
+                      <span
+                        uiBadge
+                        dot
+                        appearance="ghost"
+                        class="-ms-1.5"
+                        i18n="@@admin.mails.replies.off"
+                        >Non proposé</span
+                      >
+                    }
+                  </contact-mail-row>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div data-slot="no-reply-template">
+              <div uiEmpty appearance="dashed">
+                <div uiEmptyHeader>
+                  <p uiEmptyTitle i18n="@@admin.mails.replies.empty">Aucun modèle de réponse</p>
+                  <p uiEmptyDescription i18n="@@admin.mails.replies.empty.note">
+                    Un modèle créé ici est proposé quand vous répondez à un message.
+                  </p>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
       </section>
     </div>
   }

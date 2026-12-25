@@ -898,6 +898,7 @@ export class ResizableHandleComponent {
     return cn(
       'flex shrink-0 touch-none items-center justify-center bg-border select-none',
       'transition-colors duration-(--dur-pop) hover:bg-border-strong data-dragging:bg-fg motion-reduce:transition-none',
+      'forced-colors:bg-[CanvasText] forced-colors:data-dragging:bg-[Highlight]',
       "after:absolute after:content-['']",
       'outline-2 outline-offset-0 outline-transparent focus-visible:bg-fg focus-visible:outline-accent/40',
       horizontal

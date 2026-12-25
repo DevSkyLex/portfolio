@@ -25,7 +25,7 @@ paths:
   icons take the ink of their meaning. In a list, a table or a meta line the badge is `appearance="ghost"` (a
   dot and a word). A destructive action is neutral on the page; `uiBtn variant="danger"` is for its confirmation.
 - Text is left-aligned (headings, forms, dialogs); centre only a single figure, a mockup composition
-  or an empty state: `uiEmpty` centres its icon tile, title, description and actions (the owner's
+  or an empty state: `uiEmpty` centres its icon, title, description and actions (the owner's
   exception, D36 empty state revision), so consumers never align it themselves.
   `npx nx run architecture:test` (`design.spec.ts`) fails on a palette colour, a raw colour or a centred
   text outside the allowed files.
@@ -53,7 +53,7 @@ paths:
 - Radii follow the size scale of D43 (`rounded-2xs` 2 px to `rounded-xl` 12 px; Tailwind's defaults are
   cleared, no `rounded-[Npx]` where a step fits): `xs` kbd, badges, checkboxes; `sm` h-7/h-8
   controls, options, sidebar entries, tab triggers; `md` fields h-9 to h-11; `lg` menus, lists, popovers,
-  the menubar; `xl` cards, dialogs, toasts, the article editor; `rounded-2xl` (20 px) the tiles (site and administration, D36) and
+  the menubar; `xl` cards, dialogs, toasts, the article editor; `rounded-2xl` (20 px) the tiles of the public site and
   the consent banner. Buttons are pills
   at every size (D59), except the tools of a toolbar (`rounded-sm`). An element hugging a rounded container with a gap of
   8 px or less takes the container radius minus the gap (border included; menus pad `p-[3px]`, so
@@ -62,8 +62,10 @@ paths:
 - An admin page has one bar, `ui-page-header` (D43): sticky, 56 px high, 96 px with tabs. The parent link, title,
   meta, actions and tabs go in its slots; never add a second bar or a title band, and offset what sticks
   below it by its height.
-- The blocks of an admin page stand on tiles (`uiTile`, 20 px apart, D36 tiles revision): never a tile or a box inside a
-  tile, rows divided by hairlines. A form takes `SETTINGS_SECTION`, `ui-save-bar`, `ui-form-alerts` and `ui-locale-switch` from
+- An admin page has no tile, no grain and no key (`uiTile` and `ui-key` belong to the public site, D36 hairline revision).
+  A list goes from edge to edge (`ui-data-table [framed]="false"`, `uiItem` rows), settings and forms are sections apart by
+  hairlines (`uiSettings`, `uiSettingsSection`, `uiSettingsFields`), a report is `uiCard variant="outline" size="sm"`, and
+  a box never sits inside another. A form also takes `ui-save-bar`, `ui-form-alerts` and `ui-locale-switch` from
   the catalogue.
 - A bilingual admin field carries its language toggle in `[uiFieldLabelAside]`, never as FR/EN tabs; the save
   bar shows only while there is something to save (D36).

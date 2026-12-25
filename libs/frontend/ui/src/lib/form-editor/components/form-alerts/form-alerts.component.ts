@@ -20,8 +20,7 @@ import { lucideCircleAlert, lucideTriangleAlert } from '@ng-icons/lucide';
 import { ALERT_IMPORTS } from '@internal/ui/lib/alert/constants/alert.imports';
 import { ButtonDirective } from '@internal/ui/lib/button/button.directive';
 import { SkeletonDirective } from '@internal/ui/lib/skeleton/skeleton.directive';
-import { TileDirective } from '@internal/ui/lib/tile/tile.directive';
-import { SETTINGS_SECTION } from '@internal/ui/lib/form-editor/constants/settings-section.constants';
+import { SETTINGS_IMPORTS } from '@internal/ui/lib/settings/constants/settings.imports';
 import type { FormFailure } from '@internal/ui/lib/form-editor/components/form-alerts/models/form-failure.interface';
 import { ConflictAlertDirective } from '@internal/ui/lib/form-editor/directives/conflict-alert/conflict-alert.directive';
 import { restoreFocus } from '@internal/ui/lib/form-editor/utils/restore-focus/restore-focus.utils';
@@ -31,10 +30,10 @@ import { restoreFocus } from '@internal/ui/lib/form-editor/utils/restore-focus/r
  * @class FormAlertsComponent
  *
  * @description
- * What an edit page says above its form, or a list page in place of its list, always on a tile: the
+ * What an edit page says above its form, or a list page in place of its list: the
  * version conflict, which offers to reload and says why a reload failed; then, until the form is
  * `ready`, the failure of the read with a retry, the missing entry (404) with the link back to its list
- * when the page names one, or the loading status over the skeleton of the tiles. The page gives the
+ * when the page names one, or the loading status over the skeleton of the sections. The page gives the
  * sentences that name its content; the shared ones have a default. It takes no room when it has nothing
  * to say, so it stands beside the form in the column of the page, where the conflict and the retry find
  * the form that they return the focus to; a page that removes it with its alert places the focus itself.
@@ -47,8 +46,8 @@ import { restoreFocus } from '@internal/ui/lib/form-editor/utils/restore-focus/r
     ConflictAlertDirective,
     NgIcon,
     RouterLink,
+    SETTINGS_IMPORTS,
     SkeletonDirective,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
@@ -175,7 +174,7 @@ export class FormAlertsComponent {
    * @readonly
    *
    * @description
-   * Number of tiles of the form, drawn by the skeleton.
+   * Number of sections of the form, drawn by the skeleton.
    *
    * @type {InputSignal<number>}
    */
@@ -221,29 +220,18 @@ export class FormAlertsComponent {
   );
 
   /**
-   * Property tiles
+   * Property placeholders
    * @readonly
    *
    * @description
-   * Tiles of the skeleton.
+   * Sections of the skeleton.
    *
    * @type {Signal<readonly number[]>}
    */
-  protected readonly tiles: Signal<readonly number[]> = computed<readonly number[]>(
+  protected readonly placeholders: Signal<readonly number[]> = computed<readonly number[]>(
     (): readonly number[] =>
       Array.from({ length: this.sections() }, (_: unknown, index: number): number => index),
   );
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Classes of the settings forms, shared with the skeleton.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property icons

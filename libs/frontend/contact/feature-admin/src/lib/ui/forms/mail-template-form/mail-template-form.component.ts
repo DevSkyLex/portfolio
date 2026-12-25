@@ -42,9 +42,8 @@ import {
   localizedFieldName,
   refusedSave,
   SaveBarComponent,
-  SETTINGS_SECTION,
+  SETTINGS_IMPORTS,
   SwitchDirective,
-  TileDirective,
   TooltipDirective,
   type ContentLocale,
   type LocaleFieldReading,
@@ -102,8 +101,8 @@ type FormError = { kind: string; message: string } | null;
     NgIcon,
     RouterLink,
     SaveBarComponent,
+    SETTINGS_IMPORTS,
     SwitchDirective,
-    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -279,22 +278,11 @@ export class MailTemplateFormComponent {
   } as const;
 
   /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
-
-  /**
    * Property columns
    * @readonly
    *
    * @description
-   * Classes of the tiles and of the preview beside them.
+   * Classes of the fields and of the preview beside them.
    *
    * @type {string}
    */

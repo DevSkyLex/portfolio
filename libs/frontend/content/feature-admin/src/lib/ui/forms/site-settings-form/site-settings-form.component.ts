@@ -46,9 +46,8 @@ import {
   FieldComponent,
   FieldSetDirective,
   SaveBarComponent,
-  SETTINGS_SECTION,
+  SETTINGS_IMPORTS,
   TabsContentDirective,
-  TileDirective,
   ToastService,
   focusFirstError,
   type ContentLocale,
@@ -100,6 +99,7 @@ import { showsTextError } from '@internal/content-web-feature-admin/lib/utils/te
 @Component({
   selector: 'content-site-settings-form',
   imports: [
+    SETTINGS_IMPORTS,
     AvailabilityFieldsComponent,
     BilingualFieldComponent,
     DocumentSlotComponent,
@@ -114,7 +114,6 @@ import { showsTextError } from '@internal/content-web-feature-admin/lib/utils/te
     SocialPreviewComponent,
     TabsContentDirective,
     TechPickerComponent,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site-settings-form.component.html',
@@ -217,17 +216,6 @@ export class SiteSettingsFormComponent {
   public readonly tabRequested: OutputEmitterRef<SiteTab> = output<SiteTab>();
 
   /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
-
-  /**
    * Property inlineLink
    * @readonly
    *
@@ -243,7 +231,7 @@ export class SiteSettingsFormComponent {
    * @readonly
    *
    * @description
-   * Replaceable texts of each tile.
+   * Replaceable texts of each section.
    *
    * @type {typeof SITE_COPY_FIELDS}
    */
@@ -511,17 +499,6 @@ export class SiteSettingsFormComponent {
   );
 
   /**
-   * Property arriving
-   * @readonly
-   *
-   * @description
-   * Whether the tiles still arrive: until the owner changes tab.
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  protected readonly arriving: WritableSignal<boolean> = signal<boolean>(true);
-
-  /**
    * Property social
    * @readonly
    *
@@ -547,8 +524,7 @@ export class SiteSettingsFormComponent {
    * @constructor
    *
    * @description
-   * Resets the form on new stored values, reveals the errors of a refused save, and lets the tiles arrive
-   * only once.
+   * Resets the form on new stored values and reveals the errors of a refused save.
    */
   public constructor() {
     effect((): void => {
@@ -561,12 +537,6 @@ export class SiteSettingsFormComponent {
     });
     effect((): void => {
       if (this.serverErrors().length > 0) untracked((): void => this.revealErrors());
-    });
-    let opened: SiteTab | null = null;
-    effect((): void => {
-      const tab: SiteTab = this.tab();
-      if (opened !== null && opened !== tab) untracked((): void => this.arriving.set(false));
-      opened = tab;
     });
     inject<DestroyRef>(DestroyRef).onDestroy((): void =>
       this.sending.set(new Map<SiteFile, File>()),

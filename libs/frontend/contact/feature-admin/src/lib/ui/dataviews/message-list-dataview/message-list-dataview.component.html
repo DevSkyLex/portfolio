@@ -1,31 +1,36 @@
-<!-- The rows fade out at both ends of the pane where it scrolls by itself: no line above or under them. -->
-<div
-  #pane
-  class="min-h-0 flex-1 scroll-py-6 overflow-y-auto ps-4 pe-2 pt-6 pb-6 @max-[1024px]:pe-4 @max-[640px]:px-1 @max-[640px]:py-3 @min-[1024px]:mask-y-from-[calc(100%-1.5rem)]"
->
+<!-- The rows reach both edges of the pane, apart by hairlines. -->
+<div #pane class="min-h-0 flex-1 overflow-y-auto">
   <div class="relative">
     @if (current() >= 0) {
       <!-- One surface for the open row, which slides to the next one: every row has its height. -->
       <span
-        class="absolute inset-x-0 top-0 h-24 rounded-xl border-border bg-surface-selected transition-[translate] duration-(--dur-roll) ease-orbit motion-reduce:transition-none forced-colors:border"
+        class="absolute inset-x-0 top-0 h-24 border-border bg-surface-selected transition-[translate] duration-(--dur-roll) ease-orbit motion-reduce:transition-none forced-colors:border"
         data-slot="current-row"
         aria-hidden="true"
-        [style.translate]="'0 calc(' + current() + ' * (100% + 0.25rem))'"
+        [style.translate]="'0 calc(' + current() + ' * (100% + 1px))'"
       ></span>
     }
-    <ul class="relative flex flex-col gap-1" role="list" [attr.aria-label]="label()">
+    <!-- One page ends the list with a hairline; past it, the pagination draws its own. -->
+    <ul
+      class="relative flex flex-col divide-y divide-border border-border"
+      role="list"
+      [class.border-b]="pages() <= 1"
+      [attr.aria-label]="label()"
+    >
       @for (message of messages(); track message.id) {
         @let unread = message.status === 'received';
         <li>
           <!-- The sender starts on the line of the page title, whatever the width. -->
           <button
-            class="grid h-24 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] content-center gap-x-3 gap-y-0.5 rounded-xl px-4 text-left text-sm/5 outline-2 -outline-offset-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover focus-visible:outline-accent/55 aria-[current=true]:bg-transparent motion-reduce:transition-none @max-[640px]:px-3"
+            uiItem
+            size="sm"
+            class="grid h-24 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] content-center gap-x-3 gap-y-0.5 rounded-none border-0 px-6 py-0 text-left text-sm/5 outline-2 -outline-offset-2 hover:bg-surface-hover focus-visible:outline-accent/55 aria-[current=true]:bg-transparent @max-[640px]:px-4"
             type="button"
             [id]="'message-' + message.id"
             [attr.aria-current]="selectedId() === message.id"
             (click)="opened.emit(message)"
           >
-            <span class="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
+            <span uiItemTitle class="col-start-1 row-start-1 w-full min-w-0">
               @if (unread) {
                 <span class="sr-only" i18n="@@admin.inbox.list.unread">Non lu</span>
               }
@@ -75,9 +80,12 @@
                 >
               }
             </span>
-            <span class="col-span-2 truncate text-fg-muted" data-slot="message-excerpt">{{
-              message.message
-            }}</span>
+            <span
+              uiItemDescription
+              class="col-span-2 line-clamp-1 text-sm/5 text-wrap wrap-anywhere"
+              data-slot="message-excerpt"
+              >{{ message.message }}</span
+            >
           </button>
         </li>
       }
@@ -86,7 +94,7 @@
 </div>
 @if (pages() > 1) {
   <nav
-    class="flex shrink-0 items-center justify-between gap-2 ps-4 pe-2 pb-7 @max-[1024px]:pe-4 @max-[640px]:px-1"
+    class="flex shrink-0 items-center justify-between gap-2 border-t border-border px-3 py-2 @max-[640px]:px-1"
     aria-label="Pages"
     i18n-aria-label="@@admin.inbox.pagination.label"
   >

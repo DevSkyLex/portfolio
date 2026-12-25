@@ -16,13 +16,7 @@ import {
   lucideTriangleAlert,
 } from '@ng-icons/lucide';
 import type { SeoSourceError } from '@vfortin/content-web-data-access/admin';
-import {
-  ALERT_IMPORTS,
-  EMPTY_IMPORTS,
-  KeyComponent,
-  SETTINGS_SECTION,
-  TileDirective,
-} from '@vfortin/ui';
+import { ALERT_IMPORTS, EMPTY_IMPORTS } from '@vfortin/ui';
 import { SEO_SOURCE_ERROR_LABELS } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import type { SeoSectionView } from '@internal/content-web-feature-admin/lib/models/seo-section-view/seo-section-view.interface';
@@ -36,13 +30,13 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
  * What a Google section of the « Tableau de bord » shows instead of, or above, its report (D47): an
  * empty state filling the tab with the content-service variables still to set (`not-configured`, in
  * mono, with the operations guide's section) or announcing the first collection (`pending`), without
- * any frame since nothing else is on screen; or an alert on a tile for a failed collection, with the French
+ * any frame since nothing else is on screen; or an alert for a failed collection, with the French
  * reason, the API's code and message, the time of the attempt and, when the last good report stays on
  * screen, its time (a warning; a danger without any report). Renders nothing for `ok`.
  */
 @Component({
   selector: 'content-seo-source-state',
-  imports: [ALERT_IMPORTS, EMPTY_IMPORTS, KeyComponent, NgIcon, TileDirective],
+  imports: [ALERT_IMPORTS, EMPTY_IMPORTS, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
   template: `
@@ -50,7 +44,9 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
       @case ('not-configured') {
         <div uiEmpty layout="fill">
           <div uiEmptyHeader>
-            <div uiEmptyMedia><ui-key size="lg" [icon]="icons.setup" /></div>
+            <div uiEmptyMedia variant="icon">
+              <ng-icon [svg]="icons.setup" size="20" aria-hidden="true" />
+            </div>
             <p uiEmptyTitle i18n="@@admin.dashboard.state.notConfigured.title">
               {{ source() }} n’est pas configuré
             </p>
@@ -81,7 +77,9 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
       @case ('pending') {
         <div uiEmpty layout="fill">
           <div uiEmptyHeader>
-            <div uiEmptyMedia><ui-key size="lg" [icon]="icons.pending" /></div>
+            <div uiEmptyMedia variant="icon">
+              <ng-icon [svg]="icons.pending" size="20" aria-hidden="true" />
+            </div>
             <p uiEmptyTitle i18n="@@admin.dashboard.state.pending.title">
               Aucune collecte pour l’instant
             </p>
@@ -94,31 +92,29 @@ import { seoFormatter } from '@internal/content-web-feature-admin/lib/utils/seo-
       }
       @case ('error') {
         @if (view().error; as error) {
-          <div uiTile [class]="settings.notice">
-            <div uiAlert [class]="settings.alert" [variant]="view().data ? 'warning' : 'danger'">
-              <ng-icon
-                [svg]="view().data ? icons.stale : icons.error"
-                size="16"
-                strokeWidth="2.25"
-                aria-hidden="true"
-              />
-              <p uiAlertTitle i18n="@@admin.dashboard.state.error.title">
-                Échec de la dernière collecte de {{ source() }}
+          <div uiAlert [variant]="view().data ? 'warning' : 'danger'">
+            <ng-icon
+              [svg]="view().data ? icons.stale : icons.error"
+              size="16"
+              strokeWidth="2.25"
+              aria-hidden="true"
+            />
+            <p uiAlertTitle i18n="@@admin.dashboard.state.error.title">
+              Échec de la dernière collecte de {{ source() }}
+            </p>
+            <div uiAlertDescription>
+              <p>{{ reason() }}</p>
+              <p class="font-mono text-[0.8125rem]/5 break-words text-fg-muted">
+                {{ error.code }} · {{ error.message }}
               </p>
-              <div uiAlertDescription>
-                <p>{{ reason() }}</p>
-                <p class="font-mono text-[0.8125rem]/5 break-words text-fg-muted">
-                  {{ error.code }} · {{ error.message }}
+              <p class="text-fg-muted" i18n="@@admin.dashboard.state.error.attempted">
+                Tentative du {{ attempted() }}.
+              </p>
+              @if (fetched(); as shown) {
+                <p class="text-fg-muted" i18n="@@admin.dashboard.state.error.stale">
+                  Données affichées du {{ shown }}.
                 </p>
-                <p class="text-fg-muted" i18n="@@admin.dashboard.state.error.attempted">
-                  Tentative du {{ attempted() }}.
-                </p>
-                @if (fetched(); as shown) {
-                  <p class="text-fg-muted" i18n="@@admin.dashboard.state.error.stale">
-                    Données affichées du {{ shown }}.
-                  </p>
-                }
-              </div>
+              }
             </div>
           </div>
         }
@@ -223,15 +219,5 @@ export class SeoSourceStateComponent {
     return view.data !== null && view.fetchedAt ? this.format.dateTime(view.fetchedAt) : null;
   });
 
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Classes of a notice, shared with the other pages of the administration.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
   // #endregion
 }

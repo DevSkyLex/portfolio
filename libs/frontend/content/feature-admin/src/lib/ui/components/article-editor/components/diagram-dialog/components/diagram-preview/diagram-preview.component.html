@@ -80,7 +80,9 @@
     @case ('idle') {
       <div uiEmpty layout="panel">
         <div uiEmptyHeader>
-          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
+          <div uiEmptyMedia variant="icon">
+            <ng-icon [svg]="icons.empty" size="20" aria-hidden="true" />
+          </div>
           <p uiEmptyTitle i18n="@@admin.article.diagram.preview.empty.title">Rien à dessiner</p>
           <p uiEmptyDescription i18n="@@admin.article.diagram.preview.empty.text">
             Le code est vide.
@@ -104,7 +106,9 @@
     @case ('unreachable') {
       <div uiEmpty layout="panel">
         <div uiEmptyHeader>
-          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.unreachable" /></div>
+          <div uiEmptyMedia variant="icon">
+            <ng-icon [svg]="icons.unreachable" size="20" aria-hidden="true" />
+          </div>
           <p uiEmptyTitle i18n="@@admin.article.diagram.preview.unreachable.title">
             L’aperçu ne répond pas
           </p>
@@ -130,7 +134,9 @@
     @default {
       <div uiEmpty layout="panel">
         <div uiEmptyHeader>
-          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
+          <div uiEmptyMedia variant="icon">
+            <ng-icon [svg]="icons.empty" size="20" aria-hidden="true" />
+          </div>
           <p uiEmptyTitle i18n="@@admin.article.diagram.preview.broken.title">
             Pas encore de dessin
           </p>
