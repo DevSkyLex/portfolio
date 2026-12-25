@@ -13,7 +13,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { ButtonDirective } from '@vfortin/ui';
+import { ButtonDirective, ITEM_IMPORTS } from '@vfortin/ui';
 import { SEO_SEVERITY_LABELS } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
 import { SEO_SEVERITY_ICONS } from '@internal/content-web-feature-admin/lib/constants/seo-status-icons.constants';
 import type { SeoTab } from '@internal/content-web-feature-admin/lib/models/seo-tab/seo-tab.type';
@@ -41,7 +41,7 @@ const SHOWN_TASKS: number = 5;
  */
 @Component({
   selector: 'content-seo-task-list',
-  imports: [ButtonDirective, NgIcon, NgTemplateOutlet, RouterLink],
+  imports: [ButtonDirective, ITEM_IMPORTS, NgIcon, NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   templateUrl: './seo-task-list.component.html',
@@ -120,11 +120,11 @@ export class SeoTaskListComponent {
    * @readonly
    *
    * @description
-   * Classes shared by the link and the button rows.
+   * Classes shared by the link and the button rows: an item on the edge of the card's title.
    *
    * @type {string}
    */
   protected readonly rowClasses: string =
-    'group flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xs text-start text-sm/5 outline-2 -outline-offset-2 outline-transparent focus-visible:outline-accent/55';
+    'w-full cursor-pointer flex-nowrap gap-3 px-0 py-2.5 text-start text-sm/5 [a&]:hover:bg-transparent';
   // #endregion
 }

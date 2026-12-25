@@ -210,14 +210,14 @@ async function setup(enabled: boolean): Promise<{
  * Function settingRows
  *
  * @description
- * Setting rows of the « Connexion » section, each as its title and its line of status.
+ * Item rows of the « Connexion » section, each as its title and its line of status.
  *
  * @param {ParentNode} root - Page element.
  *
  * @returns {(readonly [string, string])[]} Title and status of each row.
  */
 function settingRows(root: ParentNode): (readonly [string, string])[] {
-  return [...root.querySelectorAll('[data-slot="setting-row"]')].map(
+  return [...root.querySelectorAll('section [data-slot="item"]')].map(
     (row) =>
       [
         row.querySelector('h3')?.textContent?.trim() ?? '',
@@ -273,7 +273,7 @@ describe('SecurityPageComponent', () => {
     TestBed.inject<HttpTestingController>(HttpTestingController).verify();
   });
 
-  it('shows a disabled second factor as a plain setting row with its action', async () => {
+  it('shows a disabled second factor as a plain item row with its action', async () => {
     const { fixture }: Awaited<ReturnType<typeof setup>> = await setup(false);
     const root: HTMLElement = fixture.nativeElement as HTMLElement;
     // One header with the title alone; the page draws no bar of its own.
@@ -293,15 +293,18 @@ describe('SecurityPageComponent', () => {
       ...root.querySelectorAll<HTMLButtonElement>('section button'),
     ];
     expect(buttons.map((button) => button.textContent?.trim())).toEqual(['Activer']);
-    expect(buttons[0]?.closest('[data-slot="setting-row"]')?.lastElementChild).toBe(buttons[0]);
+    expect(buttons[0]?.closest('[data-slot="item"]')?.lastElementChild).toBe(
+      buttons[0]?.closest('[data-slot="item-actions"]'),
+    );
     expect(buttons[0]?.getAttribute('aria-describedby')).toBe(root.querySelector('h3')?.id);
 
     // The section names the rows it holds and says what the code is, in the settings layout.
     const section: HTMLElement | null = root.querySelector('section');
     expect(section?.getAttribute('aria-labelledby')).toBe(section?.querySelector('h2')?.id);
     expect(section?.querySelector('h2')?.textContent?.trim()).toBe('Connexion');
-    expect(section?.getAttribute('data-slot')).toBe('tile');
-    expect(section?.className).toContain('@4xl/settings:grid-cols-[17rem_minmax(0,1fr)]');
+    expect(section?.getAttribute('data-slot')).toBe('settings-section');
+    expect(section?.parentElement?.getAttribute('data-slot')).toBe('settings');
+    expect(section?.className).toContain('@4xl/settings:grid-cols-[18rem_minmax(0,1fr)]');
     // Factual compatibility note: the server issues standard SHA1, 6-digit, 30 s codes.
     expect(section?.querySelector('header')?.textContent).toContain(
       'Compatible avec Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden et toute application TOTP.',

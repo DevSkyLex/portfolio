@@ -405,9 +405,13 @@ describe('AdminFaqPageComponent', (): void => {
     // The page header holds the layout's sidebar toggle: no second bar above it.
     expect(root.querySelector('header')).toBeNull();
     expect(root.querySelectorAll('ui-sidebar-trigger')).toHaveLength(1);
-    // The rows stand on one tile, without a frame around each.
-    expect(root.querySelector('[data-slot="tile"] > [data-slot="sortable-list"]')).not.toBeNull();
-    expect(root.querySelector('[data-slot="faq-row"]')?.className).not.toMatch(/\bborder\b/);
+    // The rows stand on the page, without a box: a hairline alone sets one apart from the next.
+    const listElement: Element | null = root.querySelector('[data-slot="sortable-list"]');
+    expect(listElement?.parentElement?.tagName).toBe('CONTENT-FAQ-LIST-DATAVIEW');
+    const row: Element | null = root.querySelector('[data-slot="faq-row"]');
+    expect(row?.classList).toContain('border-b-border');
+    expect(row?.classList).toContain('rounded-none');
+    expect(row?.classList).not.toContain('rounded-lg');
     const grip: HTMLButtonElement | null = root.querySelector('button[uiSortableHandle]');
     expect(grip?.getAttribute('aria-label')).toBe('Déplacer «\u00a0Question a\u00a0»');
   });
@@ -605,7 +609,7 @@ describe('AdminFaqPageComponent', (): void => {
       .flush(null, { status: 500, statusText: 'Server Error' });
     await opened.settle();
     expect(opened.root().textContent).toContain('Impossible de charger les questions');
-    expect(opened.root().querySelector('[uiTile] > [data-slot="alert"]')).not.toBeNull();
+    expect(opened.root().querySelector('ui-form-alerts > [data-slot="alert"]')).not.toBeNull();
     // The count stays out of the title while it is unknown: no false zero.
     expect(opened.root().querySelector('[data-slot="faq-count"]')).toBeNull();
     button(opened.root(), 'Réessayer').click();

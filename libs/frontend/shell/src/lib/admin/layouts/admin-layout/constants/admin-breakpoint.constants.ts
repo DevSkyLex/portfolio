@@ -2,8 +2,8 @@
  * Constant ADMIN_NARROW_QUERY
  *
  * @description
- * Media query of the narrow administration layout: below 1024 px the sidebar turns into a top bar
- * whose menu button unfolds the sections and the footer, matching the layout's `@max-[1024px]`
+ * Media query of the narrow administration layout: below 1024 px the sidebar opens as
+ * a sheet from the button of the page header, matching the layout's `@max-[1024px]`
  * container variants (the layout spans the viewport).
  *
  * @type {string}

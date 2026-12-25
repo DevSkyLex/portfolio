@@ -1,6 +1,8 @@
-import { DOCUMENT } from '@angular/common';
+import type { DialogRef } from '@angular/cdk/dialog';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   type Signal,
+  type TemplateRef,
   type WritableSignal,
   ChangeDetectionStrategy,
   Component,
@@ -17,42 +19,29 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MaintenancePreviewService } from '@internal/web-shell/lib/maintenance-preview/maintenance-preview.service';
 import { Meta } from '@angular/platform-browser';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationSkipped, Router, RouterOutlet } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import {
-  lucideExternalLink,
-  lucideLogOut,
-  lucideMenu,
-  lucideMonitor,
-  lucideMoon,
-  lucideRotateCw,
-  lucideSearch,
-  lucideSun,
-  lucideX,
-} from '@ng-icons/lucide';
+import { lucideRotateCw } from '@ng-icons/lucide';
 import { AdminInboxSummaryPort } from '@vfortin/contact-web-data-access/summary';
 import { AdminProjectNavigationPort } from '@vfortin/content-web-data-access/navigation';
 import { AdminSessionPort } from '@vfortin/identity-web-data-access/session';
 import type { Language } from '@internal/web-shell/lib/layout/site-layout/models/language/language.type';
-import type { ThemeMode } from '@internal/web-shell/lib/theme/models/theme-mode/theme-mode.type';
-import { ThemeService } from '@internal/web-shell/lib/theme/theme.service';
 import {
-  ButtonDirective,
-  DropdownMenuImports,
-  ModifierKeyService,
-  type OverlaySide,
   type PanelSize,
   ResizableHandleComponent,
   ResizableLayoutService,
   ResizablePanelDirective,
   ResizablePanelGroupDirective,
   SIDEBAR_CONTROL,
+  SheetService,
+  SidebarGroupDirective,
+  SidebarMenuButtonDirective,
   ToastService,
   ToasterComponent,
   TooltipDirective,
 } from '@vfortin/ui';
 import { filter, startWith } from 'rxjs';
-import { AdminNavComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/components/admin-nav/admin-nav.component';
+import { AdminSidebarComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/components/admin-sidebar/admin-sidebar.component';
 import { CommandPaletteComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/components/command-palette/command-palette.component';
 import { ShortcutsDialogComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/components/shortcuts-dialog/shortcuts-dialog.component';
 import {
@@ -65,29 +54,23 @@ import {
   ADMIN_LINK_GROUPS,
   ADMIN_LINKS,
 } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-links.constants';
-import { localeUrl } from '@internal/web-shell/lib/admin/layouts/admin-layout/utils/locale-url/locale-url.utils';
 import { ADMIN_SIDEBAR_LAYOUT } from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/admin-sidebar-layout.constants';
 import { AdminSidebarStateService } from '@internal/web-shell/lib/admin/layouts/admin-layout/services/admin-sidebar-state/admin-sidebar-state.service';
-import {
-  SIDEBAR_ACTION,
-  SIDEBAR_ACTION_LABEL,
-  SIDEBAR_ITEM,
-} from '@internal/web-shell/lib/admin/layouts/admin-layout/constants/sidebar-item.constants';
-import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/components/site-logo/site-logo.component';
 
 /**
  * Component AdminLayoutComponent
  * @class AdminLayoutComponent
  *
  * @description
- * Hosts authenticated administration routes in the client-rendered, noindex area: grouped sidebar
- * navigation with the unread message count, a footer with the site link, the theme, the language and
- * the logout, a command palette on Ctrl/Cmd+K, the keyboard shortcuts
+ * Hosts authenticated administration routes in the client-rendered, noindex area: the bordered sidebar
+ * (`AdminSidebarComponent`), a command palette on Ctrl/Cmd+K, the keyboard shortcuts
  * help on `?` (D36) and the single toaster of the administration, which features fill through
  * `ToastService`. A skip link leads to the page. Above the narrow breakpoint the sidebar is
- * resizable between 200 and 360 px, its width remembered per viewer, and collapses to a 56 px icon
+ * resizable between 200 and 360 px, its width remembered per viewer, and collapses to a 48 px icon
  * rail from the `ui-sidebar-trigger` of each page bar or `[` (`AdminSidebarStateService`, provided
- * here as `SIDEBAR_CONTROL`); below it the sidebar becomes a single top bar and does not collapse.
+ * here as `SIDEBAR_CONTROL`); below it the same trigger opens the sidebar in
+ * a side sheet, which a navigation closes, as does the entry of the page already shown; the sheet goes
+ * with the layout.
  *
  * While mounted, the layout marks `<html>` with `data-admin`, which drops the document's stable
  * scrollbar gutter (`apps/web/src/admin.css`), and spans the viewport scrollbar included: its
@@ -98,18 +81,17 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
 @Component({
   selector: 'app-admin-layout',
   imports: [
-    AdminNavComponent,
-    ButtonDirective,
-    DropdownMenuImports,
+    AdminSidebarComponent,
     CommandPaletteComponent,
-    SiteLogoComponent,
     NgIcon,
-    RouterLink,
+    NgTemplateOutlet,
     ResizableHandleComponent,
     ResizablePanelDirective,
     ResizablePanelGroupDirective,
     RouterOutlet,
     ShortcutsDialogComponent,
+    SidebarGroupDirective,
+    SidebarMenuButtonDirective,
     ToasterComponent,
     TooltipDirective,
   ],
@@ -132,9 +114,9 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
       Aller au contenu
     </a>
     <!--
-      Below 1024 px the group stacks the top bar over the page; the important flex utilities override
-      the panels' inline flex sizes from the container query, so the stack follows the same CSS
-      breakpoint as the top bar.
+      Below 1024 px the sidebar leaves the group for a sheet; the important flex utilities override the
+      panels' inline flex sizes from the container query, so that the page takes the whole width at the
+      same CSS breakpoint.
     -->
     <div
       uiResizablePanelGroup
@@ -144,8 +126,9 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
     >
       <!--
         Collapsed, the important basis overrides the panel's inline flex (its width stays stored in the
-        group, so expanding restores it); the flex only transitions during a toggle. No line between the
-        sidebar and the page: the tiles of the page draw its edge (D59).
+        group, so expanding restores it); the flex only transitions during a toggle. The separator draws the
+        line between the sidebar and the page; without it, the rail draws its own. Below 1024 px the
+        sidebar leaves the page for a side sheet.
       -->
       <aside
         uiResizablePanel
@@ -153,241 +136,15 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
         [defaultSize]="sidebarDefault()"
         [minSize]="sidebarLayout.limits[0].min"
         [maxSize]="sidebarLayout.limits[0].max"
-        [attr.data-collapsed]="rail() ? '' : null"
+        [attr.data-collapsible]="rail() ? 'icon' : null"
         [attr.data-transitioning]="sidebarState.transitioning() ? '' : null"
-        class="group/sidebar sticky top-0 h-dvh bg-surface data-collapsed:flex-[0_0_56px]! motion-safe:data-transitioning:transition-[flex] motion-safe:data-transitioning:duration-(--dur-roll) motion-safe:data-transitioning:ease-orbit @max-[1024px]:static @max-[1024px]:h-auto @max-[1024px]:flex-none!"
+        class="group/sidebar sticky top-0 h-dvh border-border bg-surface data-[collapsible=icon]:flex-[0_0_49px]! data-[collapsible=icon]:border-e motion-safe:data-transitioning:transition-[flex] motion-safe:data-transitioning:duration-(--dur-roll) motion-safe:data-transitioning:ease-orbit @max-[1024px]:hidden"
         (transitionend)="settleSidebar($event)"
         (transitioncancel)="settleSidebar($event)"
       >
-        <!--
-          The padding sits inside: on the panel itself it would add to its size. Below 1024 px one
-          56 px bar holds the workspace, the search and a menu button that unfolds the sections and the
-          secondary entries below it, labelled, as a full-width list.
-        -->
-        <div
-          class="flex h-full flex-col gap-5 px-3 pt-3 pb-3 @max-[1024px]:min-h-14 @max-[1024px]:flex-row @max-[1024px]:flex-wrap @max-[1024px]:items-center @max-[1024px]:gap-x-2 @max-[1024px]:gap-y-1 @max-[1024px]:px-4 @max-[1024px]:py-2"
-        >
-          <a
-            class="flex h-10 items-center gap-2.5 rounded-md px-0.5 outline-2 outline-offset-0 outline-transparent focus-visible:outline-accent/55 @max-[1024px]:flex-none"
-            routerLink="/admin"
-            uiTooltip="Valentin Fortin"
-            tooltipPosition="right"
-            [tooltipDisabled]="!rail()"
-          >
-            <app-site-logo class="size-7" />
-            <span
-              class="truncate text-base/5 font-semibold whitespace-nowrap text-fg group-data-collapsed/sidebar:sr-only"
-              >Valentin Fortin</span
-            >
-          </a>
-
-          <button
-            class="${SIDEBAR_ITEM} -mt-1 cursor-pointer border border-border-field bg-surface-field px-px pe-2 hover:border-border-hover hover:bg-surface-field @max-[1024px]:mt-0 @max-[1024px]:ml-auto @max-[1024px]:w-10 @max-[1024px]:justify-center @max-[1024px]:border-0 @max-[1024px]:bg-transparent @max-[1024px]:px-0"
-            type="button"
-            [attr.aria-keyshortcuts]="modifier.ariaKeys(['Mod', 'K'])"
-            uiTooltip="Rechercher"
-            i18n-uiTooltip="@@admin.shell.search"
-            [tooltipPosition]="tooltipSide()"
-            [tooltipShortcut]="modifier.caps(['Mod', 'K'])"
-            [tooltipDisabled]="!iconOnly()"
-            (click)="openPalette()"
-          >
-            <ng-icon
-              class="mx-1.5 shrink-0"
-              [svg]="icons.search"
-              size="16"
-              strokeWidth="2.25"
-              aria-hidden="true"
-            />
-            <span
-              class="min-w-0 truncate whitespace-nowrap group-data-collapsed/sidebar:sr-only @max-[1024px]:sr-only"
-              i18n="@@admin.shell.search"
-              >Rechercher</span
-            >
-            <kbd
-              class="ml-auto shrink-0 font-sans text-[0.8125rem]/4 font-normal whitespace-nowrap text-fg-faint group-data-collapsed/sidebar:hidden @max-[1024px]:hidden"
-              >{{ modifier.key }} K</kbd
-            >
-          </button>
-
-          @if (narrow()) {
-            <button
-              class="${SIDEBAR_ITEM} cursor-pointer"
-              type="button"
-              aria-controls="admin-menu"
-              [attr.aria-expanded]="menuOpen()"
-              (click)="toggleMenu()"
-            >
-              <ng-icon [svg]="menuOpen() ? icons.close : icons.menu" size="16" aria-hidden="true" />
-              <span class="whitespace-nowrap" i18n="@@admin.shell.menu">Menu</span>
-            </button>
-          }
-
-          <!--
-            Above 1024 px the wrapper is transparent to the sidebar's column. Below, it is the menu
-            unfolded under the bar: hidden until the menu button opens it, closed by each navigation.
-          -->
-          <div
-            id="admin-menu"
-            class="contents @max-[1024px]:flex @max-[1024px]:basis-full @max-[1024px]:flex-col @max-[1024px]:gap-3 @max-[1024px]:pt-1 @max-[1024px]:pb-2 @max-[1024px]:not-data-open:hidden"
-            [attr.data-open]="menuOpen() ? '' : null"
-          >
-            <app-admin-nav [groups]="linkGroups" [rail]="rail()" [unread]="inboxSummary.count()" />
-            @if (projectNavigation.callState().error) {
-              <p
-                role="alert"
-                class="text-xs text-danger-ink group-data-collapsed/sidebar:sr-only"
-                i18n="@@admin.shell.projectsUnavailable"
-              >
-                Recherche d’articles indisponible.
-              </p>
-              <button
-                uiBtn
-                variant="ghost"
-                size="xs"
-                type="button"
-                class="self-start group-data-collapsed/sidebar:w-8 group-data-collapsed/sidebar:px-0"
-                uiTooltip="Réessayer les articles"
-                i18n-uiTooltip="@@admin.shell.projectsRetry"
-                tooltipPosition="right"
-                [tooltipDisabled]="!rail()"
-                (click)="loadProjects()"
-              >
-                <ng-icon
-                  class="hidden group-data-collapsed/sidebar:block"
-                  [svg]="icons.retry"
-                  size="14"
-                  aria-hidden="true"
-                />
-                <span
-                  class="group-data-collapsed/sidebar:sr-only"
-                  i18n="@@admin.shell.projectsRetry"
-                  >Réessayer les articles</span
-                >
-              </button>
-            }
-
-            <div
-              class="flex flex-col gap-1 @max-[1024px]:border-t @max-[1024px]:border-border @max-[1024px]:pt-2"
-            >
-              <a
-                class="${SIDEBAR_ITEM} @max-[1024px]:h-10"
-                [href]="siteHref"
-                target="_blank"
-                rel="noopener"
-                uiTooltip="Voir le site"
-                i18n-uiTooltip="@@admin.shell.viewSite"
-                tooltipPosition="right"
-                [tooltipDisabled]="!rail()"
-              >
-                <ng-icon
-                  class="mx-1.5 shrink-0"
-                  [svg]="icons.site"
-                  size="16"
-                  strokeWidth="2.25"
-                  aria-hidden="true"
-                />
-                <span
-                  class="whitespace-nowrap group-data-collapsed/sidebar:sr-only"
-                  i18n="@@admin.shell.viewSite"
-                  >Voir le site</span
-                >
-              </a>
-              <!-- Icon buttons, stacked in the rail. -->
-              <div
-                class="flex items-center gap-1 group-data-collapsed/sidebar:flex-col @max-[1024px]:border-t @max-[1024px]:border-border @max-[1024px]:pt-2"
-              >
-                <!-- The site's own preference (ThemeService): one choice for the admin and the public pages. -->
-                <button
-                  #themeTrigger
-                  class="${SIDEBAR_ITEM} ${SIDEBAR_ACTION}"
-                  type="button"
-                  align="start"
-                  [uiTooltip]="themeLabel()"
-                  [tooltipPosition]="rail() ? 'right' : 'top'"
-                  [tooltipDisabled]="narrow()"
-                  [uiDropdownMenuTrigger]="themeMenu"
-                  [attr.aria-label]="themeLabel()"
-                >
-                  <ng-icon [svg]="themeIcons[theme.mode()]" size="16" aria-hidden="true" />
-                  <span class="${SIDEBAR_ACTION_LABEL}" i18n="@@layout.theme">Thème</span>
-                </button>
-                <ng-template #themeMenu>
-                  <div uiDropdownMenuContent class="min-w-40">
-                    <div
-                      uiDropdownMenuRadioGroup
-                      [value]="theme.mode()"
-                      (valueChange)="setTheme($event, themeTrigger)"
-                    >
-                      @for (option of themes; track option.value) {
-                        <button uiDropdownMenuRadioItem type="button" [value]="option.value">
-                          <ui-dropdown-menu-item-indicator />
-                          <ng-icon [svg]="themeIcons[option.value]" size="14" aria-hidden="true" />
-                          {{ option.label }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-                </ng-template>
-                <!--
-                  Each locale is a separate build (French at /fr/, English at /en/): choosing the other
-                  one loads the same admin address from it.
-                -->
-                <button
-                  class="${SIDEBAR_ITEM} ${SIDEBAR_ACTION}"
-                  type="button"
-                  align="start"
-                  [uiTooltip]="languageLabel()"
-                  [tooltipPosition]="rail() ? 'right' : 'top'"
-                  [tooltipDisabled]="narrow()"
-                  [uiDropdownMenuTrigger]="languageMenu"
-                  [attr.aria-label]="languageName()"
-                >
-                  <!-- The space keeps the code and the word apart, as in the accessible name. -->
-                  <span>{{ languageCode }}</span
-                  >&ngsp;<span class="${SIDEBAR_ACTION_LABEL}" i18n="@@layout.language"
-                    >Langue</span
-                  >
-                </button>
-                <ng-template #languageMenu>
-                  <div uiDropdownMenuContent class="min-w-40">
-                    <div
-                      uiDropdownMenuRadioGroup
-                      [value]="locale"
-                      (valueChange)="switchLanguage($event)"
-                    >
-                      @for (option of languages; track option.value) {
-                        <button
-                          uiDropdownMenuRadioItem
-                          type="button"
-                          [value]="option.value"
-                          [attr.lang]="option.value"
-                        >
-                          <ui-dropdown-menu-item-indicator />
-                          {{ option.label }}
-                        </button>
-                      }
-                    </div>
-                  </div>
-                </ng-template>
-                <button
-                  class="${SIDEBAR_ITEM} ${SIDEBAR_ACTION} ml-auto group-data-collapsed/sidebar:ml-0"
-                  type="button"
-                  uiTooltip="Se déconnecter"
-                  i18n-uiTooltip="@@admin.shell.logout"
-                  [tooltipPosition]="rail() ? 'right' : 'top'"
-                  [tooltipDisabled]="narrow()"
-                  (click)="logout()"
-                >
-                  <ng-icon [svg]="icons.logout" size="16" aria-hidden="true" />
-                  <span class="${SIDEBAR_ACTION_LABEL}" i18n="@@admin.shell.logout"
-                    >Se déconnecter</span
-                  >
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        @if (!narrow()) {
+          <ng-container [ngTemplateOutlet]="sidebar" />
+        }
 
         <!-- Inside the complementary landmark, along its edge, for the axe region rule. -->
         @if (!narrow() && !rail()) {
@@ -395,7 +152,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
             #sidebarHandle
             label="Redimensionner la barre latérale"
             i18n-label="@@admin.shell.resizeSidebar"
-            class="bg-transparent outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg @max-[1024px]:hidden"
+            class="outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg"
             step="16px"
             (dblclick)="resetSidebar(sidebarGroup, sidebarHandle)"
           />
@@ -415,6 +172,43 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
       </main>
     </div>
 
+    <!-- One content for both places: the panel of a wide window and the side sheet of a narrow one. -->
+    <ng-template #sidebar>
+      <app-admin-sidebar
+        [groups]="linkGroups"
+        [rail]="rail()"
+        [unread]="inboxSummary.count() ?? 0"
+        [siteHref]="siteHref"
+        (searchRequested)="openPalette()"
+        (shortcutsRequested)="openShortcuts()"
+        (logoutRequested)="logout()"
+      >
+        @if (projectNavigation.callState().error) {
+          <div uiSidebarGroup>
+            <p
+              role="alert"
+              class="px-2 pb-1 text-[0.8125rem]/5 text-danger-ink group-data-[collapsible=icon]/sidebar:sr-only"
+              i18n="@@admin.shell.projectsUnavailable"
+            >
+              Recherche d’articles indisponible.
+            </p>
+            <button
+              uiSidebarMenuButton
+              type="button"
+              uiTooltip="Réessayer les articles"
+              i18n-uiTooltip="@@admin.shell.projectsRetry"
+              tooltipPosition="right"
+              [tooltipDisabled]="!rail()"
+              (click)="loadProjects()"
+            >
+              <ng-icon [svg]="icons.retry" size="16" aria-hidden="true" />
+              <span i18n="@@admin.shell.projectsRetry">Réessayer les articles</span>
+            </button>
+          </div>
+        }
+      </app-admin-sidebar>
+    </ng-template>
+
     <app-command-palette
       [links]="links"
       [projects]="projectNavigation.items()"
@@ -425,7 +219,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
       (shortcutsSelected)="openShortcuts()"
     />
     <app-shortcuts-dialog />
-    <!-- Bottom right: clear of the sidebar and of the top bar it becomes on narrow screens. -->
+    <!-- Bottom right: clear of the sidebar. -->
     <ui-toaster position="bottom-right" />
   `,
 })
@@ -525,23 +319,11 @@ export class AdminLayoutComponent {
    * @readonly
    *
    * @description
-   * Whether the sidebar is the narrow top bar, whose unfolded menu labels the footer actions, then
-   * without a tooltip; `false` where `matchMedia` is unavailable.
+   * Whether the sidebar is the side sheet of a narrow window; `false` where `matchMedia` is unavailable.
    *
    * @type {WritableSignal<boolean>}
    */
   protected readonly narrow: WritableSignal<boolean> = signal<boolean>(false);
-
-  /**
-   * Property menuOpen
-   * @readonly
-   *
-   * @description
-   * Whether the narrow top bar's menu is unfolded; each navigation and a wide window close it.
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  protected readonly menuOpen: WritableSignal<boolean> = signal<boolean>(false);
 
   /**
    * Property sidebarState
@@ -560,38 +342,11 @@ export class AdminLayoutComponent {
    * @readonly
    *
    * @description
-   * Whether the sidebar shows as its 56 px icon rail: collapsed, from 1024 px up.
+   * Whether the sidebar shows as its icon rail: collapsed, from 1024 px up.
    *
    * @type {Signal<boolean>}
    */
   protected readonly rail: Signal<boolean> = this.sidebarState.rail;
-
-  /**
-   * Property iconOnly
-   * @readonly
-   *
-   * @description
-   * Whether the search entry shows its icon only (top bar or rail) and then carries a tooltip; the
-   * sections and the site link keep their labels in the narrow menu and carry one in the rail only.
-   *
-   * @type {Signal<boolean>}
-   */
-  protected readonly iconOnly: Signal<boolean> = computed<boolean>(
-    (): boolean => this.narrow() || this.rail(),
-  );
-
-  /**
-   * Property tooltipSide
-   * @readonly
-   *
-   * @description
-   * Side of the search entry's tooltip: beside the rail, below the top bar.
-   *
-   * @type {Signal<OverlaySide>}
-   */
-  protected readonly tooltipSide: Signal<OverlaySide> = computed<OverlaySide>((): OverlaySide =>
-    this.rail() ? 'right' : 'bottom',
-  );
 
   /**
    * Property sidebarPanel
@@ -616,6 +371,39 @@ export class AdminLayoutComponent {
    */
   private readonly layouts: ResizableLayoutService =
     inject<ResizableLayoutService>(ResizableLayoutService);
+
+  /**
+   * Property sidebarContent
+   * @readonly
+   *
+   * @description
+   * Content of the sidebar, shown by the panel or by the side sheet.
+   *
+   * @type {Signal<TemplateRef<unknown>>}
+   */
+  private readonly sidebarContent: Signal<TemplateRef<unknown>> =
+    viewChild.required<TemplateRef<unknown>>('sidebar');
+
+  /**
+   * Property sheets
+   * @readonly
+   *
+   * @description
+   * Opens the side sheet of a narrow window.
+   *
+   * @type {SheetService}
+   */
+  private readonly sheets: SheetService = inject<SheetService>(SheetService);
+
+  /**
+   * Property sheet
+   *
+   * @description
+   * Open side sheet of the sidebar, if any.
+   *
+   * @type {DialogRef<unknown, unknown> | null}
+   */
+  private sheet: DialogRef<unknown, unknown> | null = null;
 
   /**
    * Property sidebarLayout
@@ -655,17 +443,6 @@ export class AdminLayoutComponent {
   );
 
   /**
-   * Property modifier
-   * @readonly
-   *
-   * @description
-   * Platform modifier of the palette shortcut, `Ctrl` or `⌘`.
-   *
-   * @type {ModifierKeyService}
-   */
-  protected readonly modifier: ModifierKeyService = inject<ModifierKeyService>(ModifierKeyService);
-
-  /**
    * Property linkGroups
    * @readonly
    *
@@ -688,22 +465,12 @@ export class AdminLayoutComponent {
    * @readonly
    *
    * @description
-   * Lucide icons of the sidebar actions.
+   * Lucide icon of the retry of the articles.
+   *
+   * @type {{ readonly retry: typeof lucideRotateCw }}
    */
-  protected readonly icons: {
-    readonly close: typeof lucideX;
-    readonly logout: typeof lucideLogOut;
-    readonly menu: typeof lucideMenu;
-    readonly retry: typeof lucideRotateCw;
-    readonly search: typeof lucideSearch;
-    readonly site: typeof lucideExternalLink;
-  } = {
-    close: lucideX,
-    logout: lucideLogOut,
-    menu: lucideMenu,
+  protected readonly icons: { readonly retry: typeof lucideRotateCw } = {
     retry: lucideRotateCw,
-    search: lucideSearch,
-    site: lucideExternalLink,
   } as const;
 
   /**
@@ -718,31 +485,6 @@ export class AdminLayoutComponent {
   protected readonly locale: Language = inject<string>(LOCALE_ID).startsWith('en') ? 'en' : 'fr';
 
   /**
-   * Property languages
-   * @readonly
-   *
-   * @description
-   * Choices of the « Langue » menu, each named in its own language, as in the public footer.
-   *
-   * @type {readonly { readonly value: Language; readonly label: string }[]}
-   */
-  protected readonly languages: readonly { readonly value: Language; readonly label: string }[] = [
-    { value: 'fr', label: 'Français' },
-    { value: 'en', label: 'English' },
-  ];
-
-  /**
-   * Property languageCode
-   * @readonly
-   *
-   * @description
-   * Current language on the trigger of the « Langue » menu, `FR` or `EN`.
-   *
-   * @type {string}
-   */
-  protected readonly languageCode: string = this.locale.toUpperCase();
-
-  /**
    * Property siteHref
    * @readonly
    *
@@ -753,44 +495,6 @@ export class AdminLayoutComponent {
    */
   protected readonly siteHref: string = `/${this.locale}/`;
 
-  /**
-   * Property theme
-   * @readonly
-   *
-   * @description
-   * Theme preference shared with the public pages.
-   *
-   * @type {ThemeService}
-   */
-  protected readonly theme: ThemeService = inject<ThemeService>(ThemeService);
-
-  /**
-   * Property themes
-   * @readonly
-   *
-   * @description
-   * Choices of the « Thème » menu, with the public menu's messages.
-   */
-  protected readonly themes: readonly { readonly value: ThemeMode; readonly label: string }[] = [
-    { value: 'system', label: $localize`:@@layout.themeSystem:Système` },
-    { value: 'dark', label: $localize`:@@layout.themeDark:Sombre` },
-    { value: 'light', label: $localize`:@@layout.themeLight:Clair` },
-  ];
-
-  /**
-   * Property themeIcons
-   * @readonly
-   *
-   * @description
-   * Icon of each preference, as in the public menu.
-   *
-   * @type {Readonly<Record<ThemeMode, string>>}
-   */
-  protected readonly themeIcons: Readonly<Record<ThemeMode, string>> = {
-    system: lucideMonitor,
-    dark: lucideMoon,
-    light: lucideSun,
-  };
   // #endregion
 
   // #region Constructor
@@ -811,6 +515,10 @@ export class AdminLayoutComponent {
       this.narrow.asReadonly(),
       computed<string | null>((): string | null => this.sidebarPanel()?.id ?? null),
     );
+    effect((): void => {
+      const open: boolean = this.sidebarState.sheetOpen();
+      untracked((): void => (open ? this.openSidebar() : this.sheet?.close()));
+    });
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -818,9 +526,16 @@ export class AdminLayoutComponent {
         takeUntilDestroyed(),
       )
       .subscribe(() => {
-        this.menuOpen.set(false);
+        this.sidebarState.closeSheet();
         void this.inboxSummary.refresh();
       });
+    // The entry of the page already shown navigates nowhere: it still dismisses the side sheet.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationSkipped),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.sidebarState.closeSheet());
     effect((onCleanup): void => {
       if (!this.inboxSummary.callState().error) return;
       const id: string = untracked(() =>
@@ -839,6 +554,8 @@ export class AdminLayoutComponent {
       onCleanup((): void => this.toasts.dismiss(id));
     });
     const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
+    // The sheet lives in the overlay container: a logout from it would leave it over the login page.
+    destroyRef.onDestroy((): void => this.sheet?.close());
     this.watchWidth(destroyRef);
     this.watchScrollbar(destroyRef);
   }
@@ -846,26 +563,45 @@ export class AdminLayoutComponent {
 
   // #region Methods
   /**
+   * Method openSidebar
+   * @method openSidebar
+   *
+   * @description
+   * Shows the sidebar in a side sheet, over the page of a narrow window.
+   *
+   * @returns {void}
+   */
+  private openSidebar(): void {
+    if (this.sheet) return;
+    const sheet: DialogRef<unknown, unknown> = this.sheets.open(this.sidebarContent(), {
+      side: 'left',
+      // The close button stands on the line of the name, which leaves it the room (`AdminSidebarComponent`).
+      class:
+        'w-72 max-w-[85vw] gap-0 bg-surface p-0 *:data-[slot=dialog-close]:top-2.5 *:data-[slot=dialog-close]:right-2 pointer-coarse:*:data-[slot=dialog-close]:top-2',
+      ariaLabel: $localize`:@@admin.shell.menu:Menu`,
+    });
+    this.sheet = sheet;
+    sheet.closed.subscribe((): void => {
+      this.sheet = null;
+      this.sidebarState.closeSheet();
+    });
+  }
+
+  /**
    * Method openPalette
    * @method openPalette
    *
    * @description
-   * Opens the command palette from the sidebar's search entry.
+   * Opens the command palette from the sidebar's search entry. The side sheet closes first and gives the focus back to
+   * the button of the page bar, where the palette then returns it.
    */
   protected openPalette(): void {
-    this.menuOpen.set(false);
-    this.palette().open();
-  }
-
-  /**
-   * Method toggleMenu
-   * @method toggleMenu
-   *
-   * @description
-   * Unfolds or folds the narrow top bar's menu.
-   */
-  protected toggleMenu(): void {
-    this.menuOpen.update((open: boolean): boolean => !open);
+    if (!this.sheet) {
+      this.palette().open();
+      return;
+    }
+    this.sheet.closed.subscribe((): void => this.palette().open());
+    this.sidebarState.closeSheet();
   }
 
   /**
@@ -917,96 +653,6 @@ export class AdminLayoutComponent {
   }
 
   /**
-   * Method themeLabel
-   * @method themeLabel
-   *
-   * @description
-   * Name of the current preference, for the menu button and its tooltip.
-   *
-   * @returns {string} Label.
-   */
-  protected themeLabel(): string {
-    const mode: string =
-      this.themes.find((option) => option.value === this.theme.mode())?.label ?? '';
-    return $localize`:@@admin.shell.themeLabel:Thème\u00a0: ${mode}:mode:`;
-  }
-
-  /**
-   * Method languageLabel
-   * @method languageLabel
-   *
-   * @description
-   * Tooltip of the language trigger, which shows a two-letter code: the menu's name and the current
-   * language.
-   *
-   * @returns {string} « Langue : Français » in French, "Language: English" in English.
-   */
-  protected languageLabel(): string {
-    return $localize`:@@admin.shell.languageLabel:Langue\u00a0: ${this.languageOption()}:language:`;
-  }
-
-  /**
-   * Method languageName
-   * @method languageName
-   *
-   * @description
-   * Accessible name of the language trigger. It starts with the code the trigger shows, so that voice
-   * control reaches it by what is on screen (WCAG 2.5.3).
-   *
-   * @returns {string} « FR Langue : Français » in French, "EN Language: English" in English.
-   */
-  protected languageName(): string {
-    return $localize`:@@admin.shell.languageName:${this.languageCode}:code: Langue\u00a0: ${this.languageOption()}:language:`;
-  }
-
-  /**
-   * Method languageOption
-   * @method languageOption
-   *
-   * @description
-   * Name of the current language, in that language.
-   *
-   * @returns {string} « Français » or "English".
-   */
-  private languageOption(): string {
-    return this.languages.find((option) => option.value === this.locale)?.label ?? '';
-  }
-
-  /**
-   * Method switchLanguage
-   * @method switchLanguage
-   *
-   * @description
-   * Loads the same administration address from the other locale build (`/fr/admin/…` ↔
-   * `/en/admin/…`, `localeUrl`), as the public layout does. A full document load is needed, each
-   * locale being a separate build; the session survives it (the refresh cookie is not tied to the
-   * locale path).
-   *
-   * @param {unknown} language - Value chosen in the menu.
-   */
-  protected switchLanguage(language: unknown): void {
-    if ((language !== 'fr' && language !== 'en') || language === this.locale) return;
-    this.document.location.assign(localeUrl(this.router.url, language));
-  }
-
-  /**
-   * Method setTheme
-   * @method setTheme
-   *
-   * @description
-   * Applies a preference chosen in the menu. The new theme opens in a circle from the menu trigger,
-   * as on the public pages (`ThemeService.set`, mockup `data-ob-vt`).
-   *
-   * @param {unknown} mode - Value of the radio group.
-   * @param {Element} origin - Theme menu trigger, centre of the transition.
-   *
-   * @returns {void}
-   */
-  protected setTheme(mode: unknown, origin: Element): void {
-    if (mode === 'system' || mode === 'dark' || mode === 'light') this.theme.set(mode, origin);
-  }
-
-  /**
    * Method logout
    * @method logout
    *
@@ -1048,7 +694,7 @@ export class AdminLayoutComponent {
    * @method toggleShortcut
    *
    * @description
-   * Collapses or expands the sidebar on `[` outside fields and dialogs, from 1024 px up. The key is
+   * Collapses or expands the sidebar on `[` outside fields and dialogs, or opens its side sheet below 1024 px. The key is
    * matched on the character produced, Shift and Alt included (AZERTY layouts type `[` with AltGr or
    * Option); Ctrl and Cmd combinations are left to the browser, except Windows' AltGr, which reports
    * Ctrl and Alt together.
@@ -1064,7 +710,6 @@ export class AdminLayoutComponent {
       event.defaultPrevented ||
       event.metaKey ||
       (event.ctrlKey && !altGraph) ||
-      !this.sidebarState.available() ||
       target?.closest(
         'input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"]',
       )
@@ -1144,7 +789,7 @@ export class AdminLayoutComponent {
     this.narrow.set(query.matches);
     const listener: (event: MediaQueryListEvent) => void = (event: MediaQueryListEvent): void => {
       this.narrow.set(event.matches);
-      if (!event.matches) this.menuOpen.set(false);
+      if (!event.matches) this.sidebarState.closeSheet();
     };
     query.addEventListener('change', listener);
     destroyRef.onDestroy(() => query.removeEventListener('change', listener));

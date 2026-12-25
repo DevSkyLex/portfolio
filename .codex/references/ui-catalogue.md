@@ -51,12 +51,16 @@ Radii (D43): `rounded-2xs|xs|sm|md|lg|xl|2xl` = 2, 4, 6, 8, 10, 12, 20 px by ele
 (`--radius-*: initial`). `xs` kbd, badges, checkboxes, inline code; `sm` h-7/h-8 controls (a field or
 select shrunk with `h-8 rounded-sm`, the tools of a toolbar), menu options, sidebar entries, tab triggers;
 `md` fields, select triggers, input groups (h-9 to h-11); `lg` menus, select lists, popovers; `xl`
-cards, dialogs, toasts, the article editor, large previews; `2xl` the tiles (site and administration, D36) and
+cards, dialogs, toasts, the article editor, large previews; `2xl` the tiles of the public site and
 the consent banner. Buttons are pills at
 every size, `size="xs"` and the icon sizes `icon-xs` / `icon-sm` included (D59). Nesting: an element hugging a rounded container
 with a gap of 8 px or less (edge to edge, border included) takes the container radius minus the gap, so
 menu panels pad `p-[3px]` inside their border (`lg` = `sm` + 4); with 16 px or more of padding the size
-scale wins. Menus share one compact density (`min-h-8 px-2 text-[13px]/5` options). An admin
+scale wins. Menus share one compact density (`min-h-8 px-2 text-[13px]/5` options). The administration (D36) has no grain and no box in a
+box: a list is `ui-data-table` with `[framed]="false"` from edge to edge, settings and forms are a `uiSettings` stack of
+`uiSettingsSection` apart by hairlines (`SETTINGS_IMPORTS`; `layout="stacked"` beside a side panel, `size="sm"` inside one),
+a report is `uiCard variant="outline" size="sm"` (`uiCardContent flush` for a table), rows are `uiItem`, the sidebar is made of
+the `uiSidebar*` parts; `uiTile` is for public pages only. An admin
 page has one bar, `ui-page-header` (`PAGE_HEADER_IMPORTS`, D43): sticky, 56 px high or 96 px with tabs, it renders
 the sidebar trigger itself and only what its slots take (`a[uiPageHeaderBack]` for the parent list,
 `uiPageHeaderTitle`, `uiPageHeaderMeta`, `uiPageHeaderActions` with `xs` buttons, `uiPageHeaderTabs`); what
@@ -71,7 +75,7 @@ default, `md` 24 px), a leading dot or icon taking a smaller start padding; ever
 icon goes through it, never hand-made markup; a list of short strings (technology keys) is a
 `ui-tags-input` (`FormValueControl<readonly string[]>`, outlined badges with a remove button, Enter
 or a separator commits, Backspace twice removes the last tag, `maxTags`, `maxTagLength`, `normalize`,
-`mono`, `size` `sm` 32 px or `md` 36 px), never a comma-separated text field; an empty state is `uiEmpty` (icon tile, title, description, actions, centred: the one centred
+`mono`, `size` `sm` 32 px or `md` 36 px), never a comma-separated text field; an empty state is `uiEmpty` (icon in a bordered square, title, description, actions, centred: the one centred
 text of the admin) whose `layout` follows its position: `fill` when nothing follows it in its page
 column (remaining height, content centred in it), `inline` (default) when something follows it
 (compact, centred horizontally only), `panel` when it is the only content of a bounded pane or frame

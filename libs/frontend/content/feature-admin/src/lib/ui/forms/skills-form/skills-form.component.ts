@@ -56,11 +56,10 @@ import {
   FieldComponent,
   FieldSetDirective,
   focusFirstError,
-  KeyComponent,
   SaveBarComponent,
-  SETTINGS_SECTION,
+  ITEM_IMPORTS,
+  SETTINGS_IMPORTS,
   SORTABLE_IMPORTS,
-  TileDirective,
   TooltipDirective,
   type ContentLocale,
   type SortableMove,
@@ -102,6 +101,8 @@ const SHOWN_TECHS: number = 6;
 @Component({
   selector: 'content-skills-form',
   imports: [
+    SETTINGS_IMPORTS,
+    ITEM_IMPORTS,
     BilingualFieldComponent,
     ButtonDirective,
     CollapsibleContentComponent,
@@ -111,14 +112,12 @@ const SHOWN_TECHS: number = 6;
     FieldComponent,
     FieldSetDirective,
     FormField,
-    KeyComponent,
     NgIcon,
     RouterLink,
     SaveBarComponent,
     SORTABLE_IMPORTS,
     TechIconComponent,
     TechPickerComponent,
-    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -210,17 +209,6 @@ export class SkillsFormComponent {
    * @type {typeof SKILL_GROUP_LIMITS}
    */
   protected readonly limits: typeof SKILL_GROUP_LIMITS = SKILL_GROUP_LIMITS;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property link

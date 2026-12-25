@@ -1,6 +1,7 @@
 <ui-data-table
   [caption]="collectionLabel"
   density="compact"
+  [framed]="false"
   activatable
   selectable
   resizableColumns
@@ -38,8 +39,15 @@
             decoding="async"
             [src]="src"
           />
-          <!-- A dark capture would melt into a dark tile without its edge. -->
+          <!-- A dark capture would melt into a dark page without its edge. -->
           <span class="absolute inset-0 rounded-[inherit] inset-ring inset-ring-fg/10"></span>
+        } @else {
+          <ng-icon
+            class="absolute inset-0 m-auto text-fg-faint"
+            [svg]="icons.image"
+            size="16"
+            aria-hidden="true"
+          />
         }
       </span>
       <div class="min-w-0 flex-1">
@@ -306,7 +314,9 @@
   <ng-template uiDataTableEmpty let-layout>
     <div uiEmpty [layout]="layout">
       <div uiEmptyHeader>
-        <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
+        <div uiEmptyMedia variant="icon">
+          <ng-icon [svg]="icons.empty" size="20" aria-hidden="true" />
+        </div>
         <p uiEmptyTitle i18n="@@admin.articles.empty.title">Aucun article</p>
         <p uiEmptyDescription i18n="@@admin.articles.empty.description">
           Créez un article, classez-le dans une catégorie et publiez-le quand il est prêt.

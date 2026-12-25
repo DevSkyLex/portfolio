@@ -638,9 +638,9 @@
   }
 }
 
-/* Side room of an administration page, whose content stops at 96rem (D36): 32px, 16px under 640px of page. */
+/* Side room of an administration page, whose content takes the whole width (D36): 24px, 16px under 640px of page. */
 @utility gutter {
-  padding-inline: max(2rem, calc((100% - 96rem) / 2 + 2rem));
+  padding-inline: 1.5rem;
 
   @container (width < 640px) {
     padding-inline: 1rem;

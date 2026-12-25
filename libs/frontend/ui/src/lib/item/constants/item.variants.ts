@@ -4,7 +4,8 @@ import { cva, type VariantProps } from 'class-variance-authority';
  * Constant itemVariants
  *
  * @description
- * Defines the item row's default, outline and muted appearances and its small or medium spacing.
+ * Defines the item row's default, outline and muted appearances and its small or medium spacing. `row` is one line of
+ * a list apart from the next by a hairline, without corners.
  */
 export const itemVariants = cva(
   [
@@ -18,6 +19,7 @@ export const itemVariants = cva(
         default: 'bg-transparent [a&]:hover:bg-surface-raised',
         outline: 'border-border [a&]:hover:border-border-hover [a&]:hover:bg-surface-raised',
         muted: 'bg-surface-raised [a&]:hover:bg-surface-hover',
+        row: 'rounded-none border-x-0 border-t-0 border-b-border bg-transparent [a&]:hover:bg-surface-hover',
       },
       size: {
         sm: 'gap-2.5 px-4 py-3',

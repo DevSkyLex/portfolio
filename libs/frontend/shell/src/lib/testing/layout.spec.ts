@@ -127,6 +127,24 @@ const flush: () => Promise<unknown> = (): Promise<unknown> =>
 // The legal pages spell their date with the French locale data, which the French build registers.
 registerLocaleData(localeFr);
 
+/**
+ * Function logOut
+ *
+ * @description
+ * Opens the menu at the top of the sidebar and chooses « Se déconnecter ».
+ *
+ * @param {ComponentFixture<AdminLayoutComponent>} fixture - Rendered administration layout.
+ * @returns {Promise<void>} Once the choice is made.
+ */
+async function logOut(fixture: ComponentFixture<AdminLayoutComponent>): Promise<void> {
+  const root: HTMLElement = fixture.nativeElement;
+  root.querySelector<HTMLButtonElement>('aside [data-slot="sidebar-header"] button')?.click();
+  await fixture.whenStable();
+  [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    .find((item: HTMLElement): boolean => !!item.textContent?.includes('déconnecter'))
+    ?.click();
+}
+
 describe('SiteLayoutComponent', () => {
   beforeEach(() => {
     // jsdom has no modal dialogs.
@@ -492,9 +510,7 @@ describe('admin area', () => {
     expect(document.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
       'noindex, nofollow',
     );
-    [...root.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('déconnecter'))
-      ?.click();
+    await logOut(fixture);
     TestBed.inject<HttpTestingController>(HttpTestingController)
       .expectOne('/api/auth/logout')
       .flush(null, { status: 204, statusText: 'No Content' });
@@ -633,11 +649,7 @@ describe('admin area', () => {
       .expectOne((r) => r.url === '/api/contact/admin/messages')
       .flush({ member: [], totalItems: 0 });
     await fixture.whenStable();
-    const root: HTMLElement = fixture.nativeElement;
-    const button: HTMLButtonElement | undefined = [...root.querySelectorAll('button')].find((b) =>
-      b.textContent?.includes('déconnecter'),
-    );
-    button?.click();
+    await logOut(fixture);
     backend.expectOne('/api/auth/logout').flush(null, { status: 503, statusText: 'Unavailable' });
     await flush();
     await fixture.whenStable();
@@ -645,7 +657,7 @@ describe('admin area', () => {
     expect(document.querySelector('[data-slot="toast"][data-type="error"]')?.textContent).toContain(
       'La déconnexion n’a pas été confirmée. Réessayez.',
     );
-    button?.click();
+    await logOut(fixture);
     backend.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
     await flush();
     await fixture.whenStable();

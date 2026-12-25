@@ -3,6 +3,8 @@ import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import {
   type EmptyAppearance,
   type EmptyLayout,
+  type EmptyMediaVariant,
+  emptyMediaVariants,
   emptyVariants,
 } from '@internal/ui/lib/empty/constants/empty.variants';
 
@@ -11,7 +13,7 @@ import {
  * @class EmptyDirective
  *
  * @description
- * Container of an empty collection or result (shadcn « Empty »): an optional icon tile, a title, a
+ * Container of an empty collection or result (shadcn « Empty »): an optional icon, a title, a
  * description and actions, centred (the owner's exception to the admin's left-aligned text, D36 empty
  * state revision). Its `layout` follows its position (`emptyVariants`): `fill` when nothing follows it
  * in its page column, `inline` when something does, `panel` when it is the only content of a bounded
@@ -120,7 +122,8 @@ export class EmptyHeaderDirective {
  * @class EmptyMediaDirective
  *
  * @description
- * Decorative media over the title of an empty state: its icon on a large key (`ui-key size="lg"`, D59).
+ * Decorative media over the title of an empty state: an icon in a bordered square (`variant="icon"`), the look of the
+ * administration (D36), or a large key on the public site (`ui-key size="lg"`, D59).
  */
 @Directive({
   selector: '[uiEmptyMedia]',
@@ -132,6 +135,17 @@ export class EmptyHeaderDirective {
 })
 export class EmptyMediaDirective {
   // #region Properties
+  /**
+   * Property variant
+   * @readonly
+   *
+   * @description
+   * `default`, or `icon` for one icon in a hairline frame.
+   *
+   * @type {InputSignal<EmptyMediaVariant>}
+   */
+  public readonly variant: InputSignal<EmptyMediaVariant> = input<EmptyMediaVariant>('default');
+
   /**
    * Property class
    * @readonly
@@ -153,7 +167,7 @@ export class EmptyMediaDirective {
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>(() =>
-    cn('mb-4 flex shrink-0 items-center justify-center', this.class()),
+    cn(emptyMediaVariants({ variant: this.variant() }), this.class()),
   );
   // #endregion
 }

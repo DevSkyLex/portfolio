@@ -1,17 +1,11 @@
 import {
   type InputSignal,
   type Signal,
-  type WritableSignal,
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  DOCUMENT,
-  afterNextRender,
   computed,
   contentChild,
-  inject,
   input,
-  signal,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucideChevronRight } from '@ng-icons/lucide';
@@ -28,8 +22,7 @@ import { SidebarTriggerComponent } from '@internal/ui/lib/sidebar/sidebar.compon
  * enclosing layout (which renders nothing without a sidebar to toggle), the `uiPageHeaderBack` link to
  * the parent list followed by a chevron, the `uiPageHeaderTitle` heading, one muted `uiPageHeaderMeta`
  * line and, at the end, the `uiPageHeaderActions`, then an optional row of `uiPageHeaderTabs`. It
- * renders no text of its own, and pages draw no other bar. Its hairline shows once the page has scrolled under it: at
- * rest the title stands on the page, as on the public site (D59).
+ * renders no text of its own, and pages draw no other bar. Its hairline meets the one of the sidebar (D36).
  *
  * Its height, bottom hairline included, is 56 px (`3.5rem`) and 96 px (`6rem`) with tabs: whatever a
  * page sticks under it uses these offsets (`--data-table-sticky-top`, a side panel, a toolbar), and its
@@ -46,7 +39,6 @@ import { SidebarTriggerComponent } from '@internal/ui/lib/sidebar/sidebar.compon
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class]': 'classes()',
-    '[attr.data-scrolled]': 'scrolled() ? "" : null',
     'data-slot': 'page-header',
   },
   template: `
@@ -127,34 +119,7 @@ export class PageHeaderComponent {
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
-    cn(
-      'sticky top-0 z-20 block shrink-0 border-b border-transparent bg-surface transition-colors duration-(--dur-pop) ease-orbit data-scrolled:border-border motion-reduce:transition-none',
-      this.class(),
-    ),
+    cn('sticky top-0 z-20 block shrink-0 border-b border-border bg-surface', this.class()),
   );
-
-  /** Whether the page has scrolled under the bar. */
-  protected readonly scrolled: WritableSignal<boolean> = signal<boolean>(false);
-  // #endregion
-
-  // #region Constructor
-  /**
-   * Constructor
-   * @constructor
-   *
-   * @description
-   * Follows the scroll of the window, the one that moves the pages of an application.
-   */
-  public constructor() {
-    const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
-    const view: (Window & typeof globalThis) | null = inject<Document>(DOCUMENT).defaultView;
-    afterNextRender((): void => {
-      if (!view) return;
-      const read = (): void => this.scrolled.set(view.scrollY > 0);
-      read();
-      view.addEventListener('scroll', read, { passive: true });
-      destroyRef.onDestroy((): void => view.removeEventListener('scroll', read));
-    });
-  }
   // #endregion
 }

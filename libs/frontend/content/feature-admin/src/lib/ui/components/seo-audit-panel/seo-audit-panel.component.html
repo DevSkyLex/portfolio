@@ -1,132 +1,135 @@
-<section class="flex flex-col gap-5" aria-labelledby="audit-summary">
-  <div uiTile class="animate-arrive motion-reduce:animate-none" [class]="tile.tile">
-    <content-seo-section-header
-      headingId="audit-summary"
-      heading="Synthèse de l’audit"
-      i18n-heading="@@admin.dashboard.audit.summary"
-      description="Problèmes relevés sur les textes de recherche, les images et les traductions des articles publiés."
-      i18n-description="@@admin.dashboard.audit.summaryHint"
-    />
-    <content-seo-figure-list [figures]="totals()" />
-  </div>
+<section class="flex flex-col gap-4" aria-labelledby="audit-summary">
+  <content-seo-section-header
+    headingId="audit-summary"
+    heading="Synthèse de l’audit"
+    i18n-heading="@@admin.dashboard.audit.summary"
+    description="Problèmes relevés sur les textes de recherche, les images et les traductions des articles publiés."
+    i18n-description="@@admin.dashboard.audit.summaryHint"
+  />
+  <content-seo-figure-list [figures]="totals()" />
 
   @if (rows().length) {
-    <div class="grid gap-5 @min-[56rem]/dashboard:grid-cols-2">
-      <section
-        uiTile
-        class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
-        [class]="tile.tile"
-        aria-labelledby="audit-projects"
-      >
-        <h3 id="audit-projects" [class]="tile.title">
-          <ng-container i18n="@@admin.dashboard.audit.byProject"
-            >Problèmes par article</ng-container
-          >
-        </h3>
-        <ui-stacked-bars
-          label="Problèmes par article"
-          i18n-label="@@admin.dashboard.audit.byProject"
-          nameHeader="Article"
-          i18n-nameHeader="@@admin.dashboard.audit.project"
-          scale="absolute"
-          [rows]="byProject()"
-          [legend]="severityLegend"
-        />
+    <div class="grid gap-4 @min-[56rem]/dashboard:grid-cols-2">
+      <section uiCard variant="outline" size="sm" aria-labelledby="audit-projects">
+        <div uiCardHeader>
+          <h3 uiCardTitle id="audit-projects">
+            <ng-container i18n="@@admin.dashboard.audit.byProject"
+              >Problèmes par article</ng-container
+            >
+          </h3>
+        </div>
+        <div uiCardContent>
+          <ui-stacked-bars
+            label="Problèmes par article"
+            i18n-label="@@admin.dashboard.audit.byProject"
+            nameHeader="Article"
+            i18n-nameHeader="@@admin.dashboard.audit.project"
+            scale="absolute"
+            [rows]="byProject()"
+            [legend]="severityLegend"
+          />
+        </div>
       </section>
-      <section
-        uiTile
-        class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
-        [class]="tile.tile"
-        aria-labelledby="audit-kinds"
-      >
-        <h3 id="audit-kinds" [class]="tile.title">
-          <ng-container i18n="@@admin.dashboard.audit.byKind">Problèmes par type</ng-container>
-        </h3>
-        <ui-bar-list
-          label="Problèmes par type"
-          i18n-label="@@admin.dashboard.audit.byKind"
-          [items]="byKind()"
-        />
+      <section uiCard variant="outline" size="sm" aria-labelledby="audit-kinds">
+        <div uiCardHeader>
+          <h3 uiCardTitle id="audit-kinds">
+            <ng-container i18n="@@admin.dashboard.audit.byKind">Problèmes par type</ng-container>
+          </h3>
+        </div>
+        <div uiCardContent>
+          <ui-bar-list
+            label="Problèmes par type"
+            i18n-label="@@admin.dashboard.audit.byKind"
+            [items]="byKind()"
+          />
+        </div>
       </section>
     </div>
   }
 </section>
 
-<section uiTile [class]="tile.tile" aria-labelledby="audit-issues">
-  <content-seo-section-header
-    headingId="audit-issues"
-    heading="Problèmes relevés"
-    i18n-heading="@@admin.dashboard.audit.caption"
-    description="Un problème par ligne, le plus grave d’abord&nbsp;; filtrez par gravité ou cherchez un article."
-    i18n-description="@@admin.dashboard.audit.issuesHint"
-  />
-  <ui-data-table
-    resizableColumns
-    distributeColumns
-    columnWidthsKey="portfolio.admin.table.seo-audit"
-    density="comfortable"
-    [framed]="false"
-    [class]="tile.table"
-    caption="Problèmes relevés"
-    i18n-caption="@@admin.dashboard.audit.caption"
-    [data]="rows()"
-    [columns]="columns"
-    [facets]="facets"
-    [rowKey]="rowKey"
-    [columnMenu]="false"
-  >
-    <ng-template uiDataTableCell="gravite" [uiDataTableCellRows]="rows()" let-row>
-      <span class="flex items-center gap-2">
-        <span data-slot="status-icon" [class]="row.status.classes">
-          <ng-icon class="block" [svg]="row.status.icon" size="14" aria-hidden="true" />
+<section uiCard variant="outline" size="sm" aria-labelledby="audit-issues">
+  <div uiCardHeader>
+    <h2 uiCardTitle id="audit-issues">
+      <ng-container i18n="@@admin.dashboard.audit.caption">Problèmes relevés</ng-container>
+    </h2>
+    <p uiCardDescription i18n="@@admin.dashboard.audit.issuesHint">
+      Un problème par ligne, le plus grave d’abord&nbsp;; filtrez par gravité ou cherchez un
+      article.
+    </p>
+  </div>
+  <div uiCardContent flush>
+    <ui-data-table
+      resizableColumns
+      distributeColumns
+      columnWidthsKey="portfolio.admin.table.seo-audit"
+      density="comfortable"
+      [framed]="false"
+      caption="Problèmes relevés"
+      i18n-caption="@@admin.dashboard.audit.caption"
+      [data]="rows()"
+      [columns]="columns"
+      [facets]="facets"
+      [rowKey]="rowKey"
+      [columnMenu]="false"
+    >
+      <ng-template uiDataTableCell="gravite" [uiDataTableCellRows]="rows()" let-row>
+        <span class="flex items-center gap-2">
+          <span data-slot="status-icon" [class]="row.status.classes">
+            <ng-icon class="block" [svg]="row.status.icon" size="14" aria-hidden="true" />
+          </span>
+          <span class="text-fg">{{ row.severityLabel }}</span>
         </span>
-        <span class="text-fg">{{ row.severityLabel }}</span>
-      </span>
-    </ng-template>
+      </ng-template>
 
-    <ng-template uiDataTableCell="langue" [uiDataTableCellRows]="rows()" let-row>
-      @if (row.locale) {
-        <span class="truncate">{{ row.locale }}</span>
-      } @else {
-        <span class="text-fg-faint" aria-hidden="true">—</span>
-        <span class="sr-only" i18n="@@admin.dashboard.audit.noLocale">Toutes les langues</span>
-      }
-    </ng-template>
+      <ng-template uiDataTableCell="langue" [uiDataTableCellRows]="rows()" let-row>
+        @if (row.locale) {
+          <span class="truncate">{{ row.locale }}</span>
+        } @else {
+          <span class="text-fg-faint" aria-hidden="true">—</span>
+          <span class="sr-only" i18n="@@admin.dashboard.audit.noLocale">Toutes les langues</span>
+        }
+      </ng-template>
 
-    <ng-template uiDataTableCell="projet" [uiDataTableCellRows]="rows()" let-row>
-      <a
-        class="block max-w-56 truncate py-0.5 font-medium whitespace-nowrap text-fg outline-2 outline-offset-2 outline-transparent hover:underline focus-visible:rounded-xs focus-visible:outline-accent/55"
-        [routerLink]="['/admin/articles', row.projectId]"
-        >{{ row.project }}</a
-      >
-    </ng-template>
+      <ng-template uiDataTableCell="projet" [uiDataTableCellRows]="rows()" let-row>
+        <a
+          class="block max-w-56 truncate py-0.5 font-medium whitespace-nowrap text-fg outline-2 outline-offset-2 outline-transparent hover:underline focus-visible:rounded-xs focus-visible:outline-accent/55"
+          [routerLink]="['/admin/articles', row.projectId]"
+          >{{ row.project }}</a
+        >
+      </ng-template>
 
-    <ng-template uiDataTableCell="probleme" [uiDataTableCellRows]="rows()" let-row>
-      <span class="block w-0 min-w-full truncate text-fg-muted" [title]="row.message">{{
-        row.message
-      }}</span>
-    </ng-template>
+      <ng-template uiDataTableCell="probleme" [uiDataTableCellRows]="rows()" let-row>
+        <span class="block w-0 min-w-full truncate text-fg-muted" [title]="row.message">{{
+          row.message
+        }}</span>
+      </ng-template>
 
-    <ng-template uiDataTableEmpty let-layout>
-      <div uiEmpty [layout]="layout">
-        <div uiEmptyHeader>
-          <div uiEmptyMedia>
-            <ui-key size="lg" [icon]="audit().totals.published ? icons.clean : icons.none" />
+      <ng-template uiDataTableEmpty let-layout>
+        <div uiEmpty [layout]="layout">
+          <div uiEmptyHeader>
+            <div uiEmptyMedia variant="icon">
+              <ng-icon
+                [svg]="audit().totals.published ? icons.clean : icons.none"
+                size="20"
+                aria-hidden="true"
+              />
+            </div>
+            @if (audit().totals.published) {
+              <p uiEmptyTitle i18n="@@admin.dashboard.audit.empty.title">Aucun problème relevé</p>
+              <p uiEmptyDescription i18n="@@admin.dashboard.audit.empty.description">
+                Les textes de recherche, les images et les traductions des articles publiés sont
+                complets.
+              </p>
+            } @else {
+              <p uiEmptyTitle i18n="@@admin.dashboard.audit.none.title">Aucun article publié</p>
+              <p uiEmptyDescription i18n="@@admin.dashboard.audit.none.description">
+                L’audit porte sur les articles publiés&nbsp;: publiez-en un pour l’analyser.
+              </p>
+            }
           </div>
-          @if (audit().totals.published) {
-            <p uiEmptyTitle i18n="@@admin.dashboard.audit.empty.title">Aucun problème relevé</p>
-            <p uiEmptyDescription i18n="@@admin.dashboard.audit.empty.description">
-              Les textes de recherche, les images et les traductions des articles publiés sont
-              complets.
-            </p>
-          } @else {
-            <p uiEmptyTitle i18n="@@admin.dashboard.audit.none.title">Aucun article publié</p>
-            <p uiEmptyDescription i18n="@@admin.dashboard.audit.none.description">
-              L’audit porte sur les articles publiés&nbsp;: publiez-en un pour l’analyser.
-            </p>
-          }
         </div>
-      </div>
-    </ng-template>
-  </ui-data-table>
+      </ng-template>
+    </ui-data-table>
+  </div>
 </section>

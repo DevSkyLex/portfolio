@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import type { FieldTree } from '@angular/forms/signals';
 import type { BilingualText, SiteSettingsDraft } from '@vfortin/content-web-data-access/admin';
-import type { ContentLocale } from '@vfortin/ui';
+import { ITEM_IMPORTS, type ContentLocale } from '@vfortin/ui';
 import { PROJECT_SEO_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-seo-limits.constants';
 import { SEO_PREVIEW_SITE } from '@internal/content-web-feature-admin/lib/constants/seo-preview-site.constants';
 import { SITE_COPY_DEFAULTS } from '@internal/content-web-feature-admin/lib/constants/site-copy-defaults.constants';
@@ -40,7 +40,7 @@ import { showsTextError } from '@internal/content-web-feature-admin/lib/utils/te
  */
 @Component({
   selector: 'content-page-rows',
-  imports: [BilingualFieldComponent, FoldRowComponent, SearchResultComponent],
+  imports: [BilingualFieldComponent, FoldRowComponent, ITEM_IMPORTS, SearchResultComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0', 'data-slot': 'page-rows' },
   templateUrl: './page-rows.component.html',

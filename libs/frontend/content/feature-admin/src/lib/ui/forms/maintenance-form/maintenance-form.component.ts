@@ -30,9 +30,9 @@ import {
   LocaleSwitchComponent,
   localizedFieldName,
   SaveBarComponent,
-  SETTINGS_SECTION,
+  ITEM_IMPORTS,
+  SETTINGS_IMPORTS,
   SwitchDirective,
-  TileDirective,
   type ContentLocale,
   type LocaleFieldReading,
   type LocaleFieldState,
@@ -55,7 +55,7 @@ type FormError = { kind: string; message: string } | null;
  * @class MaintenanceFormComponent
  *
  * @description
- * « Maintenance » form, in `SETTINGS_SECTION` sections: the switch with the stored state of the site and
+ * « Maintenance » form, in `SETTINGS_IMPORTS` sections: the switch with the stored state of the site and
  * what switching on does, then the optional message per language of the maintenance screen, with the
  * per-field locale toggle and the pages that hold the rest of that screen (its title, its links), and the
  * `ui-save-bar`. It emits the values; the page saves them with `If-Match` and attaches the server field
@@ -64,6 +64,8 @@ type FormError = { kind: string; message: string } | null;
 @Component({
   selector: 'content-maintenance-form',
   imports: [
+    SETTINGS_IMPORTS,
+    ITEM_IMPORTS,
     BadgeDirective,
     FieldComponent,
     FieldSetDirective,
@@ -73,7 +75,6 @@ type FormError = { kind: string; message: string } | null;
     RouterLink,
     SaveBarComponent,
     SwitchDirective,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maintenance-form.component.html',
@@ -163,17 +164,6 @@ export class MaintenanceFormComponent {
    * @type {string}
    */
   protected readonly label: string = $localize`:@@admin.maintenance.form.message:Message`;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property link

@@ -103,61 +103,57 @@
   <!-- The page scrolls with the document, so the header keeps sticking. -->
   <div class="@container/main flex flex-1 flex-col">
     <div
-      class="flex w-full min-w-0 flex-1 flex-col gap-5 self-stretch gutter py-6 @max-[640px]:py-4"
+      class="flex w-full min-w-0 flex-1 flex-col gap-4 self-stretch gutter py-6 @max-[640px]:py-4"
     >
       @if (store.loadCallState().error; as failure) {
-        <div uiTile [class]="settings.notice">
-          <div uiAlert variant="danger" [class]="settings.alert">
-            <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
-            <p uiAlertTitle i18n="@@admin.dashboard.loadError">
-              Impossible de charger le tableau de bord
-            </p>
-            <div uiAlertDescription>
-              <p>{{ failure.message }}</p>
-              <button
-                uiBtn
-                variant="secondary"
-                size="sm"
-                class="mt-3 pointer-coarse:h-10"
-                type="button"
-                (click)="reload()"
-                i18n="@@admin.dashboard.retry"
-              >
-                Réessayer
-              </button>
-            </div>
+        <div uiAlert variant="danger">
+          <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+          <p uiAlertTitle i18n="@@admin.dashboard.loadError">
+            Impossible de charger le tableau de bord
+          </p>
+          <div uiAlertDescription>
+            <p>{{ failure.message }}</p>
+            <button
+              uiBtn
+              variant="secondary"
+              size="sm"
+              class="mt-3 pointer-coarse:h-10"
+              type="button"
+              (click)="reload()"
+              i18n="@@admin.dashboard.retry"
+            >
+              Réessayer
+            </button>
           </div>
         </div>
       }
 
       @if (store.pollCallState().error; as failure) {
-        <div uiTile [class]="settings.notice">
-          <div uiAlert variant="warning" [class]="settings.alert">
-            <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
-            <p uiAlertTitle i18n="@@admin.dashboard.pollError">
-              Le suivi de l’actualisation a été interrompu
-            </p>
-            <div uiAlertDescription>
-              <p>{{ failure.message }}</p>
-              <button
-                uiBtn
-                variant="secondary"
-                size="sm"
-                class="mt-3 pointer-coarse:h-10"
-                type="button"
-                (click)="reload()"
-                i18n="@@admin.dashboard.reload"
-              >
-                Recharger
-              </button>
-            </div>
+        <div uiAlert variant="warning">
+          <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+          <p uiAlertTitle i18n="@@admin.dashboard.pollError">
+            Le suivi de l’actualisation a été interrompu
+          </p>
+          <div uiAlertDescription>
+            <p>{{ failure.message }}</p>
+            <button
+              uiBtn
+              variant="secondary"
+              size="sm"
+              class="mt-3 pointer-coarse:h-10"
+              type="button"
+              (click)="reload()"
+              i18n="@@admin.dashboard.reload"
+            >
+              Recharger
+            </button>
           </div>
         </div>
       }
 
       <div class="@container/dashboard flex min-w-0 flex-1 flex-col">
         <!-- Panel shells stay mounted so every tab controls an existing element while loading. -->
-        <div uiTabsContent="overview" class="flex flex-col gap-5">
+        <div uiTabsContent="overview" class="flex flex-col gap-4">
           @if (tab() === 'overview' && dashboard(); as current) {
             <content-seo-overview-panel
               [dashboard]="current"
@@ -168,7 +164,7 @@
             <ng-container [ngTemplateOutlet]="loadingDashboard" />
           }
         </div>
-        <div uiTabsContent="search-console" class="flex flex-col gap-5">
+        <div uiTabsContent="search-console" class="flex flex-col gap-4">
           @if (tab() === 'search-console' && searchConsole(); as view) {
             <ng-container
               [ngTemplateOutlet]="sourceState"
@@ -181,7 +177,7 @@
             <ng-container [ngTemplateOutlet]="loadingDashboard" />
           }
         </div>
-        <div uiTabsContent="audience" class="flex flex-col gap-5">
+        <div uiTabsContent="audience" class="flex flex-col gap-4">
           @if (tab() === 'audience' && analytics(); as view) {
             <ng-container
               [ngTemplateOutlet]="sourceState"
@@ -194,7 +190,7 @@
             <ng-container [ngTemplateOutlet]="loadingDashboard" />
           }
         </div>
-        <div uiTabsContent="vitals" class="flex flex-col gap-5">
+        <div uiTabsContent="vitals" class="flex flex-col gap-4">
           @if (tab() === 'vitals' && webVitals(); as view) {
             <ng-container
               [ngTemplateOutlet]="sourceState"
@@ -207,7 +203,7 @@
             <ng-container [ngTemplateOutlet]="loadingDashboard" />
           }
         </div>
-        <div uiTabsContent="audit" class="flex flex-col gap-5">
+        <div uiTabsContent="audit" class="flex flex-col gap-4">
           @if (tab() === 'audit' && dashboard(); as current) {
             <content-seo-audit-panel [audit]="current.audit" />
           } @else if (tab() === 'audit') {
@@ -232,34 +228,41 @@
       >Chargement du tableau de bord…</span
     >
     @let shape = placeholder();
-    <div uiTile class="p-2" aria-hidden="true">
+    <div class="flex flex-col gap-4" aria-hidden="true">
       @if (shape.heading) {
-        <div class="flex flex-col gap-3 px-5 pt-5 @max-[640px]:px-3 @max-[640px]:pt-3">
+        <div class="flex flex-col gap-2">
           <span uiSkeleton class="h-5 w-52 max-w-full"></span>
           <span uiSkeleton class="h-4 w-80 max-w-full"></span>
         </div>
       }
       <div [class]="shape.figureColumns">
         @for (cell of shape.figures; track cell) {
-          <div class="flex flex-col gap-3 p-5 @max-[640px]:px-3 @max-[640px]:py-4">
-            <span uiSkeleton class="h-4 w-24 max-w-full"></span>
-            <span uiSkeleton class="h-9 w-28 max-w-full"></span>
+          <div uiCard variant="outline" size="sm">
+            <div uiCardContent class="flex flex-col gap-2">
+              <span uiSkeleton class="h-4 w-24 max-w-full"></span>
+              <span uiSkeleton class="h-8 w-28 max-w-full"></span>
+            </div>
           </div>
         }
       </div>
       @if (shape.chart) {
-        <div class="px-5 pt-2 pb-5 @max-[640px]:px-3 @max-[640px]:pb-3">
-          <span uiSkeleton class="block h-82 w-full rounded-md"></span>
+        <div uiCard variant="outline" size="sm">
+          <div uiCardContent class="flex flex-col gap-4">
+            <span uiSkeleton class="h-5 w-40 max-w-full"></span>
+            <span uiSkeleton class="block h-82 w-full rounded-md"></span>
+          </div>
         </div>
       }
-    </div>
-    <div [class]="shape.reportColumns" aria-hidden="true">
-      @for (report of shape.reports; track report) {
-        <div uiTile [class]="tile.tile">
-          <span uiSkeleton class="h-5 w-40 max-w-full"></span>
-          <span uiSkeleton class="block h-44 w-full rounded-md"></span>
-        </div>
-      }
+      <div [class]="shape.reportColumns">
+        @for (report of shape.reports; track report) {
+          <div uiCard variant="outline" size="sm">
+            <div uiCardContent class="flex flex-col gap-4">
+              <span uiSkeleton class="h-5 w-40 max-w-full"></span>
+              <span uiSkeleton class="block h-44 w-full rounded-md"></span>
+            </div>
+          </div>
+        }
+      </div>
     </div>
   }
 </ng-template>

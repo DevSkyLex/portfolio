@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
-import { BadgeDirective, TileDirective } from '@vfortin/ui';
+import { BadgeDirective, SettingsDirective, SettingsSectionDirective } from '@vfortin/ui';
 import { missingLabel } from '@internal/content-web-feature-admin/lib/utils/missing-label/missing-label.utils';
 import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils/project-public-path/project-public-path.utils';
 
@@ -22,17 +22,18 @@ import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils
  * @description
  * Properties of the edited project (D36): the shared settings the project form hands over as a
  * template (cover, phone capture, period, site, home-page feature), still bound to that form, then the
- * facts as quiet label and value rows on a last tile: public address, version and completeness, with the readable
- * names of the fields to complete. The page shows it in the column beside the editor on wide screens
- * and in a right sheet below 1180 px; the publication status is in the page header. The completeness
- * uses the list's terms ("Complet" / "N à compléter") and the address, the public page in the admin's
- * language, wraps.
+ * facts as quiet label and value rows in a last section: public address, version and completeness, with
+ * the readable names of the fields to complete. The host is the settings stack (`uiSettings`, whose
+ * `size` the page sets), which draws the hairline between the settings and the facts. The page shows it
+ * in the column beside the editor on wide screens and in a right sheet below 1180 px; the publication
+ * status is in the page header. The completeness uses the list's terms ("Complet" / "N à compléter") and
+ * the address, the public page in the admin's language, wraps.
  */
 @Component({
   selector: 'content-project-properties-panel',
-  imports: [BadgeDirective, NgTemplateOutlet, TileDirective],
+  imports: [BadgeDirective, NgTemplateOutlet, SettingsSectionDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-5' },
+  hostDirectives: [{ directive: SettingsDirective, inputs: ['size'] }],
   templateUrl: './project-properties-panel.component.html',
 })
 export class ProjectPropertiesPanelComponent {

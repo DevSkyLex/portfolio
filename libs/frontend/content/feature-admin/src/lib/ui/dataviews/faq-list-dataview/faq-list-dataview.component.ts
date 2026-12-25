@@ -30,10 +30,9 @@ import {
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
-  KeyComponent,
+  ITEM_IMPORTS,
   SkeletonDirective,
   SORTABLE_IMPORTS,
-  TileDirective,
   TooltipDirective,
   bindPunctuation,
   type SortableMove,
@@ -44,9 +43,9 @@ import {
  * @class FaqListDataviewComponent
  *
  * @description
- * Questions of the FAQ in their public order, in one frame as the admin's tables: each row, at least
- * 72 px high, shows its question (the link to its editor, which covers the row) on three lines at most
- * and the start of its answer, a grip that reorders the rows by dragging or with its arrow keys
+ * Questions of the FAQ in their public order, as `uiItem` rows apart by hairlines across the page, without
+ * a box: each row, at least 64 px high, shows its question (the link to its editor, which covers the row)
+ * on three lines at most and the start of its answer, a grip that reorders the rows by dragging or with its arrow keys
  * (`uiSortableList`, kept focused after a keyboard move), and a row menu « Modifier », « Supprimer ».
  * Without questions, an empty state offers the creation. It renders and reports intents only; the
  * page writes.
@@ -60,12 +59,11 @@ import {
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
-    KeyComponent,
+    ITEM_IMPORTS,
     NgIcon,
     RouterLink,
     SORTABLE_IMPORTS,
     SkeletonDirective,
-    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

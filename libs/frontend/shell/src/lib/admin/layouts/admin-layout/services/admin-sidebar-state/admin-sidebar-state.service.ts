@@ -23,8 +23,8 @@ import {
  * which also provides it as the catalogue's `SIDEBAR_CONTROL`: each feature page places a
  * `ui-page-header`, whose trigger toggles it, without importing the shell. The state is remembered per
  * viewer in `localStorage` like the sidebar width (`ResizableLayoutService`); a missing, invalid or
- * unreadable value expands the sidebar. Below 1024 px the sidebar is a top bar: the toggle is
- * unavailable there and the stored state waits for a wider window.
+ * unreadable value expands the sidebar. Below 1024 px the sidebar is a side sheet, closed at first: the same
+ * toggle opens and closes it, and the stored state waits for a wider window.
  */
 @Injectable()
 export class AdminSidebarStateService implements SidebarControl {
@@ -93,6 +93,30 @@ export class AdminSidebarStateService implements SidebarControl {
   private readonly moving: WritableSignal<boolean> = signal<boolean>(false);
 
   /**
+   * Property sheet
+   * @readonly
+   *
+   * @description
+   * Whether the side sheet of a narrow window is open; never remembered.
+   *
+   * @type {WritableSignal<boolean>}
+   */
+  private readonly sheet: WritableSignal<boolean> = signal<boolean>(false);
+
+  /**
+   * Property sheetOpen
+   * @readonly
+   *
+   * @description
+   * Whether the layout shows the sidebar in its side sheet: asked for, in the narrow layout.
+   *
+   * @type {Signal<boolean>}
+   */
+  public readonly sheetOpen: Signal<boolean> = computed<boolean>(
+    (): boolean => this.sheet() && this.narrowSource()(),
+  );
+
+  /**
    * Property collapsed
    * @readonly
    *
@@ -108,13 +132,11 @@ export class AdminSidebarStateService implements SidebarControl {
    * @readonly
    *
    * @description
-   * Whether the sidebar can collapse: from 1024 px up, where it is a vertical sidebar.
+   * Whether the toggle does something: at every width.
    *
    * @type {Signal<boolean>}
    */
-  public readonly available: Signal<boolean> = computed<boolean>(
-    (): boolean => !this.narrowSource()(),
-  );
+  public readonly available: Signal<boolean> = signal<boolean>(true).asReadonly();
 
   /**
    * Property rail
@@ -126,7 +148,7 @@ export class AdminSidebarStateService implements SidebarControl {
    * @type {Signal<boolean>}
    */
   public readonly rail: Signal<boolean> = computed<boolean>(
-    (): boolean => this.state() && this.available(),
+    (): boolean => this.state() && !this.narrowSource()(),
   );
 
   /**
@@ -134,23 +156,26 @@ export class AdminSidebarStateService implements SidebarControl {
    * @readonly
    *
    * @description
-   * Whether the sidebar shows its full width, reflected by the triggers' `aria-expanded`.
+   * Whether the sidebar shows its full width, or its side sheet is open, reflected by the triggers' `aria-expanded`.
    *
    * @type {Signal<boolean>}
    */
-  public readonly expanded: Signal<boolean> = computed<boolean>((): boolean => !this.state());
+  public readonly expanded: Signal<boolean> = computed<boolean>((): boolean =>
+    this.narrowSource()() ? this.sheet() : !this.state(),
+  );
 
   /**
    * Property controls
    * @readonly
    *
    * @description
-   * Id of the sidebar's `aside`, referenced by the triggers' `aria-controls`.
+   * Id of the sidebar's `aside`, referenced by the triggers' `aria-controls`; none for the side sheet, that
+   * takes the focus.
    *
    * @type {Signal<string | null>}
    */
   public readonly controls: Signal<string | null> = computed<string | null>((): string | null =>
-    this.panelSource()(),
+    this.narrowSource()() ? null : this.panelSource()(),
   );
 
   /**
@@ -199,12 +224,15 @@ export class AdminSidebarStateService implements SidebarControl {
    * @method toggle
    *
    * @description
-   * Collapses or expands the sidebar and remembers the choice; does nothing below 1024 px.
+   * Collapses or expands the sidebar and remembers the choice; below 1024 px, opens or closes its side sheet.
    *
    * @returns {void}
    */
   public toggle(): void {
-    if (!this.available()) return;
+    if (this.narrowSource()()) {
+      this.sheet.update((open: boolean): boolean => !open);
+      return;
+    }
     const collapsed: boolean = !this.state();
     this.moving.set(true);
     this.state.set(collapsed);
@@ -213,6 +241,19 @@ export class AdminSidebarStateService implements SidebarControl {
     } catch {
       // Storage refused: the state lasts for the page only.
     }
+  }
+
+  /**
+   * Method closeSheet
+   * @method closeSheet
+   *
+   * @description
+   * Records that the side sheet closed, or closes it: after a navigation, a search, or in a wider window.
+   *
+   * @returns {void}
+   */
+  public closeSheet(): void {
+    this.sheet.set(false);
   }
 
   /**

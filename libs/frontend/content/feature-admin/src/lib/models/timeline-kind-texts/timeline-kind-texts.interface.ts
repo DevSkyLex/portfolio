@@ -168,7 +168,7 @@ export interface TimelineKindTexts {
    * @readonly
    *
    * @description
-   * Lucide glyph of the section, the one of its sidebar entry, shown in the empty state's tile.
+   * Lucide glyph of the section, the one of its sidebar entry, shown in the empty state.
    *
    * @type {string}
    */

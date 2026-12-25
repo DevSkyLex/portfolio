@@ -47,7 +47,7 @@ import {
   FieldSetDirective,
   focusFirstError,
   InputDirective,
-  KeyComponent,
+  ITEM_IMPORTS,
   localeFieldStates,
   LocaleSwitchComponent,
   localizedFieldName,
@@ -55,9 +55,8 @@ import {
   SaveBarComponent,
   SelectComponent,
   SelectOptionComponent,
-  SETTINGS_SECTION,
+  SETTINGS_IMPORTS,
   SORTABLE_IMPORTS,
-  TileDirective,
   TooltipDirective,
   type ContentLocale,
   type LocaleFieldReading,
@@ -99,7 +98,7 @@ const EMPTY_VALUES: ProfileFormValues = {
  * @class ProfileFormComponent
  *
  * @description
- * Profile form of the « Informations » page, in `SETTINGS_SECTION` sections: « Présentation » (the
+ * Profile form of the « Informations » page, in `SETTINGS_IMPORTS` sections: « Présentation » (the
  * « À propos » texts), « Repères » (up to 8 label/value facts) and « Liens » (up to 8 public links, for
  * both languages), then the `ui-save-bar`. The stored introduction (`heroIntro`) shows nowhere on the
  * site: it has no field and goes back as it came. Facts and links are table-like
@@ -115,6 +114,8 @@ const EMPTY_VALUES: ProfileFormValues = {
 @Component({
   selector: 'content-profile-form',
   imports: [
+    SETTINGS_IMPORTS,
+    ITEM_IMPORTS,
     AlertDirective,
     AlertTitleDirective,
     ButtonDirective,
@@ -123,14 +124,12 @@ const EMPTY_VALUES: ProfileFormValues = {
     FieldSetDirective,
     FormField,
     InputDirective,
-    KeyComponent,
     LocaleSwitchComponent,
     NgIcon,
     SaveBarComponent,
     SelectComponent,
     SelectOptionComponent,
     SORTABLE_IMPORTS,
-    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -258,17 +257,6 @@ export class ProfileFormComponent {
   } as const;
 
   /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
-
-  /**
    * Property columns
    * @readonly
    *
@@ -276,8 +264,8 @@ export class ProfileFormComponent {
    * Grid of the fact and link rows, shared with their headings, and place of each control in it. Below
    * 36 rem of row width the grip, the first control and the remove button share the first line and the
    * fields follow, labelled, on the whole width; from there a row is one line and its labels, given by
-   * the headings, stay for assistive technology only. The glyphs of the grip and of the remove button,
-   * not their targets, stand on the two edges of the tile's content.
+   * the headings, stay for assistive technology only. Each row is a bordered `uiItem`, and the headings
+   * take its inset.
    */
   protected readonly columns: {
     readonly facts: string;
@@ -306,9 +294,9 @@ export class ProfileFormComponent {
       'relative col-span-3 col-start-1 row-start-2 @xl/rows:col-span-1 @xl/rows:col-start-3 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
     linkLabel:
       'relative col-span-3 col-start-1 row-start-3 @xl/rows:col-span-1 @xl/rows:col-start-4 @xl/rows:row-start-1 @xl/rows:[&>[data-slot=field-label-row]]:sr-only',
-    remove: '-me-3 size-10 justify-self-end col-start-3 row-start-1 @xl/rows:col-start-5',
-    add: 'pt-5 @xl/rows:ps-8 @xl/rows:pointer-coarse:ps-10',
-    addFirst: 'flex justify-center pb-6',
+    remove: '-me-2 size-10 justify-self-end col-start-3 row-start-1 @xl/rows:col-start-5',
+    add: 'mt-3 flex',
+    addFirst: 'flex justify-center',
   } as const;
 
   /**

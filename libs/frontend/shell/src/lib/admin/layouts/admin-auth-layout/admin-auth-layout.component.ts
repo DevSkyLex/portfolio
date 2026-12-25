@@ -10,7 +10,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
  *
  * @description
  * Frame of the admin pages rendered without the administration layout (the login and the OAuth
- * consent, D45): the site mark and the owner's name, as at the head of the sidebar, above the tile of
+ * consent, D45): the site mark and the owner's name, as at the head of the sidebar, above the card of
  * the routed page, both in the middle of the window. The identity feature cannot reach the shell's
  * logo, so the shell lays it above the pages.
  *
@@ -18,7 +18,7 @@ import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/co
  * taller than the window starts at its top and scrolls (`safe`).
  *
  * While mounted it marks `<html>` with `data-admin`, like the administration layout: the document's
- * stable scrollbar gutter would shift the centred tile 5 to 10 px to the left.
+ * stable scrollbar gutter would shift the centred card 5 to 10 px to the left.
  */
 @Component({
   selector: 'app-admin-auth-layout',

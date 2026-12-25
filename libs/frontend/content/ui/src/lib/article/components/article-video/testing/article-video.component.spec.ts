@@ -103,7 +103,7 @@ describe('ArticleVideoComponent', (): void => {
     expect(media.currentTime).toBe(0);
   });
 
-  it('gives the focus of the key, which goes away, to the button that pauses', async (): Promise<void> => {
+  it('gives the focus of the first button, which goes away, to the button that pauses', async (): Promise<void> => {
     document.body.append(host);
     control('Lire la vidéo').focus();
     await play();

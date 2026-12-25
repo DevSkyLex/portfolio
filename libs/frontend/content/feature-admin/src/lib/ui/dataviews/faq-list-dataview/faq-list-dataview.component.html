@@ -1,50 +1,55 @@
 @if (entries().length > 0) {
-  <div uiTile class="w-full">
-    <ol
-      class="flex w-full flex-col divide-y divide-border overflow-hidden rounded-[inherit]"
-      role="list"
-      uiSortableList
-      aria-label="Questions"
-      i18n-aria-label="@@admin.faq.list.label"
-      [disabled]="writing()"
-      (moved)="move($event)"
-    >
-      @for (entry of entries(); track entry.id; let i = $index) {
-        <li
-          class="relative flex min-h-18 items-center gap-1.5 py-3 ps-4.5 pe-5 transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover motion-reduce:transition-none @max-[640px]:ps-2.5 @max-[640px]:pe-2 [&.cdk-drag-preview]:ps-4.25! [&.cdk-drag-preview]:pe-4.75!"
-          data-slot="faq-row"
-          [uiSortableItem]="i"
+  <ol
+    class="flex w-full flex-col"
+    role="list"
+    uiSortableList
+    aria-label="Questions"
+    i18n-aria-label="@@admin.faq.list.label"
+    [disabled]="writing()"
+    (moved)="move($event)"
+  >
+    @for (entry of entries(); track entry.id; let i = $index) {
+      <!-- Full width, apart by hairlines: the glyph of the grip stands on the edge of the page title. -->
+      <li
+        uiItem
+        variant="row"
+        size="sm"
+        class="relative min-h-16 flex-nowrap gap-1.5 ps-3.5 pe-3.5 hover:bg-surface-hover @max-[640px]:ps-1.5 @max-[640px]:pe-1.5 [&.cdk-drag-preview]:ps-3.25! [&.cdk-drag-preview]:pe-3.25!"
+        data-slot="faq-row"
+        [uiSortableItem]="i"
+      >
+        <button
+          uiBtn
+          uiSortableHandle
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          class="z-1 size-9 text-fg-faint hover:text-fg pointer-coarse:size-10"
+          uiTooltip="Glisser, ou flèches haut et bas"
+          i18n-uiTooltip="@@admin.faq.row.moveHint"
+          [attr.aria-label]="moveLabel(entry)"
+          [attr.data-entry-handle]="entry.id"
+          [attr.aria-disabled]="writing() ? 'true' : null"
         >
-          <button
-            uiBtn
-            uiSortableHandle
-            variant="ghost"
-            size="icon-sm"
-            type="button"
-            class="z-1 size-9 text-fg-faint hover:text-fg pointer-coarse:size-10"
-            uiTooltip="Glisser, ou flèches haut et bas"
-            i18n-uiTooltip="@@admin.faq.row.moveHint"
-            [attr.aria-label]="moveLabel(entry)"
-            [attr.data-entry-handle]="entry.id"
-            [attr.aria-disabled]="writing() ? 'true' : null"
+          <ng-icon [svg]="icons.grip" size="16" strokeWidth="2.25" aria-hidden="true" />
+        </button>
+        <div uiItemContent class="min-w-0 items-start gap-0">
+          <!-- The link covers its row, under the grip and the menu button: the row opens the question. -->
+          <a
+            uiItemTitle
+            class="line-clamp-3 max-w-full text-[0.9375rem]/6 font-medium wrap-break-word text-fg outline-2 outline-offset-2 outline-transparent before:absolute before:inset-0 focus-visible:rounded-xs focus-visible:outline-accent/55 @max-[640px]:leading-5"
+            [routerLink]="[entry.id]"
+            >{{ bind(entry.question.fr) }}</a
           >
-            <ng-icon [svg]="icons.grip" size="16" strokeWidth="2.25" aria-hidden="true" />
-          </button>
-          <div class="flex min-w-0 flex-1 flex-col items-start">
-            <!-- The link covers its row, under the grip and the menu button: the row opens the question. -->
-            <a
-              class="line-clamp-3 max-w-full text-[0.9375rem]/6 font-medium wrap-break-word text-fg outline-2 outline-offset-2 outline-transparent before:absolute before:inset-0 focus-visible:rounded-xs focus-visible:outline-accent/55 @max-[640px]:leading-5"
-              [routerLink]="[entry.id]"
-              >{{ bind(entry.question.fr) }}</a
-            >
-            <p class="max-w-full truncate text-sm/5 text-fg-muted">{{ entry.answer.fr }}</p>
-          </div>
+          <p uiItemDescription class="line-clamp-1 w-full wrap-anywhere">{{ entry.answer.fr }}</p>
+        </div>
+        <div uiItemActions>
           <button
             uiBtn
             variant="ghost"
             size="icon-sm"
             type="button"
-            class="z-1 ms-2 pointer-coarse:size-10"
+            class="z-1 pointer-coarse:size-10"
             uiTooltip="Actions"
             i18n-uiTooltip="@@admin.faq.row.actionsTooltip"
             align="end"
@@ -54,66 +59,60 @@
           >
             <ng-icon [svg]="icons.more" size="16" strokeWidth="2.25" aria-hidden="true" />
           </button>
-          <ng-template #actions>
-            <div uiDropdownMenuContent class="min-w-44">
-              <a uiDropdownMenuItem [routerLink]="[entry.id]">
-                <ng-icon [svg]="icons.edit" size="14" aria-hidden="true" />
-                <ng-container i18n="@@admin.faq.action.edit">Modifier</ng-container>
-              </a>
-              <div uiDropdownMenuSeparator></div>
-              <button
-                uiDropdownMenuItem
-                type="button"
-                [disabled]="writing()"
-                (triggered)="deleteRequested.emit(entry)"
-              >
-                <ng-icon
-                  class="text-danger-ink"
-                  [svg]="icons.remove"
-                  size="14"
-                  aria-hidden="true"
-                />
-                <ng-container i18n="@@admin.faq.action.delete">Supprimer</ng-container>
-              </button>
-            </div>
-          </ng-template>
-        </li>
-      }
-    </ol>
-  </div>
+        </div>
+        <ng-template #actions>
+          <div uiDropdownMenuContent class="min-w-44">
+            <a uiDropdownMenuItem [routerLink]="[entry.id]">
+              <ng-icon [svg]="icons.edit" size="14" aria-hidden="true" />
+              <ng-container i18n="@@admin.faq.action.edit">Modifier</ng-container>
+            </a>
+            <div uiDropdownMenuSeparator></div>
+            <button
+              uiDropdownMenuItem
+              type="button"
+              [disabled]="writing()"
+              (triggered)="deleteRequested.emit(entry)"
+            >
+              <ng-icon class="text-danger-ink" [svg]="icons.remove" size="14" aria-hidden="true" />
+              <ng-container i18n="@@admin.faq.action.delete">Supprimer</ng-container>
+            </button>
+          </div>
+        </ng-template>
+      </li>
+    }
+  </ol>
 } @else if (loading()) {
   <span class="sr-only" role="status" i18n="@@admin.faq.list.loading"
     >Chargement des questions…</span
   >
-  <div uiTile class="flex w-full flex-col divide-y divide-border" aria-hidden="true">
+  <div class="flex w-full flex-col" aria-hidden="true">
     @for (width of skeletonWidths; track width) {
-      <div class="flex h-18 items-center ps-15 pe-7 @max-[640px]:pe-5">
+      <div class="flex h-16 items-center border-b border-border ps-14 pe-6 @max-[640px]:ps-12">
         <span uiSkeleton shape="text" [class]="width"></span>
       </div>
     }
   </div>
 } @else {
-  <!-- On the tile of the list it replaces, as the data tables do. -->
-  <div uiTile class="flex w-full flex-1 flex-col">
-    <div uiEmpty layout="fill">
-      <div uiEmptyHeader>
-        <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
-        <p uiEmptyTitle i18n="@@admin.faq.empty">Aucune question</p>
-        <p uiEmptyDescription i18n="@@admin.faq.emptyHint">
-          Les questions ajoutées ici apparaissent sur le site public, dans cet ordre.
-        </p>
+  <div uiEmpty layout="fill">
+    <div uiEmptyHeader>
+      <div uiEmptyMedia variant="icon">
+        <ng-icon [svg]="icons.empty" size="20" aria-hidden="true" />
       </div>
-      <div uiEmptyContent>
-        <a
-          uiBtn
-          variant="secondary"
-          size="sm"
-          class="pointer-coarse:h-10"
-          routerLink="new"
-          i18n="@@admin.faq.create"
-          >Nouvelle question</a
-        >
-      </div>
+      <p uiEmptyTitle i18n="@@admin.faq.empty">Aucune question</p>
+      <p uiEmptyDescription i18n="@@admin.faq.emptyHint">
+        Les questions ajoutées ici apparaissent sur le site public, dans cet ordre.
+      </p>
+    </div>
+    <div uiEmptyContent>
+      <a
+        uiBtn
+        variant="secondary"
+        size="sm"
+        class="pointer-coarse:h-10"
+        routerLink="new"
+        i18n="@@admin.faq.create"
+        >Nouvelle question</a
+      >
     </div>
   </div>
 }

@@ -22,8 +22,8 @@
 }
 <p class="sr-only" role="status">{{ status() }}</p>
 @if (framed()) {
-  <!-- The tile stays outside the frame: its grain and its lit edge must not scroll with the columns. -->
-  <div uiTile [class]="tileClasses()">
+  <!-- The border stays outside the frame: it must not scroll with the columns. -->
+  <div data-slot="data-table-box" [class]="boxClasses()">
     <ng-container [ngTemplateOutlet]="body" />
   </div>
 } @else {
@@ -252,7 +252,9 @@
         <div [class]="emptyFrameClasses()" data-slot="data-table-no-results">
           <div uiEmpty [layout]="emptyLayout()" [class]="emptyClasses()">
             <div uiEmptyHeader>
-              <div uiEmptyMedia><ui-key size="lg" [icon]="icons.search" /></div>
+              <div uiEmptyMedia variant="icon">
+                <ng-icon [svg]="icons.search" size="20" aria-hidden="true" />
+              </div>
               <p uiEmptyTitle>{{ text().noResults }}</p>
               <p uiEmptyDescription>{{ text().noResultsHint }}</p>
             </div>
@@ -290,7 +292,10 @@
   <div aria-hidden="true" class="fixed inset-0 z-50 cursor-col-resize"></div>
 }
 @if (paginated() && sorted().length > 0) {
-  <div [class]="framed() ? 'px-7 pt-1.5 @max-[640px]:px-5' : 'px-6 py-2 @max-[640px]:px-4'">
+  <div
+    data-slot="data-table-foot"
+    [class]="framed() ? 'px-4 pt-1.5' : 'px-6 py-2 @max-[640px]:px-4'"
+  >
     <ui-data-table-pagination
       [page]="currentPage()"
       [pageCount]="pageTotal()"

@@ -23,6 +23,11 @@ import {
   CheckboxComponent,
   FieldComponent,
   InputDirective,
+  InputGroupAddonDirective,
+  InputGroupButtonDirective,
+  InputGroupDirective,
+  InputGroupInputDirective,
+  LabelDirective,
 } from '@vfortin/ui';
 import type { CredentialsFormValues } from '@internal/identity-web-feature/lib/ui/forms/credentials-form/models/credentials-form-values.model';
 
@@ -45,6 +50,11 @@ import type { CredentialsFormValues } from '@internal/identity-web-feature/lib/u
     FieldComponent,
     FormField,
     InputDirective,
+    InputGroupAddonDirective,
+    InputGroupButtonDirective,
+    InputGroupDirective,
+    InputGroupInputDirective,
+    LabelDirective,
     NgIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

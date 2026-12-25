@@ -29,7 +29,7 @@ inject these ports rather than concrete business stores, services or DTOs.
 ## Invariants
 
 - French `/fr/` and English `/en/` serve public content and the administration (`/fr/admin`, `/en/admin`,
-  CSR and noindex); the admin sidebar's « Langue » menu switches between the two builds (D18).
+  CSR and noindex); « Langue », in the menu at the head of the admin sidebar, switches between the two builds (D18).
 - Root initialization is reserved for requirements shared by the whole application.
 - Public pages render per request with Angular's SSR engine; the admin remains CSR and noindex.
 - Public content failure returns a temporary failure and does not prevent login.

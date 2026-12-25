@@ -76,18 +76,45 @@ describe('AdminSidebarStateService', () => {
     expect(state.collapsed()).toBe(true);
   });
 
-  it('is unavailable below 1024 px, where toggles change nothing and the rail waits', () => {
+  it('opens and closes a side sheet below 1024 px, the stored rail waiting for a wider window', () => {
     localStorage.setItem(KEY, 'true');
     const { state, narrow } = create();
     narrow.set(true);
-    expect(state.available()).toBe(false);
+    expect(state.available()).toBe(true);
     expect(state.rail()).toBe(false);
+    expect(state.sheetOpen()).toBe(false);
+    expect(state.expanded()).toBe(false);
+    // The sheet takes the focus: the triggers control no element of the page.
+    expect(state.controls()).toBeNull();
+
     state.toggle();
+    expect(state.sheetOpen()).toBe(true);
+    expect(state.expanded()).toBe(true);
     expect(state.collapsed()).toBe(true);
     expect(state.transitioning()).toBe(false);
     expect(localStorage.getItem(KEY)).toBe('true');
+    state.toggle();
+    expect(state.sheetOpen()).toBe(false);
+    expect(state.expanded()).toBe(false);
+
+    state.toggle();
+    state.closeSheet();
+    expect(state.sheetOpen()).toBe(false);
+    // Closing a closed sheet opens nothing.
+    state.closeSheet();
+    expect(state.sheetOpen()).toBe(false);
+  });
+
+  it('shows no side sheet in a wider window, where the rail and the panel id return', () => {
+    localStorage.setItem(KEY, 'true');
+    const { state, narrow } = create();
+    narrow.set(true);
+    state.toggle();
     narrow.set(false);
+    expect(state.sheetOpen()).toBe(false);
     expect(state.rail()).toBe(true);
+    expect(state.expanded()).toBe(false);
+    expect(state.controls()).toBe('ui-resizable-panel-0');
   });
 
   it('marks the width transition of a toggle until the layout settles it', () => {

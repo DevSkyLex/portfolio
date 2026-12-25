@@ -1,0 +1,75 @@
+<button
+  #trigger
+  uiSidebarMenuButton
+  size="lg"
+  class="text-fg"
+  type="button"
+  align="start"
+  uiTooltip="Valentin Fortin"
+  tooltipPosition="right"
+  [tooltipDisabled]="!rail()"
+  [uiDropdownMenuTrigger]="menu"
+>
+  <!-- In the rail, the mark alone. -->
+  <span class="flex size-6 shrink-0" data-slot="sidebar-menu-icon">
+    <app-site-logo class="size-6" />
+  </span>
+  <span class="flex-1 font-semibold">Valentin Fortin</span>
+  <span class="flex shrink-0 text-fg-faint" aria-hidden="true"
+    ><ng-icon [svg]="icons.expand" size="16"
+  /></span>
+</button>
+<ng-template #menu>
+  <div uiDropdownMenuContent class="w-54">
+    <span uiDropdownMenuLabel id="admin-theme" i18n="@@layout.theme">Thème</span>
+    <!-- The site's own preference (ThemeService): one choice for the admin and the public pages. -->
+    <div
+      uiDropdownMenuRadioGroup
+      aria-labelledby="admin-theme"
+      [value]="theme.mode()"
+      (valueChange)="setTheme($event, trigger)"
+    >
+      @for (option of themes; track option.value) {
+        <button uiDropdownMenuRadioItem type="button" [value]="option.value">
+          <ui-dropdown-menu-item-indicator />
+          <ng-icon [svg]="option.icon" size="16" aria-hidden="true" />
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <div uiDropdownMenuSeparator></div>
+    <span uiDropdownMenuLabel id="admin-language" i18n="@@layout.language">Langue</span>
+    <!--
+      Each locale is a separate build (French at /fr/, English at /en/): choosing the other one loads
+      the same admin address from it.
+    -->
+    <div
+      uiDropdownMenuRadioGroup
+      aria-labelledby="admin-language"
+      [value]="locale"
+      (valueChange)="switchLanguage($event)"
+    >
+      @for (option of languages; track option.value) {
+        <button
+          uiDropdownMenuRadioItem
+          type="button"
+          [value]="option.value"
+          [attr.lang]="option.value"
+        >
+          <ui-dropdown-menu-item-indicator />
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    <div uiDropdownMenuSeparator></div>
+    <button uiDropdownMenuItem type="button" (triggered)="shortcutsRequested.emit()">
+      <ng-icon [svg]="icons.shortcuts" size="16" aria-hidden="true" />
+      <ng-container i18n="@@admin.shell.shortcuts.title">Raccourcis clavier</ng-container>
+      <span uiDropdownMenuShortcut>?</span>
+    </button>
+    <button uiDropdownMenuItem type="button" (triggered)="logoutRequested.emit()">
+      <ng-icon [svg]="icons.logout" size="16" aria-hidden="true" />
+      <ng-container i18n="@@admin.shell.logout">Se déconnecter</ng-container>
+    </button>
+  </div>
+</ng-template>

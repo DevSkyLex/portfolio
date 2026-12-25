@@ -25,10 +25,10 @@ import { lucideSend } from '@ng-icons/lucide';
 import type { RenderedMail } from '@vfortin/contact-web-data-access';
 import {
   ButtonDirective,
-  SETTINGS_SECTION,
+  EMPTY_IMPORTS,
+  SETTINGS_IMPORTS,
   SkeletonDirective,
   SpinnerComponent,
-  TileDirective,
   ToggleGroupDirective,
   ToggleGroupItemDirective,
   type ContentLocale,
@@ -81,18 +81,24 @@ const SIGNATURE_MARK: string = '\n-- \n';
 @Component({
   selector: 'contact-mail-preview',
   imports: [
+    SETTINGS_IMPORTS,
     ButtonDirective,
+    EMPTY_IMPORTS,
     MailFrameComponent,
     NgIcon,
     SkeletonDirective,
     SpinnerComponent,
-    TileDirective,
     ToggleGroupDirective,
     ToggleGroupItemDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The tile itself is the item of the grid of the form, or it could not stick to the window.
-  host: { class: 'contents' },
+  // The host is the item of the grid of the form: its hairline runs from the bar of the page to its foot, over the
+  // block padding of the page and the room of the save bar, and the aside sticks to the window inside it. Under an alert,
+  // which `data-under-alert` tells, it starts with the columns.
+  host: {
+    class:
+      'block min-w-0 border-t border-border pt-6 @min-[1180px]:-mt-6 @min-[1180px]:-mb-24 @min-[1180px]:border-s @min-[1180px]:border-t-0 @min-[1180px]:pt-6 @min-[1180px]:pb-24 @min-[1180px]:ps-6 @min-[1180px]:in-data-under-alert:mt-0 @min-[1180px]:in-data-under-alert:pt-0',
+  },
   templateUrl: './mail-preview.component.html',
 })
 export class MailPreviewComponent {
@@ -270,17 +276,6 @@ export class MailPreviewComponent {
   });
 
   /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Classes of a settings tile.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
-
-  /**
    * Property itemClasses
    * @readonly
    *
@@ -318,7 +313,7 @@ export class MailPreviewComponent {
    * @readonly
    *
    * @description
-   * Tile of the preview, that takes the focus of the button removed by a good rendering.
+   * Region of the preview, that takes the focus of the button removed by a good rendering.
    *
    * @type {Signal<ElementRef<HTMLElement>>}
    */
@@ -344,7 +339,7 @@ export class MailPreviewComponent {
    * @constructor
    *
    * @description
-   * Follows the theme of the administration, and keeps the focus in the tile when a good rendering removes the
+   * Follows the theme of the administration, and keeps the focus in the preview when a good rendering removes the
    * button that asked for it.
    */
   public constructor() {

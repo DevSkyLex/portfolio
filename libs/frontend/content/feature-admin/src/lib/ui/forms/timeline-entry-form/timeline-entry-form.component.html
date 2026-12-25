@@ -7,37 +7,26 @@
   (submit)="onSubmit($event)"
 >
   @if (summary(); as message) {
-    <div uiTile [class]="settings.notice">
-      <div uiAlert variant="danger" [class]="settings.alert">
-        <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
-        <p uiAlertTitle>{{ message }}</p>
-      </div>
+    <div uiAlert variant="danger">
+      <ng-icon [svg]="icons.alert" size="16" strokeWidth="2.25" aria-hidden="true" />
+      <p uiAlertTitle>{{ message }}</p>
     </div>
   }
 
-  <div [class]="settings.layout">
-    <section
-      uiTile
-      class="animate-arrive motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="edit-timeline-content"
-    >
-      <header [class]="settings.header">
-        <h2
-          id="edit-timeline-content"
-          [class]="settings.title"
-          i18n="@@admin.timeline.form.content"
-        >
+  <div uiSettings>
+    <section uiSettingsSection aria-labelledby="edit-timeline-content">
+      <header uiSettingsHeader>
+        <h2 id="edit-timeline-content" uiSettingsTitle i18n="@@admin.timeline.form.content">
           Contenu
         </h2>
-        <p [class]="settings.description" i18n="@@admin.timeline.form.contentNote">
+        <p uiSettingsDescription i18n="@@admin.timeline.form.contentNote">
           Publié tel quel sur la frise du site, en français et en anglais.
         </p>
       </header>
       <fieldset
         uiFieldSet
         aria-labelledby="edit-timeline-content"
-        [class]="settings.fields"
+        uiSettingsFields
         [disabled]="pending()"
       >
         @for (field of fields; track field.key) {
@@ -103,22 +92,22 @@
       </fieldset>
     </section>
 
-    <section
-      uiTile
-      class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="edit-timeline-shared"
-    >
-      <header [class]="settings.header">
-        <h2 id="edit-timeline-shared" [class]="settings.title" i18n="@@admin.timeline.form.shared">
+    <section uiSettingsSection aria-labelledby="edit-timeline-shared">
+      <header uiSettingsHeader>
+        <h2 id="edit-timeline-shared" uiSettingsTitle i18n="@@admin.timeline.form.shared">
           Période et technos
         </h2>
-        <p [class]="settings.description" i18n="@@admin.timeline.form.sharedNote">
+        <p uiSettingsDescription i18n="@@admin.timeline.form.sharedNote">
           Communes au français et à l’anglais. «&nbsp;En cours&nbsp;» laisse la fin vide&nbsp;:
           l’entrée court jusqu’à aujourd’hui.
         </p>
       </header>
-      <fieldset uiFieldSet aria-labelledby="edit-timeline-shared" [disabled]="pending()">
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-timeline-shared"
+        uiSettingsFields
+        [disabled]="pending()"
+      >
         @let periodError = settingError('period');
         @let techsError = settingError('techs');
         <div
@@ -193,26 +182,22 @@
       </fieldset>
     </section>
 
-    <section
-      uiTile
-      class="animate-arrive [animation-delay:160ms] motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="edit-timeline-logo-label"
-    >
-      <header [class]="settings.header">
-        <h2
-          id="edit-timeline-logo-label"
-          [class]="settings.title"
-          i18n="@@admin.timeline.form.logo"
-        >
+    <section uiSettingsSection aria-labelledby="edit-timeline-logo-label">
+      <header uiSettingsHeader>
+        <h2 id="edit-timeline-logo-label" uiSettingsTitle i18n="@@admin.timeline.form.logo">
           Logo
         </h2>
-        <p [class]="settings.description" i18n="@@admin.timeline.form.logoNote">
+        <p uiSettingsDescription i18n="@@admin.timeline.form.logoNote">
           Facultatif. Affiché à côté de l’entrée sur le site&nbsp;; une image carrée convient le
           mieux.
         </p>
       </header>
-      <fieldset uiFieldSet aria-labelledby="edit-timeline-logo-label" [disabled]="pending()">
+      <fieldset
+        uiFieldSet
+        aria-labelledby="edit-timeline-logo-label"
+        uiSettingsFields
+        [disabled]="pending()"
+      >
         <!-- No alternative text: the place names what the logo shows. -->
         <content-image-slot
           name="timeline-logo"

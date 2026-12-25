@@ -31,11 +31,11 @@
       </button>
       <ng-template #properties>
         <div uiSheetHeader>
-          <h2 uiSheetTitle class="font-display text-d3">
+          <h2 uiSheetTitle>
             <ng-container i18n="@@admin.project.properties">Propriétés</ng-container>
           </h2>
         </div>
-        <content-project-properties-panel [project]="current" [settings]="settings()" />
+        <content-project-properties-panel size="sm" [project]="current" [settings]="settings()" />
       </ng-template>
       @if (current) {
         <!-- On a phone the menu holds the page of the article, where the title keeps its width. -->
@@ -195,7 +195,7 @@
     save bar keep sticking. Below 1180 px the hidden panel leaves the form alone: it takes the whole
     width, whatever share the split keeps for the panel.
   -->
-  <div class="flex w-full min-w-0 flex-1 flex-col gutter">
+  <div class="flex w-full min-w-0 flex-1 flex-col">
     <div
       uiResizablePanelGroup
       #split="uiResizablePanelGroup"
@@ -208,7 +208,7 @@
         [minSize]="splitLayout.limits[0].min"
         [maxSize]="splitLayout.limits[0].max"
       >
-        <div class="flex w-full min-w-0 flex-1 flex-col gap-5 py-6 @max-[640px]:py-4">
+        <div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
           <ui-form-alerts
             conflictTitle="L’article a été modifié ailleurs depuis son ouverture."
             i18n-conflictTitle="@@admin.project.conflict.title"
@@ -246,14 +246,14 @@
           #splitHandle
           label="Redimensionner le panneau Propriétés"
           i18n-label="@@admin.project.resizeProperties"
-          class="mx-[9px] w-0.5 rounded-full bg-transparent outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg @max-[1180px]:hidden"
+          class="outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg @max-[1180px]:hidden"
           step="16px"
           (dblclick)="resetSplit(split, splitHandle)"
         />
       }
       <aside
         uiResizablePanel
-        class="sticky top-24 -me-5 h-[calc(100dvh-6rem)] [scrollbar-gutter:stable] overflow-auto pe-2.5 @max-[1180px]:hidden"
+        class="sticky top-24 h-[calc(100dvh-6rem)] overflow-auto @max-[1180px]:hidden"
         aria-label="Propriétés"
         i18n-aria-label="@@admin.project.properties"
         [defaultSize]="panelDefault()"
@@ -261,9 +261,10 @@
         [maxSize]="splitLayout.limits[1].max"
       >
         <h2 class="sr-only" i18n="@@admin.project.properties">Propriétés</h2>
-        <div class="py-6">
+        <div class="px-5 py-6">
           <!-- Below 1180 px the sheet holds the shared settings: their fields render once. -->
           <content-project-properties-panel
+            size="sm"
             [project]="current"
             [settings]="narrow() ? null : settings()"
           />
@@ -309,7 +310,7 @@
       <span class="sr-only" role="status" i18n="@@admin.project.loading"
         >Chargement de l’article…</span
       >
-      <div uiTile [class]="tile.section" aria-hidden="true">
+      <div uiSettingsFields aria-hidden="true">
         <span uiSkeleton class="h-7 w-40"></span>
         <span uiSkeleton class="h-10 w-full"></span>
         <span uiSkeleton class="h-10 w-full"></span>

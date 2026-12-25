@@ -14,26 +14,25 @@ import type { SearchConsoleData } from '@vfortin/content-web-data-access/admin';
 import {
   AreaChartComponent,
   BarListComponent,
+  CARD_IMPORTS,
   ColumnChartComponent,
   DataTableComponent,
   DataTableEmptyDirective,
   EMPTY_IMPORTS,
-  KeyComponent,
   LineChartComponent,
   ScatterChartComponent,
-  TileDirective,
   type BarListItem,
   type ChartPoint,
   type ChartSeries,
   type DataTableColumn,
   type ScatterPoint,
 } from '@vfortin/ui';
+import { NgIcon } from '@ng-icons/core';
 import { lucideFileText, lucideSearch } from '@ng-icons/lucide';
 import {
   SEO_DEVICE_LABELS,
   SEO_DEVICE_ORDER,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
-import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
@@ -77,8 +76,8 @@ function pagePath(url: string): string {
  * @class SeoSearchConsolePanelComponent
  *
  * @description
- * Search Console tab of the « Tableau de bord » (D47, D51): the period compared, written once; one card
- * of four figures (clicks, impressions, CTR, average position, lower being better); a grid of charts,
+ * Search Console tab of the « Tableau de bord » (D47, D51): the period compared, written once; a row of
+ * four figure cards (clicks, impressions, CTR, average position, lower being better); a grid of charts,
  * one measure each, never two scales on one chart: clicks per day as columns, impressions as an area,
  * CTR as a line, the position as an inverted line; queries placed by position and CTR beside the
  * clicks and impressions of each device; then the top queries and pages as sortable tables. `stale`
@@ -87,28 +86,25 @@ function pagePath(url: string): string {
 @Component({
   selector: 'content-seo-search-console-panel',
   imports: [
+    NgIcon,
+    CARD_IMPORTS,
     AreaChartComponent,
     BarListComponent,
     ColumnChartComponent,
     DataTableComponent,
     DataTableEmptyDirective,
     EMPTY_IMPORTS,
-    KeyComponent,
     LineChartComponent,
     ScatterChartComponent,
     SeoFigureListComponent,
     SeoSectionHeaderComponent,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-5' },
+  host: { class: 'flex flex-col gap-4' },
   templateUrl: './seo-search-console-panel.component.html',
 })
 export class SeoSearchConsolePanelComponent {
   // #region Properties
-  /** Classes of a tile, of its title and of its table. */
-  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
-
   /**
    * Property icons
    * @readonly

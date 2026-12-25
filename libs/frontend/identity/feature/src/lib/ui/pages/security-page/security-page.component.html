@@ -3,30 +3,23 @@
 </ui-page-header>
 
 <div class="flex w-full min-w-0 flex-1 flex-col gutter py-6 @max-[640px]:py-4">
-  <div [class]="settings.layout">
-    <section
-      uiTile
-      class="animate-arrive motion-reduce:animate-none"
-      [class]="settings.section"
-      aria-labelledby="sign-in-title"
-    >
-      <header [class]="settings.header">
-        <h2 id="sign-in-title" [class]="settings.title" i18n="@@admin.security.signIn.title">
-          Connexion
-        </h2>
-        <p [class]="settings.description" i18n="@@admin.security.signIn.description">
+  <div uiSettings>
+    <section uiSettingsSection aria-labelledby="sign-in-title">
+      <header uiSettingsHeader>
+        <h2 id="sign-in-title" uiSettingsTitle i18n="@@admin.security.signIn.title">Connexion</h2>
+        <p uiSettingsDescription i18n="@@admin.security.signIn.description">
           Un code à six chiffres, généré par une application d’authentification, peut être demandé
           après le mot de passe.
         </p>
-        <p [class]="settings.description" i18n="@@admin.security.twoFactor.compatibility">
+        <p uiSettingsDescription i18n="@@admin.security.twoFactor.compatibility">
           Compatible avec Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden et
           toute application TOTP.
         </p>
       </header>
 
-      <div class="flex min-w-0 flex-col gap-6">
+      <div uiSettingsFields>
         @if (store.loadCallState().error; as error) {
-          <div uiAlert variant="danger" class="self-start" [class]="settings.alert">
+          <div uiAlert variant="danger">
             <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
             <p uiAlertTitle>{{ error.message }}</p>
             <div uiAlertDescription>
@@ -49,15 +42,11 @@
         <!-- Both settings depend on the status: after a failed first read the alert stands alone. -->
         @let enabled = store.enabled();
         @if (enabled !== null || !store.loadCallState().error) {
-          <div [class]="setting.list">
-            <div [class]="setting.row" data-slot="setting-row">
-              <div [class]="setting.text">
-                <div [class]="setting.heading">
-                  <h3
-                    id="two-factor-title"
-                    [class]="setting.title"
-                    i18n="@@admin.security.twoFactor.title"
-                  >
+          <ul uiItemGroup>
+            <li uiItem variant="row" class="px-0 pt-0 pb-4 last:border-b-0 last:pb-0">
+              <div uiItemContent class="min-w-0 flex-[1_1_12rem]">
+                <div uiItemTitle class="flex-wrap">
+                  <h3 id="two-factor-title" i18n="@@admin.security.twoFactor.title">
                     Double authentification
                   </h3>
                   @if (enabled === null) {
@@ -71,62 +60,56 @@
                       dot
                       variant="success"
                       appearance="ghost"
-                      class="-ms-1.5"
                       i18n="@@admin.security.twoFactor.onBadge"
                       >Activée</span
                     >
                   } @else {
-                    <span
-                      uiBadge
-                      dot
-                      appearance="ghost"
-                      class="-ms-1.5"
-                      i18n="@@admin.security.twoFactor.off"
+                    <span uiBadge dot appearance="ghost" i18n="@@admin.security.twoFactor.off"
                       >Désactivée</span
                     >
                   }
                 </div>
               </div>
-              @if (enabled === null) {
-                <span uiSkeleton class="h-9 w-24 shrink-0 rounded-full"></span>
-              } @else {
-                <!--
-                  One button for both states, never `disabled`: it takes the focus back when its dialog
-                  has changed the status. The page opens no dialog during a write.
-                -->
-                <button
-                  uiBtn
-                  size="sm"
-                  class="shrink-0 pointer-coarse:h-10"
-                  type="button"
-                  aria-describedby="two-factor-title"
-                  [variant]="enabled ? 'secondary' : 'primary'"
-                  [attr.aria-disabled]="store.writing() ? 'true' : null"
-                  (click)="enabled ? openDisable() : openEnable()"
-                >
-                  @if (enabled) {
-                    <ng-container i18n="@@admin.security.twoFactor.disable"
-                      >Désactiver</ng-container
-                    >
-                  } @else {
-                    <ng-container i18n="@@admin.security.twoFactor.enable">Activer</ng-container>
-                  }
-                </button>
-              }
-            </div>
-            <div [class]="setting.row" data-slot="setting-row">
-              <div [class]="setting.text">
-                <h3 [class]="setting.title" i18n="@@admin.security.devices.title">
-                  Appareils approuvés
-                </h3>
+              <div uiItemActions>
+                @if (enabled === null) {
+                  <span uiSkeleton class="h-9 w-24 rounded-full"></span>
+                } @else {
+                  <!--
+                    One button for both states, never `disabled`: it takes the focus back when its
+                    dialog has changed the status. The page opens no dialog during a write.
+                  -->
+                  <button
+                    uiBtn
+                    size="sm"
+                    class="pointer-coarse:h-10"
+                    type="button"
+                    aria-describedby="two-factor-title"
+                    [variant]="enabled ? 'secondary' : 'primary'"
+                    [attr.aria-disabled]="store.writing() ? 'true' : null"
+                    (click)="enabled ? openDisable() : openEnable()"
+                  >
+                    @if (enabled) {
+                      <ng-container i18n="@@admin.security.twoFactor.disable"
+                        >Désactiver</ng-container
+                      >
+                    } @else {
+                      <ng-container i18n="@@admin.security.twoFactor.enable">Activer</ng-container>
+                    }
+                  </button>
+                }
+              </div>
+            </li>
+            <li uiItem variant="row" class="px-0 pt-4 pb-0 last:border-b-0">
+              <div uiItemContent class="min-w-0">
+                <h3 uiItemTitle i18n="@@admin.security.devices.title">Appareils approuvés</h3>
                 @if (enabled === null) {
                   <div class="flex h-6 items-center">
                     <span uiSkeleton class="h-3 w-80 max-w-full rounded-full"></span>
                   </div>
                 } @else if (enabled) {
                   <p
-                    class="max-w-[70ch] text-pretty"
-                    [class]="setting.status"
+                    uiItemDescription
+                    class="line-clamp-none max-w-[70ch] text-pretty"
                     i18n="@@admin.security.devices.on"
                   >
                     Un appareil approuvé se connecte sans code pendant 30 jours. Désactiver la
@@ -134,8 +117,8 @@
                   </p>
                 } @else {
                   <p
-                    class="max-w-[70ch] text-pretty"
-                    [class]="setting.status"
+                    uiItemDescription
+                    class="line-clamp-none max-w-[70ch] text-pretty"
                     i18n="@@admin.security.devices.off"
                   >
                     Avec la double authentification, un appareil peut être approuvé pour se
@@ -143,8 +126,8 @@
                   </p>
                 }
               </div>
-            </div>
-          </div>
+            </li>
+          </ul>
         }
       </div>
     </section>

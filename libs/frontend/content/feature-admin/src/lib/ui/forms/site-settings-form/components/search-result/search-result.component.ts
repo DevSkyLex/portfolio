@@ -6,7 +6,7 @@ import {
   type InputSignal,
   type Signal,
 } from '@angular/core';
-import type { ContentLocale } from '@vfortin/ui';
+import { ItemDirective, type ContentLocale } from '@vfortin/ui';
 import { PROJECT_SEO_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-seo-limits.constants';
 import { SEO_PREVIEW_SITE } from '@internal/content-web-feature-admin/lib/constants/seo-preview-site.constants';
 
@@ -21,6 +21,7 @@ import { SEO_PREVIEW_SITE } from '@internal/content-web-feature-admin/lib/consta
  */
 @Component({
   selector: 'content-search-result',
+  imports: [ItemDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-w-0', 'data-slot': 'search-result' },
   template: `
@@ -32,9 +33,7 @@ import { SEO_PREVIEW_SITE } from '@internal/content-web-feature-admin/lib/consta
           <ng-container i18n="@@admin.site.search.en">Dans Google, en anglais</ng-container>
         }
       </figcaption>
-      <div
-        class="flex min-w-0 flex-col gap-2 rounded-xl border border-border-field bg-surface-field p-5"
-      >
+      <div uiItem variant="muted" class="min-w-0 flex-col items-stretch gap-2">
         <div class="flex min-w-0 items-center gap-3">
           <span
             class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-selected text-[11px]/4 font-semibold text-fg-muted"

@@ -18,10 +18,10 @@ import {
 import {
   BadgeDirective,
   ButtonDirective,
+  EMPTY_IMPORTS,
   FormAlertsComponent,
   PAGE_HEADER_IMPORTS,
-  SETTINGS_SECTION,
-  TileDirective,
+  SETTINGS_IMPORTS,
   restoreFocus,
 } from '@vfortin/ui';
 import {
@@ -44,14 +44,15 @@ import { mailSummary } from '@internal/contact-web-feature-admin/lib/utils/mail-
 @Component({
   selector: 'contact-admin-mails-page',
   imports: [
+    SETTINGS_IMPORTS,
     BadgeDirective,
     ButtonDirective,
+    EMPTY_IMPORTS,
     FormAlertsComponent,
     MailRowComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     RouterLink,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [AdminMailStore],
@@ -148,17 +149,6 @@ export class AdminMailsPageComponent {
    * @type {string}
    */
   protected readonly guide: string = MAIL_GUIDE_URL;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Classes of a settings tile.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property rows

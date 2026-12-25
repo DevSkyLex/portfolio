@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, type InputSignal } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 import { lucideImage } from '@ng-icons/lucide';
-import type { ContentLocale } from '@vfortin/ui';
+import { ItemDirective, type ContentLocale } from '@vfortin/ui';
 import type { SocialPreview } from '@internal/content-web-feature-admin/lib/models/social-preview/social-preview.interface';
 
 /**
@@ -11,12 +11,11 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
  * @description
  * « Aperçu sur les réseaux sociaux »: the project page as a generic link card (a 1.91:1 cover or a
  * neutral placeholder, then the domain, title and description), in neutral colours and without any
- * network's branding (D41). Under its name, the card is the inset of the tile, like the result of « Aperçu dans Google »
- * beside it.
+ * network's branding (D41). Under its name, the card has the ground of « Aperçu dans Google » beside it.
  */
 @Component({
   selector: 'content-social-preview',
-  imports: [NgIcon],
+  imports: [ItemDirective, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'flex min-w-0' },
   template: `
@@ -33,7 +32,9 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
         Aperçu sur les réseaux sociaux
       </figcaption>
       <div
-        class="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border-field bg-surface-field"
+        uiItem
+        variant="muted"
+        class="min-w-0 flex-col items-stretch gap-0 overflow-hidden p-0"
         [attr.lang]="language()"
       >
         @if (preview().image; as image) {
@@ -52,7 +53,7 @@ import type { SocialPreview } from '@internal/content-web-feature-admin/lib/mode
             <ng-icon [svg]="icons.image" size="24" />
           </div>
         }
-        <div class="flex min-w-0 flex-col gap-1 border-t border-border px-5 py-4">
+        <div class="flex min-w-0 flex-col gap-1 border-t border-border px-4 py-3.5">
           <span
             class="truncate text-[13px]/5 text-fg-muted"
             data-slot="social-preview-domain"

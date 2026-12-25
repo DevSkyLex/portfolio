@@ -7,42 +7,46 @@
   (submit)="onSubmit($event)"
 >
   @let lang = shown();
-  <div uiTile class="flex min-w-0 flex-col gap-7 p-7 @max-[640px]:p-5">
-    <div class="flex max-w-[75ch] flex-col gap-1 text-[0.9375rem]/6 text-pretty text-fg-muted">
-      <p>{{ texts().description }}</p>
-      <p i18n="@@admin.legal.form.addresses">
-        Publié en français sur /fr{{ texts().path }} et en anglais sur /en{{ texts().path }}.
-      </p>
-    </div>
+  <div uiSettings>
+    <div uiSettingsSection>
+      <div uiSettingsHeader>
+        <p uiSettingsDescription>{{ texts().description }}</p>
+        <p uiSettingsDescription i18n="@@admin.legal.form.addresses">
+          Publié en français sur /fr{{ texts().path }} et en anglais sur /en{{ texts().path }}.
+        </p>
+      </div>
 
-    <ui-field
-      [required]="true"
-      [label]="label"
-      [controlId]="'edit-legal-' + kind() + '-' + lang"
-      [error]="error(lang)"
-    >
-      <ui-locale-switch
-        uiFieldLabelAside
-        [label]="label"
-        [states]="localeStates()"
-        [value]="lang"
-        (valueChange)="shown.set($event)"
-      />
-      <!-- Both editors stay alive, the other language hidden: each keeps its state and undo history. -->
-      @for (locale of locales; track locale) {
-        @let id = 'edit-legal-' + kind() + '-' + locale;
-        <div class="min-w-0" [hidden]="locale !== lang">
-          <content-article-editor
-            [class]="editorClasses"
-            [controlId]="id"
-            [label]="fieldName(label, locale)"
-            [describedBy]="error(locale) ? id + '-error' : null"
-            [language]="locale"
-            [formField]="legalForm[locale]"
+      <div uiSettingsFields>
+        <ui-field
+          [required]="true"
+          [label]="label"
+          [controlId]="'edit-legal-' + kind() + '-' + lang"
+          [error]="error(lang)"
+        >
+          <ui-locale-switch
+            uiFieldLabelAside
+            [label]="label"
+            [states]="localeStates()"
+            [value]="lang"
+            (valueChange)="shown.set($event)"
           />
-        </div>
-      }
-    </ui-field>
+          <!-- Both editors stay alive, the other language hidden: each keeps its state and undo history. -->
+          @for (locale of locales; track locale) {
+            @let id = 'edit-legal-' + kind() + '-' + locale;
+            <div class="min-w-0" [hidden]="locale !== lang">
+              <content-article-editor
+                [class]="editorClasses"
+                [controlId]="id"
+                [label]="fieldName(label, locale)"
+                [describedBy]="error(locale) ? id + '-error' : null"
+                [language]="locale"
+                [formField]="legalForm[locale]"
+              />
+            </div>
+          }
+        </ui-field>
+      </div>
+    </div>
   </div>
 
   <ui-save-bar [dirty]="dirty()" [pending]="pending()" (discarded)="discard()" />

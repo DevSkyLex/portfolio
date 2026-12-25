@@ -20,7 +20,7 @@ import type { AdminLinkGroup } from '@internal/web-shell/lib/admin/layouts/admin
  * Constant ADMIN_LINK_GROUPS
  *
  * @description
- * Administration sections of the sidebar, which turns into a top bar below 1024px, by group: the
+ * Administration sections of the sidebar, which opens as a sheet below 1024 px, by group: the
  * daily pages without a title, then the site's content and its settings.
  *
  * @type {readonly AdminLinkGroup[]}

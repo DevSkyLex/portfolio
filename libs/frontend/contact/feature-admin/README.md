@@ -45,7 +45,9 @@ Both mail pages provide `AdminMailStore`; the page of a template adds `AdminMail
 - The preview waits for 400 ms without typing and keeps the last good rendering during an error or a failure, never
   the one of the other language. A test sends the text on screen to the owner; the visitors only receive what is
   saved.
-- The delivery tile names the variables of the server and shows no secret.
+- The delivery section names the variables of the server and shows no secret.
+- The inbox is the list and the message edge to edge under the page header, apart by one hairline; « Mails »
+  and the page of a mail are settings sections (`uiSettings`), and their rows are `uiItem` parts.
 - Keyboard actions operate on active selection and do not intercept typing in form controls.
 - Pages are localized (`@@admin.inbox.*`, `@@admin.mails.*`, D18), client-rendered and excluded from the public initial
   feature graph.

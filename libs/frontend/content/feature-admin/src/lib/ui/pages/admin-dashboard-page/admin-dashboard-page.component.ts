@@ -31,15 +31,14 @@ import {
 import {
   ALERT_IMPORTS,
   ButtonDirective,
+  CARD_IMPORTS,
   PAGE_HEADER_IMPORTS,
-  SETTINGS_SECTION,
   SkeletonDirective,
   SpinnerComponent,
   TabsContentDirective,
   TabsDirective,
   TabsListDirective,
   TabsTriggerDirective,
-  TileDirective,
   ToastService,
   ToggleGroupDirective,
   ToggleGroupItemDirective,
@@ -50,7 +49,6 @@ import {
   SEO_RANGE_LABELS,
   SEO_RANGE_SHORT_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
-import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import type { SeoTab } from '@internal/content-web-feature-admin/lib/models/seo-tab/seo-tab.type';
 import type { SeoSectionView } from '@internal/content-web-feature-admin/lib/models/seo-section-view/seo-section-view.interface';
@@ -87,8 +85,8 @@ const CLOCK_MS: number = 30_000;
  * @interface ReportPlaceholder
  *
  * @description
- * What stands for a tab while the dashboard loads: the tile that opens it (its heading, its figures and
- * its curve, each where the tab has one), then the first reports under it.
+ * What stands for a tab while the dashboard loads: its heading, its row of figure cards and the card of
+ * its curve, each where the tab has one, then the first report cards under them.
  */
 interface ReportPlaceholder {
   readonly heading: boolean;
@@ -99,17 +97,17 @@ interface ReportPlaceholder {
   readonly reportColumns: string;
 }
 
-/** Columns of three reports under the opening tile, the first one alone on its row between two widths. */
+/** Columns of three reports under the figures, the first one alone on its row between two widths. */
 const THREE_REPORTS: Pick<ReportPlaceholder, 'reports' | 'reportColumns'> = {
   reports: [0, 1, 2],
   reportColumns:
-    'grid gap-5 @min-[40rem]/dashboard:grid-cols-2 @min-[60rem]/dashboard:grid-cols-3 @min-[40rem]/dashboard:[&>:first-child]:col-span-2 @min-[60rem]/dashboard:[&>:first-child]:col-span-1',
+    'grid gap-4 @min-[40rem]/dashboard:grid-cols-2 @min-[60rem]/dashboard:grid-cols-3 @min-[40rem]/dashboard:[&>:first-child]:col-span-2 @min-[60rem]/dashboard:[&>:first-child]:col-span-1',
 };
 
-/** Columns of two reports under the opening tile. */
+/** Columns of two reports under the figures. */
 const TWO_REPORTS: Pick<ReportPlaceholder, 'reports' | 'reportColumns'> = {
   reports: [0, 1],
-  reportColumns: 'grid gap-5 @min-[56rem]/dashboard:grid-cols-2',
+  reportColumns: 'grid gap-4 @min-[56rem]/dashboard:grid-cols-2',
 };
 
 /**
@@ -124,14 +122,14 @@ const REPORT_PLACEHOLDERS: Readonly<Record<SeoTab, ReportPlaceholder>> = {
   overview: {
     heading: false,
     figures: [0, 1, 2, 3],
-    figureColumns: 'grid grid-cols-2 @min-[48rem]/dashboard:grid-cols-4',
+    figureColumns: 'grid grid-cols-2 gap-4 @min-[48rem]/dashboard:grid-cols-4',
     chart: true,
     ...THREE_REPORTS,
   },
   'search-console': {
     heading: true,
     figures: [0, 1, 2, 3],
-    figureColumns: 'grid grid-cols-2 @min-[60rem]/dashboard:grid-cols-4',
+    figureColumns: 'grid grid-cols-2 gap-4 @min-[60rem]/dashboard:grid-cols-4',
     chart: true,
     ...THREE_REPORTS,
   },
@@ -139,14 +137,14 @@ const REPORT_PLACEHOLDERS: Readonly<Record<SeoTab, ReportPlaceholder>> = {
     heading: true,
     figures: [0, 1, 2, 3, 4],
     figureColumns:
-      'grid grid-cols-2 @min-[48rem]/dashboard:grid-cols-3 @min-[66rem]/dashboard:grid-cols-5',
+      'grid grid-cols-2 gap-4 @min-[48rem]/dashboard:grid-cols-3 @min-[66rem]/dashboard:grid-cols-5',
     chart: true,
     ...THREE_REPORTS,
   },
   vitals: {
     heading: true,
     figures: [0, 1, 2, 3],
-    figureColumns: 'grid grid-cols-2 @min-[60rem]/dashboard:grid-cols-4',
+    figureColumns: 'grid grid-cols-2 gap-4 @min-[60rem]/dashboard:grid-cols-4',
     chart: false,
     ...TWO_REPORTS,
   },
@@ -154,7 +152,7 @@ const REPORT_PLACEHOLDERS: Readonly<Record<SeoTab, ReportPlaceholder>> = {
     heading: true,
     figures: [0, 1, 2, 3, 4, 5],
     figureColumns:
-      'grid grid-cols-2 @min-[40rem]/dashboard:grid-cols-3 @min-[64rem]/dashboard:grid-cols-6',
+      'grid grid-cols-2 gap-4 @min-[40rem]/dashboard:grid-cols-3 @min-[64rem]/dashboard:grid-cols-6',
     chart: false,
     ...TWO_REPORTS,
   },
@@ -180,6 +178,7 @@ const REPORT_PLACEHOLDERS: Readonly<Record<SeoTab, ReportPlaceholder>> = {
   imports: [
     ALERT_IMPORTS,
     ButtonDirective,
+    CARD_IMPORTS,
     NgIcon,
     NgTemplateOutlet,
     PAGE_HEADER_IMPORTS,
@@ -195,7 +194,6 @@ const REPORT_PLACEHOLDERS: Readonly<Record<SeoTab, ReportPlaceholder>> = {
     TabsDirective,
     TabsListDirective,
     TabsTriggerDirective,
-    TileDirective,
     ToggleGroupDirective,
     ToggleGroupItemDirective,
     TooltipDirective,
@@ -278,12 +276,6 @@ export class AdminDashboardPageComponent {
    * without it.
    */
   protected readonly tab: WritableSignal<SeoTab> = signal<SeoTab>('overview');
-
-  /** Classes of a tile, for the reports of the loading placeholder. */
-  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
-
-  /** Classes of the notices above the reports, the ones of every page of the administration. */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /** Loading placeholder of the tab shown. */
   protected readonly placeholder: Signal<ReportPlaceholder> = computed<ReportPlaceholder>(

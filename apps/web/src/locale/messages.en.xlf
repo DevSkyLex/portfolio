@@ -6258,14 +6258,6 @@
           <context context-type="linenumber">200</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="admin.shell.themeLabel" datatype="html">
-        <source>Thème : <x id="mode" equiv-text="mode"/></source>
-        <target>Theme: <x id="mode" equiv-text="mode"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/admin-layout.component.ts</context>
-          <context context-type="linenumber">930</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="admin.shell.unread.one" datatype="html">
         <source>non lu</source>
         <target>unread</target>
@@ -6280,22 +6272,6 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/admin-layout.component.ts</context>
           <context context-type="linenumber">975</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.shell.languageLabel" datatype="html">
-        <source>Langue : <x id="language" equiv-text="this.languageOption()"/></source>
-        <target>Language: <x id="language" equiv-text="this.languageOption()"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/admin-layout.component.ts</context>
-          <context context-type="linenumber">944</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="admin.shell.languageName" datatype="html">
-        <source><x id="code" equiv-text="this.languageCode"/> Langue : <x id="language" equiv-text="this.languageOption()"/></source>
-        <target><x id="code" equiv-text="this.languageCode"/> Language: <x id="language" equiv-text="this.languageOption()"/></target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">libs/frontend/shell/src/lib/admin/layouts/admin-layout/admin-layout.component.ts</context>
-          <context context-type="linenumber">958</context>
         </context-group>
       </trans-unit>
       <trans-unit id="admin.shell.logoutFailed" datatype="html">
@@ -7441,6 +7417,14 @@
         <context-group purpose="location">
           <context context-type="sourcefile">libs/frontend/ui/src/lib/select/select.component.ts</context>
           <context context-type="linenumber">156</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="ui.sidebar.toggle" datatype="html">
+        <source>Afficher ou masquer la barre latérale</source>
+        <target>Show or hide the sidebar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">libs/frontend/ui/src/lib/sidebar/constants/sidebar.constants.ts</context>
+          <context context-type="linenumber">20</context>
         </context-group>
       </trans-unit>
       <trans-unit id="ui.sidebar.label" datatype="html">

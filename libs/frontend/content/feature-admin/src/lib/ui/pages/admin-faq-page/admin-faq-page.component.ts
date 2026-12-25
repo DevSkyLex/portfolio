@@ -35,7 +35,7 @@ import { withSiteRebuildNotice } from '@internal/content-web-feature-admin/lib/u
  * before the answer and restores the previous order on a refusal), deletes after a danger
  * confirmation (focus back on the row's menu button, or on the next row's once it is gone), and toasts
  * each outcome with the site update notice. A version conflict reloads the list and warns; a failed
- * load leaves a tile offering to retry. Copy is French source with English targets.
+ * load leaves an alert offering to retry. Copy is French source with English targets.
  */
 @Component({
   selector: 'content-admin-faq-page',

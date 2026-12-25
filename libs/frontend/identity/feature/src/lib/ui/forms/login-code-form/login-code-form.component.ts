@@ -24,6 +24,7 @@ import {
   InputOtpGroupDirective,
   InputOtpSeparatorComponent,
   InputOtpSlotComponent,
+  LabelDirective,
 } from '@vfortin/ui';
 import type { LoginCodeFormValues } from '@internal/identity-web-feature/lib/ui/forms/login-code-form/models/login-code-form-values.model';
 
@@ -48,6 +49,7 @@ import type { LoginCodeFormValues } from '@internal/identity-web-feature/lib/ui/
     InputOtpGroupDirective,
     InputOtpSeparatorComponent,
     InputOtpSlotComponent,
+    LabelDirective,
     NgIcon,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

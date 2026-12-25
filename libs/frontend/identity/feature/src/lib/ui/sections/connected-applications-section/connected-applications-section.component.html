@@ -1,137 +1,145 @@
-<section
-  uiTile
-  class="animate-arrive [animation-delay:80ms] motion-reduce:animate-none"
-  [class]="settings.section"
-  aria-labelledby="connected-applications-title"
->
-  <header [class]="settings.header">
+<section uiSettingsSection aria-labelledby="connected-applications-title">
+  <header uiSettingsHeader>
     <h2
       #title
       id="connected-applications-title"
       class="outline-none"
       tabindex="-1"
-      [class]="settings.title"
+      uiSettingsTitle
       i18n="@@admin.apps.title"
     >
       Applications connectées
     </h2>
-    <p [class]="settings.description" i18n="@@admin.apps.description">
+    <p uiSettingsDescription i18n="@@admin.apps.description">
       Les assistants d’IA autorisés à agir sur le contenu du site par MCP, avec votre accord.
     </p>
-    <p [class]="settings.description" i18n="@@admin.apps.clients">
+    <p uiSettingsDescription i18n="@@admin.apps.clients">
       Claude, ChatGPT, Cursor et tout client MCP. Les messages de contact ne leur sont jamais
       accessibles.
     </p>
   </header>
 
-  @if (store.applications(); as applications) {
-    @if (applications.length === 0) {
-      <div [class]="setting.text" data-slot="no-application">
-        <p [class]="setting.title" i18n="@@admin.apps.empty.title">Aucune application connectée</p>
-        <p [class]="setting.status" i18n="@@admin.apps.empty.description">
-          Une application apparaît ici une fois autorisée depuis son écran de connexion.
-        </p>
+  <div uiSettingsFields>
+    @if (store.applications(); as applications) {
+      @if (applications.length === 0) {
+        <div uiItem class="border-0 p-0">
+          <div uiItemContent>
+            <p uiItemTitle i18n="@@admin.apps.empty.title">Aucune application connectée</p>
+            <p uiItemDescription class="line-clamp-none" i18n="@@admin.apps.empty.description">
+              Une application apparaît ici une fois autorisée depuis son écran de connexion.
+            </p>
+          </div>
+        </div>
+      } @else {
+        <ul
+          uiItemGroup
+          aria-label="Applications connectées"
+          i18n-aria-label="@@admin.apps.listLabel"
+        >
+          @for (application of applications; track application.id) {
+            <li uiItem variant="row" class="px-0 py-4 first:pt-0 last:border-b-0 last:pb-0">
+              @if (application.logo; as logo) {
+                <div
+                  uiItemMedia
+                  variant="image"
+                  class="bg-surface-hover @max-[640px]:hidden [&_img]:object-contain [&_img]:p-1"
+                >
+                  <img [src]="logo" alt="" width="40" height="40" />
+                </div>
+              } @else {
+                <div uiItemMedia variant="icon" class="size-10 @max-[640px]:hidden">
+                  <ng-icon
+                    [svg]="brandLogo(application) ?? icons.app"
+                    size="20"
+                    aria-hidden="true"
+                  />
+                </div>
+              }
+              <div uiItemContent class="min-w-0 flex-[1_1_12rem]">
+                <div uiItemTitle class="flex-wrap">
+                  <h3 class="wrap-anywhere">{{ nameOf(application) }}</h3>
+                  @if (application.registration === 'dynamic') {
+                    <span
+                      uiBadge
+                      dot
+                      variant="warning"
+                      appearance="ghost"
+                      i18n="@@admin.apps.unverified"
+                      >Non vérifiée</span
+                    >
+                  }
+                </div>
+                <p uiItemDescription class="line-clamp-none wrap-anywhere">
+                  {{ application.host }} · {{ scopesOf(application) }}
+                </p>
+                <p uiItemDescription class="line-clamp-none tabular-nums">
+                  <ng-container i18n="@@admin.apps.authorizedOn"
+                    >Autorisée le {{ application.createdAt | date: 'mediumDate' }}</ng-container
+                  >
+                  ·
+                  @if (application.lastUsedAt; as lastUsed) {
+                    <ng-container i18n="@@admin.apps.lastUsed"
+                      >Dernière utilisation&nbsp;: {{ lastUsed | date: 'mediumDate' }},
+                      {{ lastUsed | date: 'shortTime' }}</ng-container
+                    >
+                  } @else {
+                    <ng-container i18n="@@admin.apps.neverUsed"
+                      >Dernière utilisation&nbsp;: jamais</ng-container
+                    >
+                  }
+                </p>
+              </div>
+              <div uiItemActions>
+                <button
+                  #revokeButton
+                  uiBtn
+                  variant="secondary"
+                  size="sm"
+                  class="pointer-coarse:h-10"
+                  type="button"
+                  [attr.aria-label]="revokeLabelOf(application)"
+                  [disabled]="store.revoking()"
+                  (click)="revoke(application)"
+                  i18n="@@admin.apps.revoke"
+                >
+                  Révoquer
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    } @else if (store.loadCallState().error; as error) {
+      <div uiAlert variant="danger">
+        <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <p uiAlertTitle>{{ error.message }}</p>
+        <div uiAlertDescription>
+          <button
+            uiBtn
+            size="sm"
+            class="mt-2 pointer-coarse:h-10"
+            variant="secondary"
+            type="button"
+            [disabled]="store.loading()"
+            (click)="store.load()"
+            i18n="@@admin.apps.retry"
+          >
+            Réessayer
+          </button>
+        </div>
       </div>
     } @else {
-      <ul
-        role="list"
-        [class]="setting.list"
-        aria-label="Applications connectées"
-        i18n-aria-label="@@admin.apps.listLabel"
-      >
-        @for (application of applications; track application.id) {
-          <li class="@max-[640px]:items-start" [class]="setting.row">
-            @if (application.logo; as logo) {
-              <img
-                class="size-12 shrink-0 rounded-xl bg-surface-hover object-contain p-1.5 @max-[640px]:hidden"
-                [src]="logo"
-                alt=""
-                width="48"
-                height="48"
-              />
-            } @else {
-              <ui-key class="@max-[640px]:hidden" [icon]="brandLogo(application) ?? icons.app" />
-            }
-            <div [class]="setting.text">
-              <div [class]="setting.heading">
-                <h3 class="wrap-anywhere" [class]="setting.title">{{ nameOf(application) }}</h3>
-                @if (application.registration === 'dynamic') {
-                  <span
-                    uiBadge
-                    dot
-                    variant="warning"
-                    appearance="ghost"
-                    class="-ms-1.5"
-                    i18n="@@admin.apps.unverified"
-                    >Non vérifiée</span
-                  >
-                }
-              </div>
-              <p class="wrap-anywhere" [class]="setting.status">
-                {{ application.host }} · {{ scopesOf(application) }}
-              </p>
-              <p class="tabular-nums" [class]="setting.status">
-                <ng-container i18n="@@admin.apps.authorizedOn"
-                  >Autorisée le {{ application.createdAt | date: 'mediumDate' }}</ng-container
-                >
-                ·
-                @if (application.lastUsedAt; as lastUsed) {
-                  <ng-container i18n="@@admin.apps.lastUsed"
-                    >Dernière utilisation&nbsp;: {{ lastUsed | date: 'mediumDate' }},
-                    {{ lastUsed | date: 'shortTime' }}</ng-container
-                  >
-                } @else {
-                  <ng-container i18n="@@admin.apps.neverUsed"
-                    >Dernière utilisation&nbsp;: jamais</ng-container
-                  >
-                }
-              </p>
-            </div>
-            <button
-              #revokeButton
-              uiBtn
-              variant="secondary"
-              size="sm"
-              class="shrink-0 pointer-coarse:h-10"
-              type="button"
-              [attr.aria-label]="revokeLabelOf(application)"
-              [disabled]="store.revoking()"
-              (click)="revoke(application)"
-              i18n="@@admin.apps.revoke"
-            >
-              Révoquer
-            </button>
-          </li>
-        }
-      </ul>
+      <!-- The status wraps the row: a `uiItem` sets its own role. -->
+      <div role="status">
+        <span class="sr-only" i18n="@@admin.apps.loading">Chargement…</span>
+        <div uiItem class="border-0 p-0">
+          <span uiSkeleton class="size-10 shrink-0 rounded-md @max-[640px]:hidden"></span>
+          <div uiItemContent class="min-w-0 gap-2">
+            <span uiSkeleton class="h-3 w-32 max-w-full rounded-full"></span>
+            <span uiSkeleton class="h-3 w-72 max-w-full rounded-full"></span>
+          </div>
+        </div>
+      </div>
     }
-  } @else if (store.loadCallState().error; as error) {
-    <div uiAlert variant="danger" class="self-start" [class]="settings.alert">
-      <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
-      <p uiAlertTitle>{{ error.message }}</p>
-      <div uiAlertDescription>
-        <button
-          uiBtn
-          size="sm"
-          class="mt-2 pointer-coarse:h-10"
-          variant="secondary"
-          type="button"
-          [disabled]="store.loading()"
-          (click)="store.load()"
-          i18n="@@admin.apps.retry"
-        >
-          Réessayer
-        </button>
-      </div>
-    </div>
-  } @else {
-    <div class="flex items-center gap-x-5 self-start" role="status">
-      <span class="sr-only" i18n="@@admin.apps.loading">Chargement…</span>
-      <span uiSkeleton class="size-12 shrink-0 rounded-xl @max-[640px]:hidden"></span>
-      <div class="flex min-w-0 flex-1 flex-col gap-2">
-        <span uiSkeleton class="h-3 w-32 max-w-full rounded-full"></span>
-        <span uiSkeleton class="h-3 w-72 max-w-full rounded-full"></span>
-      </div>
-    </div>
-  }
+  </div>
 </section>

@@ -33,8 +33,7 @@ import {
   localizedFieldName,
   refusedSave,
   SaveBarComponent,
-  SETTINGS_SECTION,
-  TileDirective,
+  SETTINGS_IMPORTS,
   type ContentLocale,
   type LocaleFieldReading,
   type LocaleFieldState,
@@ -63,7 +62,7 @@ type FormError = { kind: string; message: string } | null;
  * @class FaqEntryFormComponent
  *
  * @description
- * Bilingual FAQ entry editor, the reference of the admin settings forms: one `SETTINGS_SECTION` with
+ * Bilingual FAQ entry editor, the reference of the admin settings forms: one `SETTINGS_IMPORTS` with
  * the question (one line) and its plain-text answer (a textarea whose line breaks are kept), counters
  * within the contract bounds, each field switching between its French and English text with the
  * language toggle of its label row (which marks a missing or refused text), and the `ui-save-bar`
@@ -74,6 +73,7 @@ type FormError = { kind: string; message: string } | null;
 @Component({
   selector: 'content-faq-entry-form',
   imports: [
+    SETTINGS_IMPORTS,
     AlertDirective,
     AlertTitleDirective,
     FieldComponent,
@@ -83,7 +83,6 @@ type FormError = { kind: string; message: string } | null;
     LocaleSwitchComponent,
     NgIcon,
     SaveBarComponent,
-    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './faq-entry-form.component.html',
@@ -204,17 +203,6 @@ export class FaqEntryFormComponent {
   protected readonly icons: { readonly alert: typeof lucideCircleAlert } = {
     alert: lucideCircleAlert,
   } as const;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Section layout classes.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property fieldName

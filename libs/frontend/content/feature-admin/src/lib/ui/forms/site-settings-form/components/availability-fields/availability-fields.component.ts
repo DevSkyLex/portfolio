@@ -20,6 +20,7 @@ import {
   ButtonDirective,
   DatePickerComponent,
   FieldComponent,
+  ItemDirective,
   type ContentLocale,
 } from '@vfortin/ui';
 import { BilingualFieldComponent } from '@internal/content-web-feature-admin/lib/ui/components/bilingual-field/bilingual-field.component';
@@ -40,7 +41,14 @@ import {
  */
 @Component({
   selector: 'content-availability-fields',
-  imports: [BilingualFieldComponent, ButtonDirective, DatePickerComponent, FieldComponent, NgIcon],
+  imports: [
+    BilingualFieldComponent,
+    ButtonDirective,
+    DatePickerComponent,
+    FieldComponent,
+    ItemDirective,
+    NgIcon,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: '@container/availability flex min-w-0 flex-col gap-6',

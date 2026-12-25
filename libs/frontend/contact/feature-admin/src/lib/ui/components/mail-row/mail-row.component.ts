@@ -2,19 +2,19 @@ import { ChangeDetectionStrategy, Component, input, type InputSignal } from '@an
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideChevronRight } from '@ng-icons/lucide';
-import { KeyComponent } from '@vfortin/ui';
+import { ITEM_IMPORTS } from '@vfortin/ui';
 
 /**
  * Component MailRowComponent
  * @class MailRowComponent
  *
  * @description
- * One mail in a tile of the « Mails » page: the whole row opens it. Its content is the badge of its state, beside
+ * One mail of the « Mails » page, a `uiItem` link: the whole row opens it. Its content is the badge of its state, beside
  * the name or under a long one.
  */
 @Component({
   selector: 'contact-mail-row',
-  imports: [KeyComponent, NgIcon, RouterLink],
+  imports: [ITEM_IMPORTS, NgIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   templateUrl: './mail-row.component.html',

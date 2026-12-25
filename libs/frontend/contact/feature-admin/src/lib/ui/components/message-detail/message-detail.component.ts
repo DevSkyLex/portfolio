@@ -53,7 +53,7 @@ import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/rela
  * rest in a menu) and the answer at its foot; between them scroll the subject as heading, the sender with the
  * date, the text on lines of about 68 characters with its details (status, language, automatic deletion) and the
  * conversation given as content. A message opens at its top. It has no ground of its own, since it rests on a
- * tile or in a sheet, and follows the width of that container, not of the page. Actions go out through outputs;
+ * pane or in a sheet, and follows the width of that container, not of the page. Actions go out through outputs;
  * the page runs them on the stores, confirms the deletion and marks a received message read once it has been
  * shown.
  */
@@ -74,7 +74,7 @@ import { relativeDate } from '@internal/contact-web-feature-admin/lib/utils/rela
   ],
   templateUrl: './message-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The host stays out of the column of the tile or of the sheet, so that the article fills it.
+  // The host stays out of the column of the pane or of the sheet, so that the article fills it.
   host: { class: 'contents' },
 })
 export class MessageDetailComponent {

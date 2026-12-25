@@ -58,9 +58,10 @@ describe('MailRowComponent', (): void => {
       'Toujours envoyée',
       'À vous, pour chaque message reçu.',
     ]);
-    expect(automatic?.querySelector('ui-key')).not.toBeNull();
+    expect(automatic?.getAttribute('data-slot')).toBe('item');
+    expect(automatic?.querySelector('[data-slot="item-media"] ng-icon')).not.toBeNull();
     // A list of mails of the same kind needs no icon to tell them apart.
     expect(reply?.getAttribute('href')).toBe('/mails/shipped');
-    expect(reply?.querySelector('ui-key')).toBeNull();
+    expect(reply?.querySelector('[data-slot="item-media"]')).toBeNull();
   });
 });

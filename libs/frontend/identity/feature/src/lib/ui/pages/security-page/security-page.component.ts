@@ -24,16 +24,15 @@ import {
   DialogHeaderDirective,
   DialogService,
   DialogTitleDirective,
+  ITEM_IMPORTS,
   PAGE_HEADER_IMPORTS,
-  SETTINGS_SECTION,
+  SETTINGS_IMPORTS,
   SkeletonDirective,
-  TileDirective,
   ToastService,
   TooltipDirective,
 } from '@vfortin/ui';
 import type { TwoFactorMaterial } from '@internal/identity-web-feature/lib/models/two-factor-material/two-factor-material.type';
 import type { TwoFactorFailure } from '@internal/identity-web-feature/lib/models/two-factor-failure/two-factor-failure.type';
-import { SETTING_ROW } from '@internal/identity-web-feature/lib/constants/setting-row.constants';
 import { TWO_FACTOR_TOASTS } from '@internal/identity-web-feature/lib/constants/two-factor-toasts.constants';
 import { QrCodeComponent } from '@internal/identity-web-feature/lib/ui/components/qr-code/qr-code.component';
 import { ConnectedApplicationsSectionComponent } from '@internal/identity-web-feature/lib/ui/sections/connected-applications-section/connected-applications-section.component';
@@ -50,17 +49,17 @@ import { toSecretGroups } from '@internal/identity-web-feature/lib/utils/secret-
  * @class SecurityPageComponent
  *
  * @description
- * "Sécurité" administration page (D17, D36), on the settings layout of the administration: a
- * « Connexion » tile whose setting rows (title and state, description, action at the end) are the
- * optional one-time code and the trusted devices, then the connected MCP applications (D45, their own
- * section component), and the dialogs that enable the code (password, then QR code or key, then a
- * code) or disable it (password and code). The pending secret lives only in this component while the
- * enrollment dialog is open; closing the dialog or leaving the page forgets it. Wrong passwords and
- * codes are shown on their field, other failures in a toast.
+ * "Sécurité" administration page (D17, D36), a settings stack of two sections: « Connexion », whose
+ * rows are the optional one-time code (state and action) and the trusted devices, then the connected
+ * MCP applications (D45, their own section component); and the dialogs that enable the code (password,
+ * then QR code or key, then a code) or disable it (password and code). The pending secret lives only in
+ * this component while the enrollment dialog is open; closing the dialog or leaving the page forgets
+ * it. Wrong passwords and codes are shown on their field, other failures in a toast.
  */
 @Component({
   selector: 'identity-security-page',
   imports: [
+    SETTINGS_IMPORTS,
     ALERT_IMPORTS,
     BadgeDirective,
     ButtonDirective,
@@ -68,11 +67,11 @@ import { toSecretGroups } from '@internal/identity-web-feature/lib/utils/secret-
     DialogDescriptionDirective,
     DialogHeaderDirective,
     DialogTitleDirective,
+    ITEM_IMPORTS,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     QrCodeComponent,
     SkeletonDirective,
-    TileDirective,
     TooltipDirective,
     TwoFactorCodeFormComponent,
     TwoFactorDisableFormComponent,
@@ -163,28 +162,6 @@ export class SecurityPageComponent {
     copy: lucideCopy,
     error: lucideCircleAlert,
   } as const;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Classes of the settings sections.
-   *
-   * @type {typeof SETTINGS_SECTION}
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
-
-  /**
-   * Property setting
-   * @readonly
-   *
-   * @description
-   * Classes of the setting rows.
-   *
-   * @type {typeof SETTING_ROW}
-   */
-  protected readonly setting: typeof SETTING_ROW = SETTING_ROW;
 
   /**
    * Property material

@@ -373,7 +373,7 @@ export class SidebarComponent {
  * provider, as shadcn's `SidebarTrigger`. Its name follows the state (« Réduire » or « Déployer la
  * barre latérale »), it reflects `aria-expanded` and `aria-controls`, and its tooltip below it shows
  * the name with the provider's shortcut caps. It renders nothing without a provider or while the
- * provider reports the toggle unavailable (a layout whose sidebar is a top bar).
+ * provider reports the toggle unavailable (a layout that shows no sidebar).
  */
 @Component({
   selector: 'ui-sidebar-trigger',

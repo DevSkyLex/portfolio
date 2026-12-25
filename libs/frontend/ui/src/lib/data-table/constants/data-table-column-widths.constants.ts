@@ -5,8 +5,7 @@
  * Pixel bounds and steps of resizable columns (D36): a fixed column resizes within 64 to 640 px unless
  * it sets `minWidth` / `maxWidth`; the fill column (a column without `width`) never narrows below
  * 200 px unless it sets `minWidth`, the table scrolling sideways instead; the arrows move an edge by
- * 16 px, 64 px with Shift. The selection column is 48 px on a tile (its 28 px padding and a 16 px
- * checkbox) and 52 px in a flush one, whose first cell carries the 24 px page gutter.
+ * 16 px, 64 px with Shift. The selection column is 48 px in a box and 52 px in a flush table, whose first cell carries the 24 px page gutter.
  *
  * @type {Readonly<{ min: number; max: number; fillMin: number; step: number; largeStep: number; selection: number; flushSelection: number }>}
  */

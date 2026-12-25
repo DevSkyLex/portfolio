@@ -31,15 +31,14 @@ import {
 import {
   ALERT_IMPORTS,
   ButtonDirective,
+  CardContentDirective,
+  CardDirective,
   CONTENT_LOCALE_LABELS,
   EMPTY_IMPORTS,
   FormAlertsComponent,
-  KeyComponent,
   PAGE_HEADER_IMPORTS,
   restoreFocus,
-  SETTINGS_SECTION,
   SkeletonDirective,
-  TileDirective,
   ToastService,
   ToggleGroupDirective,
   ToggleGroupItemDirective,
@@ -76,14 +75,14 @@ interface Reading {
     ALERT_IMPORTS,
     ArticlePreviewComponent,
     ButtonDirective,
+    CardContentDirective,
+    CardDirective,
     EMPTY_IMPORTS,
     FormAlertsComponent,
-    KeyComponent,
     NgIcon,
     PAGE_HEADER_IMPORTS,
     RouterLink,
     SkeletonDirective,
-    TileDirective,
     ToggleGroupDirective,
     ToggleGroupItemDirective,
   ],
@@ -258,15 +257,6 @@ export class AdminArticlePreviewPageComponent {
    * @type {string}
    */
   protected readonly room: string = ARTICLE_PREVIEW_ROOM;
-
-  /**
-   * Property settings
-   * @readonly
-   *
-   * @description
-   * Classes of a notice in a tile.
-   */
-  protected readonly settings: typeof SETTINGS_SECTION = SETTINGS_SECTION;
 
   /**
    * Property icons
