@@ -144,3 +144,28 @@ describe('RadioGroupDirective', (): void => {
     expect(radios[0].getAttribute('aria-checked')).toBe('true');
   });
 });
+
+/** Options of a list: the group reads the first ones while the others still wait for their value. */
+@Component({
+  imports: [RadioGroupDirective, RadioGroupItemComponent],
+  template: `<div uiRadioGroup aria-label="Size" [value]="null">
+    @for (size of [125, 150, null]; track size) {
+      <ui-radio-group-item [value]="size">{{ size ?? 'Normal' }}</ui-radio-group-item>
+    }
+  </div>`,
+})
+class ListHostComponent {}
+
+describe('RadioGroupDirective in a list', (): void => {
+  it('checks the option of its value, null included, as its one tab stop', async (): Promise<void> => {
+    const fixture: ComponentFixture<ListHostComponent> = TestBed.createComponent(ListHostComponent);
+    await fixture.whenStable();
+    const radios: HTMLButtonElement[] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="radio"]'),
+    );
+    expect(
+      radios.map((radio: HTMLButtonElement): string | null => radio.getAttribute('aria-checked')),
+    ).toEqual(['false', 'false', 'true']);
+    expect(radios.map((radio: HTMLButtonElement): number => radio.tabIndex)).toEqual([-1, -1, 0]);
+  });
+});

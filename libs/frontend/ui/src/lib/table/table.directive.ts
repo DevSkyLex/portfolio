@@ -41,7 +41,7 @@ export class TableContainerDirective {
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'relative w-full overflow-x-auto rounded-lg outline-4 outline-offset-0 outline-transparent focus-visible:outline-accent/12',
+      'relative w-full overflow-x-auto rounded-lg outline-2 outline-offset-0 outline-transparent focus-visible:outline-accent/55',
       this.class(),
     ),
   );
@@ -199,7 +199,7 @@ export class TableFooterDirective {
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
-    cn('border-t border-border bg-surface-raised font-medium [&>tr]:last:border-b-0', this.class()),
+    cn('border-t border-border font-medium [&>tr]:last:border-b-0', this.class()),
   );
   // #endregion
 }
@@ -239,7 +239,7 @@ export class TableRowDirective {
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'border-b border-border/60 transition-colors duration-150 ease-orbit hover:bg-surface-raised/60 data-[state=selected]:bg-surface-raised motion-reduce:transition-none',
+      'border-b border-border transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover data-[state=selected]:bg-surface-selected motion-reduce:transition-none',
       this.class(),
     ),
   );
@@ -281,7 +281,7 @@ export class TableHeadDirective {
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'h-10 px-3 text-left align-middle font-mono text-label whitespace-nowrap text-fg-faint uppercase [&:has([role=checkbox])]:pr-0',
+      'h-11 px-3 text-left align-middle text-[0.8125rem]/5 font-medium whitespace-nowrap text-fg-muted [&:has([role=checkbox])]:pr-0',
       this.class(),
     ),
   );

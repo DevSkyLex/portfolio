@@ -10,6 +10,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { MotionService } from '@vfortin/ui';
 import {
   THEME_MODES,
   THEME_STORAGE_KEY,
@@ -52,6 +53,8 @@ export class ThemeService {
   private readonly view: Window | null = isPlatformBrowser(inject<object>(PLATFORM_ID))
     ? this.document.defaultView
     : null;
+
+  private readonly motion: MotionService = inject<MotionService>(MotionService);
 
   /**
    * Property media
@@ -150,9 +153,13 @@ export class ThemeService {
     const next: 'dark' | 'light' =
       mode === 'system' ? (this.systemLight() ? 'light' : 'dark') : mode;
     const root: HTMLElement = this.document.documentElement;
-    const reduced: boolean =
-      this.view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
-    if (next === this.theme() || reduced || !origin || !this.document.startViewTransition) {
+    if (
+      !this.view ||
+      next === this.theme() ||
+      this.motion.less() ||
+      !origin ||
+      !this.document.startViewTransition
+    ) {
       this.mode.set(mode);
       return;
     }

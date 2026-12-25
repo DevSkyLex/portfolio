@@ -1,14 +1,28 @@
 import {
   ContactMessage,
   type ContactLocale,
+  type ContactMessageProps,
   type ContactSubject,
+  type MailTemplate,
   NotificationJob,
 } from '@vfortin/contact-domain';
 import { RateLimitedError } from '@internal/contact-application/lib/errors/application-error';
+import {
+  ACKNOWLEDGEMENT_TEMPLATE_ID,
+  findTemplate,
+  NOTIFICATION_TEMPLATE,
+  NOTIFICATION_TEMPLATE_ID,
+} from '@internal/contact-application/lib/mail/built-in-templates';
+import {
+  composeAcknowledgement,
+  composeNotification,
+} from '@internal/contact-application/lib/mail/mail-composer';
+import type { MailSettings } from '@internal/contact-application/lib/mail/mail-settings';
 import type {
   Clock,
   ContactUnitOfWork,
   IdGenerator,
+  MailTemplateRepository,
   RateLimit,
   RateLimiter,
 } from '@internal/contact-application/lib/ports/contact/contact.ports';
@@ -98,6 +112,17 @@ export interface SubmitContactMessageCommand {
    * @type {string}
    */
   readonly clientKey: string;
+
+  /**
+   * Property addressKey
+   * @readonly
+   *
+   * @description
+   * HMAC fingerprint of the address, which limits the acknowledgements it can receive without storing it again.
+   *
+   * @type {string}
+   */
+  readonly addressKey: string;
   // #endregion
 }
 
@@ -113,11 +138,45 @@ export interface SubmitContactMessageCommand {
 export const SUBMIT_RATE_LIMIT: RateLimit = { limit: 5, windowMs: 60 * 60 * 1000 };
 
 /**
+ * Constant DAY_MS
+ * @readonly
+ *
+ * @description
+ * Milliseconds in a day.
+ *
+ * @type {number}
+ */
+const DAY_MS: number = 24 * 60 * 60 * 1000;
+
+/**
+ * Constant ACKNOWLEDGEMENT_ADDRESS_LIMIT
+ * @readonly
+ *
+ * @description
+ * One acknowledgement per address and per day: the form cannot be used to flood somebody else's mailbox.
+ *
+ * @type {RateLimit}
+ */
+export const ACKNOWLEDGEMENT_ADDRESS_LIMIT: RateLimit = { limit: 1, windowMs: DAY_MS };
+
+/**
+ * Constant ACKNOWLEDGEMENT_DAILY_LIMIT
+ * @readonly
+ *
+ * @description
+ * Acknowledgements per day for the whole site, which protects the quota and the reputation of the domain.
+ *
+ * @type {RateLimit}
+ */
+export const ACKNOWLEDGEMENT_DAILY_LIMIT: RateLimit = { limit: 20, windowMs: DAY_MS };
+
+/**
  * Class SubmitContactMessage
  * @class SubmitContactMessage
  *
  * @description
- * Enforces the contact rate limit and atomically stores the message with its notification outbox job (D3, D15).
+ * Enforces the contact rate limit and atomically stores the message with its notification and, when the owner
+ * enabled it, its acknowledgement (D3, D15, D63).
  */
 export class SubmitContactMessage {
   // #region Constructor
@@ -126,17 +185,21 @@ export class SubmitContactMessage {
    * @constructor
    *
    * @description
-   * Stores the transaction, rate-limit, clock and identifier dependencies used for acceptance.
+   * Stores the ports and the addresses of the mails used for acceptance.
    * @param {ContactUnitOfWork} unitOfWork - Transaction boundary for message and notification persistence.
+   * @param {MailTemplateRepository} templates - Stored texts of the mails.
    * @param {RateLimiter} rateLimiter - Shared origin rate-limit store.
    * @param {Clock} clock - Source of the acceptance instant.
    * @param {IdGenerator} ids - Source of message and outbox identifiers.
+   * @param {MailSettings} settings - Addresses of the mails.
    */
   public constructor(
     private readonly unitOfWork: ContactUnitOfWork,
+    private readonly templates: MailTemplateRepository,
     private readonly rateLimiter: RateLimiter,
     private readonly clock: Clock,
     private readonly ids: IdGenerator,
+    private readonly settings: MailSettings,
   ) {}
   // #endregion
 
@@ -146,7 +209,7 @@ export class SubmitContactMessage {
    * @method execute
    *
    * @description
-   * Checks the origin allowance, validates the submission through the domain model and writes both records in one transaction.
+   * Checks the origin allowance, validates the submission through the domain model and writes the message and its mails in one transaction.
    * A denied request raises `RateLimitedError`; persistence failures reject the promise.
    * @param {SubmitContactMessageCommand} command - Sender fields and origin fingerprint.
    * @returns {Promise<{ id: string }>} Identifier of the accepted contact message.
@@ -166,12 +229,71 @@ export class SubmitContactMessage {
       id: this.ids.next(),
       receivedAt: now,
     });
-    const job: NotificationJob = NotificationJob.forMessage(this.ids.next(), message.id, now);
+    const mails: readonly NotificationJob[] = await this.mails(message, command.addressKey, now);
     await this.unitOfWork.run(async ({ messages, jobs }): Promise<void> => {
       await messages.add(message);
-      await jobs.add(job);
+      for (const job of mails) {
+        await jobs.add(job);
+      }
     });
     return { id: message.id };
+  }
+
+  /**
+   * Method mails
+   * @method mails
+   *
+   * @description
+   * Writes the mails of a new message. It runs before the transaction, which must not wait for another connection.
+   * @param {ContactMessage} message - Accepted message.
+   * @param {string} addressKey - Fingerprint of its address.
+   * @param {Date} now - Instant of the acceptance.
+   * @returns {Promise<NotificationJob[]>} Notification, then the acknowledgement when it is enabled and allowed.
+   */
+  private async mails(
+    message: ContactMessage,
+    addressKey: string,
+    now: Date,
+  ): Promise<NotificationJob[]> {
+    const stored: MailTemplate[] = await this.templates.list();
+    const props: ContactMessageProps = message.snapshot();
+    const notification: MailTemplate =
+      stored.find((template): boolean => template.id === NOTIFICATION_TEMPLATE_ID) ??
+      NOTIFICATION_TEMPLATE;
+    const jobs: NotificationJob[] = [
+      NotificationJob.enqueue(
+        {
+          id: this.ids.next(),
+          messageId: message.id,
+          kind: 'notification',
+          mail: composeNotification(props, notification, this.settings),
+        },
+        now,
+      ),
+    ];
+    const acknowledgement: MailTemplate | null = findTemplate(stored, ACKNOWLEDGEMENT_TEMPLATE_ID);
+    if (
+      acknowledgement?.snapshot().enabled &&
+      (await this.rateLimiter.consume(
+        `contact-ack:${addressKey}`,
+        ACKNOWLEDGEMENT_ADDRESS_LIMIT,
+        now,
+      )) &&
+      (await this.rateLimiter.consume('contact-ack', ACKNOWLEDGEMENT_DAILY_LIMIT, now))
+    ) {
+      jobs.push(
+        NotificationJob.enqueue(
+          {
+            id: this.ids.next(),
+            messageId: message.id,
+            kind: 'acknowledgement',
+            mail: composeAcknowledgement(props, acknowledgement, this.settings),
+          },
+          now,
+        ),
+      );
+    }
+    return jobs;
   }
   // #endregion
 }

@@ -16,12 +16,17 @@
             type="button"
             tabindex="-1"
             data-slot="tags-input-remove"
-            class="inline-flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-2xs text-fg-faint outline-none hover:bg-surface-hover hover:text-fg focus-visible:bg-surface-hover focus-visible:text-fg"
+            [class]="removeClasses()"
             [attr.aria-label]="removeLabel() + ' ' + tag"
             (click)="onRemoveClick($index)"
             (keydown)="onTagKeydown($event, $index)"
           >
-            <ng-icon [svg]="icons.remove" size="12" strokeWidth="2.25" aria-hidden="true" />
+            <ng-icon
+              [svg]="icons.remove"
+              [size]="size() === 'sm' ? '12' : '14'"
+              strokeWidth="2.25"
+              aria-hidden="true"
+            />
           </button>
         }
       </span>

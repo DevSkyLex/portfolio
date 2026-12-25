@@ -166,7 +166,7 @@ export class CommandComponent implements CommandHost {
   protected readonly classes: Signal<string> = computed<string>(() =>
     cn(
       'flex w-full flex-col overflow-hidden rounded-lg border border-border bg-surface-float text-fg',
-      'outline-2 outline-transparent focus-within:border-accent/55 focus-within:outline-accent/12',
+      'outline-2 outline-transparent focus-within:border-accent/80 focus-within:outline-accent/12',
       this.class(),
     ),
   );

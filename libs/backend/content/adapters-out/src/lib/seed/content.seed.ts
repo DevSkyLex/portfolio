@@ -1,8 +1,9 @@
-import type {
-  ArticleBlock,
-  ArticleDocumentProps,
-  ArticleInline,
-  ArticleParagraph,
+import {
+  type ArticleBlock,
+  type ArticleDocumentProps,
+  type ArticleInline,
+  type ArticleParagraph,
+  SiteSettings,
 } from '@vfortin/content-domain';
 import { sql } from 'drizzle-orm';
 import type {
@@ -12,13 +13,16 @@ import type {
 import {
   type ProfileLinksColumn,
   contentRevision,
+  articleList,
   faqEntries,
   faqList,
   maintenance,
   legalDocuments,
   profile,
   projects,
+  siteSettings,
   skillGroups,
+  skillList,
   timelineEntries,
   timelineLists,
 } from '@internal/content-adapters-out/lib/persistence/schema/content.schema';
@@ -630,8 +634,8 @@ export const SEED_PROFILE: ProfileRow = {
  * Function seedContent
  *
  * @description
- * Replaces profile, legal documents and collection contents with the initial seed, and switches the
- * maintenance mode off, in one database transaction. The first run creates revision 1; replaying the
+ * Replaces profile, legal documents and collection contents with the initial seed, brings the site
+ * settings back to the default ones and switches the maintenance mode off, in one database transaction. The first run creates revision 1; replaying the
  * seed increments the existing revision.
  *
  * @param {ContentDatabase} db - Database handle used for the seed transaction.
@@ -657,6 +661,13 @@ export async function seedContent(db: ContentDatabase): Promise<void> {
           set: { version: sql`${timelineLists.version} + 1` },
         });
     }
+    await tx
+      .insert(articleList)
+      .values({ id: 1, version: 1 })
+      .onConflictDoUpdate({
+        target: articleList.id,
+        set: { version: sql`${articleList.version} + 1` },
+      });
     await tx.insert(faqEntries).values(SEED_FAQ);
     // The list was replaced too.
     await tx
@@ -674,7 +685,19 @@ export async function seedContent(db: ContentDatabase): Promise<void> {
         target: maintenance.id,
         set: { enabled: false, message: { fr: '' }, version: sql`${maintenance.version} + 1` },
       });
+    // Without a row, the settings already are the default ones.
+    await tx.update(siteSettings).set({
+      ...SiteSettings.initial().snapshot(),
+      version: sql`${siteSettings.version} + 1`,
+    });
     await tx.insert(skillGroups).values(SEED_SKILLS);
+    await tx
+      .insert(skillList)
+      .values({ id: 1, version: 1 })
+      .onConflictDoUpdate({
+        target: skillList.id,
+        set: { version: sql`${skillList.version} + 1` },
+      });
     await tx.insert(profile).values(SEED_PROFILE);
     await tx.insert(legalDocuments).values(SEED_LEGAL_DOCUMENTS);
     await tx

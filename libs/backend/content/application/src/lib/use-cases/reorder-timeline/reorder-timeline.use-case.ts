@@ -4,6 +4,7 @@ import type {
   TimelineRepositories,
   TimelineUnitOfWork,
 } from '@internal/content-application/lib/ports/content/content.ports';
+import { loadTimelineMedia } from '@internal/content-application/lib/use-cases/timeline-media/timeline-media';
 import type { AdminTimelineView } from '@internal/content-application/lib/use-cases/list-admin-timeline/list-admin-timeline.use-case';
 
 /**
@@ -80,6 +81,7 @@ export class ReorderTimeline {
         entries,
         lists,
         buildRequests,
+        media,
       }: TimelineRepositories): Promise<TimelineListChangeResult> => {
         // Bumping first both checks the precondition and locks the list until commit.
         const version: number = await lists.bump(kind, expectedVersion);
@@ -92,6 +94,7 @@ export class ReorderTimeline {
           entries: [...current].sort(
             (a: TimelineEntry, b: TimelineEntry): number => a.position - b.position,
           ),
+          media: await loadTimelineMedia(media, current),
           revision: moved.length > 0 ? await buildRequests.request(this.clock.now()) : null,
         };
       },

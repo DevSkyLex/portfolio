@@ -96,6 +96,17 @@ export interface StoreError {
    * @type {boolean}
    */
   readonly retryable: boolean;
+
+  /**
+   * Property details
+   * @readonly
+   *
+   * @description
+   * What the service names beside its code, such as the incomplete parts of a published article; absent when it names nothing.
+   *
+   * @type {readonly string[]}
+   */
+  readonly details?: readonly string[];
   // #endregion
 }
 
@@ -160,19 +171,26 @@ export function toStoreError(error: unknown): StoreError {
     };
   }
   const code: unknown = record(error.error)?.['code'];
+  const details: unknown = record(error.error)?.['details'];
   const message: string =
     error.status === 0
       ? $localize`:@@http.offline:La connexion est indisponible. Vérifiez votre réseau, puis réessayez.`
-      : error.status === 429
-        ? $localize`:@@http.rateLimited:Trop de tentatives. Réessayez dans un moment.`
-        : error.status >= 500
-          ? $localize`:@@http.server:Le service ne répond pas. Réessayez dans un moment.`
-          : $localize`:@@http.rejected:La demande a été refusée.`;
+      : error.status === 401
+        ? // Only the administration asks for a session: the tab renews it once the owner has signed in from another one.
+          $localize`:@@http.sessionEnded:Votre session a expiré. Reconnectez-vous dans un autre onglet, puis réessayez.`
+        : error.status === 429
+          ? $localize`:@@http.rateLimited:Trop de tentatives. Réessayez dans un moment.`
+          : error.status >= 500
+            ? $localize`:@@http.server:Le service ne répond pas. Réessayez dans un moment.`
+            : $localize`:@@http.rejected:La demande a été refusée.`;
   return {
     message,
     code: typeof code === 'string' ? code : null,
     status: error.status,
     fieldErrors: toServerFieldErrors(error.error),
     retryable: error.status === 0 || error.status === 429 || error.status >= 500,
+    ...(Array.isArray(details)
+      ? { details: details.filter((value: unknown): value is string => typeof value === 'string') }
+      : {}),
   };
 }

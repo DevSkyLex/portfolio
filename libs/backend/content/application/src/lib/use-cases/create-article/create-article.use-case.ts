@@ -1,13 +1,15 @@
-import { Article, type ArticleRevision, type PublicationKind, Slug } from '@vfortin/content-domain';
-import { MediaNotFoundError } from '@internal/content-application/lib/errors/application-error';
-import { assertImageCover } from '@internal/content-application/lib/use-cases/revise-article/revise-article.use-case';
+import { Article, type ArticleRevision, type PublicationKind } from '@vfortin/content-domain';
 import type {
   ContentRepositories,
   ContentUnitOfWork,
   IdGenerator,
-  MediaRecord,
 } from '@internal/content-application/lib/ports/content/content.ports';
 import type { ArticleChangeResult } from '@internal/content-application/lib/use-cases/change-article/change-article';
+import {
+  freePlace,
+  insertArticle,
+} from '@internal/content-application/lib/use-cases/insert-article/insert-article';
+import { assertArticleMedia } from '@internal/content-application/lib/use-cases/revise-article/revise-article.use-case';
 
 /**
  * Class CreateArticle
@@ -41,9 +43,9 @@ export class CreateArticle {
    * @method execute
    *
    * @description
-   * Picks the first free slug from the French title and the position after the last project, fails
-   * with `MediaNotFoundError` when the revision references an unknown media, inserts the draft and
-   * takes its media out of the purge grace period (D40).
+   * Picks the first free slug from the French title and the position after the last publication,
+   * refuses a media that is unknown or of the wrong kind (`assertArticleMedia`), inserts the draft,
+   * takes its media out of the purge grace period (D40) and increments the list version.
    *
    * @param {ArticleRevision} revision - Content of the new project.
    * @returns {Promise<ArticleChangeResult>} Created draft, version 1, no revision and its media.
@@ -53,43 +55,17 @@ export class CreateArticle {
     legacyKind?: PublicationKind,
   ): Promise<ArticleChangeResult> {
     return this.unitOfWork.run(
-      async ({ projects, media }: ContentRepositories): Promise<ArticleChangeResult> => {
-        const existing: Article[] = await projects.list();
-        const slug: Slug = Slug.fromTitle(
-          revision.title.toProps().fr,
-          new Set(existing.map((project: Article): string => project.slug.value)),
-        );
-        const position: number =
-          existing
-            .filter(
-              (entry: Article): boolean => legacyKind === undefined || entry.kind === legacyKind,
-            )
-            .reduce(
-              (last: number, project: Article): number => Math.max(last, project.position),
-              -1,
-            ) + 1;
+      async (repositories: ContentRepositories): Promise<ArticleChangeResult> => {
         const project: Article = Article.create(
-          { id: this.ids.next(), slug, position, kind: legacyKind ?? 'article' },
+          {
+            id: this.ids.next(),
+            ...freePlace(await repositories.projects.list(), revision.title.fr),
+            kind: legacyKind ?? 'article',
+          },
           revision,
         );
-        const mediaIds: string[] = project.mediaIds();
-        const found: MediaRecord[] = await media.existing(mediaIds);
-        const known: Set<string> = new Set(found.map((record: MediaRecord): string => record.id));
-        const unknown: string[] = mediaIds.filter((id: string): boolean => !known.has(id));
-        if (unknown.length > 0) {
-          throw new MediaNotFoundError(unknown);
-        }
-        assertImageCover(project.coverMedia(), found);
-        await projects.insert(project);
-        if (mediaIds.length > 0) {
-          await media.relink(mediaIds);
-        }
-        return {
-          article: project,
-          version: project.version,
-          revision: null,
-          media: await media.existing(mediaIds),
-        };
+        assertArticleMedia(project, await repositories.media.existing(project.mediaIds()));
+        return insertArticle(repositories, project);
       },
     );
   }

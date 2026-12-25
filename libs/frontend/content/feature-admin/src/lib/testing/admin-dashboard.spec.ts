@@ -353,40 +353,58 @@ const headerButton = (
   );
 
 /**
- * Function sheet
+ * Function spoken
  *
  * @description
- * « Détails » sheet in the overlay container, `null` while closed.
+ * Text of an element as assistive technologies read it, without its hidden parts.
  *
- * @returns {HTMLElement | null} Sheet content.
+ * @param {Element | null | undefined} element - Element.
+ *
+ * @returns {string} Text.
  */
-const sheet = (): HTMLElement | null =>
-  document.querySelector<HTMLElement>('.cdk-overlay-container [data-slot="sheet-content"]');
+const spoken = (element: Element | null | undefined): string => {
+  const copy: Element | undefined = element?.cloneNode(true) as Element | undefined;
+  copy
+    ?.querySelectorAll('[aria-hidden="true"]')
+    .forEach((hidden: Element): void => hidden.remove());
+  return text(copy);
+};
 
 /**
- * Function openDetails
+ * Function measure
  *
  * @description
- * Clicks « Détails » in the header and returns the trigger once the sheet is rendered.
+ * Selectable figure of the overview by its name.
  *
- * @param {Opened} opened - Harness.
+ * @param {HTMLElement} root - Page.
+ * @param {string} name - Name of the figure.
  *
- * @returns {Promise<HTMLButtonElement | undefined>} Trigger.
+ * @returns {HTMLButtonElement | undefined} Button.
  */
-async function openDetails(opened: Opened): Promise<HTMLButtonElement | undefined> {
-  const details: HTMLButtonElement | undefined = headerButton(
-    opened.root(),
-    (label: string): boolean => label === 'Détails',
+const measure = (root: HTMLElement, name: string): HTMLButtonElement | undefined =>
+  [...root.querySelectorAll<HTMLButtonElement>('[aria-label="Chiffre du graphique"] button')].find(
+    (button: HTMLButtonElement): boolean => text(button).startsWith(name),
   );
-  details?.click();
-  await opened.settle();
-  return details;
-}
+
+/**
+ * Function card
+ *
+ * @description
+ * Card of the overview by the id of its title.
+ *
+ * @param {HTMLElement} root - Page.
+ * @param {string} id - Id of the title.
+ *
+ * @returns {HTMLElement | null} Card.
+ */
+const card = (root: HTMLElement, id: string): HTMLElement | null =>
+  root.querySelector<HTMLElement>(`section[aria-labelledby="${id}"]`);
 
 describe('ADMIN_DASHBOARD_ROUTES', (): void => {
   afterEach((): void => {
     TestBed.inject<HttpTestingController>(HttpTestingController).verify();
     localStorage.clear();
+    vi.restoreAllMocks();
   });
 
   it('keeps every report tab linked to its panel while the initial request loads, fails and retries', async (): Promise<void> => {
@@ -398,8 +416,8 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
         ...root().querySelectorAll<HTMLButtonElement>('[role="tab"]'),
       ];
       const panels: HTMLElement[] = [...root().querySelectorAll<HTMLElement>('[role="tabpanel"]')];
-      expect(tabs).toHaveLength(4);
-      expect(panels).toHaveLength(4);
+      expect(tabs).toHaveLength(5);
+      expect(panels).toHaveLength(5);
       for (const tab of tabs) {
         const controlled: HTMLElement | undefined = panels.find(
           (entry: HTMLElement): boolean => entry.id === tab.getAttribute('aria-controls'),
@@ -442,8 +460,25 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     );
   });
 
+  it('holds the room of the tab opened while it loads', async (): Promise<void> => {
+    const opened: Opened = await open('/admin/dashboard?onglet=audit');
+    const { backend, root, settle } = opened;
+    const tiles = (): number[] =>
+      [...root().querySelectorAll('[data-slot="tile"]')].map(
+        (tile: Element): number => tile.querySelectorAll('[data-slot="skeleton"]').length,
+      );
+    // A heading of two lines and six figures of two, then two reports.
+    expect(tiles()).toEqual([14, 2, 2]);
+    await show(opened, 'Audience');
+    // A heading, five figures and their curve, then three reports.
+    expect(tiles()).toEqual([13, 2, 2, 2]);
+    backend.expectOne(`${URL}?range=28d`).flush(unconfigured());
+    await settle();
+    expect(root().querySelector('[data-slot="skeleton"]')).toBeNull();
+  });
+
   it('names the sources to configure, the first collection to come and the audit findings, one tab each', async (): Promise<void> => {
-    const opened: Opened = await open();
+    const opened: Opened = await open('/admin/dashboard?onglet=search-console');
     const { backend, root, settle } = opened;
     expect(root().querySelector('[role="status"]')?.textContent).toContain(
       'Chargement du tableau de bord',
@@ -451,31 +486,19 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     backend.expectOne(`${URL}?range=28d`).flush(unconfigured());
     await settle();
     expect(text(root().querySelector('h1'))).toBe('Tableau de bord');
-    expect(text(root().querySelector('[data-slot="page-header-meta"]'))).toBe(
-      'Aucune collecte Google pour l’instant',
-    );
-    // The tabs sit in the page header, the first one open.
+    expect(text(root().querySelector('[data-slot="page-header-meta"]'))).toBe('Aucune collecte');
+    // The tabs sit in the page header, the overview first.
     const list: Element | null = root().querySelector('ui-page-header [role="tablist"]');
     expect(list?.getAttribute('aria-label')).toBe('Rapports');
     expect([...(list?.querySelectorAll('[role="tab"]') ?? [])].map(text)).toEqual([
+      'Vue d’ensemble',
       'Search Console',
       'Audience',
       'Core Web Vitals',
       'Audit SEO',
     ]);
     expect(trigger(root(), 'Search Console')?.getAttribute('aria-selected')).toBe('true');
-    expect(root().querySelectorAll('[role="tabpanel"]')).toHaveLength(4);
-    // Without a report the « Détails » sheet has no figure yet, and says why for every source.
-    await openDetails(opened);
-    expect(text(sheet()?.querySelector('section[aria-labelledby="dashboard-figures"] p'))).toBe(
-      'Les chiffres de cette source apparaîtront après sa première collecte.',
-    );
-    expect([...(sheet()?.querySelectorAll('content-seo-source-list li') ?? [])].map(text)).toEqual([
-      'Search ConsoleNon configuré',
-      'Google AnalyticsNon configuré',
-      'PageSpeed InsightsEn attente de la première collecte',
-      expect.stringMatching(/^Audit SEOCalculé le 4 nov\. 2026/),
-    ]);
+    expect(root().querySelectorAll('[role="tabpanel"]')).toHaveLength(5);
 
     const search: HTMLElement | null = panel(root());
     expect(text(search?.querySelector('[data-slot="empty-title"]'))).toBe(
@@ -488,6 +511,9 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       'SEO_GOOGLE_CREDENTIALS_PATH',
       'SEO_SEARCH_CONSOLE_PROPERTY',
     ]);
+    // Nothing else is on screen: the message fills the tab, without a tile around it.
+    expect(search?.querySelector('[data-slot="empty"]')?.getAttribute('data-layout')).toBe('fill');
+    expect(search?.querySelector('[data-slot="tile"]')).toBeNull();
     expect(
       text((await show(opened, 'Core Web Vitals'))?.querySelector('[data-slot="empty-title"]')),
     ).toBe('Aucune collecte pour l’instant');
@@ -498,10 +524,9 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect([...(audit?.querySelectorAll('content-seo-section-header h2') ?? [])].map(text)).toEqual(
       ['Synthèse de l’audit', 'Problèmes relevés'],
     );
-    // The audit's totals are the sheet's key figures, without a period compared.
-    const totals: string = text(sheet()?.querySelector('content-seo-figure-list'));
-    expect(totals).toBe(
-      'Erreurs1Avertissements1Infos0Articles publiés1Brouillons2URL du sitemap10',
+    // The totals of the audit, on the tile that opens the tab, without a period compared.
+    expect(text(audit?.querySelector('content-seo-figure-list'))).toBe(
+      'Erreurs 1 Avertissements 1 Infos 0 Articles publiés 1 Brouillons 2 URL du sitemap 10',
     );
     // Findings by project, split by severity, and by kind.
     const projects: Element | null | undefined = audit?.querySelector('ui-stacked-bars');
@@ -543,13 +568,14 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(rows[0]?.querySelector('[data-slot="badge"]')).toBeNull();
   });
 
-  it('shows each report as figure cells, a chart grid fitting its data and full-width tables', async (): Promise<void> => {
-    const opened: Opened = await open();
+  it('shows each report on tiles: its figures and curve, its charts, its unframed tables', async (): Promise<void> => {
+    const opened: Opened = await open('/admin/dashboard?onglet=search-console');
     const { backend, root, settle } = opened;
     backend.expectOne(`${URL}?range=28d`).flush(reported());
     await settle();
-    expect(text(root().querySelector('[data-slot="page-header-meta"]'))).toMatch(
-      /^Dernière collecte Google le 4 nov\. 2026/,
+    // The most recent of the three collections, written once.
+    expect(spoken(root().querySelector('[data-slot="page-header-meta"]'))).toMatch(
+      /^Collecte du 4 nov\. à \d{2}:\d{2}$/,
     );
     // The failed audience collection is flagged on its tab.
     expect(text(trigger(root(), 'Audience'))).toBe('Audience (dernière collecte en échec)');
@@ -560,10 +586,18 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       [...(tab?.querySelectorAll('content-seo-section-header h2') ?? [])].map(text);
     expect(sections(search)).toEqual([
       'Performance dans Google',
-      'Requêtes et appareils',
       'Requêtes principales',
       'Pages principales',
     ]);
+    // The figures and the clicks they open on share a tile; no tile holds another.
+    const lead: Element | null | undefined = search?.querySelector('[data-slot="tile"]');
+    expect(lead?.querySelector('content-seo-figure-list')).not.toBeNull();
+    expect(lead?.querySelector('ui-column-chart')).not.toBeNull();
+    expect(search?.querySelectorAll('[data-slot="tile"]')).toHaveLength(8);
+    expect(search?.querySelector('[data-slot="tile"] [data-slot="tile"]')).toBeNull();
+    // Each tile of the group names its own report: the title of the group is only read.
+    expect(search?.querySelector('#sc-reach')?.className).toBe('sr-only');
+    expect(text(search?.querySelector('#sc-reach'))).toBe('Requêtes et appareils');
     expect(
       search?.querySelector('section[aria-labelledby="sc-queries"] content-seo-section-header p'),
     ).not.toBeNull();
@@ -577,41 +611,26 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       [...(queries?.querySelectorAll<HTMLElement>('col') ?? [])].map(
         (col: HTMLElement): string => col.style.width,
       ),
-    ).toEqual(['280px', '96px', '120px', '96px', '104px']);
-    // The key figures open the report as a strip of cards.
-    expect(text(search?.querySelector('content-seo-kpi-tile'))).toBe(
-      'Clics120 +20 % vs 7 sept. – 4 oct. 2026(favorable)',
-    );
-    // The same figures and the sources are listed in the « Détails » sheet.
-    await openDetails(opened);
+    ).toEqual(['200px', '80px', '112px', '80px', '96px']);
+    // The key figures share the first tile and the period they are compared with is written once.
     const figures: string[] = [
-      ...(sheet()?.querySelectorAll('content-seo-figure-list dl > div') ?? []),
+      ...(search?.querySelectorAll('content-seo-figure-list li') ?? []),
     ].map(text);
-    expect(figures[0]).toBe('Clics120 +20 % (favorable)');
-    expect(figures[1]).toBe('Impressions4 000 -20 % (défavorable)');
-    // A lower average position is better.
-    expect(figures[3]).toBe('Position moyenne8,4 -1,2 (favorable)');
-    expect(text(sheet()?.querySelector('content-seo-figure-list > p'))).toBe(
-      'vs 7 sept. – 4 oct. 2026',
-    );
-    expect([...(sheet()?.querySelectorAll('content-seo-source-list li') ?? [])].map(text)).toEqual([
-      expect.stringMatching(/^Search ConsoleCollecté le 4 nov\. 2026/),
-      expect.stringMatching(/^Google AnalyticsÉchec le 4 nov\. 2026.*, dernier rapport conservé$/),
-      expect.stringMatching(/^PageSpeed InsightsCollecté le 4 nov\. 2026/),
-      expect.stringMatching(/^Audit SEOCalculé le 4 nov\. 2026/),
+    expect(figures).toEqual([
+      'Clics 120 +20 % (favorable)',
+      'Impressions 4 000 -20 % (défavorable)',
+      'CTR 3 % +50 % (favorable)',
+      // A lower average position is better.
+      'Position moyenne 8,4 1,2 place gagnée (favorable)',
     ]);
-    const states: string[] = [
-      ...(sheet()?.querySelectorAll('content-seo-source-list li > span') ?? []),
-    ].map((icon: Element): string => icon.className);
-    expect(states).toEqual([
-      expect.stringContaining('text-success-ink'),
-      expect.stringContaining('text-warning-ink'),
-      expect.stringContaining('text-success-ink'),
-      expect.stringContaining('text-success-ink'),
-    ]);
-    // The window controls sit in the header, not in the sheet.
-    expect(root().querySelector('[data-slot="page-header"] [aria-label="Période"]')).not.toBeNull();
-    expect(sheet()?.querySelector('[aria-label="Période"]')).toBeNull();
+    expect(
+      text(
+        search?.querySelector(
+          'section[aria-labelledby="sc-performance"] content-seo-section-header p',
+        ),
+      ),
+    ).toBe('Comparé au 7 sept. – 4 oct.');
+    expect(text(search).split('Comparé au')).toHaveLength(2);
     expect(search?.querySelector('[data-slot="card"]')).toBeNull();
     // No window or collection strip above the figures: the page header dates the last collection.
     expect(text(search)).not.toContain('Collecté le');
@@ -624,7 +643,6 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
       'CTR par jour',
       'Position moyenne par jour',
       'CTR selon la position, par requête',
-      'Clics par appareil',
     ]);
     const clicks: Element | null | undefined = search?.querySelector('ui-column-chart');
     expect(
@@ -642,12 +660,18 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
         [...row.children].map(text),
       ),
     ).toEqual([['morgan exemple', '1,2', '27 %']]);
-    // Devices in their fixed order, desktop first, each share printed on its part.
-    const devices: Element | null | undefined = search?.querySelector('ui-stacked-bars');
+    // Devices in their fixed order, desktop first, their clicks and impressions on one tile.
     expect(
-      [...(devices?.querySelectorAll('[data-slot="chart-legend"] li') ?? [])].map(text),
-    ).toEqual(['Ordinateur', 'Mobile']);
-    expect(text(devices?.querySelector('[aria-hidden="true"].flex.gap-0\\.5'))).toBe('75 % 25 %');
+      [
+        ...(search?.querySelectorAll('section[aria-labelledby="sc-devices"] ui-bar-list') ?? []),
+      ].map((list: Element) => [
+        list.querySelector('ul')?.getAttribute('aria-label'),
+        ...[...list.querySelectorAll('li')].map(text),
+      ]),
+    ).toEqual([
+      ['Clics par appareil', 'Ordinateur90 · 75 %', 'Mobile30 · 25 %'],
+      ['Impressions par appareil', 'Ordinateur3 000 · 75 %', 'Mobile1 000 · 25 %'],
+    ]);
     const tables: HTMLTableElement[] = [
       ...(search?.querySelectorAll('ui-data-table table') ?? []),
     ] as HTMLTableElement[];
@@ -658,11 +682,8 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(text(tables[1]?.tBodies[0]?.rows[0]?.cells[0])).toBe('/articles/library-trails');
 
     const audience: HTMLElement | null = await show(opened, 'Audience');
-    expect(sections(audience)).toEqual([
-      'Fréquentation',
-      'Provenance des visites',
-      'Pages les plus vues',
-    ]);
+    expect(sections(audience)).toEqual(['Fréquentation', 'Pages les plus vues']);
+    expect(text(audience?.querySelector('h2.sr-only'))).toBe('Provenance des visites');
     expect(TestBed.inject<Router>(Router).url).toBe('/admin/dashboard?onglet=audience');
     const alert: Element | null | undefined = audience?.querySelector('[data-slot="alert"]');
     expect(alert?.getAttribute('data-variant')).toBe('warning');
@@ -673,11 +694,13 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     );
     expect(text(alert)).toContain('Tentative du 4 nov. 2026');
     expect(text(alert)).toContain('Données affichées du 3 nov. 2026');
-    expect(text(sheet())).toContain('Durée d’engagement moyenne1 min 23 s');
+    expect(text(audience?.querySelector('content-seo-figure-list'))).toContain(
+      'Durée d’engagement moyenne 1 min 23 s',
+    );
     // Three counts of one unit on one chart, a legend naming them.
     const daily: Element | null | undefined = audience?.querySelector('ui-line-chart');
     expect([...(daily?.querySelectorAll('[data-slot="chart-legend"] li') ?? [])].map(text)).toEqual(
-      ['Utilisateurs actifs', 'Sessions', 'Vues'],
+      ['Visiteurs', 'Sessions', 'Pages vues'],
     );
     expect(
       [...(daily?.querySelectorAll('table tbody tr') ?? [])].map((row: Element) =>
@@ -703,10 +726,11 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(text(vitals?.querySelector('section[aria-labelledby="cwv-pages"] p'))).toContain(
       '75e centile des visites réelles de Chrome',
     );
-    expect(text(sheet())).toContain('Mesures1Mesures impossibles0');
-    expect(text(sheet())).toContain('Score labo médian, mobile42Score labo médian, ordinateur—');
+    expect(text(vitals?.querySelector('content-seo-figure-list'))).toBe(
+      'Mesures 1 Mesures impossibles 0 Score labo médian, mobile 42 Score labo médian, ordinateur Aucun score',
+    );
     // Counts of the current state: no period compared.
-    expect(sheet()?.querySelector('content-seo-figure-list > p')).toBeNull();
+    expect(text(vitals)).not.toContain('Comparé au');
     expect(
       [...(vitals?.querySelectorAll('ui-stacked-bars tbody tr') ?? [])].map((row: Element) =>
         [...row.children].map(text),
@@ -741,7 +765,7 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
   });
 
   it('keeps the room of every chart and closes every table with an empty state when a window has no data', async (): Promise<void> => {
-    const opened: Opened = await open();
+    const opened: Opened = await open('/admin/dashboard?onglet=search-console');
     const report: SeoDashboard = reported();
     const search: SeoDashboard['searchConsole'] = report.searchConsole;
     if (search.status !== 'ok') throw new Error('Search Console fixture expected.');
@@ -754,9 +778,9 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     });
     await opened.settle();
     const tab: HTMLElement | null = panel(opened.root());
-    // Six charts, each a note on the empty surface instead of a missing block.
-    const notes: Element[] = [...(tab?.querySelectorAll('p.bg-surface-raised') ?? [])];
-    expect(notes).toHaveLength(6);
+    // Five charts and the two lists of devices, each a note on the empty surface instead of a missing block.
+    const notes: Element[] = [...(tab?.querySelectorAll('p.bg-surface-hover') ?? [])];
+    expect(notes).toHaveLength(7);
     expect(new Set(notes.map(text))).toEqual(new Set(['Aucune donnée à afficher.']));
     const empties: HTMLElement[] = [
       ...(tab?.querySelectorAll<HTMLElement>('[data-slot="data-table-empty"]') ?? []),
@@ -764,8 +788,10 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(
       empties.map((empty: HTMLElement) => text(empty.querySelector('[data-slot="empty-title"]'))),
     ).toEqual(['Aucune requête sur la période', 'Aucune page sur la période']);
-    // Inside the table's own frame (D36 cards revision), not closed by a hairline of its own.
-    expect(empties[0]?.className).toContain('contents');
+    // On the tile, without a frame of its own.
+    const table: Element | null | undefined = empties[0]?.closest('ui-data-table');
+    expect(table?.querySelector('.rounded-xl')).toBeNull();
+    expect(table?.closest('[data-slot="tile"]')).not.toBeNull();
   });
 
   it('opens the tab named in ?onglet= and falls back to the first one on an unknown name', async (): Promise<void> => {
@@ -775,11 +801,11 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(trigger(opened.root(), 'Audit SEO')?.getAttribute('aria-selected')).toBe('true');
     expect(panel(opened.root())?.querySelector('content-seo-audit-panel')).not.toBeNull();
     // Back to the first tab: the parameter goes.
-    await show(opened, 'Search Console');
+    await show(opened, 'Vue d’ensemble');
     expect(TestBed.inject<Router>(Router).url).toBe('/admin/dashboard');
     await opened.harness.navigateByUrl('/admin/dashboard?onglet=nope');
     await opened.settle();
-    expect(trigger(opened.root(), 'Search Console')?.getAttribute('aria-selected')).toBe('true');
+    expect(trigger(opened.root(), 'Vue d’ensemble')?.getAttribute('aria-selected')).toBe('true');
   });
 
   it('keeps the window in ?periode= and the previous figures dimmed while it loads', async (): Promise<void> => {
@@ -788,13 +814,14 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     await settle();
     const seven: HTMLButtonElement | undefined = [
       ...root().querySelectorAll<HTMLButtonElement>('[aria-label="Période"] button'),
-    ].find((button: HTMLButtonElement): boolean => text(button) === '7 jours');
+    ].find((button: HTMLButtonElement): boolean => spoken(button) === '7 jours');
     expect(seven?.getAttribute('aria-pressed')).toBe('false');
     seven?.click();
     await settle();
     expect(TestBed.inject<Router>(Router).url).toBe('/admin/dashboard?periode=7j');
     const request: TestRequest = backend.expectOne(`${URL}?range=7d`);
-    expect(root().querySelector('ui-column-chart')?.hasAttribute('data-stale')).toBe(true);
+    expect(root().querySelector('ui-area-chart')?.hasAttribute('data-stale')).toBe(true);
+    expect(root().querySelector('content-seo-kpi-tile')?.hasAttribute('data-stale')).toBe(true);
     request.flush(unconfigured('7d'));
     await settle();
     expect(seven?.getAttribute('aria-pressed')).toBe('true');
@@ -861,46 +888,219 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     expect(toast?.description).toMatch(/^Prochaine actualisation possible à \d{2}:\d{2}\.$/);
   });
 
-  it('keeps the window controls and « Détails » in the header, with the figures and sources in a sheet', async (): Promise<void> => {
-    const opened: Opened = await open();
-    const { backend, root, settle } = opened;
+  it('keeps the window toggle and « Actualiser » in the header, their full names read on a narrow page too', async (): Promise<void> => {
+    const { backend, root, settle } = await open();
     backend.expectOne(`${URL}?range=28d`).flush(reported());
     await settle();
-    // No side panel, no resizable split.
-    expect(root().querySelector('aside')).toBeNull();
-    expect(root().querySelector('ui-resizable-handle')).toBeNull();
     const header: Element | null = root().querySelector('[data-slot="page-header"]');
     const periods: Element | null | undefined = header?.querySelector('[aria-label="Période"]');
-    expect([...(periods?.querySelectorAll('button') ?? [])].map(text)).toEqual([
+    expect([...(periods?.querySelectorAll('button') ?? [])].map(spoken)).toEqual([
       '7 jours',
       '28 jours',
       '90 jours',
       '1 an',
     ]);
-    expect(headerButton(root(), (label: string): boolean => label === 'Actualiser')).toBeDefined();
-    // Every report opens on its strip of key figure cards.
-    expect(text(panel(root())?.querySelector('content-seo-kpi-tile'))).toBe(
-      'Clics120 +20 % vs 7 sept. – 4 oct. 2026(favorable)',
+    expect([...(periods?.querySelectorAll('button [aria-hidden="true"]') ?? [])].map(text)).toEqual(
+      ['7 j', '28 j', '90 j', '1 an'],
     );
-    expect(sheet()).toBeNull();
-    const details: HTMLButtonElement | undefined = headerButton(
-      root(),
-      (label: string): boolean => label === 'Détails',
+    expect([...(header?.querySelectorAll('button:not([role])') ?? [])].map(spoken)).toContain(
+      'Actualiser',
     );
-    expect(details).toBeDefined();
-    expect(details?.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(details?.getAttribute('aria-expanded')).toBe('false');
-    await openDetails(opened);
-    const content: HTMLElement | null = sheet();
-    expect(text(content?.querySelector('[data-slot="sheet-title"]'))).toBe('Détails');
-    expect(document.activeElement).toBe(content?.querySelector('[data-slot="sheet-title"]'));
-    expect(text(content?.querySelector('content-seo-figure-list dl > div'))).toBe(
-      'Clics120 +20 % (favorable)',
+    // The page draws no other bar, and no panel repeats its figures.
+    expect(root().querySelectorAll('ui-sidebar-trigger')).toHaveLength(1);
+    expect(root().querySelector('aside')).toBeNull();
+    expect(headerButton(root(), (label: string): boolean => label === 'Détails')).toBeUndefined();
+  });
+
+  it('opens on an overview whose figures choose the daily chart', async (): Promise<void> => {
+    const { backend, root, settle } = await open();
+    backend.expectOne(`${URL}?range=28d`).flush(reported());
+    await settle();
+    const group: Element | null = root().querySelector('[aria-label="Chiffre du graphique"]');
+    expect(group?.getAttribute('role')).toBe('group');
+    expect([...(group?.querySelectorAll('button') ?? [])].map(text)).toEqual([
+      'Visiteurs 50 +25 % (favorable)',
+      'Pages vues 200 +33,3 % (favorable)',
+      'Clics depuis Google 120 +20 % (favorable)',
+      'Position moyenne 8,4 1,2 place gagnée (favorable)',
+    ]);
+    const chart = (): HTMLElement | null => card(root(), 'overview-measure');
+    const values = (): string[][] =>
+      [...(chart()?.querySelectorAll('table tbody tr') ?? [])].map((row: Element) =>
+        [...row.children].map(text),
+      );
+    expect(measure(root(), 'Visiteurs')?.getAttribute('aria-pressed')).toBe('true');
+    expect(text(chart()?.querySelector('h2'))).toBe('Visiteurs par jour');
+    expect(chart()?.querySelectorAll('ui-area-chart, ui-line-chart')).toHaveLength(1);
+    expect(values()).toEqual([['3 nov.', '3']]);
+    // The period of the source drawn, once in the whole tab.
+    expect(text(chart())).toContain('Comparé au 9 sept. – 6 oct.');
+    expect(text(panel(root())).split('Comparé au')).toHaveLength(2);
+
+    measure(root(), 'Clics depuis Google')?.click();
+    await settle();
+    expect(measure(root(), 'Visiteurs')?.getAttribute('aria-pressed')).toBe('false');
+    expect(text(chart()?.querySelector('h2'))).toBe('Clics depuis Google par jour');
+    expect(values()).toEqual([
+      ['31 oct.', '4'],
+      ['1 nov.', '6'],
+    ]);
+    expect(text(chart())).toContain('Comparé au 7 sept. – 4 oct.');
+
+    // One tab stop, the arrows between the figures; a position is a line, first place at the top.
+    expect(measure(root(), 'Clics depuis Google')?.tabIndex).toBe(0);
+    measure(root(), 'Clics depuis Google')?.focus();
+    measure(root(), 'Clics depuis Google')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', keyCode: 39, bubbles: true }),
     );
-    expect(content?.querySelectorAll('content-seo-source-list li')).toHaveLength(4);
-    expect(details?.getAttribute('aria-expanded')).toBe('true');
-    // The window controls stay in the header.
-    expect(content?.querySelector('[aria-label="Période"]')).toBeNull();
+    expect(document.activeElement).toBe(measure(root(), 'Position moyenne'));
+    measure(root(), 'Position moyenne')?.click();
+    await settle();
+    expect(chart()?.querySelector('ui-line-chart[invert]')).not.toBeNull();
+    expect(chart()?.querySelector('ui-area-chart')).toBeNull();
+    expect(text(chart())).toContain('Plus haut est meilleur');
+    // Pressing the chosen figure again keeps it.
+    measure(root(), 'Position moyenne')?.click();
+    await settle();
+    expect(measure(root(), 'Position moyenne')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('lists what to fix, the most viewed pages, the Google queries and the sources', async (): Promise<void> => {
+    const { backend, root, settle } = await open();
+    backend.expectOne(`${URL}?range=28d`).flush(reported());
+    await settle();
+    // The curve first, then what to do, what is read and searched, what to add and the sources.
+    expect(
+      [...(panel(root())?.querySelectorAll('[data-slot="tile"]') ?? [])].map((tile: Element) =>
+        tile.getAttribute('aria-labelledby'),
+      ),
+    ).toEqual([
+      'overview-measure',
+      'overview-tasks',
+      'overview-pages',
+      'overview-queries',
+      'overview-create',
+      'overview-sources',
+    ]);
+    const tasks: HTMLElement | null = card(root(), 'overview-tasks');
+    expect(text(tasks?.querySelector('h2'))).toBe('À traiter 3');
+    expect([...(tasks?.querySelectorAll('li') ?? [])].map(text)).toEqual([
+      'ErreurCouverture sans texte alternatifLibrary Trails',
+      'AvertissementCollecte en échecGoogle Analytics',
+      'AvertissementTitre de recherche trop courtLibrary Trails',
+    ]);
+    expect(tasks?.querySelector('li a')?.getAttribute('href')).toBe('/admin/articles/p1');
+    expect(text(card(root(), 'overview-pages')?.querySelector('li'))).toBe('Accueil120');
+    expect([...(card(root(), 'overview-queries')?.querySelectorAll('li') ?? [])].map(text)).toEqual(
+      ['morgan exemple80 clics', 'portfolio angular2 clics'],
+    );
+    const sources: HTMLElement | null = card(root(), 'overview-sources');
+    expect([...(sources?.querySelectorAll('li') ?? [])].map(text)).toEqual([
+      expect.stringMatching(/^Search ConsoleCollecté le 4 nov\. 2026/),
+      expect.stringMatching(/^Google AnalyticsÉchec le 4 nov\. 2026.*, dernier rapport conservé$/),
+      expect.stringMatching(/^PageSpeed InsightsCollecté le 4 nov\. 2026/),
+      expect.stringMatching(/^Audit SEOCalculé le 4 nov\. 2026/),
+    ]);
+    expect(
+      [...(sources?.querySelectorAll('li > span') ?? [])].map((icon: Element) => icon.className),
+    ).toEqual([
+      expect.stringContaining('text-success-ink'),
+      expect.stringContaining('text-warning-ink'),
+      expect.stringContaining('text-success-ink'),
+      expect.stringContaining('text-success-ink'),
+    ]);
+
+    // A source opens its tab, which takes the focus of the row that left.
+    vi.spyOn(window, 'scrollTo').mockImplementation((): void => undefined);
+    tasks?.querySelector<HTMLButtonElement>('li button')?.click();
+    await settle();
+    expect(TestBed.inject<Router>(Router).url).toBe('/admin/dashboard?onglet=audience');
+    expect(panel(root())?.querySelector('content-seo-analytics-panel')).not.toBeNull();
+    expect(document.activeElement).toBe(trigger(root(), 'Audience'));
+  });
+
+  it('says in words what the sources do not measure and keeps the rest of the overview', async (): Promise<void> => {
+    const { backend, root, settle } = await open();
+    const report: SeoDashboard = reported();
+    backend.expectOne(`${URL}?range=28d`).flush({ ...report, analytics: unconfigured().analytics });
+    await settle();
+    // The first figure with a report opens the chart.
+    expect(text(measure(root(), 'Visiteurs'))).toBe('Visiteurs Non configuré');
+    expect(measure(root(), 'Clics depuis Google')?.getAttribute('aria-pressed')).toBe('true');
+    expect(text(card(root(), 'overview-pages')?.querySelector('p'))).toBe(
+      'Google Analytics n’est pas configuré.',
+    );
+    expect(card(root(), 'overview-queries')?.querySelectorAll('li')).toHaveLength(2);
+
+    measure(root(), 'Visiteurs')?.click();
+    await settle();
+    const chart: HTMLElement | null = card(root(), 'overview-measure');
+    expect(chart?.querySelector('ui-area-chart')).toBeNull();
+    expect(text(chart?.querySelector('[data-slot="empty-title"]'))).toBe(
+      'Google Analytics n’est pas configuré.',
+    );
+    vi.spyOn(window, 'scrollTo').mockImplementation((): void => undefined);
+    chart?.querySelector<HTMLButtonElement>('[data-slot="empty"] button')?.click();
+    await settle();
+    expect([...(panel(root())?.querySelectorAll('code') ?? [])].map(text)).toEqual([
+      'SEO_GA4_PROPERTY_ID',
+    ]);
+  });
+
+  it('says when nothing is to be done and shortens a long list to the audit', async (): Promise<void> => {
+    const { backend, harness, root, settle } = await open();
+    const report: SeoDashboard = reported();
+    const analytics: SeoDashboard['analytics'] = report.analytics;
+    if (analytics.status !== 'error' || !analytics.data) throw new Error('GA4 fixture expected.');
+    const quiet: SeoDashboard = {
+      ...report,
+      analytics: {
+        status: 'ok',
+        fetchedAt: '2026-11-04T05:30:00.000Z',
+        data: { ...analytics.data, pages: [] },
+      },
+      audit: { ...AUDIT, projects: [] },
+    };
+    backend.expectOne(`${URL}?range=28d`).flush(quiet);
+    await settle();
+    const tasks = (): HTMLElement | null => card(root(), 'overview-tasks');
+    expect(text(tasks())).toBe(
+      'À traiter Rien à traiter : l’audit ne relève ni erreur ni avertissement.',
+    );
+    expect(text(card(root(), 'overview-pages')?.querySelector('p'))).toBe(
+      'Aucune page vue sur la période.',
+    );
+
+    await harness.navigateByUrl('/admin/dashboard?periode=7j');
+    backend.expectOne(`${URL}?range=7d`).flush({
+      ...quiet,
+      range: '7d',
+      audit: { ...AUDIT, projects: [], totals: { ...AUDIT.totals, published: 0 } },
+    });
+    await settle();
+    expect(text(tasks())).toContain('aucun article n’est publié');
+
+    await harness.navigateByUrl('/admin/dashboard?periode=90j');
+    const [article] = AUDIT.projects;
+    if (!article) throw new Error('Audit fixture expected.');
+    backend.expectOne(`${URL}?range=90d`).flush({
+      ...quiet,
+      range: '90d',
+      audit: {
+        ...AUDIT,
+        projects: ['a', 'b', 'c'].map((id: string) => ({ ...article, id, title: id })),
+      },
+    });
+    await settle();
+    expect(text(tasks()?.querySelector('h2'))).toBe('À traiter 6');
+    expect(tasks()?.querySelectorAll('li')).toHaveLength(5);
+    vi.spyOn(window, 'scrollTo').mockImplementation((): void => undefined);
+    const all: HTMLButtonElement | undefined = [
+      ...(tasks()?.querySelectorAll<HTMLButtonElement>('button') ?? []),
+    ].find((button: HTMLButtonElement): boolean => text(button) === 'Voir tout l’audit');
+    all?.click();
+    await settle();
+    expect(panel(root())?.querySelector('content-seo-audit-panel')).not.toBeNull();
   });
 
   it('offers to retry a failed read', async (): Promise<void> => {
@@ -911,6 +1111,9 @@ describe('ADMIN_DASHBOARD_ROUTES', (): void => {
     await settle();
     const alert: Element | null = root().querySelector('[data-slot="alert"]');
     expect(text(alert)).toContain('Impossible de charger le tableau de bord');
+    // On a tile, like the notices of every other page: the alert draws no box of its own.
+    expect(alert?.parentElement?.hasAttribute('uiTile')).toBe(true);
+    expect(alert?.classList).toContain('border-0');
     alert?.querySelector('button')?.click();
     backend.expectOne(`${URL}?range=28d`).flush(unconfigured());
     await settle();

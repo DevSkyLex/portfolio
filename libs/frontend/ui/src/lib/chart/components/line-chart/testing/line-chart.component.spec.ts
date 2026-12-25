@@ -69,9 +69,11 @@ describe('LineChartComponent', (): void => {
     ).toEqual(['Utilisateurs', 'Sessions']);
     const paths: SVGPathElement[] = [...host.querySelectorAll<SVGPathElement>('svg path')];
     // Ceiling 10 for both: 4 → y 60, 6 → 40, 2 → 80.
-    expect(paths[0]?.getAttribute('d')).toBe('M0.00 60.00 L500.00 40.00 L1000.00 80.00');
-    expect(paths[0]?.getAttribute('class')).toBe('stroke-chart-1');
-    expect(paths[1]?.getAttribute('class')).toBe('stroke-chart-2');
+    expect(paths[0]?.getAttribute('d')).toBe(
+      'M0.00 60.00 C166.67 53.33 333.33 40.00 500.00 40.00 C666.67 40.00 833.33 66.67 1000.00 80.00',
+    );
+    expect(paths[0]?.getAttribute('class')).toContain('stroke-chart-1');
+    expect(paths[1]?.getAttribute('class')).toContain('stroke-chart-2');
     expect([...host.querySelectorAll('thead th')].map((th: Element) => th.textContent)).toEqual([
       'Date',
       'Utilisateurs',
@@ -93,7 +95,7 @@ describe('LineChartComponent', (): void => {
     plot.getBoundingClientRect = (): DOMRect => new DOMRect(0, 0, 200, 144);
     plot.dispatchEvent(new PointerEvent('pointermove', { clientX: 100 }));
     await fixture.whenStable();
-    expect(host.querySelectorAll('.ring-surface')).toHaveLength(2);
+    expect(host.querySelectorAll('.ring-surface-raised')).toHaveLength(2);
     expect(
       [...(host.querySelector('.shadow-float')?.querySelectorAll(':scope > span') ?? [])].map(
         (row: Element) => row.textContent?.replace(/\s+/g, ' ').trim(),
@@ -129,7 +131,9 @@ describe('LineChartComponent', (): void => {
     await fixture.whenStable();
     expect(host.querySelector('[data-slot="chart-legend"]')).toBeNull();
     // Ceiling 10, inverted: 2 → y 20, 8 → y 80.
-    expect(host.querySelector('svg path')?.getAttribute('d')).toBe('M0.00 20.00 L1000.00 80.00');
+    expect(host.querySelector('svg path')?.getAttribute('d')).toBe(
+      'M0.00 20.00 C333.33 40.00 666.67 60.00 1000.00 80.00',
+    );
     plot.dispatchEvent(new FocusEvent('focus'));
     await fixture.whenStable();
     expect(host.querySelector('[aria-live="polite"]')?.textContent).toBe('2 nov., 8,0');
@@ -192,6 +196,18 @@ describe('LineChartComponent', (): void => {
     expect(host.querySelector('.shadow-float')).toBeNull();
   });
 
+  it('grows the plot when tall, its empty note included', async (): Promise<void> => {
+    const { fixture, host, plot } = await setup();
+    expect(plot.className).toContain('h-36');
+    fixture.componentRef.setInput('size', 'tall');
+    await fixture.whenStable();
+    expect(plot.className).toContain('h-64');
+    expect(plot.className).not.toContain('h-36');
+    fixture.componentRef.setInput('series', []);
+    await fixture.whenStable();
+    expect(host.querySelector('p')?.className).toContain('h-71');
+  });
+
   it('keeps its room with a note on the empty surface when there is nothing to draw', async (): Promise<void> => {
     TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'fr' }] });
     const fixture: ComponentFixture<LineChartComponent> =
@@ -201,8 +217,8 @@ describe('LineChartComponent', (): void => {
     await fixture.whenStable();
     const note: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
-    expect(note?.className).toContain('h-40');
+    expect(note?.className).toContain('bg-surface-hover');
+    expect(note?.className).toContain('h-43');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table, ul, [role="group"]'),
     ).toBeNull();

@@ -1,260 +1,319 @@
-<!-- The page bar: in the page column beside the properties panel, or alone while loading. -->
-<ng-template #bar>
-  <header
-    class="sticky top-0 z-20 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] text-[13px] @max-[640px]:px-4"
-  >
-    <ui-sidebar-trigger class="-ml-2" />
-    <a
-      class="inline-flex h-7 items-center gap-1.5 rounded-sm px-1.5 font-medium text-fg-muted outline-2 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover hover:text-fg focus-visible:outline-accent/55"
-      routerLink=".."
-    >
-      <ng-icon [svg]="icons.back" size="14" aria-hidden="true" />
-      {{ collectionLabel }}
-    </a>
-    @if (project(); as current) {
-      <ng-icon class="shrink-0 text-fg-faint" [svg]="icons.chevron" size="14" aria-hidden="true" />
-      <span class="truncate font-medium text-fg" aria-current="page">{{ current.title.fr }}</span>
-    } @else if (creating()) {
-      <ng-icon class="shrink-0 text-fg-faint" [svg]="icons.chevron" size="14" aria-hidden="true" />
-      <span class="truncate font-medium text-fg" aria-current="page">{{ createLabel }}</span>
+@if (project() || creating()) {
+  @let current = project();
+
+  <ui-page-header>
+    <a uiPageHeaderBack routerLink="..">{{ collectionLabel }}</a>
+    <h1 uiPageHeaderTitle>{{ current?.title?.fr ?? createLabel }}</h1>
+    <!-- One node per branch: content projection only reaches a branch's single root (NG8011). -->
+    @if (current) {
+      <div uiPageHeaderMeta>
+        <content-project-status [status]="current.status" />
+      </div>
+    } @else {
+      <p uiPageHeaderMeta i18n="@@admin.article.create.draftNote">
+        Brouillon, adresse tirée du titre français.
+      </p>
     }
-  </header>
-</ng-template>
-
-<div class="flex flex-1 flex-col">
-  @if (project() || creating()) {
-    @let current = project();
-
-    <!--
-      The page column (bar, header, form) and the properties panel share one split: the panel runs
-      the full height on the edge and the column keeps the page container (D36 cards revision). The
-      column stays overflow-visible: the page scrolls with the document, so the bar, the article
-      toolbar and the save bar keep sticking. Below 1180 px the hidden panel leaves the form alone.
-    -->
-    <div class="flex flex-1 flex-col">
-      <div
-        uiResizablePanelGroup
-        #split="uiResizablePanelGroup"
-        class="h-auto flex-1"
-        (layoutChange)="saveSplit(split.pixelSizes()[1])"
+    <div uiPageHeaderActions>
+      <!-- Icons alone on a phone, so that the actions stay on the title's row. -->
+      <button
+        uiBtn
+        variant="ghost"
+        size="sm"
+        class="hidden @max-[1180px]:inline-flex @max-[640px]:w-9 @max-[640px]:px-0 pointer-coarse:h-10 @max-[640px]:pointer-coarse:w-10"
+        type="button"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="propertiesOpen()"
+        (click)="openProperties()"
       >
-        <div
-          uiResizablePanel
-          class="flex min-w-0 flex-col overflow-visible"
-          [minSize]="splitLayout.limits[0].min"
-          [maxSize]="splitLayout.limits[0].max"
+        <ng-icon [svg]="icons.properties" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <span class="@max-[640px]:sr-only" i18n="@@admin.project.properties">Propriétés</span>
+      </button>
+      <ng-template #properties>
+        <div uiSheetHeader>
+          <h2 uiSheetTitle class="font-display text-d3">
+            <ng-container i18n="@@admin.project.properties">Propriétés</ng-container>
+          </h2>
+        </div>
+        <content-project-properties-panel [project]="current" [settings]="settings()" />
+      </ng-template>
+      @if (current) {
+        <!-- On a phone the menu holds the page of the article, where the title keeps its width. -->
+        @if (!phone()) {
+          @if (current.status === 'published') {
+            <a
+              uiBtn
+              variant="ghost"
+              size="sm"
+              class="pointer-coarse:h-10"
+              [href]="publicPath(current)"
+              target="_blank"
+              rel="noopener"
+            >
+              <ng-icon [svg]="icons.open" size="16" strokeWidth="2.25" aria-hidden="true" />
+              <ng-container i18n="@@admin.project.viewPage">Voir la page</ng-container>
+            </a>
+          } @else {
+            <a uiBtn variant="ghost" size="sm" class="pointer-coarse:h-10" routerLink="preview">
+              <ng-icon [svg]="icons.preview" size="16" strokeWidth="2.25" aria-hidden="true" />
+              <ng-container i18n="@@admin.project.preview">Aperçu</ng-container>
+            </a>
+          }
+        }
+        <button
+          #moreActions
+          uiBtn
+          variant="ghost"
+          size="icon-sm"
+          type="button"
+          class="size-9 pointer-coarse:size-10"
+          uiTooltip="Autres actions"
+          i18n-uiTooltip="@@admin.project.moreActions"
+          align="end"
+          aria-label="Autres actions"
+          i18n-aria-label="@@admin.project.moreActions"
+          [uiDropdownMenuTrigger]="more"
         >
-          <ng-container [ngTemplateOutlet]="bar" />
-          <ui-page-header>
-            <h1 uiPageHeaderTitle>{{ current?.title?.fr ?? createLabel }}</h1>
-            <!-- One node per branch: content projection only reaches a branch's single root (NG8011). -->
-            @if (!current) {
-              <p uiPageHeaderMeta>
-                <ng-container i18n="@@admin.article.create.hint"
-                  >L’article est créé en brouillon. Son adresse découle du titre
-                  français.</ng-container
-                >
-              </p>
-            }
-            <div uiPageHeaderActions>
-              <button
-                uiBtn
-                variant="ghost"
-                size="xs"
-                class="hidden @max-[1180px]:inline-flex"
-                type="button"
-                aria-haspopup="dialog"
-                [attr.aria-expanded]="propertiesOpen()"
-                (click)="openProperties()"
-              >
-                <ng-icon [svg]="icons.properties" size="14" aria-hidden="true" />
-                <ng-container i18n="@@admin.project.properties">Propriétés</ng-container>
-              </button>
-              <ng-template #properties>
-                <div uiSheetHeader>
-                  <h2 uiSheetTitle class="font-sans text-[14px]/5 font-semibold">
-                    <ng-container i18n="@@admin.project.properties">Propriétés</ng-container>
-                  </h2>
-                </div>
-                <content-project-properties-panel [project]="current" [settings]="settings()" />
-              </ng-template>
-              @if (current?.status === 'published') {
-                <a
-                  uiBtn
-                  variant="ghost"
-                  size="xs"
-                  [href]="publicPath(current)"
-                  target="_blank"
-                  rel="noopener"
-                >
+          <ng-icon [svg]="icons.more" size="16" strokeWidth="2.25" aria-hidden="true" />
+        </button>
+        <ng-template #more>
+          <div uiDropdownMenuContent class="min-w-44">
+            @if (phone()) {
+              @if (current.status === 'published') {
+                <a uiDropdownMenuItem target="_blank" rel="noopener" [href]="publicPath(current)">
                   <ng-icon [svg]="icons.open" size="14" aria-hidden="true" />
                   <ng-container i18n="@@admin.project.viewPage">Voir la page</ng-container>
                 </a>
+              } @else {
+                <a uiDropdownMenuItem routerLink="preview">
+                  <ng-icon [svg]="icons.preview" size="14" aria-hidden="true" />
+                  <ng-container i18n="@@admin.project.preview">Aperçu</ng-container>
+                </a>
               }
-              @if (current) {
-                <button
-                  uiBtn
-                  size="xs"
-                  [variant]="current.status === 'published' ? 'secondary' : 'primary'"
-                  type="button"
-                  [disabled]="
-                    store.writing() ||
-                    dirty() ||
-                    (current.status === 'draft' && current.missing.length > 0)
-                  "
-                  [title]="dirty() ? saveFirst : ''"
-                  (click)="togglePublication()"
-                >
-                  @if (current.status === 'published') {
-                    <ng-container i18n="@@admin.projects.action.unpublish">Dépublier</ng-container>
-                  } @else {
-                    <ng-container i18n="@@admin.projects.action.publish">Publier</ng-container>
-                  }
-                </button>
-              }
-            </div>
-          </ui-page-header>
-          <div
-            class="flex w-full min-w-0 flex-col gap-6 self-stretch px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
-          >
-            @if (store.conflict()) {
-              <div uiAlert variant="warning">
-                <ng-icon [svg]="icons.conflict" size="16" aria-hidden="true" />
-                <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.project.conflict.title">
-                  L’article a été modifié ailleurs depuis son ouverture.
-                </p>
-                <div uiAlertDescription class="gap-2 text-[13px]/5">
-                  <p i18n="@@admin.project.conflict.description">
-                    Recharger remplace vos modifications.
-                  </p>
-                  <button
-                    uiBtn
-                    variant="secondary"
-                    size="xs"
-                    type="button"
-                    i18n="@@admin.project.conflict.reload"
-                    (click)="reload()"
-                  >
-                    Recharger
-                  </button>
-                </div>
-              </div>
             }
-
-            @if (values(); as initial) {
-              <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
-              <content-project-form
-                class="flex flex-1 flex-col"
-                [values]="initial"
-                [categoryChoices]="categoryChoices()"
-                [tagChoices]="tagChoices()"
-                (taxonomyRequested)="loadTaxonomyChoices()"
-                [slug]="current?.slug ?? ''"
-                [complete]="current?.status === 'published'"
-                [pending]="store.writing()"
-                [upload]="upload"
-                [media]="media()"
-                [serverErrors]="store.writeError()?.fieldErrors ?? []"
-                (submitted)="save($event)"
-                (cancelled)="cancel()"
-              />
+            @if (dirty()) {
+              <!-- A copy repeats the stored version: it would leave the text being typed behind. -->
+              <button
+                uiDropdownMenuItem
+                type="button"
+                class="h-auto items-start py-1.5 aria-disabled:opacity-100"
+                [disabled]="true"
+              >
+                <ng-icon
+                  class="mt-[3px] text-fg-faint"
+                  [svg]="icons.duplicate"
+                  size="14"
+                  aria-hidden="true"
+                />
+                <span class="flex flex-col">
+                  <span class="text-fg-faint" i18n="@@admin.projects.row.duplicate">Dupliquer</span>
+                  <span>{{ saveFirst }}</span>
+                </span>
+              </button>
+            } @else {
+              <button
+                uiDropdownMenuItem
+                type="button"
+                [disabled]="store.writing()"
+                (triggered)="duplicate()"
+              >
+                <ng-icon [svg]="icons.duplicate" size="14" aria-hidden="true" />
+                <ng-container i18n="@@admin.projects.row.duplicate">Dupliquer</ng-container>
+              </button>
+            }
+            <div uiDropdownMenuSeparator></div>
+            @if (current.status === 'published') {
+              <button
+                uiDropdownMenuItem
+                type="button"
+                class="h-auto items-start py-1.5 aria-disabled:opacity-100"
+                [disabled]="true"
+              >
+                <ng-icon
+                  class="mt-[3px] text-fg-faint"
+                  [svg]="icons.remove"
+                  size="14"
+                  aria-hidden="true"
+                />
+                <span class="flex flex-col">
+                  <span class="text-fg-faint" i18n="@@admin.projects.row.delete">Supprimer</span>
+                  <span i18n="@@admin.projects.row.unpublishFirst">Dépubliez-le d’abord</span>
+                </span>
+              </button>
+            } @else {
+              <button
+                uiDropdownMenuItem
+                type="button"
+                [disabled]="store.writing()"
+                (triggered)="remove(moreActions)"
+              >
+                <ng-icon
+                  class="text-danger-ink"
+                  [svg]="icons.remove"
+                  size="14"
+                  aria-hidden="true"
+                />
+                <ng-container i18n="@@admin.projects.row.delete">Supprimer</ng-container>
+              </button>
             }
           </div>
-        </div>
-
-        @if (!narrow()) {
-          <ui-resizable-handle
-            #splitHandle
-            label="Redimensionner le panneau Propriétés"
-            i18n-label="@@admin.project.resizeProperties"
-            class="outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg @max-[1180px]:hidden"
-            step="16px"
-            (dblclick)="resetSplit(split, splitHandle)"
-          />
-        }
-        <aside
-          uiResizablePanel
-          class="sticky top-0 h-dvh overflow-auto @max-[1180px]:hidden"
-          aria-label="Propriétés"
-          i18n-aria-label="@@admin.project.properties"
-          [defaultSize]="panelDefault()"
-          [minSize]="splitLayout.limits[1].min"
-          [maxSize]="splitLayout.limits[1].max"
+        </ng-template>
+      }
+      @if (current) {
+        <button
+          uiBtn
+          size="sm"
+          class="pointer-coarse:h-10"
+          [variant]="current.status === 'published' ? 'secondary' : 'primary'"
+          type="button"
+          [disabled]="
+            store.writing() || dirty() || (current.status === 'draft' && current.missing.length > 0)
+          "
+          [title]="dirty() ? saveFirst : ''"
+          (click)="togglePublication()"
         >
-          <!-- Its title row continues the page's 48 px bar; the padding sits inside, since on the
-            panel itself it would add to its width. -->
-          <h2
-            class="sticky top-0 z-10 flex h-12 items-center border-b border-border bg-surface px-5 text-[13px] font-semibold text-fg"
-          >
-            <ng-container i18n="@@admin.project.properties">Propriétés</ng-container>
-          </h2>
-          <div class="flex flex-col gap-6 px-5 py-6">
-            <!-- Below 1180 px the sheet holds the shared settings: their fields render once. -->
-            <content-project-properties-panel
-              [project]="current"
-              [settings]="narrow() ? null : settings()"
+          @if (current.status === 'published') {
+            <ng-container i18n="@@admin.projects.action.unpublish">Dépublier</ng-container>
+          } @else {
+            <ng-container i18n="@@admin.projects.action.publish">Publier</ng-container>
+          }
+        </button>
+      }
+    </div>
+    <div uiPageHeaderTabs>
+      <content-section-nav
+        label="Sections de l’article"
+        i18n-label="@@admin.project.sections"
+        [sections]="sections()"
+      />
+    </div>
+  </ui-page-header>
+
+  <!--
+    The form and its properties share one split under the page header. The form column stays
+    overflow-visible: the page scrolls with the document, so the header, the article toolbar and the
+    save bar keep sticking. Below 1180 px the hidden panel leaves the form alone: it takes the whole
+    width, whatever share the split keeps for the panel.
+  -->
+  <div class="flex w-full min-w-0 flex-1 flex-col gutter">
+    <div
+      uiResizablePanelGroup
+      #split="uiResizablePanelGroup"
+      class="h-auto flex-1"
+      (layoutChange)="saveSplit(split.pixelSizes()[1])"
+    >
+      <div
+        uiResizablePanel
+        class="flex min-w-0 flex-col overflow-visible @max-[1180px]:flex-1!"
+        [minSize]="splitLayout.limits[0].min"
+        [maxSize]="splitLayout.limits[0].max"
+      >
+        <div class="flex w-full min-w-0 flex-1 flex-col gap-5 py-6 @max-[640px]:py-4">
+          <ui-form-alerts
+            conflictTitle="L’article a été modifié ailleurs depuis son ouverture."
+            i18n-conflictTitle="@@admin.project.conflict.title"
+            [ready]="true"
+            [conflict]="store.conflict()"
+            [failure]="store.loadCallState().error"
+            (reloaded)="reload()"
+          />
+
+          @if (values(); as initial) {
+            <!-- Stretched to the page bottom, so the save bar sticks to the viewport even on a short form. -->
+            <content-project-form
+              class="flex flex-1 flex-col"
+              [values]="initial"
+              [creating]="creating()"
+              [categoryChoices]="categoryChoices()"
+              [tagChoices]="tagChoices()"
+              (taxonomyRequested)="loadTaxonomyChoices()"
+              [slug]="current?.slug ?? ''"
+              [complete]="current?.status === 'published'"
+              [pending]="store.writing()"
+              [upload]="upload"
+              [media]="media()"
+              [serverErrors]="store.writeError()?.fieldErrors ?? []"
+              (submitted)="save($event)"
+              (cancelled)="cancel()"
+              (settingsLeft)="closeProperties()"
             />
-          </div>
-        </aside>
+          }
+        </div>
       </div>
+
+      @if (!narrow()) {
+        <ui-resizable-handle
+          #splitHandle
+          label="Redimensionner le panneau Propriétés"
+          i18n-label="@@admin.project.resizeProperties"
+          class="mx-[9px] w-0.5 rounded-full bg-transparent outline-2 hover:bg-border-hover focus-visible:bg-fg focus-visible:outline-accent/55 data-dragging:bg-fg @max-[1180px]:hidden"
+          step="16px"
+          (dblclick)="resetSplit(split, splitHandle)"
+        />
+      }
+      <aside
+        uiResizablePanel
+        class="sticky top-24 -me-5 h-[calc(100dvh-6rem)] [scrollbar-gutter:stable] overflow-auto pe-2.5 @max-[1180px]:hidden"
+        aria-label="Propriétés"
+        i18n-aria-label="@@admin.project.properties"
+        [defaultSize]="panelDefault()"
+        [minSize]="splitLayout.limits[1].min"
+        [maxSize]="splitLayout.limits[1].max"
+      >
+        <h2 class="sr-only" i18n="@@admin.project.properties">Propriétés</h2>
+        <div class="py-6">
+          <!-- Below 1180 px the sheet holds the shared settings: their fields render once. -->
+          <content-project-properties-panel
+            [project]="current"
+            [settings]="narrow() ? null : settings()"
+          />
+        </div>
+      </aside>
     </div>
-  } @else if (store.loadCallState().status === 'error') {
-    @let failure = store.loadCallState().error;
-    <ng-container [ngTemplateOutlet]="bar" />
-    <div
-      class="flex w-full min-w-0 flex-col gap-6 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
-    >
-      <div uiAlert variant="danger" class="w-auto">
-        <ng-icon [svg]="icons.error" size="16" aria-hidden="true" />
-        @if (failure?.status === 404) {
-          <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.project.notFound.title">
-            Article introuvable
-          </p>
-          <div uiAlertDescription class="gap-2 text-[13px]/5">
-            <p i18n="@@admin.project.notFound.description">
-              Il a peut-être été supprimé, ou son adresse est incorrecte.
-            </p>
-            <a uiBtn variant="secondary" size="xs" routerLink="..">{{ collectionLabel }}</a>
-          </div>
-        } @else {
-          <p uiAlertTitle class="text-[13px]/5" i18n="@@admin.project.loadFailed.title">
-            Impossible de charger l’article
-          </p>
-          <div uiAlertDescription class="gap-2 text-[13px]/5">
-            <p>{{ failure?.message }}</p>
-            <button
-              uiBtn
-              variant="secondary"
-              size="xs"
-              type="button"
-              i18n="@@admin.project.loadFailed.retry"
-              (click)="reload()"
-            >
-              Réessayer
-            </button>
-          </div>
-        }
+  </div>
+} @else {
+  <ui-page-header>
+    <a uiPageHeaderBack routerLink="..">{{ collectionLabel }}</a>
+    @if (store.loadCallState().error) {
+      <h1 uiPageHeaderTitle i18n="@@admin.project.form.article">Article</h1>
+    } @else {
+      <div uiPageHeaderTitle aria-hidden="true"><div uiSkeleton class="h-5 w-56"></div></div>
+    }
+    @if (!store.loadCallState().error) {
+      <!-- The row of section links keeps its place, so that nothing moves on arrival. -->
+      <div uiPageHeaderTabs class="items-center gap-6" aria-hidden="true">
+        <span uiSkeleton class="h-4 w-20"></span>
+        <span uiSkeleton class="h-4 w-20"></span>
+        <span uiSkeleton class="h-4 w-28"></span>
+        <span uiSkeleton class="h-4 w-14"></span>
       </div>
-    </div>
-  } @else {
-    <!-- Same header and first fields as the loaded page, so that nothing moves on arrival. -->
-    <ng-container [ngTemplateOutlet]="bar" />
-    <span class="sr-only" role="status" i18n="@@admin.project.loading"
-      >Chargement de l’article…</span
-    >
-    <ui-page-header aria-hidden="true">
-      <div uiPageHeaderTitle><span uiSkeleton class="h-7 w-64"></span></div>
-      <div uiPageHeaderActions><span uiSkeleton class="h-7 w-20"></span></div>
-    </ui-page-header>
-    <div
-      class="flex w-full min-w-0 flex-col gap-6 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
-      aria-hidden="true"
-    >
-      <div class="flex flex-col gap-6">
-        <span uiSkeleton class="h-5 w-40"></span>
-        <span uiSkeleton class="h-9 w-full"></span>
-        <span uiSkeleton class="h-9 w-full"></span>
+    }
+  </ui-page-header>
+  <div class="flex w-full min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+    @if (store.loadCallState().error; as failure) {
+      <ui-form-alerts
+        failureTitle="Impossible de charger l’article"
+        i18n-failureTitle="@@admin.project.loadFailed.title"
+        missingTitle="Article introuvable"
+        i18n-missingTitle="@@admin.project.notFound.title"
+        missingHint="Il a peut-être été supprimé, ou son adresse est incorrecte."
+        i18n-missingHint="@@admin.project.notFound.description"
+        backLabel="Tous les articles"
+        i18n-backLabel="@@admin.article.back"
+        [ready]="false"
+        [failure]="failure"
+        (reloaded)="retry()"
+      />
+    } @else {
+      <!-- Same first section as the loaded form. -->
+      <span class="sr-only" role="status" i18n="@@admin.project.loading"
+        >Chargement de l’article…</span
+      >
+      <div uiTile [class]="tile.section" aria-hidden="true">
+        <span uiSkeleton class="h-7 w-40"></span>
+        <span uiSkeleton class="h-10 w-full"></span>
+        <span uiSkeleton class="h-10 w-full"></span>
       </div>
-    </div>
-  }
-</div>
+    }
+  </div>
+}

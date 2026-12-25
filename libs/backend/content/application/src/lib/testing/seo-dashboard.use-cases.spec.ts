@@ -120,6 +120,8 @@ const repository: ArticleRepository = {
   get: async (): Promise<Article | null> => null,
   save: async (): Promise<number> => 1,
   insert: async (): Promise<void> => undefined,
+  delete: async (): Promise<void> => undefined,
+  move: async (): Promise<void> => undefined,
 };
 
 /**

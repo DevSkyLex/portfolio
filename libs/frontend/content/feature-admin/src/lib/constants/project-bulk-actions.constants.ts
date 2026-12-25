@@ -19,6 +19,6 @@ export const PROJECT_BULK_ACTIONS: readonly {
   { action: 'feature', label: $localize`:@@admin.projects.action.feature:Mettre en avant` },
   {
     action: 'unfeature',
-    label: $localize`:@@admin.projects.action.unfeature:Retirer de l'accueil`,
+    label: $localize`:@@admin.projects.action.unfeature:Retirer de l’accueil`,
   },
 ];

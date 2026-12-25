@@ -1,6 +1,12 @@
-import { RETENTION_YEARS } from '@vfortin/contact-domain';
+import { composeReply, type MailSettings } from '@vfortin/contact-application';
+import { type ContactMessageProps, RETENTION_YEARS } from '@vfortin/contact-domain';
+import { inArray } from 'drizzle-orm';
 import type { ContactDatabase } from '@internal/contact-adapters-out/lib/persistence/database/contact-database';
-import { messages } from '@internal/contact-adapters-out/lib/persistence/schema/contact.schema';
+import {
+  messages,
+  notificationJobs,
+  replies,
+} from '@internal/contact-adapters-out/lib/persistence/schema/contact.schema';
 
 /**
  * Interface ContactMessageFixture
@@ -103,30 +109,179 @@ export const CONTACT_MESSAGE_FIXTURES: readonly ContactMessageFixture[] = [
 ];
 
 /**
+ * Interface ContactReplyFixture
+ * @interface ContactReplyFixture
+ *
+ * @description
+ * One reply of the fixtures, already sent or refused: none is waiting, so loading them sends no mail.
+ */
+interface ContactReplyFixture {
+  // #region Properties
+  readonly id: string;
+  readonly messageId: string;
+  readonly subject: string;
+  readonly body: string;
+  readonly status: 'sent' | 'failed';
+  /** Hours before the loading time. */
+  readonly hoursAgo: number;
+  // #endregion
+}
+
+/**
+ * Constant CONTACT_REPLY_FIXTURES
+ * @readonly
+ *
+ * @description
+ * Replies to three of the fixture messages, one of which was refused and can be sent again.
+ *
+ * @type {readonly ContactReplyFixture[]}
+ */
+export const CONTACT_REPLY_FIXTURES: readonly ContactReplyFixture[] = [
+  {
+    id: '00000000-0000-4000-8000-00000000d001',
+    messageId: '00000000-0000-4000-8000-00000000c003',
+    subject: 'Re: Autre chose',
+    body: 'Bonjour Inès,\n\nMerci pour votre message. La synchronisation passe par une file locale rejouée au retour du réseau, sans bibliothèque dédiée.\n\nBien à vous,',
+    status: 'failed',
+    hoursAgo: 48,
+  },
+  {
+    id: '00000000-0000-4000-8000-00000000d002',
+    messageId: '00000000-0000-4000-8000-00000000c004',
+    subject: 'Re: Un projet à construire',
+    body: 'Bonjour Thomas,\n\nMerci pour votre message. Pour vous répondre précisément, il me manque le nombre de producteurs et de livraisons par semaine.\n\nBien à vous,',
+    status: 'sent',
+    hoursAgo: 96,
+  },
+  {
+    id: '00000000-0000-4000-8000-00000000d003',
+    messageId: '00000000-0000-4000-8000-00000000c005',
+    subject: 'Re: A job offer',
+    body: 'Hello Sofia,\n\nThank you for your message. I am not able to take this on, and I would rather tell you now.\n\nBest regards,',
+    status: 'sent',
+    hoursAgo: 320,
+  },
+];
+
+/**
+ * Constant FIXTURE_SETTINGS
+ * @readonly
+ *
+ * @description
+ * Fictional addresses of the fixture replies.
+ *
+ * @type {MailSettings}
+ */
+const FIXTURE_SETTINGS: MailSettings = {
+  transport: 'smtp',
+  from: 'Portfolio <noreply@localhost.test>',
+  replyTo: 'contact@localhost.test',
+  notifyTo: 'contact@localhost.test',
+  siteUrl: 'http://localhost:8080',
+};
+
+/**
+ * Function hoursBefore
+ *
+ * @description
+ * Dates a fixture from the loading time.
+ *
+ * @param {Date} now - Loading time.
+ * @param {number} hours - Hours to subtract.
+ * @returns {Date} Earlier instant.
+ */
+function hoursBefore(now: Date, hours: number): Date {
+  return new Date(now.getTime() - hours * 3_600_000);
+}
+
+/**
  * Function loadContactFixtures
  *
  * @description
- * Writes the fixture messages, or resets them to their fixture state (status, dates, version) when
- * they exist, without notification job: fixtures send no mail. Other messages are left as they are.
+ * Writes the fixture messages and their replies, or resets them to their fixture state (status, dates,
+ * version) when they exist. No job is left pending: fixtures send no mail. Other messages are left as they are.
  *
  * @param {ContactDatabase} db - Contact database.
  * @param {Date} now - Loading time, from which the messages are dated.
  * @returns {Promise<number>} Number of fixture messages.
  */
 export async function loadContactFixtures(db: ContactDatabase, now: Date): Promise<number> {
+  await db.delete(replies).where(
+    inArray(
+      replies.id,
+      CONTACT_REPLY_FIXTURES.map((reply): string => reply.id),
+    ),
+  );
   for (const fixture of CONTACT_MESSAGE_FIXTURES) {
-    const receivedAt: Date = new Date(now.getTime() - fixture.hoursAgo * 3_600_000);
+    const receivedAt: Date = hoursBefore(now, fixture.hoursAgo);
     const purgeAt: Date = new Date(receivedAt);
     purgeAt.setUTCFullYear(purgeAt.getUTCFullYear() + RETENTION_YEARS);
+    const reply: ContactReplyFixture | undefined = CONTACT_REPLY_FIXTURES.find(
+      ({ messageId }): boolean => messageId === fixture.id,
+    );
     const { hoursAgo: _hoursAgo, ...row } = fixture;
-    const values: typeof messages.$inferInsert = { ...row, receivedAt, purgeAt, version: 1 };
+    const values: ContactMessageProps = {
+      ...row,
+      receivedAt,
+      purgeAt,
+      answeredAt: reply ? hoursBefore(now, reply.hoursAgo) : null,
+      version: 1,
+    };
     await db
       .insert(messages)
       .values(values)
       .onConflictDoUpdate({
         target: messages.id,
-        set: { status: row.status, receivedAt, purgeAt, version: 1 },
+        set: {
+          status: row.status,
+          receivedAt,
+          purgeAt,
+          answeredAt: values.answeredAt,
+          version: 1,
+        },
       });
+    if (reply) {
+      await insertReply(db, values, reply, now);
+    }
   }
   return CONTACT_MESSAGE_FIXTURES.length;
+}
+
+/**
+ * Function insertReply
+ *
+ * @description
+ * Writes a fixture reply with its finished job; the refused one keeps its mail, so it can be sent again.
+ *
+ * @param {ContactDatabase} db - Contact database.
+ * @param {ContactMessageProps} message - Answered fixture message.
+ * @param {ContactReplyFixture} fixture - Reply to write.
+ * @param {Date} now - Loading time.
+ * @returns {Promise<void>} Completion after insertion.
+ */
+async function insertReply(
+  db: ContactDatabase,
+  message: ContactMessageProps,
+  fixture: ContactReplyFixture,
+  now: Date,
+): Promise<void> {
+  const { hoursAgo, status, ...text } = fixture;
+  const createdAt: Date = hoursBefore(now, hoursAgo);
+  const reply: typeof replies.$inferSelect = { ...text, createdAt };
+  await db.insert(replies).values(reply);
+  await db.insert(notificationJobs).values({
+    id: fixture.id.replace('-00000000d', '-00000000e'),
+    messageId: fixture.messageId,
+    kind: 'reply',
+    replyId: fixture.id,
+    status,
+    attempts: 1,
+    nextAttemptAt: createdAt,
+    ...(status === 'sent'
+      ? { sentAt: createdAt }
+      : {
+          lastError: 'rejected:EENVELOPE-550',
+          mail: composeReply(message, reply, [], FIXTURE_SETTINGS),
+        }),
+  });
 }

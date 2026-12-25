@@ -112,13 +112,57 @@ class ControlsHostComponent {
   // #endregion
 }
 
+/**
+ * Class AsideHostComponent
+ * @class AsideHostComponent
+ *
+ * @description
+ * Test host with a field holding something at the end of its label row and a counter, beside a plain one.
+ */
+@Component({
+  imports: [FieldComponent],
+  template: `
+    <ui-field id="with" label="Titre" controlId="title">
+      <span uiFieldAside>3 / 80</span>
+      <button uiFieldLabelAside type="button">FR</button>
+      <input id="title" />
+    </ui-field>
+    <ui-field id="without" label="Slug" controlId="slug"><input id="slug" /></ui-field>
+  `,
+})
+class AsideHostComponent {}
+
 describe('FieldComponent', () => {
+  it('puts the label aside at the end of the label row, whose height never changes', async () => {
+    const fixture: ComponentFixture<AsideHostComponent> =
+      TestBed.createComponent(AsideHostComponent);
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    const row = (id: string): Element | null =>
+      root.querySelector(`#${id} [data-slot="field-label-row"]`);
+    const aside: Element | null | undefined = row('with')?.lastElementChild;
+    expect(aside?.textContent).toBe('FR');
+    // Out of the label: a press on it neither focuses the control nor joins its name.
+    expect(aside?.closest('label')).toBeNull();
+    expect(row('with')?.querySelector('label')?.textContent?.trim()).toBe('Titre');
+    // The counter keeps its place under the control.
+    expect(row('with')?.contains(root.querySelector('[uiFieldAside]'))).toBe(false);
+    expect(
+      root
+        .querySelector('#title')
+        ?.compareDocumentPosition(root.querySelector('[uiFieldAside]') as Node),
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The same 24 px row without an aside: the controls of a grid stay level.
+    expect(row('without')?.className).toBe(row('with')?.className);
+    expect(row('without')?.classList).toContain('min-h-6');
+  });
+
   it('links the label to the control and marks required fields', async () => {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
     const label: HTMLLabelElement = fixture.nativeElement.querySelector('label');
     expect(label.htmlFor).toBe('email');
-    expect(label.querySelector('.text-danger-ink')?.textContent).toBe('*');
+    expect(label.querySelector('.text-fg-faint')?.textContent).toBe('*');
   });
 
   it('shows the error with an id usable by aria-describedby', async () => {
@@ -143,8 +187,13 @@ describe('FieldComponent', () => {
     fixture.componentInstance.error.set('Corrigez ce champ.');
     await fixture.whenStable();
     expect(['name', 'message', 'code'].map(invalid)).toEqual(['true', 'true', 'true']);
-    expect(root.querySelector('#name')?.className).toContain(
-      'aria-invalid:not-focus:border-danger',
+    // Focused too: a refused save sends the focus to the first invalid field.
+    expect(root.querySelector('#name')?.className.split(' ')).toEqual(
+      expect.arrayContaining([
+        'aria-invalid:border-danger',
+        'aria-invalid:focus:border-danger',
+        'aria-invalid:focus:outline-danger/65',
+      ]),
     );
 
     fixture.componentInstance.error.set(null);
@@ -167,15 +216,15 @@ describe('FieldComponent', () => {
       TestBed.createComponent(ControlsHostComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[15px]/5');
+    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[0.875rem]/5');
     expect(root.querySelector('#name-hint')?.className).toContain('text-sm');
 
     fixture.componentInstance.size.set('sm');
     await fixture.whenStable();
-    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[13px]/5');
-    expect(root.querySelector('#name-hint')?.className).toContain('text-[12px]/4');
+    expect(root.querySelector('label[for="name"]')?.className).toContain('text-[0.8125rem]/5');
+    expect(root.querySelector('#name-hint')?.className).toContain('text-[0.75rem]/4');
     fixture.componentInstance.error.set('Corrigez ce champ.');
     await fixture.whenStable();
-    expect(root.querySelector('#name-error')?.className).toContain('text-[12px]/4');
+    expect(root.querySelector('#name-error')?.className).toContain('text-[0.75rem]/4');
   });
 });

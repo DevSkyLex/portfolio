@@ -1,4 +1,4 @@
-// Applies the saved theme before the first paint: a blocking external script (the CSP forbids inline ones).
+// Applies the saved theme and display before the first paint: a blocking external script (the CSP forbids inline ones).
 // Same rule as ThemeService: "dark" by default, "system" follows the device.
 (() => {
   let theme = 'dark';
@@ -12,17 +12,34 @@
   }
   const root = document.documentElement;
   root.setAttribute('data-theme', theme);
-  // Successful router activation sets data-app. A slow or failed public snapshot leaves this unset,
-  // so prerendered content becomes readable even when Angular cannot activate the public route.
+  // The display that the reader asked for, with the values of AccessibilityService.
+  const display = {
+    motion: ['less'],
+    text: ['125', '150'],
+    spacing: ['wide'],
+    font: ['legible'],
+    contrast: ['more'],
+    links: ['underlined'],
+    focus: ['strong'],
+  };
+  let asked = {};
+  try {
+    asked = JSON.parse(localStorage.getItem('display')) || {};
+  } catch {
+    // Storage refused, or not ours: the design, and what the device asks for.
+  }
+  for (const setting in display) {
+    if (display[setting].includes(asked[setting]))
+      root.setAttribute('data-' + setting, asked[setting]);
+  }
+  if (matchMedia('(prefers-contrast: more)').matches) root.setAttribute('data-contrast', 'more');
+  // Successful router activation sets data-app. A failed script or public snapshot leaves this unset, so prerendered
+  // content becomes readable even when Angular cannot activate the public route. The wait starts once the page has
+  // loaded, its scripts included: on a slow connection the answers would unfold, then fold back when Angular starts.
   root.setAttribute('data-js', '');
-  setTimeout(() => {
+  const reveal = () => {
     if (!root.hasAttribute('data-app')) root.removeAttribute('data-js');
-  }, 4000);
-  // The header is see-through only at the top of the page. Kept here, not in the layout, so a reload
-  // or back navigation that restores the scroll position is right before hydration; without
-  // JavaScript the attribute never appears and the header stays opaque.
-  const top = () => root.toggleAttribute('data-at-top', scrollY <= 8);
-  top();
-  addEventListener('scroll', top, { passive: true });
-  addEventListener('pageshow', top);
+  };
+  addEventListener('load', () => setTimeout(reveal, 4000));
+  setTimeout(reveal, 15000);
 })();

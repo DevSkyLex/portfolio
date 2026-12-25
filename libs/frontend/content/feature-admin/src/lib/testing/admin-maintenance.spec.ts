@@ -4,12 +4,12 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { LOCALE_ID } from '@angular/core';
+import { LOCALE_ID, type Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import type { AdminMaintenance } from '@vfortin/content-web-data-access/admin';
-import { ToastService } from '@vfortin/ui';
+import { ConfirmDialogService, ToastService } from '@vfortin/ui';
 import { ADMIN_MAINTENANCE_ROUTES } from '@internal/content-web-feature-admin/lib/admin-maintenance.routes';
 
 /**
@@ -71,13 +71,18 @@ interface Opened {
  * a 500 when `stored` is `'error'`.
  *
  * @param {AdminMaintenance | 'error'} stored - Setting the API answers, or `'error'`.
+ * @param {Provider[]} providers - Extra providers.
  *
  * @returns {Promise<Opened>} Harness.
  */
-async function open(stored: AdminMaintenance | 'error'): Promise<Opened> {
+async function open(
+  stored: AdminMaintenance | 'error',
+  providers: Provider[] = [],
+): Promise<Opened> {
   TestBed.configureTestingModule({
     providers: [
       { provide: LOCALE_ID, useValue: 'fr' },
+      ...providers,
       provideHttpClient(),
       provideHttpClientTesting(),
       provideRouter([{ path: 'admin/maintenance', children: ADMIN_MAINTENANCE_ROUTES }]),
@@ -136,6 +141,32 @@ async function submit(opened: Opened): Promise<void> {
   await opened.settle();
 }
 
+/**
+ * Function saveStatus
+ *
+ * @description
+ * Text of the save bar's live region, empty while the bar is away.
+ *
+ * @param {HTMLElement} root - Page.
+ *
+ * @returns {string | undefined} Text.
+ */
+const saveStatus = (root: HTMLElement): string | undefined =>
+  root.querySelector('[role="status"][data-slot="save-status"]')?.textContent?.trim();
+
+/**
+ * Function siteState
+ *
+ * @description
+ * Text of the badge beside the switch: the stored state of the public site.
+ *
+ * @param {HTMLElement} root - Page.
+ *
+ * @returns {string | undefined} Text.
+ */
+const siteState = (root: HTMLElement): string | undefined =>
+  root.querySelector('[data-slot="badge"]')?.textContent?.trim();
+
 describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
   afterEach((): void => {
     TestBed.inject<HttpTestingController>(HttpTestingController).verify();
@@ -145,20 +176,71 @@ describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
     const opened: Opened = await open(setting(false, 2));
     const root: HTMLElement = opened.root();
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Maintenance');
-    expect(root.querySelector('[data-slot="badge"]')?.textContent?.trim()).toBe('Désactivé');
+    expect(root.querySelector('[data-slot="page-header-meta"]')?.textContent?.trim()).toBe(
+      'Version 2',
+    );
+    expect(siteState(root)).toBe('Site en ligne');
     const toggle: HTMLButtonElement | null = root.querySelector('button[role="switch"]');
     expect(toggle?.getAttribute('aria-checked')).toBe('false');
     expect(root.querySelector('label[for="maintenance-enabled"]')?.textContent?.trim()).toBe(
       'Mode maintenance',
     );
+    // The switch reads the stored state, then what it does.
+    expect(
+      toggle
+        ?.getAttribute('aria-describedby')
+        ?.split(' ')
+        .map((id: string): string | undefined => root.querySelector(`#${id}`)?.textContent?.trim()),
+    ).toEqual(['Site en ligne', expect.stringContaining('toutes les pages publiques')]);
     expect(root.querySelector('textarea')?.value).toBe('');
-    expect(root.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+    // Nothing to save: the save bar is away.
+    expect(saveStatus(root)).toBe('');
+    expect(root.querySelector('button[type="submit"]')).toBeNull();
+  });
+
+  it('titles the message once, optional: no language is marked while both are empty', async (): Promise<void> => {
+    const opened: Opened = await open(setting(false, 2));
+    const root: HTMLElement = opened.root();
+    expect(
+      [...root.querySelectorAll('h2')].map((title: Element): string | undefined =>
+        title.textContent?.trim(),
+      ),
+    ).toEqual(['État du site', 'Écran de maintenance']);
+    const languages = (): (string | undefined)[] =>
+      [...root.querySelectorAll('[aria-label="Langue du champ Message"] button')].map(
+        (choice: Element): string | undefined => choice.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    expect(languages().join()).not.toContain('à compléter');
+    expect(root.querySelector('textarea')?.getAttribute('aria-required')).toBeNull();
+    // Once written in French, the English version is worth completing.
+    await type(opened, 'Retour à 14 h.');
+    expect(languages()[0]).not.toContain('à compléter');
+    expect(languages()[1]).toContain('à compléter');
+  });
+
+  it('says what else the screen shows, with a link to the page that holds it', async (): Promise<void> => {
+    const opened: Opened = await open(setting(false, 2));
+    const links: HTMLAnchorElement[] = [
+      ...opened.root().querySelectorAll<HTMLAnchorElement>('#maintenance-screen ~ p a'),
+    ];
+    expect(
+      links.map((link: HTMLAnchorElement): (string | null | undefined)[] => [
+        link.textContent?.trim(),
+        link.getAttribute('href'),
+      ]),
+    ).toEqual([
+      ['Informations', '/admin/information'],
+      ['Site', '/admin/site?tab=texts'],
+    ]);
   });
 
   it('switches the maintenance on with a message, saving with If-Match', async (): Promise<void> => {
     const opened: Opened = await open(setting(false, 2));
     opened.root().querySelector<HTMLButtonElement>('button[role="switch"]')?.click();
     await opened.settle();
+    // The badge keeps the stored state: the site only changes with the save.
+    expect(siteState(opened.root())).toBe('Site en ligne');
+    expect(saveStatus(opened.root())).toBe('Modifications non enregistrées');
     await type(opened, '  Retour à 14 h. ');
     await submit(opened);
     const put: TestRequest = opened.backend.expectOne({ method: 'PUT', url: URL });
@@ -166,14 +248,10 @@ describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
     expect(put.request.body).toEqual({ enabled: true, message: { fr: 'Retour à 14 h.' } });
     put.flush(setting(true, 3, { fr: 'Retour à 14 h.' }));
     await opened.settle();
-    expect(opened.root().querySelector('[data-slot="badge"]')?.textContent?.trim()).toBe('Activé');
-    const toast: ReturnType<ToastService['toasts']>[number] | undefined =
-      TestBed.inject<ToastService>(ToastService).toasts()[0];
-    expect([toast?.type, toast?.message, toast?.description]).toEqual([
-      'success',
-      'Maintenance enregistrée.',
-      'Le site public affiche l’écran de maintenance.',
-    ]);
+    expect(siteState(opened.root())).toBe('Site en maintenance');
+    // The badge and the save bar say it: no toast repeats it.
+    expect(saveStatus(opened.root())).toBe('Enregistré');
+    expect(TestBed.inject<ToastService>(ToastService).toasts()).toEqual([]);
   });
 
   it('refuses a message over 500 characters before sending', async (): Promise<void> => {
@@ -182,6 +260,7 @@ describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
     await submit(opened);
     opened.backend.expectNone({ method: 'PUT', url: URL });
     expect(opened.root().textContent).toContain('500 caractères maximum.');
+    expect(document.activeElement?.id).toBe('maintenance-message-fr');
   });
 
   it('shows the conflict of a stale version and reloads it', async (): Promise<void> => {
@@ -219,12 +298,9 @@ describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
     expect(put.request.body).toEqual({ enabled: false, message: { fr: 'Retour à 14 h.' } });
     put.flush(setting(false, 7, { fr: 'Retour à 14 h.' }));
     await opened.settle();
-    expect(opened.root().querySelector('[data-slot="badge"]')?.textContent?.trim()).toBe(
-      'Désactivé',
-    );
-    expect(TestBed.inject<ToastService>(ToastService).toasts()[0]?.description).toBe(
-      'Le site public est en ligne.',
-    );
+    expect(siteState(opened.root())).toBe('Site en ligne');
+    expect(saveStatus(opened.root())).toBe('Enregistré');
+    expect(TestBed.inject<ToastService>(ToastService).toasts()).toEqual([]);
   });
 
   it('toasts a refused save without showing a conflict', async (): Promise<void> => {
@@ -238,6 +314,35 @@ describe('ADMIN_MAINTENANCE_ROUTES', (): void => {
     await opened.settle();
     expect(TestBed.inject<ToastService>(ToastService).toasts()[0]?.type).toBe('error');
     expect(opened.root().textContent).not.toContain('modifiée ailleurs');
+  });
+
+  it('forgets a refused save once its changes are given up', async (): Promise<void> => {
+    const opened: Opened = await open(setting(true, 4, { fr: 'Retour à 14 h.' }), [
+      {
+        provide: ConfirmDialogService,
+        useValue: { confirm: (): Promise<boolean> => Promise.resolve(true) },
+      },
+    ]);
+    const root: HTMLElement = opened.root();
+    root.querySelector<HTMLButtonElement>('button[role="switch"]')?.click();
+    await opened.settle();
+    await submit(opened);
+    opened.backend.expectOne({ method: 'PUT', url: URL }).flush(
+      {
+        code: 'content.invalid-value',
+        errors: [{ field: 'message.fr', message: 'Texte refusé.' }],
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await opened.settle();
+    expect(root.textContent).toContain('Texte refusé.');
+    [...root.querySelectorAll<HTMLButtonElement>('button')]
+      .find((button: HTMLButtonElement): boolean => button.textContent?.trim() === 'Abandonner')
+      ?.click();
+    await opened.settle();
+    expect(saveStatus(root)).toBe('');
+    expect(root.textContent).not.toContain('Texte refusé.');
+    expect(root.querySelector('[aria-invalid="true"]')).toBeNull();
   });
 
   it('offers to retry a failed read', async (): Promise<void> => {

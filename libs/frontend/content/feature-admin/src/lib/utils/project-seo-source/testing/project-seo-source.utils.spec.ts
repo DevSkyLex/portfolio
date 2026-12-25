@@ -15,6 +15,7 @@ const MEDIA: AdminMedia = {
   src: '/media/8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f.webp',
   width: 2400,
   height: 1350,
+  bytes: 1000,
 };
 
 /**
@@ -31,7 +32,11 @@ const VALUES: ProjectFormValues = {
     ...EMPTY_PROJECT_DRAFT.taxonomy,
     tags: [{ key: 'flutter', label: { fr: 'Flutter', en: 'Flutter' } }],
   },
-  cover: { media: MEDIA.id, alt: { fr: ' Accueil ', en: '' } },
+  cover: {
+    media: MEDIA.id,
+    alt: { fr: ' Accueil ', en: '' },
+    phone: { media: '', alt: { fr: '', en: '' } },
+  },
   seo: {
     title: { fr: '  ', en: ' Library Trails in short ' },
     description: { fr: ' Une app. ', en: '' },

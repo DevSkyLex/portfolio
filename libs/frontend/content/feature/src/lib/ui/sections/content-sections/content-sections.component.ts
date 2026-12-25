@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { SiteContentService } from '@vfortin/content-web-data-access';
+import { SiteContentService, SiteSectionsService } from '@vfortin/content-web-data-access';
+import { AboutSectionComponent } from '@internal/content-web-feature/lib/ui/sections/about-section/about-section.component';
 import { FaqSectionComponent } from '@internal/content-web-feature/lib/ui/sections/faq-section/faq-section.component';
 import { JourneySectionComponent } from '@internal/content-web-feature/lib/ui/sections/journey-section/journey-section.component';
 import { ProjectsSectionComponent } from '@internal/content-web-feature/lib/ui/sections/projects-section/projects-section.component';
@@ -10,14 +11,13 @@ import { SkillsSectionComponent } from '@internal/content-web-feature/lib/ui/sec
  * @class ContentSectionsComponent
  *
  * @description
- * Composes the home page projects, journey, skills and FAQ in their public order.
- * The FAQ, last before the contact and only when the snapshot holds a question, is prerendered and
- * hydrated on approach like the contact section (D16, D22), which keeps its accordion out of the
- * initial bundle.
+ * Composes the sections of the home page from `SiteSectionsService`, the list that the site navigation follows too: the
+ * order of the owner (D61), without the sections they hide or that have no content.
  */
 @Component({
   selector: 'content-sections',
   imports: [
+    AboutSectionComponent,
     FaqSectionComponent,
     JourneySectionComponent,
     ProjectsSectionComponent,
@@ -25,30 +25,43 @@ import { SkillsSectionComponent } from '@internal/content-web-feature/lib/ui/sec
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <content-projects-section />
-    <content-journey-section />
-    <content-skills-section />
-    @if (content.faq().length > 0) {
-      <!-- Below the fold: prerendered HTML, accordion code loaded on approach. -->
-      @defer (hydrate on viewport) {
-        <content-faq-section />
-      } @placeholder {
-        <div class="min-h-screen scroll-mt-24" id="faq"></div>
+    @for (section of sections.optional(); track section) {
+      @switch (section) {
+        @case ('projects') {
+          <content-projects-section />
+        }
+        @case ('skills') {
+          <content-skills-section />
+        }
+        @case ('about') {
+          <content-about-section />
+        }
+        @case ('journey') {
+          <content-journey-section />
+        }
+        @case ('faq') {
+          <content-faq-section />
+        }
       }
     }
   `,
 })
 export class ContentSectionsComponent {
   // #region Properties
+  protected readonly sections: SiteSectionsService =
+    inject<SiteSectionsService>(SiteSectionsService);
+  // #endregion
+
+  // #region Constructor
   /**
-   * Property content
-   * @readonly
+   * Constructor
+   * @constructor
    *
    * @description
-   * Content view model, read for whether the FAQ has a question to defer.
-   *
-   * @type {SiteContentService}
+   * Has the snapshot read, which publishes the sections.
    */
-  protected readonly content: SiteContentService = inject<SiteContentService>(SiteContentService);
+  public constructor() {
+    inject<SiteContentService>(SiteContentService);
+  }
   // #endregion
 }

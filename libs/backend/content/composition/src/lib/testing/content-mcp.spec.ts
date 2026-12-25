@@ -192,25 +192,32 @@ describe('ContentModule', (): void => {
       'create_article',
       'create_faq_entry',
       'create_timeline_entry',
+      'delete_article',
       'delete_faq_entry',
       'delete_timeline_entry',
+      'duplicate_article',
       'get_article',
       'get_faq_entry',
       'get_legal_document',
       'get_maintenance',
       'get_profile',
       'get_publication_status',
+      'get_site_settings',
+      'get_skills',
       'get_timeline_entry',
       'list_articles',
       'list_faq',
       'list_timeline',
       'publish_article',
+      'reorder_articles',
       'reorder_faq',
       'reorder_timeline',
       'revise_article',
       'revise_faq_entry',
       'revise_legal_document',
       'revise_profile',
+      'revise_site_settings',
+      'revise_skills',
       'revise_timeline_entry',
       'set_maintenance',
       'unpublish_article',
@@ -268,7 +275,7 @@ describe('ContentModule', (): void => {
     );
     try {
       await client.connect(transport);
-      expect((await client.listTools()).tools).toHaveLength(26);
+      expect((await client.listTools()).tools).toHaveLength(33);
       const result: Awaited<ReturnType<Client['callTool']>> = await client.callTool({
         name: 'get_article',
         arguments: { id: 'project-neighborhood-atlas' },

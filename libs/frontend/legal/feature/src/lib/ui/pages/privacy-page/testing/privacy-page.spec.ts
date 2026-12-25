@@ -7,6 +7,7 @@ import type { CookiePreferences } from '@internal/legal-web-feature/lib/models/c
 import type { LegalDocument } from '@internal/legal-web-feature/lib/models/legal-document/legal-document.interface';
 import { COOKIE_PREFERENCES } from '@internal/legal-web-feature/lib/tokens/cookie-preferences/cookie-preferences.token';
 import { LEGAL_DOCUMENTS } from '@internal/legal-web-feature/lib/tokens/legal-documents/legal-documents.token';
+import { PAGE_METADATA } from '@internal/legal-web-feature/lib/tokens/page-metadata/page-metadata.token';
 
 /**
  * Constant PRIVACY
@@ -34,6 +35,7 @@ async function render(cookies: CookiePreferences | null): Promise<HTMLElement> {
     providers: [
       provideRouter(LEGAL_ROUTES),
       { provide: LEGAL_DOCUMENTS, useValue: { document: (): LegalDocument => PRIVACY } },
+      { provide: PAGE_METADATA, useValue: { website: vi.fn(), clear: vi.fn() } },
       ...(cookies === null ? [] : [{ provide: COOKIE_PREFERENCES, useValue: cookies }]),
     ],
   });

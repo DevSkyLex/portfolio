@@ -1,0 +1,32 @@
+{
+  "member": [
+    {
+      "id": "5f0c3f0e-6d1b-4a52-9a53-1f6c7f0b1a01",
+      "kind": "notification",
+      "name": "Notification",
+      "enabled": true,
+      "subject": { "fr": "{{subject}} — {{name}}", "en": null },
+      "body": { "fr": "{{message}}", "en": null },
+      "builtIn": true,
+      "variables": ["name", "company", "email", "subject", "message", "date", "locale"],
+      "updatedAt": null,
+      "version": 0
+    },
+    {
+      "id": "7c1d9b52-0c1e-4a8e-b1c7-2f9d6e3a4b05",
+      "kind": "reply",
+      "name": "Relance",
+      "enabled": true,
+      "subject": { "fr": "Re: {{subject}}", "en": "Re: {{subject}}" },
+      "body": {
+        "fr": "Bonjour {{name}},\n\nAvez-vous pu avancer ?",
+        "en": "Hello {{name}},\n\nHave you made progress?"
+      },
+      "builtIn": false,
+      "variables": ["name", "company", "subject", "date"],
+      "updatedAt": "2026-11-03T10:00:00.000Z",
+      "version": 2
+    }
+  ],
+  "totalItems": 2
+}

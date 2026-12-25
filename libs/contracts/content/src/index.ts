@@ -6,6 +6,7 @@
  */
 export {
   ArticleDtoSchema,
+  ArticlePreviewDtoSchema,
   ContentLocaleSchema,
   ContentSnapshotQuerySchema,
   ContentSnapshotSchema,
@@ -13,9 +14,11 @@ export {
   MaintenanceDtoSchema,
   ProfileDtoSchema,
   ProjectDtoSchema,
+  SiteSettingsDtoSchema,
   SkillGroupDtoSchema,
   TimelineEntryDtoSchema,
   type ArticleDto,
+  type ArticlePreviewDto,
   type ContentLocale,
   type ContentSnapshot,
   type ContentSnapshotQuery,
@@ -23,6 +26,7 @@ export {
   type MaintenanceDto,
   type ProfileDto,
   type ProjectDto,
+  type SiteSettingsDto,
   type SkillGroupDto,
   type TimelineEntryDto,
 } from '@internal/content-contracts/lib/content-snapshot.contract';
@@ -38,6 +42,8 @@ export {
   AdminArticleListSchema,
   AdminProjectDtoSchema,
   AdminProjectListSchema,
+  ARTICLE_ORDER_LIMIT,
+  ArticleOrderRequestSchema,
   CONTENT_ADMIN_ERROR_CODES,
   LocalizedTextDtoSchema,
   PUBLICATION_TAXONOMY_LIMITS,
@@ -51,6 +57,7 @@ export {
   type AdminArticleList,
   type AdminProjectDto,
   type AdminProjectList,
+  type ArticleOrderRequest,
   type LocalizedTextDto,
   type ProjectCoverDto,
   type ProjectRevisionRequest,
@@ -91,6 +98,27 @@ export {
   type PublicFigureDto,
   type PublicImageDto,
 } from '@internal/content-contracts/lib/article-document.contract';
+
+/**
+ * Architecture diagram exports
+ *
+ * @description
+ * Exposes the laid out architecture diagram of an article (D40 architecture revision), the preview
+ * request and answer of the editor, the source limits and its error codes.
+ */
+export {
+  ARCHITECTURE_ERROR_CODES,
+  ARCHITECTURE_LIMITS,
+  ArchitectureBlockSchema,
+  ArchitectureErrorSchema,
+  ArchitecturePreviewDtoSchema,
+  ArchitecturePreviewRequestSchema,
+  type ArchitectureBlockDto,
+  type ArchitectureErrorCodeDto,
+  type ArchitectureErrorDto,
+  type ArchitecturePreviewDto,
+  type ArchitecturePreviewRequest,
+} from '@internal/content-contracts/lib/architecture-diagram.contract';
 
 /**
  * Media exports
@@ -178,6 +206,42 @@ export {
   type AdminMaintenanceDto,
   type MaintenanceRequest,
 } from '@internal/content-contracts/lib/admin-maintenance.contract';
+
+/**
+ * Site settings administration exports
+ *
+ * @description
+ * Exposes the site settings revision request and administrator DTO, the section and text keys with
+ * their limits, and problem codes.
+ */
+export {
+  AdminSiteSettingsDtoSchema,
+  SITE_COPY_LIMITS,
+  SITE_SECTION_KEYS,
+  SITE_SETTINGS_ERROR_CODES,
+  SITE_SETTINGS_LIMITS,
+  SiteSectionKeySchema,
+  SiteSettingsRequestSchema,
+  type AdminSiteSettingsDto,
+  type SiteCopyKeyDto,
+  type SiteSectionKeyDto,
+  type SiteSettingsRequest,
+} from '@internal/content-contracts/lib/admin-site-settings.contract';
+
+/**
+ * Skill groups administration exports
+ *
+ * @description
+ * Exposes the revision request of the whole list, administrator DTO, limits and problem codes.
+ */
+export {
+  AdminSkillsDtoSchema,
+  SKILLS_ERROR_CODES,
+  SKILL_GROUP_LIMITS,
+  SkillsRequestSchema,
+  type AdminSkillsDto,
+  type SkillsRequest,
+} from '@internal/content-contracts/lib/admin-skills.contract';
 
 /**
  * Profile administration exports

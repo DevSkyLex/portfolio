@@ -20,24 +20,31 @@ import {
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideEllipsis, lucidePencil, lucideTrash2 } from '@ng-icons/lucide';
-import type { AdminTimelineEntry, TimelineKind } from '@vfortin/content-web-data-access/admin';
+import type {
+  AdminMedia,
+  AdminTimelineEntry,
+  TimelineKind,
+} from '@vfortin/content-web-data-access/admin';
+import { techDefinition } from '@vfortin/content-web-ui';
 import {
   BadgeDirective,
   ButtonDirective,
+  DATA_TABLE_INITIAL_STATE,
   DataTableCellDirective,
-  DataTableEmptyCellComponent,
   DataTableComponent,
+  DataTableEmptyCellComponent,
   DataTableEmptyDirective,
   DropdownMenuContentDirective,
   DropdownMenuItemDirective,
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
+  KeyComponent,
   SelectionBarComponent,
   TooltipDirective,
+  bindPunctuation,
   type DataTableColumn,
   type DataTableFacet,
-  DATA_TABLE_INITIAL_STATE,
   type DataTableLabels,
   type DataTableState,
   type DataTableSearchPredicate,
@@ -45,7 +52,10 @@ import {
 import { TIMELINE_TABLE_COLUMNS } from '@internal/content-web-feature-admin/lib/constants/timeline-table-columns.constants';
 import { TIMELINE_TABLE_WIDTHS_KEYS } from '@internal/content-web-feature-admin/lib/constants/timeline-table-widths-keys.constants';
 import type { TimelineKindTexts } from '@internal/content-web-feature-admin/lib/models/timeline-kind-texts/timeline-kind-texts.interface';
-import { timelineSelected } from '@internal/content-web-feature-admin/lib/utils/timeline-bulk/timeline-bulk.utils';
+import {
+  timelineCount,
+  timelineSelected,
+} from '@internal/content-web-feature-admin/lib/utils/timeline-bulk/timeline-bulk.utils';
 import { timelineTableFacets } from '@internal/content-web-feature-admin/lib/utils/timeline-facets/timeline-facets.utils';
 import { timelinePeriod } from '@internal/content-web-feature-admin/lib/utils/timeline-period/timeline-period.utils';
 import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/utils/timeline-search/timeline-search.utils';
@@ -56,8 +66,9 @@ import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/u
  *
  * @description
  * Table of one timeline kind, most recent first (D36 timeline selection revision: the public
- * timeline places the entries by date, so the list has no manual order): period, title (the row's
- * link), place and technologies, and a row menu « Modifier », « Supprimer ». The toolbar searches and
+ * timeline places the entries by date, so the list has no manual order): title (the row's link),
+ * period (under the title on a narrow page), place, the first technologies, and a row menu
+ * « Modifier », « Supprimer ». The toolbar searches and
  * filters by « État », « Lieu » and « Technos » (facets built from the rows, kept in the table's own
  * state). Rows carry selection checkboxes; while one is checked, the selection bar offers
  * « Supprimer ». Without entries, a fill empty state offers the creation. It renders and reports
@@ -77,6 +88,7 @@ import { matchesTimelineSearch } from '@internal/content-web-feature-admin/lib/u
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     RouterLink,
     SelectionBarComponent,
@@ -241,18 +253,38 @@ export class TimelineListDataviewComponent {
   );
 
   /**
+   * Property illustrated
+   * @readonly
+   *
+   * @description
+   * Whether an entry of the list has a logo, so that every title starts on the same edge.
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly illustrated: Signal<boolean> = computed<boolean>((): boolean =>
+    this.entries().some((entry: AdminTimelineEntry): boolean => this.logo(entry) !== null),
+  );
+
+  /**
    * Property labels
    * @readonly
    *
    * @description
-   * Table texts in the kind's words; the search placeholder and the loading text keep the catalogue's.
+   * Table texts in the kind's words; the loading text keeps the catalogue's.
    *
    * @type {Signal<Partial<DataTableLabels>>}
    */
   protected readonly labels: Signal<Partial<DataTableLabels>> = computed<Partial<DataTableLabels>>(
     (): Partial<DataTableLabels> => {
-      const { searchLabel, noResults, noResultsHint } = this.texts();
-      return { searchLabel, noResults, noResultsHint };
+      const texts: TimelineKindTexts = this.texts();
+      const { searchLabel, noResults, noResultsHint } = texts;
+      return {
+        searchLabel,
+        searchPlaceholder: searchLabel,
+        noResults,
+        noResultsHint,
+        count: (total: number): string => timelineCount(texts, total, this.locale),
+      };
     },
   );
 
@@ -343,6 +375,17 @@ export class TimelineListDataviewComponent {
   protected readonly period: typeof timelinePeriod = timelinePeriod;
 
   /**
+   * Property bind
+   * @readonly
+   *
+   * @description
+   * Keeps the French punctuation with its word: a wrapped title never starts a line with its question mark.
+   *
+   * @type {typeof bindPunctuation}
+   */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
+  /**
    * Property icons
    * @readonly
    *
@@ -410,7 +453,36 @@ export class TimelineListDataviewComponent {
    * @returns {string} Label naming the entry by its French title.
    */
   protected actionsLabel(entry: AdminTimelineEntry): string {
-    return $localize`:@@admin.timeline.row.actions:Actions pour « ${entry.title.fr}:title: »`;
+    return $localize`:@@admin.timeline.row.actions:Actions pour «\u00a0${entry.title.fr}:title:\u00a0»`;
+  }
+
+  /**
+   * Method logo
+   * @method logo
+   *
+   * @description
+   * Address of the logo of an entry.
+   *
+   * @param {AdminTimelineEntry} entry - Entry of the row.
+   * @returns {string | null} Address of the picture, `null` without one.
+   */
+  protected logo(entry: AdminTimelineEntry): string | null {
+    return entry.media.find(({ id }: AdminMedia): boolean => id === entry.logo)?.src ?? null;
+  }
+
+  /**
+   * Method techLabels
+   * @method techLabels
+   *
+   * @description
+   * Names of an entry's technologies, as the public site writes them.
+   *
+   * @param {AdminTimelineEntry} entry - Entry of the row.
+   *
+   * @returns {string[]} Names, in the order of the entry.
+   */
+  protected techLabels(entry: AdminTimelineEntry): string[] {
+    return entry.techs.map((tech: string): string => techDefinition(tech).label);
   }
 
   /**

@@ -4,8 +4,8 @@ import type { DataTableState } from '@internal/ui/lib/data-table/models/data-tab
  * Constant DATA_TABLE_INITIAL_STATE
  *
  * @description
- * State of a table nobody has touched: no search, facet or sort, first page of ten rows, every column
- * shown. Pages building their state from the URL start from it.
+ * State of a table nobody has touched: no search, facet or sort, first page of ten rows, the columns
+ * at their default visibility. Pages building their state from the URL start from it.
  *
  * @type {DataTableState}
  */
@@ -15,5 +15,5 @@ export const DATA_TABLE_INITIAL_STATE: DataTableState = {
   sort: [],
   page: 0,
   pageSize: 10,
-  hidden: [],
+  hidden: null,
 };

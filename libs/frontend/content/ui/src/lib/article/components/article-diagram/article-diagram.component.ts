@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   input,
   signal,
@@ -13,83 +14,57 @@ import {
   type Signal,
   type WritableSignal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import { lucideMoveHorizontal } from '@ng-icons/lucide';
-import { ButtonDirective, DialogContentDirective, DialogTriggerDirective } from '@vfortin/ui';
-import {
-  CODE_COPY_FEEDBACK_MS,
-  CODE_COPY_ICON_CLASSES,
-  CODE_COPY_ICONS,
-  CODE_COPY_MESSAGES,
-} from '@internal/content-web-ui/lib/article/components/article-code/constants/article-code.constants';
-import type { CodeCopyState } from '@internal/content-web-ui/lib/article/components/article-code/models/code-copy-state.type';
-import { ArticleDiagramViewportComponent } from '@internal/content-web-ui/lib/article/components/article-diagram/components/article-diagram-viewport/article-diagram-viewport.component';
-import type { RenderedDiagram } from '@internal/content-web-ui/lib/article/components/article-diagram/utils/mermaid-renderer/mermaid-renderer.utils';
+import { ArticleDiagramFrameComponent } from '@internal/content-web-ui/lib/article/components/article-diagram/components/article-diagram-frame/article-diagram-frame.component';
+import { DIAGRAM_REACHED } from '@internal/content-web-ui/lib/article/components/article-diagram/tokens/diagram-reached/diagram-reached.token';
+import type { RenderedDiagram } from '@internal/content-web-ui/lib/article/components/article-diagram/models/rendered-diagram/rendered-diagram.interface';
+import { renderMermaid } from '@internal/content-web-ui/lib/article/components/article-diagram/utils/render-mermaid/render-mermaid.utils';
 import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constants/article-typography.constants';
 
 type RenderedSource = { readonly source: string; readonly image: RenderedDiagram };
 
-/** Renders a Mermaid block after hydration and keeps the readable source as a fallback. */
+/**
+ * Where a diagram is near: from one window under the one that the reader sees, and all that stands above, which a link to a
+ * section may have passed.
+ */
+const NEAR: string = '100000px 0px 100% 0px';
+
+/**
+ * Renders a Mermaid block after hydration, once the reader comes near one of them: the drawing library weighs more than the
+ * rest of the page. The readable source stays as a fallback.
+ */
 @Component({
   selector: 'content-article-diagram',
-  imports: [
-    ArticleDiagramViewportComponent,
-    ButtonDirective,
-    DialogContentDirective,
-    DialogTriggerDirective,
-    NgIcon,
-  ],
+  imports: [ArticleDiagramFrameComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block min-w-0' },
   template: `
     @if (diagram(); as image) {
-      @let description = image.description || defaultDescription;
-      <content-article-diagram-viewport
-        [image]="image"
-        [description]="description"
-        (imageFailed)="rendered.set(null)"
+      <content-article-diagram-frame
+        [size]="image"
+        [description]="image.description || defaultDescription"
+        [source]="source()"
+        [copyLabel]="copyLabel"
       >
-        <button
-          uiBtn
-          type="button"
-          variant="secondary"
-          size="icon-sm"
-          class="border-border bg-surface-raised"
-          aria-label="Agrandir le schéma"
-          i18n-aria-label="@@project.diagram.expand"
-          [uiDialogTrigger]="expandedDiagram"
-        >
-          <ng-icon [svg]="expandIcon" size="16" aria-hidden="true" />
-        </button>
-        <button
-          uiBtn
-          type="button"
-          variant="secondary"
-          size="icon-sm"
-          class="border-border bg-surface-raised"
-          aria-label="Copier le code Mermaid"
-          i18n-aria-label="@@project.diagram.copy"
-          (click)="copy()"
-        >
-          <ng-icon [svg]="copyIcon()" [class]="copyIconClass()" size="16" aria-hidden="true" />
-        </button>
-        <span class="sr-only" role="status">{{ copyMessage() }}</span>
-      </content-article-diagram-viewport>
-      <ng-template
-        uiDialogContent
-        #expandedDiagram="uiDialogContent"
-        [ariaLabel]="description"
-        [class]="'max-w-7xl p-3 pt-12 shadow-none sm:p-5 sm:pt-12'"
-      >
-        <content-article-diagram-viewport
-          [image]="image"
-          [description]="description"
-          [expanded]="true"
-          (imageFailed)="rendered.set(null)"
-        />
-      </ng-template>
+        <ng-template>
+          <!-- Paper is light: a drawing of the dark theme turns over on it. -->
+          <img
+            class="block size-full max-w-none in-data-[theme=dark]:print:hue-rotate-180 in-data-[theme=dark]:print:invert"
+            [src]="image.url"
+            [width]="image.width"
+            [height]="image.height"
+            [alt]="image.description || defaultDescription"
+            draggable="false"
+            (error)="rendered.set(null)"
+          />
+        </ng-template>
+      </content-article-diagram-frame>
     } @else {
-      <pre [class]="fallbackClass"><code>{{ source() }}</code></pre>
+      <pre
+        tabindex="0"
+        role="group"
+        [attr.aria-label]="defaultDescription"
+        [class]="fallbackClass"
+      ><code>{{ source() }}</code></pre>
     }
   `,
 })
@@ -98,14 +73,7 @@ export class ArticleDiagramComponent {
 
   protected readonly fallbackClass: string = ARTICLE_TYPOGRAPHY.codeBlock;
   protected readonly defaultDescription: string = $localize`:@@project.diagram.description:Diagramme Mermaid`;
-  protected readonly expandIcon: string = lucideMoveHorizontal;
-  protected readonly copyIcon: Signal<string> = computed(() => CODE_COPY_ICONS[this.copyState()]);
-  protected readonly copyIconClass: Signal<string> = computed(
-    () => CODE_COPY_ICON_CLASSES[this.copyState()],
-  );
-  protected readonly copyMessage: Signal<string> = computed(
-    () => CODE_COPY_MESSAGES[this.copyState()],
-  );
+  protected readonly copyLabel: string = $localize`:@@project.diagram.copy:Copier le code Mermaid`;
   protected readonly rendered: WritableSignal<RenderedSource | null> = signal(null);
   protected readonly diagram: Signal<RenderedDiagram | null> = computed(() => {
     const rendered: RenderedSource | null = this.rendered();
@@ -115,54 +83,64 @@ export class ArticleDiagramComponent {
   private readonly document: Document = inject<Document>(DOCUMENT);
   private readonly destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
   private readonly theme: WritableSignal<string | null> = signal(null);
-  private readonly copyState: WritableSignal<CodeCopyState> = signal('idle');
-  private copyFeedbackTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Whether the page has more contrast (D60): the drawing takes its greys. */
+  private readonly contrast: WritableSignal<string | null> = signal(null);
+  /** Font that the reader chose (D60): the drawing takes it too. */
+  private readonly font: WritableSignal<string | null> = signal(null);
+  private readonly reached: WritableSignal<boolean> =
+    inject<WritableSignal<boolean>>(DIAGRAM_REACHED);
 
   public constructor() {
-    this.destroyRef.onDestroy((): void => clearTimeout(this.copyFeedbackTimer));
+    const host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender((): void => {
       const root: HTMLElement = this.document.documentElement;
-      const readTheme = (): void => this.theme.set(root.getAttribute('data-theme'));
-      const observer: MutationObserver = new MutationObserver(readTheme);
-      observer.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+      const readDisplay = (): void => {
+        this.theme.set(root.getAttribute('data-theme'));
+        this.contrast.set(root.getAttribute('data-contrast'));
+        this.font.set(root.getAttribute('data-font'));
+      };
+      const observer: MutationObserver = new MutationObserver(readDisplay);
+      observer.observe(root, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'data-contrast', 'data-font'],
+      });
       this.destroyRef.onDestroy((): void => observer.disconnect());
-      readTheme();
+      readDisplay();
+      this.followReader(host);
     });
     afterRenderEffect((onCleanup: (cleanup: () => void) => void): void => {
       const source: string = this.source();
       const dark: boolean = this.theme() !== 'light';
-      if (!source.trim()) return;
+      this.contrast();
+      this.font();
+      if (!this.reached() || !source.trim()) return;
       const controller: AbortController = new AbortController();
       onCleanup((): void => controller.abort());
       void this.render(source, dark, controller.signal);
     });
   }
 
-  /** Copies the original Mermaid source, including author-supplied formatting. */
-  protected async copy(): Promise<void> {
-    const clipboard: Clipboard | undefined = this.document.defaultView?.navigator.clipboard;
-    let outcome: CodeCopyState = 'failed';
-    if (clipboard) {
-      try {
-        await clipboard.writeText(this.source());
-        outcome = 'copied';
-      } catch {
-        // A denied write uses the same feedback as an unavailable clipboard.
-      }
+  /** Says that the reader is near, at once where the browser cannot tell. */
+  private followReader(host: HTMLElement): void {
+    if (typeof IntersectionObserver === 'undefined') {
+      this.reached.set(true);
+      return;
     }
-    if (this.destroyRef.destroyed) return;
-    this.copyState.set(outcome);
-    clearTimeout(this.copyFeedbackTimer);
-    this.copyFeedbackTimer = setTimeout(
-      (): void => this.copyState.set('idle'),
-      CODE_COPY_FEEDBACK_MS,
+    const observer: IntersectionObserver = new IntersectionObserver(
+      (entries: IntersectionObserverEntry[]): void => {
+        if (!entries.some((entry: IntersectionObserverEntry): boolean => entry.isIntersecting))
+          return;
+        observer.disconnect();
+        this.reached.set(true);
+      },
+      { rootMargin: NEAR },
     );
+    observer.observe(host);
+    this.destroyRef.onDestroy((): void => observer.disconnect());
   }
 
   private async render(source: string, dark: boolean, abort: AbortSignal): Promise<void> {
     try {
-      const { renderMermaid } =
-        await import('@internal/content-web-ui/lib/article/components/article-diagram/utils/mermaid-renderer/mermaid-renderer.utils');
       const image: RenderedDiagram | null = await renderMermaid(this.document, source, dark, abort);
       if (!abort.aborted) this.rendered.set(image === null ? null : { source, image });
     } catch {

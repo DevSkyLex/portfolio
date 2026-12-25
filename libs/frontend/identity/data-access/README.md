@@ -35,6 +35,8 @@ port to its owner; the layout does not create another session implementation.
 ## Invariants
 
 - Access tokens remain in memory; refresh cookies never enter web storage, HTML or TransferState.
+- A session ended by the service is renewed at the next admin request once the owner has signed in from another tab, so a form
+  with unsaved text can still be saved. After a sign-out, only an explicit sign-in opens a session.
 - Refreshes coalesce within a tab and use origin locking where available.
 - The captured session generation must remain current before refresh, clear or retry affects authority.
 - Late results cannot clear or populate a replacement session.

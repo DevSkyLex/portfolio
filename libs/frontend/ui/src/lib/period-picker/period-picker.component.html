@@ -50,10 +50,20 @@
         [value]="unit()"
         (valueChange)="setUnit($event)"
       >
-        <button uiToggleGroupItem type="button" value="month" class="h-7 rounded-sm px-2.5">
+        <button
+          uiToggleGroupItem
+          type="button"
+          value="month"
+          class="h-7 rounded-sm px-2.5 pointer-coarse:h-10"
+        >
           {{ texts.months }}
         </button>
-        <button uiToggleGroupItem type="button" value="year" class="h-7 rounded-sm px-2.5">
+        <button
+          uiToggleGroupItem
+          type="button"
+          value="year"
+          class="h-7 rounded-sm px-2.5 pointer-coarse:h-10"
+        >
           {{ texts.years }}
         </button>
       </div>
@@ -84,7 +94,14 @@
           </span>
         }
         @if (value()) {
-          <button uiBtn type="button" variant="ghost" size="sm" class="ms-auto" (click)="clear()">
+          <button
+            uiBtn
+            type="button"
+            variant="ghost"
+            size="sm"
+            class="ms-auto pointer-coarse:h-10"
+            (click)="clear()"
+          >
             {{ texts.clear }}
           </button>
         }

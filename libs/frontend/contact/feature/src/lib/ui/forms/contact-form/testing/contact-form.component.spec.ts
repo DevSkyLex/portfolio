@@ -21,10 +21,15 @@ async function setup(): Promise<{
   submit: () => Promise<void>;
   fill: () => Promise<void>;
   toastError: Mock;
+  dismiss: Mock;
 }> {
   const toastError: Mock = vi.fn();
+  const dismiss: Mock = vi.fn();
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), { provide: ToastService, useValue: { error: toastError } }],
+    providers: [
+      provideRouter([]),
+      { provide: ToastService, useValue: { error: toastError, dismiss } },
+    ],
   });
   const fixture: ComponentFixture<ContactFormComponent> =
     TestBed.createComponent(ContactFormComponent);
@@ -50,22 +55,30 @@ async function setup(): Promise<{
     await fixture.whenStable();
   };
   const fill: () => Promise<void> = async (): Promise<void> => {
+    root.querySelector<HTMLButtonElement>('#contact-subject')?.click();
+    await fixture.whenStable();
+    // The list opens in an overlay, outside the form.
+    document.querySelectorAll<HTMLElement>('[role="option"]')[1]?.click();
+    await fixture.whenStable();
     await type('contact-name', 'Camille Martin');
     await type('contact-email', 'camille@exemple.fr');
     await type('contact-message', 'Bonjour, je voudrais discuter d’un projet web.');
   };
-  return { fixture, root, emitted, type, submit, fill, toastError };
+  return { fixture, root, emitted, type, submit, fill, toastError, dismiss };
 }
 
 describe('ContactFormComponent', () => {
   it('emits the valid values, honeypot included, without the locale', async () => {
-    const { root, emitted, submit, fill }: Awaited<ReturnType<typeof setup>> = await setup();
+    const { root, emitted, submit, fill, dismiss }: Awaited<ReturnType<typeof setup>> =
+      await setup();
     await fill();
+    expect(dismiss).not.toHaveBeenCalled();
     await submit();
+    // The report of an earlier refusal would stay beside the result of this one.
+    expect(dismiss).toHaveBeenCalledExactlyOnceWith('contact-form');
     expect(emitted).toEqual([
       {
         name: 'Camille Martin',
-        company: '',
         email: 'camille@exemple.fr',
         subject: 'project',
         message: 'Bonjour, je voudrais discuter d’un projet web.',
@@ -79,19 +92,73 @@ describe('ContactFormComponent', () => {
     const { root, emitted, type, submit, fill, toastError }: Awaited<ReturnType<typeof setup>> =
       await setup();
     await fill();
-    await type('contact-company', 'x'.repeat(121));
+    await type('contact-name', 'x'.repeat(101));
     await submit();
     expect(emitted).toEqual([]);
-    expect(toastError).toHaveBeenCalledWith("Le message n'est pas parti.", {
+    expect(toastError).toHaveBeenCalledWith('Le message n’est pas parti.', {
       id: 'contact-form',
-      description: 'Un champ est à corriger ci-dessous.',
+      description: 'Un champ est à corriger dans le formulaire.',
     });
-    expect(root.querySelector('#contact-company-error')?.textContent).toContain(
-      "Le nom de l'entreprise est trop long.",
-    );
+    expect(root.querySelector('#contact-name-error')?.textContent).toContain('Indiquez votre nom.');
     expect(root.textContent).toContain(
       `${'Bonjour, je voudrais discuter d’un projet web.'.length} / 2000`,
     );
+  });
+
+  it('chooses no subject for the visitor and asks for one', async () => {
+    const { fixture, root, emitted, submit, fill }: Awaited<ReturnType<typeof setup>> =
+      await setup();
+    const subject: HTMLButtonElement | null = root.querySelector('#contact-subject');
+    expect(subject?.getAttribute('role')).toBe('combobox');
+    expect(subject?.getAttribute('aria-required')).toBe('true');
+    expect(subject?.textContent?.trim()).toBe('Choisir un objet');
+    expect(subject?.getAttribute('aria-invalid')).toBeNull();
+    await submit();
+    expect(subject?.getAttribute('aria-invalid')).toBe('true');
+    expect(subject?.getAttribute('aria-describedby')).toBe('contact-subject-error');
+    expect(root.querySelector('#contact-subject-error')?.textContent).toContain(
+      'Choisissez un objet.',
+    );
+    expect(document.activeElement).toBe(subject);
+
+    await fill();
+    await fixture.whenStable();
+    expect(subject?.textContent?.trim()).toBe('Un projet à construire');
+    expect(subject?.getAttribute('aria-invalid')).toBeNull();
+    await submit();
+    expect(emitted.map((values) => values.subject)).toEqual(['project']);
+  });
+
+  it('shows the subjects and the button of the owner, and keeps those they left to the site', async () => {
+    const { fixture, root, emitted, submit, fill }: Awaited<ReturnType<typeof setup>> =
+      await setup();
+    const subjects = async (): Promise<(string | undefined)[]> => {
+      root.querySelector<HTMLButtonElement>('#contact-subject')?.click();
+      await fixture.whenStable();
+      const options: Element[] = [...document.querySelectorAll('[role="option"]')];
+      root.querySelector<HTMLButtonElement>('#contact-subject')?.click();
+      await fixture.whenStable();
+      return options.map((option: Element): string | undefined => option.textContent?.trim());
+    };
+    const site: (string | undefined)[] = await subjects();
+    expect(root.querySelector('button[type="submit"]')?.textContent?.trim()).toBe(
+      'Envoyer le message',
+    );
+    fixture.componentRef.setInput('texts', {
+      send: 'Envoyer ce message',
+      subjectJob: null,
+      subjectProject: 'Une application à créer',
+      subjectOther: null,
+    });
+    await fixture.whenStable();
+    expect(await subjects()).toEqual([site[0], 'Une application à créer', site[2]]);
+    expect(root.querySelector('button[type="submit"]')?.textContent?.trim()).toBe(
+      'Envoyer ce message',
+    );
+    // Another name, the same subject for the service.
+    await fill();
+    await submit();
+    expect(emitted.map((values) => values.subject)).toEqual(['project']);
   });
 
   it('holds back the error of a field blurred by a press until the pointer is released', async () => {
@@ -130,7 +197,8 @@ describe('ContactFormComponent', () => {
     fixture.componentRef.setInput('failure', 'Trop de tentatives.');
     fixture.componentRef.setInput('pending', true);
     await fixture.whenStable();
-    expect(toastError).toHaveBeenCalledWith("Le message n'est pas parti.", {
+    expect(toastError).toHaveBeenCalledWith('Le message n’est pas parti.', {
+      id: 'contact-form',
       description: 'Trop de tentatives.',
     });
     const button: HTMLButtonElement | null =

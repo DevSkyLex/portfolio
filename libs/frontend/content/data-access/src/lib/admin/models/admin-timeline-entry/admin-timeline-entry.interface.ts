@@ -1,3 +1,4 @@
+import type { AdminMedia } from '@internal/content-web-data-access/lib/admin/models/admin-media/admin-media.interface';
 import type { TimelineKind } from '@internal/content-web-data-access/lib/admin/models/timeline-kind/timeline-kind.type';
 import type { YearMonth } from '@internal/content-web-data-access/lib/admin/models/year-month/year-month.interface';
 
@@ -119,5 +120,27 @@ export interface AdminTimelineEntry {
    * @type {readonly string[]}
    */
   readonly techs: readonly string[];
+
+  /**
+   * Property logo
+   * @readonly
+   *
+   * @description
+   * Identifier (UUID) of the uploaded logo of the company or the school, `null` without one.
+   *
+   * @type {string | null}
+   */
+  readonly logo: string | null;
+
+  /**
+   * Property media
+   * @readonly
+   *
+   * @description
+   * Media of the logo, to display it in the editor: none or one.
+   *
+   * @type {readonly AdminMedia[]}
+   */
+  readonly media: readonly AdminMedia[];
   // #endregion
 }

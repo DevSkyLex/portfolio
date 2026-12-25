@@ -16,7 +16,7 @@ Production: an OVH VPS, Docker Compose (`docker/compose.prod.yml`), the existing
 ## Containers
 
 - **Hardening**: every container runs with a read-only root file system (`tmpfs` for `/tmp` and runtime directories), `cap_drop: ALL` (Postgres and Nginx get back only what their entrypoint needs to drop to their own user), `no-new-privileges`, memory/CPU/PID limits and rotated logs (`local` driver, 5 × 10 MB). The services run as UID 1000 on a plain Alpine image with the Node binary only (no npm, npx, corepack or yarn). Services are limited to 384 MB, except content-service at 512 MB: sharp decodes an uploaded image in memory (a 48-megapixel JPEG or PNG added about 70 MB at peak in a local measurement with `sharp.cache(false)` and one image at a time).
-- **Media (D40)**: the host directory `MEDIA_ROOT` (created by Ansible, owner `service_uid`, `0755`) is content-service's only writable mount, at `/srv/media` (`CONTENT_MEDIA_DIR`); Nginx mounts it read-only at the same path. The service writes `<uuid>.webp` and `<uuid>-960.webp` (files `0644`, written as `.tmp` then renamed) and purges images unlinked for more than 7 days. Ansible creates the directory before the first `docker compose up`, otherwise Docker would create it owned by root.
+- **Media (D40)**: the host directory `MEDIA_ROOT` (created by Ansible, owner `service_uid`, `0755`) is content-service's only writable mount, at `/srv/media` (`CONTENT_MEDIA_DIR`); Nginx mounts it read-only at the same path. The service writes `<uuid>.webp`, `<uuid>-960.webp`, `<uuid>.mp4` (D57) and `<uuid>.pdf` (D62) (files `0644`, written as `.tmp` then renamed) and purges media unlinked for more than 7 days. Ansible creates the directory before the first `docker compose up`, otherwise Docker would create it owned by root.
 - **Images**: pinned by version and digest (`docker/service.Dockerfile`, compose files); update version and digest together.
 - **Networks**: external `traefik_proxy` connects Traefik to Nginx only. Private `proxy` connects Nginx to services and provides outbound access for GitHub and SMTP; `database` is internal, without egress. Services and Postgres never join the shared edge network. Nginx cannot reach Postgres; migrations and one-off jobs only join `database`. Production publishes no host ports.
 - **Postgres roles** (D23): `docker/postgres/init/01-roles.sh` is idempotent. The image runs it on the first start; `scripts/deploy.sh` runs it again before and after the migrations, so a changed GitHub secret, new grants or new tables are applied on the next deployment. The application roles have data access only (not on `__migrations`), connection limits, and `PUBLIC` has no access to the database.
@@ -25,7 +25,7 @@ Production: an OVH VPS, Docker Compose (`docker/compose.prod.yml`), the existing
   addresses redirect to `/fr/` while keeping their query; APIs and media remain at their existing paths.
   The French redirect activates only once a release with the `/fr/` build is present, so either
   workflow can finish first during the transition.
-- **Nginx**: the official entrypoint renders `nginx/templates/portfolio.conf.template` into `/tmp/portfolio.conf` on tmpfs. `APP_PORT` is the internal HTTP listening port, not a published host port. Only the reviewed Traefik peer from `TRUSTED_PROXIES` may reach the origin or supply the client address; this restored address drives rate limits and logs. HTTPS is preserved when forwarding to services. Upstreams resolve through Docker DNS at runtime, so recreated services need no Nginx reload. JSON access logs carry `request_id`, also returned in `X-Request-Id` and passed to services. Public HTML and SEO documents are never cached by Nginx; hashed assets are cached for a year. `/admin.css`, the unhashed administration stylesheet loaded by the admin area only (D31), is revalidated. The private SSR service owns the assets of its deployed code version. `/media/` serves only names matching `<uuid>.webp` or `<uuid>-960.webp` (immutable, one year, with the server's security headers including `nosniff`); any other path under `/media/` answers 404. Request bodies are 64 kB by default; `/api/content/admin/articles`, its subpaths, the legacy `/api/content/admin/projects/` and `/api/content/admin/legal/` accept 1100 kB (the service's JSON limit is 1 MB) and `POST /api/content/admin/media` 11 MB (the service caps the file at 10 MiB); larger bodies get a problem+json 413 (`http.413`, `content.media-too-large`). The CSP `script-src` carries a per-request nonce (`'nonce-$request_id'`), passed to the SSR service in `X-CSP-Nonce` and written on Angular's inline event replay scripts (D20 revision, D53). Uploaded images come from the same origin (`img-src 'self' data:`); the CSP only adds the Google tag origin to `script-src` and the GA4 collection hosts to `img-src` and `connect-src`, for the audience measurement loaded after consent (D48).
+- **Nginx**: the official entrypoint renders `nginx/templates/portfolio.conf.template` into `/tmp/portfolio.conf` on tmpfs. `APP_PORT` is the internal HTTP listening port, not a published host port. Only the reviewed Traefik peer from `TRUSTED_PROXIES` may reach the origin or supply the client address; this restored address drives rate limits and logs. HTTPS is preserved when forwarding to services. Upstreams resolve through Docker DNS at runtime, so recreated services need no Nginx reload. JSON access logs carry `request_id`, also returned in `X-Request-Id` and passed to services. Public HTML and SEO documents are never cached by Nginx; hashed assets are cached for a year. `/admin.css`, the unhashed administration stylesheet loaded by the admin area only (D31), is revalidated. The private SSR service owns the assets of its deployed code version. `/media/` serves only names matching `<uuid>.webp`, `<uuid>-960.webp`, `<uuid>.mp4` or `<uuid>.pdf` (the CV, `inline` as `cv.pdf` and `noindex`, D62) (immutable, one year, with the server's security headers including `nosniff`); any other path under `/media/` answers 404. Request bodies are 64 kB by default; `/api/content/admin/articles`, its subpaths, the legacy `/api/content/admin/projects/` and `/api/content/admin/legal/` accept 1100 kB (the service's JSON limit is 1 MB) and `POST /api/content/admin/media` 51 MB (the service caps a PDF at 5 MiB, an image at 10 MiB and an MP4 at 50 MiB); larger bodies get a problem+json 413 (`http.413`, `content.media-too-large`). The CSP `script-src` carries a per-request nonce (`'nonce-$request_id'`), passed to the SSR service in `X-CSP-Nonce` and written on Angular's inline event replay scripts (D20 revision, D53). Uploaded images come from the same origin (`img-src 'self' data:`); the CSP only adds the Google tag origin to `script-src` and the GA4 collection hosts to `img-src` and `connect-src`, for the audience measurement loaded after consent (D48).
 
 ## Building service images
 
@@ -71,6 +71,8 @@ snapshot independently of these service artifacts.
 | `LOG_MAX_SIZE` / `LOG_MAX_FILES`          | Container log rotation                               | `10m` / `5`                       |
 | `LOG_LEVEL`                               | Service log level                                    | `info`                            |
 | `CONTACT_MAIL_FROM` / `CONTACT_NOTIFY_TO` | Sender and notification recipient                    | Addresses derived from `APP_HOST` |
+| `CONTACT_MAIL_TRANSPORT`                  | `smtp` (Brevo) or `resend` (D63)                     | `smtp`                            |
+| `CONTACT_REPLY_TO`                        | Mailbox receiving the answers to the replies         | `CONTACT_NOTIFY_TO`               |
 | `SEO_SEARCH_CONSOLE_PROPERTY`             | SEO dashboard: Search Console property (D47)         | Empty: section not configured     |
 | `SEO_GA4_PROPERTY_ID`                     | SEO dashboard: numeric GA4 property id (D47)         | Empty: section not configured     |
 | `SEO_WEB_VITALS_URLS`                     | SEO dashboard: comma-separated key URLs (D47)        | Home FR/EN and the first project  |
@@ -96,7 +98,8 @@ An old local `ansible/inventory/group_vars/all/vault.yml`, if present, is still 
 | `CONTENT_MIGRATOR_PASSWORD`, `CONTENT_APP_PASSWORD`   | Content migration and application database passwords.                          |
 | `CONTACT_MIGRATOR_PASSWORD`, `CONTACT_APP_PASSWORD`   | Contact migration and application database passwords.                          |
 | `IDENTITY_MIGRATOR_PASSWORD`, `IDENTITY_APP_PASSWORD` | Identity migration and application database passwords.                         |
-| `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`                  | Brevo SMTP login and SMTP key; the SMTP key is not an API key.                 |
+| `BREVO_SMTP_LOGIN`, `BREVO_SMTP_KEY`                  | Brevo SMTP login and SMTP key; required by the `smtp` transport.               |
+| `RESEND_API_KEY`                                      | Resend key with sending access only; required by the `resend` transport.       |
 | `CONTACT_CLIENT_KEY_SECRET`                           | Contact fingerprint HMAC key, at least 32 characters.                          |
 | `IDENTITY_SIGNING_KEY_K1`                             | Unencrypted Ed25519 PKCS#8 private key, including PEM delimiters and newlines. |
 | `GHCR_TOKEN`                                          | Optional classic token with read:packages and access to the service images.    |
@@ -118,6 +121,55 @@ The contact service sends notifications through Brevo over SMTPS (`smtp-relay.br
 Brevo states that an SMTP key can be deactivated after 90 days without a successful send, even when it has no fixed expiration date. Monitor the key's status and the provider's warning emails; check the [SMTP key policy](https://help.brevo.com/hc/en-us/articles/7959631848850-Create-and-manage-your-SMTP-keys).
 
 The worker retries failed deliveries; its Message-ID is stable, but delivery remains at least once and duplicate messages are possible. See [Brevo's SMTP guide](https://help.brevo.com/hc/en-us/articles/7924908994450-Send-transactional-emails-using-Brevo-SMTP).
+
+## Mail transport and replies (D63)
+
+The contact service sends the notifications to the owner, the replies written in the administration and the optional acknowledgement to the visitor. `CONTACT_MAIL_TRANSPORT` selects how they leave. It is `smtp` by default: nothing changes until the variable is set.
+
+**Privacy first.** Replies already go to visitors through the active provider. Before setting `resend` or enabling the « Accusé de réception » template, update the French and English privacy policy: provider, purpose, data sent, retention and transfer outside the European Union (check Resend's current data location and contract).
+
+To switch to Resend:
+
+1. In Resend, add the sending subdomain (for example `send.valentin-fortin.pro`), create exactly the DNS records shown and wait for the verification. A subdomain already used by Brevo has records of its own: do not replace them, use another subdomain if they conflict.
+2. Turn click and open tracking off for the domain: the mails are written without any tracker.
+3. Create an API key with sending access only, restricted to this domain, and store it as the `production` secret `RESEND_API_KEY`. Ansible writes it to `secrets/contact_resend_api_key`; the file exists, empty, with the other transport.
+4. Set `CONTACT_MAIL_FROM` to an address of this domain and `CONTACT_MAIL_TRANSPORT` to `resend`, then deploy. Keep the Brevo secrets while a rollback of the transport or of the images is possible.
+5. Send a test mail from the administration. It goes only to `CONTACT_NOTIFY_TO`. When it does not leave, the page says why: refused (domain, key or sender), sending limit reached, or no answer (the VPS must reach `api.resend.com` on port 443). The answer of the request holds the exact reason (502, `details` and `title`).
+
+To return to Brevo, set `CONTACT_MAIL_TRANSPORT` to `smtp` and deploy.
+
+Delivery is at least once. A mail keeps the same identifier across its attempts. Resend ignores a repeated one for 24 hours; over SMTP it is only the Message-ID, which some mailboxes use to hide a duplicate. A reply marked `uncertain` may have arrived: check the provider's log before sending it again. After a daily quota the queue waits for the next day without using an attempt.
+
+**Before a service rollback to an image older than D63**, let the queue empty: that image does not know the kind of a job and would send a waiting reply or acknowledgement to the owner as a notification. Stop writing replies, wait one minute, and check that this returns 0:
+
+```bash
+docker compose -f compose.prod.yml exec -T -u postgres postgres psql portfolio -Atc \
+  "select count(*) from contact.notification_jobs where status = 'pending' and kind <> 'notification'"
+```
+
+## Architecture diagrams (D40)
+
+An article or a legal document can hold an `architecture` code block. An image older than D61 does not know this language and refuses the whole document, a draft included: neither the public pages nor the list of articles of the administration can be read any more.
+
+**Before a service rollback to an image older than D61**, while the current version still runs, stop editing and check that this returns 0:
+
+```bash
+docker compose -f compose.prod.yml exec -T -u postgres postgres psql portfolio -Atc \
+  "select (select count(*) from content.projects where article::text like '%\"language\": \"architecture\"%')
+        + (select count(*) from content.legal_documents where body::text like '%\"language\": \"architecture\"%')"
+```
+
+Otherwise take a backup (`bash scripts/backup.sh`), then turn these blocks into plain code. Their source stays in the document; the drawing does not come back by itself after the next upgrade, it is inserted again from that source.
+
+```bash
+docker compose -f compose.prod.yml exec -T -u postgres postgres psql portfolio -1 -c \
+  "update content.projects set version = version + 1,
+     article = replace(article::text, '\"language\": \"architecture\"', '\"language\": null')::jsonb
+   where article::text like '%\"language\": \"architecture\"%';
+   update content.legal_documents set version = version + 1,
+     body = replace(body::text, '\"language\": \"architecture\"', '\"language\": null')::jsonb
+   where body::text like '%\"language\": \"architecture\"%'"
+```
 
 ## First installation
 
@@ -271,7 +323,7 @@ codex mcp login portfolio --scopes content:read,content:write
 ```
 
 `content:write` permits draft project revisions. Revising a published project also requires
-`content:publish`, because the revision preserves its publication state and queues a rebuild.
+`content:publish`, because the revision keeps it published and is public at once.
 `content:publish` permits project publication and unpublication. Timeline, profile and legal edits
 require both `content:write` and `content:publish` because they immediately change public content.
 Timeline deletion requires `content:delete` and
@@ -355,10 +407,10 @@ delete the old key in the console.
 
 ## Routine operations
 
-- **Service rollback**: rerun `playbooks/deploy.yml -e tag=<previous sha>` (the script prints the previous tag), or on the VPS `TAG=<sha> bash scripts/deploy.sh`. A migration is not reverted: in case of an incompatible migration, restore the backup taken just before.
+- **Service rollback**: rerun `playbooks/deploy.yml -e tag=<previous sha>` (the script prints the previous tag), or on the VPS `TAG=<sha> bash scripts/deploy.sh`. A migration is not reverted: in case of an incompatible migration, restore the backup taken just before. Two things must be ready before going back past the version that brought them: the mail queue of the contact service ([Mail transport and replies](#mail-transport-and-replies-d63)) and the architecture diagrams of the articles ([Architecture diagrams](#architecture-diagrams-d40)).
 - **Site rollback**: use the same previous code tag as the service rollback; the SSR image is versioned with the APIs. Content rollback remains a content edit or database restoration.
 - **Backups**: `bash scripts/backup.sh` (also run by the timer: `systemctl list-timers portfolio-*`, `journalctl -u portfolio-backup`). Each run writes `portfolio-<stamp>.dump`, checked with `pg_restore --list`, then `portfolio-<stamp>.media.tar.gz`, a tar of the media directory (`BACKUP_MEDIA_DIR`, temporary `.tmp` files left out) checked with `tar --list`; the archive is taken after the dump, so it holds every image the dump references. Old dumps and archives are removed after the same retention, only after a successful backup. Optional encryption: set `portfolio_backup_age_recipient` (an `age1…` public key) — both files are then stored as `.dump.age` and `.media.tar.gz.age` and only the holder of the private key can restore them. Off-site copy: not set up yet (see open items).
-- **Restore test**: `bash scripts/restore-check.sh [file]` restores the latest backup into a throwaway Postgres container without network and checks every schema's migration history, then checks the media archive of the same stamp: readable, only `<uuid>.webp` / `<uuid>-960.webp` entries, and every image recorded in the restored `content.media` table present. A backup without media archive fails while a media directory exists. Weekly by `portfolio-restore-check.timer` (`journalctl -u portfolio-restore-check`). Encrypted backups need `BACKUP_AGE_IDENTITY=<key file>`, so run it where the key is.
+- **Restore test**: `bash scripts/restore-check.sh [file]` restores the latest backup into a throwaway Postgres container without network and checks every schema's migration history, then checks the media archive of the same stamp: readable, only `<uuid>.webp` / `<uuid>-960.webp` / `<uuid>.mp4` / `<uuid>.pdf` entries, and every file recorded in the restored `content.media` table present. A backup without media archive fails while a media directory exists. Weekly by `portfolio-restore-check.timer` (`journalctl -u portfolio-restore-check`). Encrypted backups need `BACKUP_AGE_IDENTITY=<key file>`, so run it where the key is.
 - **Database restore**:
 
   ```bash

@@ -14,6 +14,14 @@ const snapshot: ContentSnapshot = {
   locale: 'fr',
   revision: 1,
   maintenance: { enabled: false, message: '' },
+  site: {
+    sections: [],
+    copy: {},
+    heroTechs: [],
+    socialImage: null,
+    cv: null,
+    availability: null,
+  },
   profile: { heroIntro: 'Intro', aboutStatement: 'About', aboutLead: 'Lead', facts: [], links: [] },
   projects: [],
   timeline: [],
@@ -126,6 +134,24 @@ describe('provideRuntimeContentSnapshot', (): void => {
 describe('runtimeSitemap', (): void => {
   afterEach((): void => {
     vi.unstubAllGlobals();
+  });
+
+  it('lists the questions page only while a question is published', async (): Promise<void> => {
+    let faq: ContentSnapshot['faq'] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(async (input): Promise<Response> => {
+        const locale: 'fr' | 'en' = String(input).endsWith('locale=en') ? 'en' : 'fr';
+        return Response.json({ ...snapshot, locale, faq });
+      }),
+    );
+    await expect(
+      runtimeSitemap('https://portfolio.test', 'http://content:3101'),
+    ).resolves.not.toContain('/faq');
+    faq = [{ id: 'delay', question: 'Question ?', answer: 'Réponse.' }];
+    const xml: string = await runtimeSitemap('https://portfolio.test', 'http://content:3101');
+    expect(xml).toContain('<loc>https://portfolio.test/fr/faq</loc>');
+    expect(xml).toContain('<loc>https://portfolio.test/en/faq</loc>');
   });
 
   it('retries mixed revisions and includes only coherent language alternatives', async (): Promise<void> => {

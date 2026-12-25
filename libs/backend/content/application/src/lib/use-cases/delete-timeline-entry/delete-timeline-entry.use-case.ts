@@ -5,6 +5,7 @@ import type {
   TimelineUnitOfWork,
 } from '@internal/content-application/lib/ports/content/content.ports';
 import { findTimelineEntry } from '@internal/content-application/lib/use-cases/get-admin-timeline-entry/get-admin-timeline-entry.use-case';
+import { loadTimelineMedia } from '@internal/content-application/lib/use-cases/timeline-media/timeline-media';
 import type { TimelineListChangeResult } from '@internal/content-application/lib/use-cases/reorder-timeline/reorder-timeline.use-case';
 
 /**
@@ -12,8 +13,8 @@ import type { TimelineListChangeResult } from '@internal/content-application/lib
  * @class DeleteTimelineEntry
  *
  * @description
- * Deletes an entry with optimistic locking, closes the gap in its kind's positions and requests the
- * content revision in the same unit of work.
+ * Deletes an entry with optimistic locking, starts the purge grace period of its logo (D40), closes the
+ * gap in its kind's positions and requests the content revision in the same unit of work.
  */
 export class DeleteTimelineEntry {
   // #region Constructor
@@ -60,10 +61,14 @@ export class DeleteTimelineEntry {
         entries,
         lists,
         buildRequests,
+        media,
       }: TimelineRepositories): Promise<TimelineListChangeResult> => {
-        await findTimelineEntry(entries, kind, id);
+        const mediaIds: string[] = (await findTimelineEntry(entries, kind, id)).mediaIds();
         const listVersion: number = await lists.bump(kind, null);
         await entries.delete(id, expectedVersion);
+        if (mediaIds.length > 0) {
+          await media.markUnlinked(mediaIds, this.clock.now());
+        }
         const remaining: TimelineEntry[] = await entries.listByKind(kind);
         const moved: TimelineEntry[] = remaining.filter(
           (entry: TimelineEntry, position: number): boolean => {
@@ -77,6 +82,7 @@ export class DeleteTimelineEntry {
           kind,
           version: listVersion,
           entries: remaining,
+          media: await loadTimelineMedia(media, remaining),
           revision: await buildRequests.request(this.clock.now()),
         };
       },

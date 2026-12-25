@@ -9,7 +9,7 @@ import type { ConnectedPosition } from '@angular/cdk/overlay';
  * the shortcut hints.
  */
 export const menuLabelClasses: string =
-  'px-2 pt-1.5 pb-1 font-sans text-[12px] leading-4 font-medium text-fg-faint select-none';
+  'px-2 pt-1.5 pb-1 font-sans text-[0.75rem] leading-4 font-medium text-fg-faint select-none';
 
 /**
  * Constant menuSeparatorClasses
@@ -23,10 +23,11 @@ export const menuSeparatorClasses: string = '-mx-[3px] my-1 h-px shrink-0 bg-bor
  * Constant menuShortcutClasses
  *
  * @description
- * Trailing monospace alignment and typography for shortcut hints inside menu rows.
+ * Trailing alignment and typography for shortcut hints inside menu rows: plain keys in the type of the
+ * `uiKbd` caps, without their ground.
  */
 export const menuShortcutClasses: string =
-  'ml-auto pl-4 font-mono text-[12px] leading-4 tracking-wide text-fg-faint';
+  'ml-auto pl-4 font-sans text-[0.6875rem]/4 font-medium text-fg-faint';
 
 /**
  * Constant menuIndicatorClasses

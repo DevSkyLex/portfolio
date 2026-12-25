@@ -2,7 +2,7 @@
  * Constant HOME_TITLE
  *
  * @description
- * Document title of the home page, set by its route and repeated in its Open Graph title (D42).
+ * Document title of the home page, repeated in its Open Graph title (D42); the one of the owner replaces it (D61).
  *
  * @type {string}
  */

@@ -29,9 +29,9 @@ import {
   InputOtpGroupDirective,
   InputOtpSeparatorComponent,
   InputOtpSlotComponent,
-  KbdHintComponent,
+  KbdDirective,
 } from '@vfortin/ui';
-import { ESCAPE_KEYS } from '@internal/identity-web-feature/lib/constants/dialog-keys.constants';
+import { ESCAPE_KEY } from '@internal/identity-web-feature/lib/constants/dialog-keys.constants';
 import type { TwoFactorDisableFormValues } from '@internal/identity-web-feature/lib/ui/forms/two-factor-disable-form/models/two-factor-disable-form-values.model';
 
 /**
@@ -54,7 +54,7 @@ import type { TwoFactorDisableFormValues } from '@internal/identity-web-feature/
     InputOtpGroupDirective,
     InputOtpSeparatorComponent,
     InputOtpSlotComponent,
-    KbdHintComponent,
+    KbdDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './two-factor-disable-form.component.html',
@@ -118,15 +118,15 @@ export class TwoFactorDisableFormComponent {
   public readonly cancelled: OutputEmitterRef<void> = output<void>();
 
   /**
-   * Property escapeKeys
+   * Property escapeKey
    * @readonly
    *
    * @description
-   * Key cap of the footer's cancel hint.
+   * Key cap of the cancelling button.
    *
-   * @type {readonly string[]}
+   * @type {string}
    */
-  protected readonly escapeKeys: readonly string[] = ESCAPE_KEYS;
+  protected readonly escapeKey: string = ESCAPE_KEY;
 
   /**
    * Property sent

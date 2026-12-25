@@ -1,0 +1,106 @@
+{
+  "sections": [
+    {
+      "key": "projects",
+      "visible": true,
+      "title": {
+        "fr": "Réalisations",
+        "en": "Selected work"
+      },
+      "menu": {
+        "fr": "Travaux",
+        "en": "Work"
+      },
+      "intro": {
+        "fr": "Trois sites fictifs.",
+        "en": "Three fictional sites."
+      },
+      "link": {
+        "fr": "Tout voir",
+        "en": "See everything"
+      }
+    },
+    {
+      "key": "journey",
+      "visible": true,
+      "title": null,
+      "menu": null,
+      "intro": null,
+      "link": null
+    },
+    {
+      "key": "skills",
+      "visible": true,
+      "title": null,
+      "menu": null,
+      "intro": null,
+      "link": null
+    },
+    {
+      "key": "about",
+      "visible": false,
+      "title": null,
+      "menu": null,
+      "intro": null,
+      "link": null
+    },
+    {
+      "key": "faq",
+      "visible": true,
+      "title": null,
+      "menu": null,
+      "intro": null,
+      "link": null
+    },
+    {
+      "key": "contact",
+      "visible": true,
+      "title": null,
+      "menu": null,
+      "intro": null,
+      "link": null
+    }
+  ],
+  "copy": {
+    "hero.hello": {
+      "fr": "Bonjour",
+      "en": "Hello"
+    },
+    "seo.home.title": {
+      "fr": "Portfolio de démonstration",
+      "en": "Demonstration portfolio"
+    }
+  },
+  "heroTechs": ["angular", "nodejs"],
+  "socialImage": "8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f",
+  "cv": {
+    "fr": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+    "en": null
+  },
+  "availability": {
+    "text": {
+      "fr": "Disponible en mars",
+      "en": "Available in March"
+    },
+    "until": "2027-03-31"
+  },
+  "media": [
+    {
+      "id": "8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f",
+      "kind": "image",
+      "src": "/media/8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f.webp",
+      "width": 1200,
+      "height": 630,
+      "bytes": 96256
+    },
+    {
+      "id": "5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d",
+      "kind": "document",
+      "src": "/media/5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d.pdf",
+      "width": 0,
+      "height": 0,
+      "bytes": 245760
+    }
+  ],
+  "version": 4
+}

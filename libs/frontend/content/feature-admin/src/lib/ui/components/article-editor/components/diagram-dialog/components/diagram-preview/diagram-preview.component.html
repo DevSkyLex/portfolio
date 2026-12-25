@@ -1,0 +1,144 @@
+@if (picture(); as drawn) {
+  <!-- A drawing that is out of date is inert, and leaves the keyboard only this frame to scroll it. -->
+  <div
+    class="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-14 outline-2 -outline-offset-2 outline-transparent focus-visible:outline-accent max-md:px-4"
+    [attr.tabindex]="stale() ? 0 : null"
+  >
+    <div
+      class="my-auto transition-opacity duration-(--dur-pop) data-stale:opacity-40 motion-reduce:transition-none"
+      [attr.data-stale]="stale() ? '' : null"
+      [attr.inert]="stale() ? '' : null"
+    >
+      @if (drawn.kind === 'architecture') {
+        <content-article-architecture [diagram]="drawn.diagram" />
+      } @else {
+        <content-article-diagram-frame
+          [size]="drawn.image"
+          [description]="drawn.image.description || defaultDescription"
+          [source]="drawn.source"
+          [copyLabel]="copyLabel"
+        >
+          <ng-template>
+            <!-- Decoded before it comes here: drawn in the same frame as it replaces the last one. -->
+            <img
+              class="block size-full max-w-none"
+              decoding="sync"
+              [src]="drawn.image.url"
+              [width]="drawn.image.width"
+              [height]="drawn.image.height"
+              [alt]="drawn.image.description || defaultDescription"
+              draggable="false"
+            />
+          </ng-template>
+        </content-article-diagram-frame>
+      }
+    </div>
+  </div>
+  <!-- Over the room kept above the drawing, which never moves. -->
+  @if (stale(); as text) {
+    <p
+      class="absolute inset-x-0 top-0 flex h-14 items-center gap-2 px-6 text-sm/5 text-fg max-md:px-4"
+    >
+      <ng-icon
+        class="shrink-0 text-warning-ink"
+        [svg]="state() === 'unreachable' ? icons.unreachable : icons.stale"
+        size="16"
+        strokeWidth="2.25"
+        aria-hidden="true"
+      />
+      <span class="min-w-0">{{ text }}</span>
+      @if (state() === 'unreachable') {
+        <button
+          uiBtn
+          variant="ghost"
+          size="xs"
+          class="shrink-0 text-fg pointer-coarse:h-10"
+          type="button"
+          i18n="@@admin.article.diagram.preview.retry"
+          (click)="retried.emit()"
+        >
+          Réessayer
+        </button>
+      }
+    </p>
+  }
+} @else {
+  @switch (state()) {
+    @case ('waiting') {
+      <div uiEmpty layout="panel">
+        <div uiEmptyHeader>
+          <ng-icon
+            class="animate-spin text-fg-muted motion-reduce:animate-none"
+            [svg]="icons.busy"
+            size="20"
+            aria-hidden="true"
+          />
+          <p uiEmptyDescription i18n="@@admin.article.diagram.preview.waiting">Dessin en cours…</p>
+        </div>
+      </div>
+    }
+    @case ('idle') {
+      <div uiEmpty layout="panel">
+        <div uiEmptyHeader>
+          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
+          <p uiEmptyTitle i18n="@@admin.article.diagram.preview.empty.title">Rien à dessiner</p>
+          <p uiEmptyDescription i18n="@@admin.article.diagram.preview.empty.text">
+            Le code est vide.
+          </p>
+        </div>
+        <div uiEmptyContent>
+          <button
+            uiBtn
+            variant="secondary"
+            size="sm"
+            class="pointer-coarse:h-10"
+            type="button"
+            i18n="@@admin.article.diagram.preview.example"
+            (click)="exampleRequested.emit()"
+          >
+            Partir d’un exemple
+          </button>
+        </div>
+      </div>
+    }
+    @case ('unreachable') {
+      <div uiEmpty layout="panel">
+        <div uiEmptyHeader>
+          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.unreachable" /></div>
+          <p uiEmptyTitle i18n="@@admin.article.diagram.preview.unreachable.title">
+            L’aperçu ne répond pas
+          </p>
+          <p uiEmptyDescription i18n="@@admin.article.diagram.preview.unreachable.text">
+            Votre code est gardé. Vérifiez votre connexion.
+          </p>
+        </div>
+        <div uiEmptyContent>
+          <button
+            uiBtn
+            variant="secondary"
+            size="sm"
+            class="pointer-coarse:h-10"
+            type="button"
+            i18n="@@admin.article.diagram.preview.retry"
+            (click)="retried.emit()"
+          >
+            Réessayer
+          </button>
+        </div>
+      </div>
+    }
+    @default {
+      <div uiEmpty layout="panel">
+        <div uiEmptyHeader>
+          <div uiEmptyMedia><ui-key size="lg" [icon]="icons.empty" /></div>
+          <p uiEmptyTitle i18n="@@admin.article.diagram.preview.broken.title">
+            Pas encore de dessin
+          </p>
+          <p uiEmptyDescription i18n="@@admin.article.diagram.preview.broken.text">
+            Il apparaît dès que le code n’a plus d’erreur.
+          </p>
+        </div>
+      </div>
+    }
+  }
+}

@@ -9,6 +9,7 @@ import {
   Article,
   ProjectPeriod,
   ArticleSeo,
+  SiteSettings,
   type SkillGroup,
   Slug,
   TimelineEntry,
@@ -22,6 +23,7 @@ import type {
   media,
   profile,
   projects,
+  siteSettings,
   skillGroups,
   timelineEntries,
 } from '@internal/content-adapters-out/lib/persistence/schema/content.schema';
@@ -40,9 +42,12 @@ type ArticleRow = typeof projects.$inferSelect;
  * @type TimelineRow
  *
  * @description
- * Drizzle select shape for a persisted timeline entry.
+ * Drizzle select shape for a persisted timeline entry; `logo` is absent from a batch frozen before the
+ * logos existed.
  */
-type TimelineRow = typeof timelineEntries.$inferSelect;
+export type TimelineRow = Omit<typeof timelineEntries.$inferSelect, 'logo'> & {
+  readonly logo?: string | null;
+};
 
 /**
  * Type FaqRow
@@ -171,7 +176,7 @@ export function toMediaRecord(row: MediaRow): MediaRecord {
  * Function toTimelineEntry
  *
  * @description
- * Converts stored date columns, localized text, position and version into a validated timeline
+ * Converts stored date columns, localized text, logo, position and version into a validated timeline
  * entry.
  *
  * @param {TimelineRow} row - Database row selected from timeline entries.
@@ -190,6 +195,7 @@ export function toTimelineEntry(row: TimelineRow): TimelineEntry {
     description: text('description', row.description),
     period: Period.of({ year: row.startYear, month: row.startMonth }, end),
     techs: row.techs,
+    logo: row.logo ?? null,
     position: row.position,
     version: row.version,
   });
@@ -251,6 +257,38 @@ export function toSkillGroup(row: SkillRow): SkillGroup {
     usage: text('usage', row.usage),
     position: row.position,
   });
+}
+
+/**
+ * Function toSkillRow
+ *
+ * @description
+ * Converts a skill group to its row.
+ *
+ * @param {SkillGroup} group - Skill group.
+ * @returns {typeof skillGroups.$inferInsert} Database row.
+ */
+export function toSkillRow(group: SkillGroup): typeof skillGroups.$inferInsert {
+  return {
+    id: group.id,
+    domain: group.domain.toProps(),
+    techs: [...group.techs],
+    usage: group.usage.toProps(),
+    position: group.position,
+  };
+}
+
+/**
+ * Function toSiteSettings
+ *
+ * @description
+ * Rebuilds the singleton site settings, the default ones without a row.
+ *
+ * @param {typeof siteSettings.$inferSelect | undefined} row - Database row, or none.
+ * @returns {SiteSettings} Site settings.
+ */
+export function toSiteSettings(row: typeof siteSettings.$inferSelect | undefined): SiteSettings {
+  return row === undefined ? SiteSettings.initial() : SiteSettings.rehydrate(row);
 }
 
 /**
@@ -330,7 +368,7 @@ export function toLegalDocument(row: typeof legalDocuments.$inferSelect): LegalD
  * @returns {typeof timelineEntries.$inferInsert} Row values.
  */
 export function toTimelineRow(entry: TimelineEntry): typeof timelineEntries.$inferInsert {
-  const { id, kind, title, place, description, period, techs, position, version } =
+  const { id, kind, title, place, description, period, techs, logo, position, version } =
     entry.snapshot();
   return {
     id,
@@ -343,6 +381,7 @@ export function toTimelineRow(entry: TimelineEntry): typeof timelineEntries.$inf
     endYear: period.end?.year ?? null,
     endMonth: period.end?.month ?? null,
     techs: [...techs],
+    logo,
     position,
     version,
   };

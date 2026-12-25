@@ -65,6 +65,14 @@ describe('DiskMediaStorage', (): void => {
     expect(readdirSync(directory)).toEqual([]);
   });
 
+  it('writes a document as a PDF and removes it with the other files', async (): Promise<void> => {
+    const storage: DiskMediaStorage = new DiskMediaStorage(directory);
+    await storage.put(ID, { kind: 'document', full: new Uint8Array([9]), small: null });
+    expect(readdirSync(directory)).toEqual([`${ID}.pdf`]);
+    await storage.remove(ID);
+    expect(readdirSync(directory)).toEqual([]);
+  });
+
   it('refuses an identifier that is not a media UUID', async (): Promise<void> => {
     const storage: DiskMediaStorage = new DiskMediaStorage(directory);
     await expect(

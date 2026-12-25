@@ -395,6 +395,7 @@ describe('ContentModule', (): void => {
           src: `/media/${uploaded.id}.webp`,
           width: 1600,
           height: 900,
+          bytes: expect.any(Number),
         });
         expect(readdirSync(mediaDirectory).sort()).toEqual([
           `${uploaded.id}-960.webp`,
@@ -508,8 +509,44 @@ describe('ContentModule', (): void => {
           src: `/media/${response.body.id}.mp4`,
           width: 1280,
           height: 720,
+          bytes: video.byteLength,
         });
         expect(readdirSync(mediaDirectory)).toContain(`${response.body.id}.mp4`);
+        const served: request.Response = await admin().get(response.body.src);
+        expect(served.status).toBe(200);
+        expect(served.headers['content-type']).toBe('video/mp4');
+      });
+
+      it('stores a PDF as sent and serves it inline, out of the search engines (D62)', async (): Promise<void> => {
+        const pdf: Buffer = Buffer.from('%PDF-1.7 demonstration');
+        const response: request.Response = await admin()
+          .post('/api/content/admin/media')
+          .set(auth)
+          .attach('file', pdf, 'resume.pdf');
+        expect(response.status).toBe(201);
+        expect(response.body).toMatchObject({
+          kind: 'document',
+          src: `/media/${response.body.id}.pdf`,
+          width: 0,
+          height: 0,
+          bytes: pdf.byteLength,
+        });
+        const served: request.Response = await admin().get(response.body.src).buffer(true);
+        expect(served.status).toBe(200);
+        expect(served.headers).toMatchObject({
+          'content-type': 'application/pdf',
+          'content-disposition': 'inline; filename="cv.pdf"',
+          'x-robots-tag': 'noindex',
+          'x-content-type-options': 'nosniff',
+          'cache-control': 'public, max-age=31536000, immutable',
+        });
+        expect(Number(served.headers['content-length'])).toBe(pdf.byteLength);
+        const tooLarge: request.Response = await admin()
+          .post('/api/content/admin/media')
+          .set(auth)
+          .attach('file', Buffer.concat([pdf, Buffer.alloc(5 * 1024 * 1024)]), 'huge.pdf');
+        expect(tooLarge.status).toBe(413);
+        expect(tooLarge.body.code).toBe('content.media-too-large');
       });
     });
 
@@ -657,6 +694,68 @@ describe('ContentModule', (): void => {
       ).toBe(200);
     });
 
+    it('copies, previews, orders and deletes through the article API', async (): Promise<void> => {
+      const base: string = '/api/content/admin/articles';
+      const snapshot = async (): Promise<{ revision: number; projects: { slug: string }[] }> =>
+        (await admin().get('/api/content/snapshot?locale=en')).body;
+      const before: Awaited<ReturnType<typeof snapshot>> = await snapshot();
+      const source: string = `${base}/project-neighborhood-atlas`;
+
+      const copied: request.Response = await admin().post(`${source}/duplicate`).set(auth);
+      expect(copied.status).toBe(201);
+      expect(copied.headers['etag']).toBe('"1"');
+      expect(copied.body).toMatchObject({ status: 'draft', featured: false, version: 1 });
+      expect(copied.body.title.fr).toMatch(/ \(copie\)$/);
+      expect(copied.body.title.en).toMatch(/ \(copy\)$/);
+
+      const preview: request.Response = await admin()
+        .get(`${base}/${copied.body.id}/preview?locale=en`)
+        .set(auth);
+      expect(preview.status).toBe(200);
+      expect(preview.headers['cache-control']).toBe('no-store');
+      expect(preview.body).toMatchObject({
+        slug: copied.body.slug,
+        title: copied.body.title.en,
+        article: { type: 'doc' },
+      });
+
+      const list: request.Response = await admin().get(base).set(auth);
+      const ids: string[] = list.body.member.map(({ id }: { id: string }): string => id);
+      expect(ids.at(-1)).toBe(copied.body.id);
+      expect((await snapshot()).revision).toBe(before.revision);
+      const reorder = (order: string[], version: string): request.Test =>
+        admin().put(`${base}/order`).set(auth).set('if-match', version).send({ ids: order });
+      const version: string = list.headers['etag'] as string;
+      const ordered: request.Response = await reorder([...ids].reverse(), version);
+      expect(ordered.status).toBe(200);
+      expect(ordered.body.member.map(({ id }: { id: string }): string => id)).toEqual(
+        [...ids].reverse(),
+      );
+      const after: Awaited<ReturnType<typeof snapshot>> = await snapshot();
+      expect(after.revision).toBe(before.revision + 1);
+      expect(after.projects.map(({ slug }): string => slug)).toEqual(
+        before.projects.map(({ slug }): string => slug).reverse(),
+      );
+      expect((await reorder(ids, version)).status).toBe(412);
+      expect((await reorder(ids.slice(1), ordered.headers['etag'] as string)).status).toBe(422);
+      expect((await reorder(ids, ordered.headers['etag'] as string)).status).toBe(200);
+
+      const published: request.Response = await admin().get(source).set(auth);
+      const refused: request.Response = await admin()
+        .delete(source)
+        .set(auth)
+        .set('if-match', published.headers['etag'] as string);
+      expect(refused.status).toBe(409);
+      expect(refused.body.code).toBe('content.article-published');
+      const removed: request.Response = await admin()
+        .delete(`${base}/${copied.body.id}`)
+        .set(auth)
+        .set('if-match', '"1"');
+      expect(removed.status).toBe(204);
+      expect((await admin().get(`${base}/${copied.body.id}`).set(auth)).status).toBe(404);
+      expect((await snapshot()).projects).toEqual(before.projects);
+    });
+
     describe('timeline', (): void => {
       const base: string = '/api/content/admin/timeline';
       const body: Record<string, unknown> = {
@@ -763,6 +862,47 @@ describe('ContentModule', (): void => {
           0, 1, 2,
         ]);
         expect((await admin().get(`${base}/experience/entries/${id}`).set(auth)).status).toBe(404);
+      });
+
+      it('publishes the logo of an entry and purges it once the entry is deleted', async (): Promise<void> => {
+        const logo: Media = (
+          await admin()
+            .post('/api/content/admin/media')
+            .set(auth)
+            .attach('file', solidPng(256, 256), 'logo.png')
+        ).body;
+        const created: request.Response = await admin()
+          .post(`${base}/education/entries`)
+          .set(auth)
+          .send({ ...body, logo: logo.id });
+        expect(created.status).toBe(201);
+        expect(created.body).toMatchObject({ logo: logo.id, media: [logo] });
+        const read: request.Response = await admin()
+          .get(`${base}/education/entries/${created.body.id}`)
+          .set(auth);
+        expect(read.body).toEqual(created.body);
+        const snapshot: { timeline: { id: string; logo?: unknown }[] } = (
+          await admin().get('/api/content/snapshot?locale=fr')
+        ).body;
+        expect(snapshot.timeline.find((e): boolean => e.id === created.body.id)?.logo).toEqual({
+          src: logo.src,
+          small: null,
+          width: 256,
+          height: 256,
+        });
+        expect(snapshot.timeline.filter((e): boolean => 'logo' in e)).toHaveLength(1);
+
+        const purge: PurgeMedia = app.get<PurgeMedia>(PurgeMedia);
+        clock.current = new Date(clock.current.getTime() + MEDIA_GRACE_MS + 1);
+        expect((await purge.execute()).purged).not.toContain(logo.id);
+        const deleted: request.Response = await admin()
+          .delete(`${base}/education/entries/${created.body.id}`)
+          .set(auth)
+          .set('if-match', '"1"');
+        expect(deleted.status).toBe(200);
+        expect((await purge.execute()).purged).not.toContain(logo.id);
+        clock.current = new Date(clock.current.getTime() + MEDIA_GRACE_MS + 1);
+        expect((await purge.execute()).purged).toContain(logo.id);
       });
 
       it('refuses an entry without English (422) and an entry of the other kind (404)', async (): Promise<void> => {
@@ -936,6 +1076,182 @@ describe('ContentModule', (): void => {
         expect(
           (await admin().get('/api/content/snapshot?locale=fr')).body.maintenance.enabled,
         ).toBe(false);
+      });
+    });
+
+    describe('site settings', (): void => {
+      const base: string = '/api/content/admin/site-settings';
+
+      it('refuses an anonymous call before its body (401)', async (): Promise<void> => {
+        expect((await admin().get(base)).status).toBe(401);
+        expect((await admin().put(base).send({ sections: 1 })).status).toBe(401);
+      });
+
+      it('publishes a revision with a new content revision, then the untouched site again', async (): Promise<void> => {
+        const read: request.Response = await admin().get(base).set(auth);
+        expect(read.status).toBe(200);
+        expect(read.body).toMatchObject({ copy: {}, heroTechs: [], socialImage: null, media: [] });
+        const { version, sections, copy, heroTechs, socialImage, cv, availability } = read.body;
+        const settings: Record<string, unknown> = {
+          sections,
+          copy,
+          heroTechs,
+          socialImage,
+          cv,
+          availability,
+        };
+        const before: request.Response = await admin().get('/api/content/snapshot?locale=en');
+        const [first, ...others] = sections;
+        const body: Record<string, unknown> = {
+          ...settings,
+          sections: [others[0], first, ...others.slice(1)],
+          copy: { 'hero.hello': { fr: 'Bonjour', en: 'Hello' } },
+        };
+        expect((await admin().put(base).set(auth).send(body)).status).toBe(428);
+        const saved: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', read.headers['etag'] as string)
+          .send(body);
+        expect(saved.status).toBe(200);
+        expect(saved.headers['etag']).toBe(`"${version + 1}"`);
+        const after: request.Response = await admin().get('/api/content/snapshot?locale=en');
+        expect(after.body.revision).toBe(before.body.revision + 1);
+        expect(after.body.site.copy).toEqual({ 'hero.hello': 'Hello' });
+        expect(after.body.site.sections[1].key).toBe(first.key);
+        const missing: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', saved.headers['etag'] as string)
+          .send({ ...body, socialImage: '00000000-0000-4000-8000-000000000009' });
+        expect(missing.status).toBe(422);
+        expect(missing.body.code).toBe('content.media-not-found');
+        const stale: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', read.headers['etag'] as string)
+          .send(body);
+        expect(stale.status).toBe(412);
+        const back: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', saved.headers['etag'] as string)
+          .send(settings);
+        expect(back.status).toBe(200);
+        expect((await admin().get('/api/content/snapshot?locale=en')).body.site).toEqual(
+          before.body.site,
+        );
+      });
+
+      it('publishes the CV with its size, refuses an image in its place and purges it once dropped', async (): Promise<void> => {
+        const pdf: Buffer = Buffer.from('%PDF-1.7 published');
+        const upload = async (bytes: Buffer): Promise<string> =>
+          (await admin().post('/api/content/admin/media').set(auth).attach('file', bytes, 'a.bin'))
+            .body.id;
+        const document: string = await upload(pdf);
+        const image: string = await upload(solidPng(20, 20));
+        const save = async (cv: Record<'fr' | 'en', string | null>): Promise<request.Response> => {
+          const read: request.Response = await admin().get(base).set(auth);
+          return admin()
+            .put(base)
+            .set(auth)
+            .set('if-match', read.headers['etag'] as string)
+            .send({ ...read.body, cv });
+        };
+        const refused: request.Response = await save({ fr: document, en: image });
+        expect(refused.status).toBe(422);
+        expect(refused.body).toMatchObject({
+          code: 'content.cv-not-document',
+          details: ['cv.en'],
+        });
+        expect((await save({ fr: document, en: null })).status).toBe(200);
+        for (const locale of ['fr', 'en']) {
+          expect(
+            (await admin().get(`/api/content/snapshot?locale=${locale}`)).body.site.cv,
+          ).toEqual({ url: `/media/${document}.pdf`, bytes: pdf.byteLength });
+        }
+        const purge: PurgeMedia = app.get<PurgeMedia>(PurgeMedia);
+        clock.current = new Date(clock.current.getTime() + MEDIA_GRACE_MS + 1);
+        expect((await purge.execute()).purged).not.toContain(document);
+        expect((await save({ fr: null, en: null })).body.media).toEqual([]);
+        clock.current = new Date(clock.current.getTime() + MEDIA_GRACE_MS + 1);
+        expect((await purge.execute()).purged).toContain(document);
+        expect(existsSync(join(mediaDirectory, `${document}.pdf`))).toBe(false);
+      });
+
+      it('refuses a hidden contact section (422) with its field', async (): Promise<void> => {
+        const read: request.Response = await admin().get(base).set(auth);
+        const sections: { key: string }[] = read.body.sections;
+        const refused: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', read.headers['etag'] as string)
+          .send({
+            ...read.body,
+            sections: sections.map((section: { key: string }) =>
+              section.key === 'contact' ? { ...section, visible: false } : section,
+            ),
+          });
+        expect(refused.status).toBe(422);
+        expect(refused.body.errors).toEqual([
+          { field: 'sections.5.visible', message: expect.any(String) },
+        ]);
+      });
+    });
+
+    describe('skills', (): void => {
+      const base: string = '/api/content/admin/skills';
+
+      it('refuses an anonymous call before its body (401)', async (): Promise<void> => {
+        expect((await admin().get(base)).status).toBe(401);
+        expect((await admin().put(base).send({ groups: 1 })).status).toBe(401);
+      });
+
+      it('accepts the seeded groups back, then publishes an added one', async (): Promise<void> => {
+        const read: request.Response = await admin().get(base).set(auth);
+        expect(read.status).toBe(200);
+        const groups: { id: string }[] = read.body.groups;
+        expect(groups.map((group: { id: string }): string => group.id)).toEqual([
+          'front-end',
+          'back-end',
+          'cms',
+          'outils',
+        ]);
+        const saved: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', read.headers['etag'] as string)
+          .send({
+            groups: [
+              {
+                domain: { fr: 'Données', en: 'Data' },
+                usage: { fr: 'Petites API.', en: 'Small APIs.' },
+                techs: ['nodejs'],
+              },
+              ...groups,
+            ],
+          });
+        expect(saved.status).toBe(200);
+        expect(saved.body.groups.slice(1)).toEqual(groups);
+        const snapshot: request.Response = await admin().get('/api/content/snapshot?locale=en');
+        expect(snapshot.body.skills[0]).toEqual({
+          id: saved.body.groups[0].id,
+          domain: 'Data',
+          usage: 'Small APIs.',
+          techs: [{ key: 'nodejs', language: null }],
+        });
+        const stale: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', read.headers['etag'] as string)
+          .send({ groups: [] });
+        expect(stale.status).toBe(412);
+        const back: request.Response = await admin()
+          .put(base)
+          .set(auth)
+          .set('if-match', saved.headers['etag'] as string)
+          .send({ groups });
+        expect(back.body.groups).toEqual(groups);
       });
     });
 

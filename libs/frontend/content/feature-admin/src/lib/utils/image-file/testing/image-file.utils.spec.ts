@@ -27,13 +27,13 @@ describe('imageFileError', (): void => {
   it('accepts an MP4 up to 50 MB in an article figure (D57)', (): void => {
     expect(imageFileError(file('demo.mp4', 'video/mp4', 50 * 1024 * 1024), true)).toBeNull();
     expect(imageFileError(file('demo.mp4', 'video/mp4', 50 * 1024 * 1024 + 1), true)).toBe(
-      '« demo.mp4 » dépasse 50 Mo.',
+      '«\u00a0demo.mp4\u00a0» dépasse 50 Mo.',
     );
     expect(imageFileError(file('clip.webm', 'video/webm'), true)).toContain(
       'n’est ni une image ni une vidéo acceptée',
     );
     expect(imageFileError(file('photo.png', 'image/png', 10 * 1024 * 1024 + 1), true)).toBe(
-      '« photo.png » dépasse 10 Mo.',
+      '«\u00a0photo.png\u00a0» dépasse 10 Mo.',
     );
   });
 });

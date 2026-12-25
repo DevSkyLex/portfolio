@@ -48,54 +48,58 @@
     data-slot="combobox-content"
     (mousedown)="$event.preventDefault()"
   >
-    <div
-      role="listbox"
-      class="flex flex-col"
-      [id]="listboxId()"
-      [attr.aria-label]="ariaLabel() ?? null"
-      [attr.aria-labelledby]="ariaLabelledby() ?? null"
-    >
-      @if (virtual()) {
-        <!-- [entries]: only the rows in view exist; the viewport scrolls, the panel does not. -->
-        <cdk-virtual-scroll-viewport
-          class="w-full overscroll-contain"
-          data-slot="combobox-viewport"
-          [itemSize]="rowHeight()"
-          [style.height]="viewportHeight()"
+    @if (virtual()) {
+      <!-- [entries]: only the rows in view exist; the list scrolls, the panel does not. -->
+      <cdk-virtual-scroll-viewport
+        role="listbox"
+        class="w-full overscroll-contain"
+        data-slot="combobox-viewport"
+        [id]="listboxId()"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-labelledby]="ariaLabelledby() ?? null"
+        [itemSize]="rowHeight()"
+        [style.height]="viewportHeight()"
+      >
+        <div
+          *cdkVirtualFor="let option of items(); trackBy: trackChoice"
+          role="option"
+          data-slot="combobox-option"
+          [id]="option.id"
+          [class]="rowClasses()"
+          [attr.aria-selected]="isSelected(option.value())"
+          [attr.aria-disabled]="option.isDisabled() || null"
+          [attr.data-active]="isActive(option) ? '' : null"
+          [uiComboboxRow]="option"
         >
-          <div
-            *cdkVirtualFor="let option of items(); trackBy: trackChoice"
-            role="option"
-            data-slot="combobox-option"
-            [id]="option.id"
-            [class]="rowClasses()"
-            [attr.aria-selected]="isSelected(option.value())"
-            [attr.aria-disabled]="option.isDisabled() || null"
-            [attr.data-active]="isActive(option) ? '' : null"
-            [uiComboboxRow]="option"
-          >
-            <span class="min-w-0 flex-1 truncate">
-              @if (itemTemplate(); as row) {
-                <ng-container
-                  [ngTemplateOutlet]="row.template"
-                  [ngTemplateOutletContext]="{ $implicit: option.entry }"
-                />
-              } @else {
-                {{ option.text() }}
-              }
-            </span>
-            <ng-icon
-              class="invisible group-aria-selected:visible"
-              [svg]="icons.check"
-              size="16"
-              aria-hidden="true"
-            />
-          </div>
-        </cdk-virtual-scroll-viewport>
-      } @else {
+          <span class="min-w-0 flex-1 truncate">
+            @if (itemTemplate(); as row) {
+              <ng-container
+                [ngTemplateOutlet]="row.template"
+                [ngTemplateOutletContext]="{ $implicit: option.entry }"
+              />
+            } @else {
+              {{ option.text() }}
+            }
+          </span>
+          <ng-icon
+            class="invisible group-aria-selected:visible"
+            [svg]="icons.check"
+            size="16"
+            aria-hidden="true"
+          />
+        </div>
+      </cdk-virtual-scroll-viewport>
+    } @else {
+      <div
+        role="listbox"
+        class="flex flex-col"
+        [id]="listboxId()"
+        [attr.aria-label]="ariaLabel() ?? null"
+        [attr.aria-labelledby]="ariaLabelledby() ?? null"
+      >
         <ng-content />
-      }
-    </div>
+      </div>
+    }
     @if (!items().length) {
       <p role="status" class="px-2.5 py-2 text-sm text-fg-faint" data-slot="combobox-empty">
         {{ emptyText() }}

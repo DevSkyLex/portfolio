@@ -72,10 +72,11 @@ export interface DataTableState {
    * @readonly
    *
    * @description
-   * Ids of the columns hidden through the "Colonnes" menu.
+   * Ids of the hidden columns once the "Colonnes" menu was used; `null` before, when each column
+   * follows its own `hiddenByDefault`.
    *
-   * @type {readonly string[]}
+   * @type {readonly string[] | null}
    */
-  readonly hidden: readonly string[];
+  readonly hidden: readonly string[] | null;
   // #endregion
 }

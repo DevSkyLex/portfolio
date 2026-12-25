@@ -1,55 +1,58 @@
-import { ChangeDetectionStrategy, Component, input, type InputSignal } from '@angular/core';
-import { RouterLink, type Params } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideArrowLeft } from '@ng-icons/lucide';
-import { AsciiPlanetComponent } from '@vfortin/content-web-ui';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  type InputSignal,
+  type Signal,
+} from '@angular/core';
+import { bindPunctuation } from '@vfortin/ui';
+import { BackLinkComponent } from '@internal/content-web-feature/lib/ui/components/back-link/back-link.component';
 
-/** Shared public heading and sky for collection and detail pages. */
+/**
+ * Shared public heading of the list pages: the way back, the title, then what it projects.
+ * The title starts at the height of the home page's and keeps the same space under it.
+ */
 @Component({
   selector: 'content-page-hero',
-  imports: [AsciiPlanetComponent, NgIcon, RouterLink],
+  imports: [BackLinkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
-    <section class="relative pt-8 pb-16 shadow-[0_-1px_0_var(--surface)]">
-      <div
-        class="pointer-events-auto absolute inset-x-0 top-0 -bottom-[240px] overflow-hidden mask-[linear-gradient(to_bottom,#000_calc(100%-240px),transparent)] opacity-90 [&_canvas]:mask-[linear-gradient(to_bottom,#000_40%,transparent_96%)]"
-        aria-hidden="true"
+    <section class="wrap pt-10 pb-16 @max-[48rem]/page:pt-3 @max-[48rem]/page:pb-12">
+      <content-back-link [link]="backLink()" [label]="backLabel()" />
+      <header
+        class="mt-7 flex flex-col items-start gap-7 @max-[48rem]/page:mt-4 @max-[48rem]/page:gap-5"
       >
-        <content-ascii-planet forms="squares" [scale]="0.55" [lift]="0.08" [height]="640" />
-      </div>
-      <div class="relative z-1 wrap">
-        <a
-          class="inline-flex min-h-11 items-center gap-2 text-[15px]/5 font-medium text-fg-muted transition-colors hover:text-fg"
-          [routerLink]="backLink()"
-          [queryParams]="backQueryParams()"
+        <!-- As wide as the page when the owner wrote it: its longest word stays whole on a phone, or breaks. -->
+        <h1
+          class="max-w-[18ch] animate-arrive font-display text-hero text-balance text-fg motion-reduce:animate-none @max-[48rem]/page:text-hero-sm"
+          [class]="
+            ownerTitle() === null
+              ? ''
+              : 'w-full wrap-break-word @max-[48rem]/page:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9.3)]/[1.15]'
+          "
         >
-          <ng-icon [svg]="backIcon" size="16" strokeWidth="2.25" aria-hidden="true" />
-          {{ backLabel() }}
-        </a>
-
-        <header
-          class="mt-12 flex max-w-[980px] flex-col gap-6 @max-[768px]/page:mt-6 @max-[768px]/page:gap-4"
-        >
-          <h1
-            class="overflow-hidden pb-[0.08em] font-display text-[clamp(36px,7cqi,104px)] leading-none font-semibold tracking-[-0.04em] text-fg"
-          >
-            <span
-              class="inline-block transition-transform duration-(--dur-reveal) ease-orbit motion-reduce:transition-none starting:translate-y-[105%]"
-              >{{ title() }}</span
-            >
-          </h1>
-          <ng-content />
-        </header>
-      </div>
+          {{ heading() }}
+        </h1>
+        <ng-content />
+      </header>
     </section>
   `,
 })
 export class ContentPageHeroComponent {
+  // #region Properties
   public readonly title: InputSignal<string> = input.required<string>();
+
+  /** Title that the owner wrote in place of the one of the site, which `null` keeps. */
+  public readonly ownerTitle: InputSignal<string | null> = input<string | null>(null);
+
   public readonly backLink: InputSignal<string> = input.required<string>();
-  public readonly backQueryParams: InputSignal<Params | null> = input<Params | null>(null);
+
   public readonly backLabel: InputSignal<string> = input.required<string>();
 
-  protected readonly backIcon: typeof lucideArrowLeft = lucideArrowLeft;
+  protected readonly heading: Signal<string> = computed<string>((): string =>
+    bindPunctuation(this.ownerTitle() ?? this.title()),
+  );
+  // #endregion
 }

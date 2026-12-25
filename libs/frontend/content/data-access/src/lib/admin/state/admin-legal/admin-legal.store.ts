@@ -34,8 +34,8 @@ const INITIAL_STATE: AdminLegalState = {
  * @description
  * State of the « Légal » page, provided by the page: one read of the legal notice and the privacy
  * policy, and the save of either with `If-Match` on its version; a 412 is `conflict` for the document
- * saved (`writeKind`), offering to reload it alone. A read answered after a newer one, or after the
- * page left, is ignored.
+ * saved (`writeKind`), offering to reload it alone: the conflict lasts until that read succeeds. A
+ * read answered after a newer one, or after the page left, is ignored.
  */
 export const AdminLegalStore = signalStore(
   withState<AdminLegalState>(INITIAL_STATE),
@@ -93,16 +93,18 @@ export const AdminLegalStore = signalStore(
         },
         async reload(kind: LegalDocumentKind): Promise<AdminLegalDocument | null> {
           if (store.writing()) return null;
+          patchState(store, { loadCallState: pendingCallState() });
           try {
             const document: AdminLegalDocument = await firstValueFrom(api.legal(kind));
             replace(document);
-            patchState(store, { writeCallState: idleCallState(), writeKind: null });
+            patchState(store, {
+              loadCallState: successCallState(),
+              writeCallState: idleCallState(),
+              writeKind: null,
+            });
             return document;
           } catch (error) {
-            patchState(store, {
-              writeCallState: errorCallState(toStoreError(error)),
-              writeKind: kind,
-            });
+            patchState(store, { loadCallState: errorCallState(toStoreError(error)) });
             return null;
           }
         },

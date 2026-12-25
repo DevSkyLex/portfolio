@@ -16,17 +16,14 @@ describe('SiteLogoComponent', () => {
     expect(host.getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('draws the five band shapes in the aurora hues, top to bottom', () => {
-    const fills: string[] = Array.from(host.querySelectorAll('path')).map(
+  /** Fill classes of the shapes drawn, top to bottom. */
+  function fills(): string[] {
+    return Array.from(host.querySelectorAll('path')).map(
       (path: SVGPathElement): string => path.getAttribute('class') ?? '',
     );
+  }
 
-    expect(fills).toEqual([
-      'fill-aurora-pink',
-      'fill-aurora-violet',
-      'fill-aurora-violet',
-      'fill-aurora-blue',
-      'fill-aurora-cyan',
-    ]);
+  it('draws three bands, the mark of the favicon', () => {
+    expect(fills()).toEqual(['fill-brand-top', 'fill-brand', 'fill-brand-bottom']);
   });
 });

@@ -5,8 +5,8 @@ import type { SeoStatusIcon } from '@internal/content-web-feature-admin/lib/mode
  * @interface SeoSourceStatus
  *
  * @description
- * Collection state of one source of the dashboard, as the side panel lists it (D51): the source's
- * name, a sentence on its state with the time it applies to, and the icon of that state.
+ * Collection state of one source of the dashboard, as the « Sources » list of the overview shows it: the
+ * source's name, a sentence on its state with the time it applies to, and the icon of that state.
  */
 export interface SeoSourceStatus {
   // #region Properties

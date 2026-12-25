@@ -104,6 +104,29 @@ test('public server-rendered content remains readable when the application bundl
     .toBe(true);
 });
 
+for (const path of ['/faq', '/'])
+  test(`the answers of ${path} stay readable when the application bundle fails`, async ({
+    page,
+    request,
+  }: {
+    page: Page;
+    request: APIRequestContext;
+  }): Promise<void> => {
+    const html: string = await (await request.get(path)).text();
+    const main: string | undefined = /src="([^"]*main-[^"]+\.js)"/.exec(html)?.[1];
+    if (!main) throw new Error('Missing built main bundle.');
+    await page.route('**/' + main.replace(/^\//, ''), (route: Route): Promise<void> =>
+      route.abort('failed'),
+    );
+    await page.goto(path);
+
+    await expect(page.locator('html')).not.toHaveAttribute('data-js', '', { timeout: 8000 });
+    const answers: Locator = page.locator('[data-slot="accordion-content"]');
+    await expect(answers.first()).toBeVisible();
+    expect(await answers.count()).toBeGreaterThan(0);
+    for (const answer of await answers.all()) await expect(answer).toBeVisible();
+  });
+
 /**
  * Function publicStylesheet
  *

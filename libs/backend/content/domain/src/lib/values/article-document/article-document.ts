@@ -1,4 +1,8 @@
 import { InvalidValueError } from '@internal/content-domain/lib/errors/domain-error';
+import {
+  type ArchitectureParse,
+  parseArchitecture,
+} from '@internal/content-domain/lib/values/architecture-diagram/architecture-diagram';
 
 /**
  * Type ArticleMark
@@ -137,6 +141,7 @@ export const CODE_LANGUAGES = [
   'dockerfile',
   'nginx',
   'mermaid',
+  'architecture',
 ] as const;
 
 /**
@@ -261,6 +266,19 @@ function toCodeBlock(field: string, block: ArticleCodeBlockInput): ArticleCodeBl
 }
 
 /**
+ * Function codeText
+ *
+ * @description
+ * Text of a code block, its text nodes joined in order.
+ *
+ * @param {ArticleCodeBlock} block - Code block.
+ * @returns {string} Code, empty without text.
+ */
+export function codeText(block: ArticleCodeBlock): string {
+  return (block.content ?? []).map((node: { readonly text: string }): string => node.text).join('');
+}
+
+/**
  * Interface ArticleNode
  * @interface ArticleNode
  *
@@ -366,6 +384,24 @@ export class ArticleDocument {
     return this.figures()
       .filter((figure: ArticleFigureAttrs): boolean => figure.alt.trim() === '')
       .map((figure: ArticleFigureAttrs): string => figure.media);
+  }
+
+  /**
+   * Method hasIncompleteDiagram
+   * @method hasIncompleteDiagram
+   *
+   * @description
+   * Whether an `architecture` code block does not parse, is empty or has no description, which is the
+   * text alternative of the drawing.
+   *
+   * @returns {boolean} Whether a diagram is not ready for publication.
+   */
+  public hasIncompleteDiagram(): boolean {
+    return this.props.content.some((block: ArticleBlock): boolean => {
+      if (block.type !== 'codeBlock' || block.attrs.language !== 'architecture') return false;
+      const parsed: ArchitectureParse = parseArchitecture(codeText(block));
+      return !parsed.ok || parsed.diagram.description === '';
+    });
   }
 
   /**

@@ -1,0 +1,56 @@
+<!-- The scroll padding keeps the caret clear of the numbers, which stay over the start of the lines. -->
+<div
+  #frame
+  class="grid min-h-0 flex-1 scroll-ps-(--numbers) grid-cols-[var(--numbers)_minmax(0,1fr)] overflow-auto overscroll-contain font-mono text-[13px]/(--row) [--row:1.25rem] pointer-coarse:text-base/(--row) pointer-coarse:[--row:1.625rem]"
+  [style.--numbers]="'calc(' + digits() + 'ch + 1.75rem)'"
+>
+  <!-- Its ground fades over the room before the lines: a line scrolled sideways goes under it, and is not cut. -->
+  <div
+    class="sticky start-0 z-10 bg-linear-to-r from-surface-field from-[calc(100%-0.375rem)] to-transparent py-3 ps-4 pe-3 text-end text-fg-faint tabular-nums select-none"
+    aria-hidden="true"
+  >
+    @for (line of lines(); track $index) {
+      <div
+        class="h-(--row) data-marked:text-danger-ink"
+        [attr.data-marked]="bands().includes($index + 1) ? '' : null"
+      >
+        {{ $index + 1 }}
+      </div>
+    }
+  </div>
+  <div class="relative min-w-max">
+    @for (line of bands(); track line) {
+      <div
+        class="pointer-events-none absolute inset-x-0 h-(--row) bg-danger/12"
+        aria-hidden="true"
+        [style.top]="'calc(0.75rem + var(--row) * ' + (line - 1) + ')'"
+      ></div>
+    }
+    <!-- Never wrapped: a line of the code is a line of the numbers. -->
+    <textarea
+      #field
+      class="relative block min-h-full min-w-full resize-none overflow-hidden bg-transparent py-3 pe-4 [tab-size:2] text-fg outline-none"
+      wrap="off"
+      spellcheck="false"
+      autocapitalize="off"
+      autocomplete="off"
+      autocorrect="off"
+      translate="no"
+      aria-label="Code du schéma"
+      i18n-aria-label="@@admin.article.diagram.source"
+      [id]="controlId()"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="marked().length ? 'true' : null"
+      [style.width]="'calc(' + (columns() + 1) + 'ch + 1rem)'"
+      [style.height]="'calc(var(--row) * ' + lines().length + ' + 1.5rem)'"
+      [value]="value()"
+      (input)="onInput()"
+      (keydown)="onKeydown($event)"
+      (keyup)="readCaret()"
+      (pointerup)="readCaret()"
+      (select)="readCaret()"
+      (focus)="readCaret()"
+      (blur)="onBlur()"
+    ></textarea>
+  </div>
+</div>

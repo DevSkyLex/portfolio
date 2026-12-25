@@ -13,8 +13,8 @@ const COLLATOR: Intl.Collator = new Intl.Collator('fr', { numeric: true, sensiti
  * Function orderProjects
  *
  * @description
- * Default order of the project table, the one of the public site: by position, then by French title.
- * The table keeps it whenever no column is sorted.
+ * Stored order of the publications: by position, then by French title. The site and the table then
+ * list the articles before the projects (`siteOrder`).
  *
  * @param {readonly AdminProject[]} projects - Loaded projects.
  *

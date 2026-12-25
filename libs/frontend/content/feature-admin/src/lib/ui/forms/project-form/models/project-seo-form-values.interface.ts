@@ -5,8 +5,8 @@ import type { BilingualText } from '@internal/content-web-feature-admin/lib/ui/f
  * @interface ProjectSeoFormValues
  *
  * @description
- * Search texts and keywords edited in the "Référencement" section of each language tab; an empty
- * value falls back on the project title, summary or technologies of that language.
+ * Search texts and keywords edited in the search section of the project form, one language at a time;
+ * an empty value falls back on the project title, summary or technologies of that language.
  */
 export interface ProjectSeoFormValues {
   // #region Properties

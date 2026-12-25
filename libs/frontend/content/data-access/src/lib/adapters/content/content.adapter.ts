@@ -1,18 +1,22 @@
 import type {
+  ArticlePreviewDto,
   ContentSnapshot,
   FaqEntryDto,
   ProjectDto,
   TimelineEntryDto,
 } from '@vfortin/content-contracts';
 import type {
+  EditorialArticle,
   FaqEntry,
   ProjectArticle,
+  ProjectImage,
   SiteContent,
   SiteMaintenance,
   TimelineStep,
 } from '@vfortin/content-web-model';
 import { toArticle } from '@internal/content-web-data-access/lib/adapters/article/article.adapter';
 import { toLegalDocument } from '@internal/content-web-data-access/lib/adapters/legal-document/legal-document.adapter';
+import { toSiteSettings } from '@internal/content-web-data-access/lib/adapters/site-settings/site-settings.adapter';
 import { toSiteLinks } from '@internal/content-web-data-access/lib/adapters/site-link/site-link.adapter';
 
 /**
@@ -34,20 +38,28 @@ const yearOf: (value: { year: number; month: number }) => number = (value: {
  * Function dateLabel
  *
  * @description
- * Builds the localized year label shown for a timeline entry; ongoing entries use the start year only.
+ * Builds the localized period of a timeline entry: its years, its months when it stays within a part of
+ * one year, and the start year alone while ongoing.
  *
  * @param {TimelineEntryDto} entry - Validated timeline entry from the content contract.
  * @param {SiteContent['locale']} locale - Locale that controls the ongoing-period wording.
  *
- * @returns {string} Localized year or year range for the entry.
+ * @returns {string} Localized period of the entry.
  */
 function dateLabel(entry: TimelineEntryDto, locale: SiteContent['locale']): string {
   if (entry.end === null) {
     return locale === 'en' ? `Since ${entry.start.year}` : `Depuis ${entry.start.year}`;
   }
-  return entry.start.year === entry.end.year
-    ? String(entry.start.year)
-    : `${entry.start.year} — ${entry.end.year}`;
+  if (entry.start.year !== entry.end.year) return `${entry.start.year} – ${entry.end.year}`;
+  if (entry.start.month === 1 && entry.end.month === 12) return String(entry.start.year);
+  const months: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
+    month: 'long',
+    timeZone: 'UTC',
+  });
+  const [start, end]: string[] = [entry.start, entry.end].map((value): string =>
+    months.format(Date.UTC(value.year, value.month - 1)),
+  );
+  return start === end ? `${start} ${entry.end.year}` : `${start} – ${end} ${entry.end.year}`;
 }
 
 /**
@@ -73,7 +85,27 @@ function toTimelineStep(entry: TimelineEntryDto, locale: SiteContent['locale']):
     // An ongoing step extends to the end of the current year on the axis.
     end: entry.end === null ? new Date().getFullYear() + 1 : yearOf(entry.end) + 1 / 12,
     techs: entry.techs,
+    logo: entry.logo === undefined ? null : { ...entry.logo, alt: '' },
   };
+}
+
+/**
+ * Function coverImages
+ *
+ * @description
+ * Splits the cover of a snapshot into the cover image and its phone capture, `null` when absent.
+ *
+ * @param {ProjectDto['cover']} dto - Validated cover, or `null`.
+ *
+ * @returns {{ cover: ProjectImage | null; phone: ProjectImage | null }} Images of the project.
+ */
+function coverImages(dto: ProjectDto['cover']): {
+  cover: ProjectImage | null;
+  phone: ProjectImage | null;
+} {
+  if (dto === null) return { cover: null, phone: null };
+  const { phone, ...cover } = dto;
+  return { cover, phone: phone ?? null };
 }
 
 /**
@@ -102,7 +134,7 @@ function toProjectArticle(dto: ProjectDto): ProjectArticle {
       dto.siteUrl === null
         ? null
         : { url: dto.siteUrl, label: new URL(dto.siteUrl).hostname.replace(/^www\./, '') },
-    cover: dto.cover,
+    ...coverImages(dto.cover),
     ...(dto.taxonomy === undefined ? {} : { taxonomy: dto.taxonomy }),
     seo: {
       title: dto.seo.title,
@@ -113,6 +145,21 @@ function toProjectArticle(dto: ProjectDto): ProjectArticle {
     },
     ...toArticle(dto.article),
   };
+}
+
+/**
+ * Function toEditorialArticle
+ *
+ * @description
+ * Projects a classified publication: an article of the snapshot, or the preview of any publication
+ * (D62), so both show the same view.
+ *
+ * @param {ArticlePreviewDto} dto - Article of the snapshot or preview.
+ *
+ * @returns {EditorialArticle} Public article with its taxonomy.
+ */
+export function toEditorialArticle(dto: ArticlePreviewDto): EditorialArticle {
+  return { ...toProjectArticle(dto), taxonomy: dto.taxonomy };
 }
 
 /**
@@ -139,10 +186,7 @@ export function toSiteContent(snapshot: ContentSnapshot): SiteContent {
     revision: snapshot.revision,
     profile: { ...snapshot.profile, links: toSiteLinks(snapshot.profile.links) },
     projects: snapshot.projects.map(toProjectArticle),
-    articles: (snapshot.articles ?? []).map((article) => ({
-      ...toProjectArticle(article),
-      taxonomy: article.taxonomy,
-    })),
+    articles: (snapshot.articles ?? []).map(toEditorialArticle),
     timeline: snapshot.timeline.map((entry): TimelineStep =>
       toTimelineStep(entry, snapshot.locale),
     ),
@@ -160,5 +204,6 @@ export function toSiteContent(snapshot: ContentSnapshot): SiteContent {
     },
     // Defaulted by the validation too; a raw snapshot written before the maintenance mode is online.
     maintenance: { ...((snapshot as Partial<ContentSnapshot>).maintenance ?? ONLINE) },
+    site: toSiteSettings((snapshot as Partial<ContentSnapshot>).site),
   };
 }

@@ -65,6 +65,8 @@ describe('SwitchDirective', (): void => {
     expect(button.type).toBe('button');
     expect(button.getAttribute('aria-checked')).toBe('false');
     expect(button.className).toContain('w-8');
+    // 20 px high, 40 px on a touch screen.
+    expect(button.classList).toContain('pointer-coarse:after:-inset-y-2.75');
 
     fixture.nativeElement.querySelector('label').click();
     await fixture.whenStable();

@@ -137,6 +137,7 @@ export class AlertDialogTriggerDirective<R = unknown> extends DialogTriggerBase<
       data: this.data(),
       class: content.class(),
       ariaLabel: content.ariaLabel(),
+      restoreFocus: this.trigger,
       injector: this.injector,
     });
   }

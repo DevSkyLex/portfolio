@@ -1,6 +1,8 @@
 import { EditableArticleDocumentSchema } from '@vfortin/content-contracts';
+import { type ArchitectureParse, parseArchitecture } from '@vfortin/content-domain';
 import { z } from 'zod/mini';
 import {
+  ARTICLE_MARKDOWN_GUIDE,
   ArticleMarkdownError,
   type DocNode,
   articleToMarkdown,
@@ -366,5 +368,29 @@ describe('articleToMarkdown with sparse nodes', (): void => {
     // `media:` without id does not read back: the document is handed out as JSON.
     expect(exactMarkdown(sparse)).toBeNull();
     expect(articleToMarkdown({ type: 'doc' })).toBe('\n');
+  });
+});
+
+describe('ARTICLE_MARKDOWN_GUIDE', (): void => {
+  it('shows an architecture diagram that parses, reads as a code block and round-trips', (): void => {
+    const fence: string =
+      /```architecture\n[^]*?\n```\n/.exec(ARTICLE_MARKDOWN_GUIDE)?.[0] ?? 'missing';
+    const source: string = fence.split('\n').slice(1, -2).join('\n');
+    const parsed: ArchitectureParse = parseArchitecture(source);
+    expect(parsed).toMatchObject({ ok: true });
+    expect(parsed.ok && parsed.diagram.description).not.toBe('');
+    const document: DocNode = markdownToArticle(fence);
+    expect(document).toEqual({
+      type: 'doc',
+      content: [
+        {
+          type: 'codeBlock',
+          attrs: { language: 'architecture' },
+          content: [{ type: 'text', text: source }],
+        },
+      ],
+    });
+    expect(EditableArticleDocumentSchema.parse(document)).toEqual(document);
+    expect(exactMarkdown(document)).toBe(fence);
   });
 });

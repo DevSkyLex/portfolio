@@ -6,126 +6,158 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   input,
+  signal,
   type InputSignal,
   type Signal,
+  type WritableSignal,
 } from '@angular/core';
 import type { TimelineStep } from '@vfortin/content-web-model';
-import { TechTagsComponent } from '@internal/content-web-ui/lib/tech/components/tech-tags/tech-tags.component';
-import type { TimelineTrack } from '@internal/content-web-ui/lib/timeline/models/timeline-track/timeline-track.interface';
-import { timelineTracks } from '@internal/content-web-ui/lib/timeline/utils/timeline-tracks/timeline-tracks.utils';
+import { MotionService } from '@vfortin/ui';
+import { TimelineCurveComponent } from '@internal/content-web-ui/lib/timeline/components/timeline-curve/timeline-curve.component';
+import { TimelineEndComponent } from '@internal/content-web-ui/lib/timeline/components/timeline-end/timeline-end.component';
+import { TimelineEntryComponent } from '@internal/content-web-ui/lib/timeline/components/timeline-entry/timeline-entry.component';
+import { TimelineRailComponent } from '@internal/content-web-ui/lib/timeline/components/timeline-rail/timeline-rail.component';
+import type { TimelineGroup } from '@internal/content-web-ui/lib/timeline/models/timeline-group/timeline-group.interface';
+import { timelineGroups } from '@internal/content-web-ui/lib/timeline/utils/timeline-groups/timeline-groups.utils';
+
+/** Time the ink takes to run down the whole graph, in milliseconds. */
+const RUN: number = 1500;
 
 /**
- * Class TimelineComponent
+ * Component TimelineComponent
  * @class TimelineComponent
  *
  * @description
- * Renders education and experience tracks with a scroll-driven canvas scene when browser motion and canvas are available.
- * The projected heading and static two-column cards remain available when the scene is disabled or fails to load.
+ * Education and experience as the graph of a git client (D59): the experiences on the trunk, the trainings
+ * held during them on a branch that leaves it and comes back, each with its logo on a key. All the words are
+ * always there, the experiences of a period then its trainings, between a ring for today and one for the year of
+ * the first step.
+ *
+ * The graph is laid out in CSS and the server renders it whole, on a pale track. In the browser one ink, the colour of
+ * the brand for every line, runs down it once when the section shows.
  */
 @Component({
   selector: 'content-timeline',
-  imports: [TechTagsComponent],
+  imports: [
+    TimelineCurveComponent,
+    TimelineEndComponent,
+    TimelineEntryComponent,
+    TimelineRailComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './timeline.component.html',
   host: {
+    // One grid in pixels, like the lines, whatever the size of the reader's font.
     class:
-      'group relative block bg-surface [--gap-top:212px] [--n:7] [--sp:0.6] pt-(--gap-top) h-[calc(900px+var(--gap-top))] data-live:h-[calc(var(--n)*100vh+var(--gap-top))] @max-3xl:[--gap-top:308px] scene-static:h-auto',
-    'data-poster': '0.66',
+      'isolate block [--spacing:4px] [--key:96px] [--lane:48px] [--line:6px] [--trunk:3px] @min-[72.5rem]:[--key:140px]',
+    '[class]': 'layout()',
+    '[style.--stroke]': "drawn() ? 'var(--brand)' : 'transparent'",
   },
+  templateUrl: './timeline.component.html',
 })
 export class TimelineComponent {
   // #region Properties
-  /**
-   * Property steps
-   * @readonly
-   *
-   * @description
-   * Timeline records divided into education and experience tracks by `tracks`.
-   *
-   * @type {InputSignal<readonly TimelineStep[]>}
-   */
+  /** Steps in any order. */
   public readonly steps: InputSignal<readonly TimelineStep[]> =
     input.required<readonly TimelineStep[]>();
 
-  /**
-   * Property educationLabel
-   * @readonly
-   *
-   * @description
-   * Accessible label applied to the education track.
-   *
-   * @type {InputSignal<string>}
-   */
   public readonly educationLabel: InputSignal<string> = input.required<string>();
 
-  /**
-   * Property experienceLabel
-   * @readonly
-   *
-   * @description
-   * Accessible label applied to the experience track.
-   *
-   * @type {InputSignal<string>}
-   */
   public readonly experienceLabel: InputSignal<string> = input.required<string>();
 
-  /**
-   * Property tracks
-   * @readonly
-   *
-   * @description
-   * Creates stable education and experience groups, sorting each shared input set by start year.
-   *
-   * @type {Signal<readonly [TimelineTrack, TimelineTrack]>}
-   */
-  protected readonly tracks: Signal<readonly [TimelineTrack, TimelineTrack]> = computed<
-    readonly [TimelineTrack, TimelineTrack]
-  >((): readonly [TimelineTrack, TimelineTrack] =>
-    timelineTracks(this.steps(), this.educationLabel(), this.experienceLabel()),
+  /** Words of the ring at the top. */
+  public readonly todayLabel: InputSignal<string> = input.required<string>();
+
+  /** Those of the owner in their place; null keeps `todayLabel`. */
+  public readonly today: InputSignal<string | null> = input<string | null>(null);
+
+  protected readonly groups: Signal<readonly TimelineGroup[]> = computed<readonly TimelineGroup[]>(
+    (): readonly TimelineGroup[] => timelineGroups(this.steps()),
+  );
+
+  /** Year of the ring at the bottom, the one of the first step. */
+  protected readonly firstYear: Signal<string> = computed<string>((): string =>
+    String(Math.floor(Math.min(...this.steps().map((step: TimelineStep): number => step.start)))),
   );
 
   /**
-   * Property year
-   * @readonly
-   *
-   * @description
-   * Formats numeric years to two decimal places to match the data attributes consumed by the scene.
-   *
-   * @type {(value: number) => string}
+   * Middle of the trunk on a wide page: near the middle of the section, between the experiences and the
+   * trainings; without any experience, at the left edge.
    */
-  protected readonly year: (value: number) => string = (value: number): string => value.toFixed(2);
+  protected readonly layout: Signal<string> = computed<string>((): string =>
+    this.worked()
+      ? '@min-[72.5rem]:[--trunk:calc(50%-32px-var(--key)/2)]'
+      : '@min-[72.5rem]:[--trunk:calc(var(--key)/2)]',
+  );
+
+  /** Place of a trunk of trainings on a wide page: under the one of the experiences, their words on its right. */
+  protected readonly trunkOfTrainings: Signal<string> = computed<string>((): string =>
+    this.worked()
+      ? '@min-[72.5rem]:col-span-2 @min-[72.5rem]:ms-[calc(50%-32px-var(--key))]'
+      : '@min-[72.5rem]:col-span-2',
+  );
+
+  private readonly worked: Signal<boolean> = computed<boolean>((): boolean =>
+    this.steps().some((step: TimelineStep): boolean => step.kind === 'experience'),
+  );
+
+  /** Whether the section was seen: the ink then covers the pale track. */
+  protected readonly drawn: WritableSignal<boolean> = signal<boolean>(false);
+
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  private readonly injector: Injector = inject<Injector>(Injector);
+
+  private readonly motion: MotionService = inject<MotionService>(MotionService);
   // #endregion
 
   // #region Constructor
-  /**
-   * Constructor
-   * @constructor
-   *
-   * @description
-   * Loads the canvas scene after browser rendering and releases it when the component is destroyed.
-   */
   public constructor() {
-    const host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
+    const destroyed: DestroyRef = inject<DestroyRef>(DestroyRef);
     afterNextRender((): void => {
-      const view: (Window & typeof globalThis) | null = host.ownerDocument.defaultView;
-      if (!view || view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-      let stop: (() => void) | null = null;
-      let dead: boolean = false;
-      destroyRef.onDestroy((): void => {
-        dead = true;
-        stop?.();
-      });
-      const fail: () => void = (): void => host.setAttribute('data-static', '');
-      import('@internal/content-web-ui/lib/timeline/renderers/parallel-scene/parallel-scene')
-        .then(({ mountParallelScene }): void => {
-          if (dead) return;
-          stop = mountParallelScene(host);
-          if (!stop) fail();
-        })
-        .catch(fail);
+      if (typeof IntersectionObserver === 'undefined') return;
+      const see: IntersectionObserver = new IntersectionObserver(
+        (entries: IntersectionObserverEntry[]): void => {
+          if (!entries.some((entry: IntersectionObserverEntry): boolean => entry.isIntersecting))
+            return;
+          see.disconnect();
+          this.drawn.set(true);
+          // In the same frame as the ink, so that it never shows whole before it runs.
+          afterNextRender({ read: (): void => this.run() }, { injector: this.injector });
+        },
+        { rootMargin: '0px 0px -20% 0px' },
+      );
+      see.observe(this.host);
+      destroyed.onDestroy((): void => see.disconnect());
     });
+  }
+  // #endregion
+
+  // #region Methods
+  protected kind(step: TimelineStep): string {
+    return step.kind === 'education' ? this.educationLabel() : this.experienceLabel();
+  }
+
+  /** Uncovers the ink from the top to the bottom, once, and rings each key as it reaches it. */
+  private run(): void {
+    if (this.motion.less()) return;
+    const graph: DOMRect = this.host.getBoundingClientRect();
+    for (const part of this.host.querySelectorAll<HTMLElement>('[data-line], [data-light]')) {
+      const { top, height }: DOMRect = part.getBoundingClientRect();
+      if (height === 0) continue;
+      const line: boolean = part.hasAttribute('data-line');
+      part.animate?.(
+        line
+          ? [{ clipPath: 'inset(-1rem -1rem calc(100% + 1rem))' }, { clipPath: 'inset(-1rem)' }]
+          : [{ opacity: 0 }, {}],
+        {
+          delay: ((top - graph.top) / graph.height) * RUN,
+          duration: line ? (height / graph.height) * RUN : 400,
+          fill: 'backwards',
+        },
+      );
+    }
   }
   // #endregion
 }

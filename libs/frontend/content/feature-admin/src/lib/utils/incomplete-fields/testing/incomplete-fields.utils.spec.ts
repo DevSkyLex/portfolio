@@ -49,7 +49,11 @@ const filled: () => ProjectFormValues = (): ProjectFormValues => {
     role: both(),
     place: both(),
     article: { fr: text('Un.'), en: text('One.') },
-    cover: { media: MEDIA, alt: { fr: 'Couverture', en: 'Cover' } },
+    cover: {
+      media: MEDIA,
+      alt: { fr: 'Couverture', en: 'Cover' },
+      phone: { media: '', alt: { fr: '', en: '' } },
+    },
   };
 };
 
@@ -82,5 +86,14 @@ describe('incompleteFields', (): void => {
     values.cover.alt.en = '';
     expect(incompleteFields(values, 'fr')).toEqual(['title.fr', 'article.fr']);
     expect(incompleteFields(values, 'en')).toEqual(['article.en.figures', 'cover.alt.en']);
+  });
+
+  it('reports a phone capture without alternative text, only with a cover', (): void => {
+    const values: ProjectFormValues = filled();
+    values.cover.phone = { media: MEDIA, alt: { fr: 'Mobile', en: ' ' } };
+    expect(incompleteFields(values, 'fr')).toEqual([]);
+    expect(incompleteFields(values, 'en')).toEqual(['cover.phone.alt.en']);
+    values.cover.media = '';
+    expect(incompleteFields(values, 'en')).toEqual([]);
   });
 });

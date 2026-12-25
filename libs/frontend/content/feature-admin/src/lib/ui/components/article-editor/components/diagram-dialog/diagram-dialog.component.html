@@ -1,0 +1,277 @@
+@let shownKind = kind();
+<form
+  class="flex min-h-0 flex-1 flex-col gap-5 max-md:gap-4"
+  novalidate
+  (submit)="onSubmit($event)"
+  (keydown)="shortcut($event)"
+>
+  <div uiDialogHeader variant="bar" class="max-md:h-14 max-md:justify-center">
+    <h2 uiDialogTitle class="font-display text-lg/6">
+      @if (shownKind) {
+        {{ shownKind.label }}
+      } @else {
+        <ng-container i18n="@@admin.article.diagram.kind.other">Schéma Mermaid</ng-container>
+      }
+    </h2>
+    <p uiDialogDescription class="text-sm/6 max-md:sr-only">
+      @if (shownKind) {
+        {{ shownKind.hint }}
+      } @else {
+        <ng-container i18n="@@admin.article.diagram.kind.other.hint"
+          >La première ligne du code nomme son type.</ng-container
+        >
+      }
+    </p>
+  </div>
+
+  <div
+    uiToggleGroup
+    required
+    class="flex gap-0 rounded-full bg-surface-hover p-0.5 md:hidden"
+    aria-label="Partie affichée"
+    i18n-aria-label="@@admin.article.diagram.pane"
+    [value]="pane()"
+    (valueChange)="showPane($event)"
+  >
+    <button uiToggleGroupItem type="button" value="code" [class]="paneClasses">
+      <ng-container i18n="@@admin.article.diagram.pane.code">Code</ng-container>
+    </button>
+    <button uiToggleGroupItem type="button" value="preview" [class]="paneClasses">
+      <ng-container i18n="@@admin.article.diagram.pane.preview">Aperçu</ng-container>
+    </button>
+  </div>
+
+  <div
+    class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+  >
+    <!-- The room around keeps the outline of the focus whole where the column scrolls. -->
+    <div
+      class="-mx-3 -my-1 flex min-h-0 min-w-0 flex-col gap-4 overflow-y-auto px-3 py-1 data-hidden:max-md:hidden"
+      [attr.data-hidden]="pane() === 'code' ? null : ''"
+    >
+      @if (data.diagram.language === 'architecture') {
+        <content-architecture-tools
+          [source]="source()"
+          [caret]="caret()"
+          [locale]="data.locale"
+          (edited)="apply($event)"
+        />
+      } @else if (shownKind?.colours) {
+        <content-mermaid-tools
+          [source]="source()"
+          [caret]="caret()"
+          [kind]="shownKind.id"
+          (edited)="apply($event)"
+        />
+      }
+
+      <div
+        class="@container flex min-h-64 flex-1 shrink-0 flex-col overflow-hidden rounded-xl border border-border-field bg-surface-field outline-2 outline-offset-0 outline-transparent transition-[border-color] duration-(--dur-pop) ease-orbit focus-within:border-accent/80 focus-within:outline-accent/12"
+      >
+        <content-diagram-source-field
+          class="flex-1 basis-0"
+          controlId="diagram-source"
+          [describedBy]="live.problems().length ? 'diagram-problems diagram-keys' : 'diagram-keys'"
+          [marked]="marked()"
+          [(value)]="source"
+          [(caret)]="caret"
+        />
+        <div
+          class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-t border-border-field px-4 py-1.5 text-sm/5"
+        >
+          @if (live.problems().length) {
+            <content-diagram-problems
+              id="diagram-problems"
+              class="-mx-2 basis-full"
+              [problems]="live.problems()"
+              (lineRequested)="field().selectLine($event)"
+            />
+          } @else if (undescribed()) {
+            <p class="flex min-w-0 items-start gap-2.5 text-fg">
+              <ng-icon
+                class="mt-0.5 shrink-0 text-warning-ink"
+                [svg]="icons.warning"
+                size="16"
+                strokeWidth="2.25"
+                aria-hidden="true"
+              />
+              <ng-container i18n="@@admin.article.diagram.undescribed"
+                >Il manque la description, demandée pour publier.</ng-container
+              >
+            </p>
+            <button
+              uiBtn
+              variant="secondary"
+              size="xs"
+              class="pointer-coarse:h-10"
+              type="button"
+              i18n="@@admin.article.diagram.describe"
+              (click)="describe()"
+            >
+              Ajouter la description
+            </button>
+          } @else if (live.state() === 'drawn') {
+            <p class="flex min-w-0 items-start gap-2.5 text-fg-muted">
+              <ng-icon
+                class="mt-0.5 shrink-0"
+                [svg]="icons.drawn"
+                size="16"
+                strokeWidth="2.25"
+                aria-hidden="true"
+              />
+              <ng-container i18n="@@admin.article.diagram.valid">Code valable</ng-container>
+            </p>
+          } @else if (live.state() === 'unreachable') {
+            <p class="flex min-w-0 items-start gap-2.5 text-fg">
+              <ng-icon
+                class="mt-0.5 shrink-0 text-warning-ink"
+                [svg]="icons.warning"
+                size="16"
+                strokeWidth="2.25"
+                aria-hidden="true"
+              />
+              <ng-container i18n="@@admin.article.diagram.unchecked"
+                >L’aperçu ne répond pas&nbsp;: le code n’est pas vérifié.</ng-container
+              >
+            </p>
+          } @else if (blank()) {
+            <p class="text-fg-muted" i18n="@@admin.article.diagram.blank">Le code est vide.</p>
+            <!-- A phone shows one pane at a time, and the empty preview, which offers it too, is behind the other tab. -->
+            <button
+              uiBtn
+              variant="secondary"
+              size="xs"
+              class="md:hidden pointer-coarse:h-10"
+              type="button"
+              i18n="@@admin.article.diagram.preview.example"
+              (click)="useExample()"
+            >
+              Partir d’un exemple
+            </button>
+          }
+          <!-- Tab indents in the code: the way out must be readable (WCAG 2.1.2). An error or a warning takes its room. -->
+          <p
+            id="diagram-keys"
+            class="text-fg-muted data-aside:sr-only @min-[26rem]:ms-auto pointer-coarse:sr-only"
+            [attr.data-aside]="live.problems().length || undescribed() ? '' : null"
+          >
+            @if (field().released()) {
+              <ng-container i18n="@@admin.article.diagram.keys.released"
+                >Tab passe au bouton suivant</ng-container
+              >
+            } @else {
+              <ng-container i18n="@@admin.article.diagram.keys"
+                >Échap puis Tab pour sortir du code</ng-container
+              >
+            }
+          </p>
+        </div>
+      </div>
+
+      <div uiCollapsible class="@container flex shrink-0 flex-col">
+        <div class="flex flex-wrap items-center gap-x-2">
+          @if (shownKind) {
+            <button
+              uiBtn
+              uiCollapsibleTrigger
+              variant="ghost"
+              size="sm"
+              class="group -ms-3 gap-2 pointer-coarse:h-10"
+            >
+              <ng-icon
+                class="transition-transform duration-(--dur-pop) ease-orbit group-data-[state=open]:rotate-90 motion-reduce:transition-none"
+                [svg]="icons.chevron"
+                size="16"
+                strokeWidth="2.25"
+                aria-hidden="true"
+              />
+              <ng-container i18n="@@admin.article.diagram.memo">Aide-mémoire</ng-container>
+            </button>
+          }
+          @if (syntax(); as page) {
+            <a
+              uiBtn
+              variant="ghost"
+              size="sm"
+              class="ms-auto -me-3 gap-2 pointer-coarse:h-10"
+              target="_blank"
+              rel="noopener"
+              [href]="page"
+            >
+              <ng-container i18n="@@admin.article.diagram.syntax"
+                >Syntaxe complète<span class="sr-only"
+                  >, en anglais, dans un nouvel onglet</span
+                ></ng-container
+              >
+              <ng-icon [svg]="icons.external" size="14" strokeWidth="2.25" aria-hidden="true" />
+            </a>
+          }
+        </div>
+        @if (shownKind) {
+          <ui-collapsible-content>
+            <dl
+              class="grid gap-x-5 pt-2 pb-3 @min-[26rem]:grid-cols-[max-content_minmax(0,1fr)] @min-[26rem]:gap-y-2.5"
+            >
+              @for (line of shownKind.memo; track line.code) {
+                <dt
+                  class="font-mono text-[13px]/5 whitespace-pre text-fg"
+                  translate="no"
+                  [textContent]="line.code"
+                ></dt>
+                <dd class="text-sm/5 text-fg-muted @max-[26rem]:pt-0.5 @max-[26rem]:pb-3">
+                  {{ line.text }}
+                </dd>
+              }
+            </dl>
+          </ui-collapsible-content>
+        }
+      </div>
+    </div>
+
+    <content-diagram-preview
+      class="min-h-0 overflow-hidden rounded-xl border border-border-field bg-surface data-hidden:max-md:hidden"
+      [attr.data-hidden]="pane() === 'preview' ? null : ''"
+      [picture]="live.picture()"
+      [state]="live.state()"
+      (retried)="live.retry()"
+      (exampleRequested)="useExample()"
+    />
+  </div>
+
+  <div uiDialogFooter variant="bar" class="before:hidden">
+    <div class="ml-auto flex flex-wrap items-center gap-2">
+      <button
+        uiBtn
+        uiDialogClose
+        variant="ghost"
+        size="sm"
+        class="gap-2 pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-3"
+        aria-keyshortcuts="Escape"
+      >
+        <ng-container i18n="@@admin.article.dialog.cancel">Annuler</ng-container>
+        <kbd uiKbd class="pointer-coarse:hidden" aria-hidden="true">{{ escapeKey }}</kbd>
+      </button>
+      <button
+        uiBtn
+        size="sm"
+        class="gap-2.5 pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-4"
+        type="submit"
+        [disabled]="blank()"
+        [attr.aria-keyshortcuts]="modifier.ariaKeys(['Mod', 'Enter'])"
+      >
+        @if (data.existing) {
+          <ng-container i18n="@@admin.article.dialog.apply"> Appliquer </ng-container>
+        } @else {
+          <ng-container i18n="@@admin.article.diagram.insert">Insérer</ng-container>
+        }
+        <kbd
+          uiKbd
+          class="h-5 min-w-0 rounded-full border-0 bg-current/12 px-2 text-[11px]/4 font-normal text-current pointer-coarse:hidden"
+          aria-hidden="true"
+          >{{ modifier.key }} ↵</kbd
+        >
+      </button>
+    </div>
+  </div>
+  <p class="sr-only" role="status">{{ announcement() }}</p>
+</form>

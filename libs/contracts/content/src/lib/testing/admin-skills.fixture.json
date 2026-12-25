@@ -1,0 +1,29 @@
+{
+  "groups": [
+    {
+      "id": "front-end",
+      "domain": {
+        "fr": "Interfaces",
+        "en": "Interfaces"
+      },
+      "usage": {
+        "fr": "Prototypes de catalogues fictifs.",
+        "en": "Prototypes of fictional catalogues."
+      },
+      "techs": ["vue", "svelte"]
+    },
+    {
+      "id": "tools",
+      "domain": {
+        "fr": "Outils",
+        "en": "Tools"
+      },
+      "usage": {
+        "fr": "Maquettes et versions.",
+        "en": "Mockups and versioning."
+      },
+      "techs": ["figma"]
+    }
+  ],
+  "version": 3
+}

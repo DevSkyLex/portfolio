@@ -29,11 +29,11 @@ describe('AlertDialogHeaderDirective', () => {
 
     const bar: HTMLElement = fixture.nativeElement.querySelector('#bar');
     expect(bar.getAttribute('data-variant')).toBe('bar');
-    for (const name of ['-mx-(--dialog-inset)', '-mt-(--dialog-inset)', 'border-b', 'min-h-13']) {
+    for (const name of ['-mx-(--dialog-inset)', '-mt-(--dialog-inset)']) {
       expect(bar.classList).toContain(name);
     }
-    // No close button in an alert dialog: the padding stays symmetric, with no fill of its own.
+    // No close button in an alert dialog: the padding stays symmetric, with no fill and no line.
     expect(bar.classList).not.toContain('pr-14');
-    expect(bar.className).not.toMatch(/\bbg-/);
+    expect(bar.className).not.toMatch(/\b(bg|border)-/);
   });
 });

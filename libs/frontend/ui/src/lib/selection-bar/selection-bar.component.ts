@@ -3,6 +3,8 @@ import {
   Component,
   DOCUMENT,
   ElementRef,
+  Injector,
+  afterNextRender,
   effect,
   inject,
   input,
@@ -28,16 +30,18 @@ import { TooltipDirective } from '@internal/ui/lib/tooltip/tooltip.directive';
  * is announced politely. Put it after the list, in the page flow: its host has no height, and its
  * `mt-auto` takes it to the bottom of a full-height flex column when the list is short; its `mb-4`
  * equals its sticky offset, so that sticking never moves it past the end of the page (no scrollbar for a
- * page that fits). When the selection empties while the focus is inside the bar (clear button, a bulk
- * action that clears), the focus goes back where it came from (a row checkbox), else to
- * `returnFocus`. The texts are the caller's: the bar holds no copy of its own.
+ * page that fits). On a narrow page the actions wrap, 16 px from the sides of the column, and a touch
+ * screen gets 40 px buttons, the projected ones included. When the selection empties while the focus is
+ * inside the bar (clear button, a bulk action that clears), the focus goes back where it came from (a
+ * row checkbox), else to `returnFocus`. The texts are the caller's: the bar holds no copy of its own.
  */
 @Component({
   selector: 'ui-selection-bar',
   imports: [ButtonDirective, NgIcon, SeparatorDirective, TooltipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'sticky bottom-4 z-10 mt-auto mb-4 flex h-0 items-end justify-center',
+    class:
+      'sticky bottom-4 z-10 mt-auto mb-4 flex h-0 items-end justify-center px-4 @max-[640px]:px-0',
     'data-slot': 'selection-bar',
     '(document:keydown.escape)': 'onEscape($event)',
     '(focusin)': 'onFocusIn($event)',
@@ -47,13 +51,15 @@ import { TooltipDirective } from '@internal/ui/lib/tooltip/tooltip.directive';
     @if (count() > 0) {
       <div
         role="region"
-        class="flex items-center gap-1 rounded-lg border border-border bg-surface-float p-[3px] ps-3 text-[13px] text-fg-muted shadow-float transition-[opacity,translate] duration-(--dur-pop) ease-orbit motion-reduce:transition-none starting:translate-y-1.5 starting:opacity-0"
+        class="flex max-w-full flex-wrap items-center gap-1 rounded-2xl border border-border-control bg-surface-float p-1.25 ps-4 text-sm/5 text-fg-muted shadow-float transition-[opacity,translate] duration-(--dur-pop) ease-orbit motion-reduce:transition-none starting:translate-y-1.5 starting:opacity-0 pointer-coarse:**:data-[slot=button]:h-10"
         data-slot="selection-bar-panel"
         [attr.aria-label]="label()"
       >
-        <span class="me-1 whitespace-nowrap text-fg tabular-nums" data-slot="selection-bar-count">{{
-          countLabel()(count())
-        }}</span>
+        <span
+          class="me-1 inline-flex items-center gap-2 font-medium whitespace-nowrap text-fg tabular-nums before:size-1.5 before:rounded-full before:bg-brand"
+          data-slot="selection-bar-count"
+          >{{ countLabel()(count()) }}</span
+        >
         <div uiSeparator orientation="vertical" class="mx-1 h-4 min-h-0 self-center"></div>
         <ng-content />
         <button
@@ -61,6 +67,7 @@ import { TooltipDirective } from '@internal/ui/lib/tooltip/tooltip.directive';
           type="button"
           variant="ghost"
           size="icon-sm"
+          class="ms-auto size-9 pointer-coarse:size-10"
           data-slot="selection-bar-clear"
           [attr.aria-label]="clearLabel()"
           [attr.aria-keyshortcuts]="'Escape'"
@@ -68,7 +75,7 @@ import { TooltipDirective } from '@internal/ui/lib/tooltip/tooltip.directive';
           [tooltipShortcut]="clearHint()"
           (click)="clear()"
         >
-          <ng-icon [svg]="icons.clear" size="16" aria-hidden="true" />
+          <ng-icon [svg]="icons.clear" size="16" strokeWidth="2.25" aria-hidden="true" />
         </button>
       </div>
     }
@@ -191,6 +198,17 @@ export class SelectionBarComponent {
   private readonly document: Document = inject<Document>(DOCUMENT);
 
   /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the render hook that gives the focus back.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
+
+  /**
    * Property origin
    *
    * @description
@@ -300,7 +318,8 @@ export class SelectionBarComponent {
    *
    * @description
    * Focuses the remembered origin, else `returnFocus`, when the focus is inside the bar or was
-   * dropped on the body from it.
+   * dropped on the body from it. The choice waits for the rendering, which may take the origin away
+   * with the rows of a bulk action.
    */
   private restoreFocus(): void {
     const active: Element | null = this.document.activeElement;
@@ -311,8 +330,10 @@ export class SelectionBarComponent {
     const inside: boolean = !!active && this.host.contains(active);
     const dropped: boolean = held && (!active || active === this.document.body);
     if (!inside && !dropped) return;
-    const target: HTMLElement | null = origin?.isConnected ? origin : this.returnFocus();
-    target?.focus();
+    afterNextRender(
+      { read: (): void => (origin?.isConnected ? origin : this.returnFocus())?.focus() },
+      { injector: this.injector },
+    );
   }
   // #endregion
 }

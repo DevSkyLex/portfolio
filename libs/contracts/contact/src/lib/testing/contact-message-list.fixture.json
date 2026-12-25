@@ -11,6 +11,7 @@
       "status": "received",
       "receivedAt": "2026-11-02T10:00:00.000Z",
       "purgeAt": "2029-11-02T10:00:00.000Z",
+      "answeredAt": null,
       "version": 1
     }
   ],

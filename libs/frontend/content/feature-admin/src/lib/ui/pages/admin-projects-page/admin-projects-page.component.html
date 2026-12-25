@@ -1,40 +1,101 @@
-<content-project-list-toolbar [label]="collectionLabel" />
-
 <ui-page-header>
-  <h1 uiPageHeaderTitle>
-    {{ collectionLabel }}
-    @let total = store.projects().length;
-    <span class="text-[14px] font-normal text-fg-faint tabular-nums" data-slot="project-count">
-      {{ countLabel() }}
-      <span class="sr-only">
-        <ng-container i18n="@@admin.articles.count.noun">{total, plural,
-          =0 {article}
-          =1 {article}
-          other {articles}
-        }</ng-container>
-      </span></span
+  <!-- One node per branch: content projection only reaches a branch's single root (NG8011). -->
+  @if (ordering()) {
+    <h1
+      #viewStart
+      uiPageHeaderTitle
+      class="outline-none"
+      tabindex="-1"
+      i18n="@@admin.articles.order.title"
     >
-  </h1>
+      Ordre des articles
+    </h1>
+  } @else {
+    <h1 uiPageHeaderTitle>
+      {{ collectionLabel }}
+      @let total = store.projects().length;
+      @if (total > 0 || store.loadCallState().status === 'success') {
+        <span class="tabular-nums" data-slot="project-count">
+          {{ countLabel() }}
+          <span class="sr-only">
+            <ng-container i18n="@@admin.articles.count.noun">{total, plural,
+              =0 {article}
+              =1 {article}
+              other {articles}
+            }</ng-container>
+          </span></span
+        >
+      }
+    </h1>
+  }
   <div uiPageHeaderActions>
-    <a uiBtn size="xs" routerLink="new">
-      <ng-container i18n="@@admin.article.create.title">Nouvel article</ng-container>
-    </a>
+    @if (ordering()) {
+      <button
+        uiBtn
+        size="sm"
+        type="button"
+        class="pointer-coarse:h-10"
+        i18n="@@admin.articles.order.done"
+        (click)="closeOrder()"
+      >
+        Terminé
+      </button>
+    } @else {
+      @if (sortable()) {
+        <!-- An icon alone on a phone, so that the actions stay on the title's row. -->
+        <button
+          #viewStart
+          uiBtn
+          variant="secondary"
+          size="sm"
+          type="button"
+          class="@max-[640px]:w-9 @max-[640px]:px-0 pointer-coarse:h-10 @max-[640px]:pointer-coarse:w-10"
+          (click)="openOrder()"
+        >
+          <ng-icon [svg]="icons.reorder" size="16" strokeWidth="2.25" aria-hidden="true" />
+          <span class="@max-[640px]:sr-only" i18n="@@admin.articles.reorder">Réorganiser</span>
+        </button>
+      }
+      <a #createLink uiBtn size="sm" class="pointer-coarse:h-10" routerLink="new">
+        <ng-icon [svg]="icons.create" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <ng-container i18n="@@admin.article.create.title">Nouvel article</ng-container>
+      </a>
+    }
   </div>
 </ui-page-header>
 
-<div
-  class="flex min-w-0 flex-1 flex-col gap-4 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] py-6 @max-[640px]:px-4 @max-[640px]:py-4"
->
-  <content-project-list-dataview
-    [projects]="store.projects()"
-    [loading]="store.loading()"
-    [writing]="store.writing() || bulkRunning()"
-    [state]="tableState()"
-    [(selection)]="selection"
-    (stateChange)="changeState($event)"
-    (bulkRequested)="bulk($event)"
-    (projectOpened)="open($event)"
-    (publishRequested)="publish($event)"
-    (unpublishRequested)="unpublish($event)"
-  />
+<div class="flex min-w-0 flex-1 flex-col gap-5 gutter py-6 @max-[640px]:py-4">
+  @if (loadFailed()) {
+    <ui-form-alerts
+      failureTitle="Impossible de charger les articles"
+      i18n-failureTitle="@@admin.articles.loadFailed"
+      [ready]="false"
+      [failure]="store.loadCallState().error"
+      (reloaded)="retry()"
+    />
+  } @else if (ordering()) {
+    <content-project-order-dataview
+      [projects]="store.projects()"
+      [loading]="store.loading()"
+      [writing]="store.writing()"
+      (moved)="move($event)"
+    />
+  } @else {
+    <content-project-list-dataview
+      [projects]="store.projects()"
+      [loading]="store.loading()"
+      [writing]="store.writing() || bulkRunning()"
+      [state]="tableState()"
+      [returnFocus]="createLink()?.nativeElement ?? null"
+      [(selection)]="selection"
+      (stateChange)="changeState($event)"
+      (bulkRequested)="bulk($event)"
+      (projectOpened)="open($event)"
+      (publishRequested)="publish($event)"
+      (unpublishRequested)="unpublish($event)"
+      (duplicateRequested)="duplicate($event)"
+      (featureRequested)="feature($event)"
+      (deleteRequested)="remove($event)"
+    />
+  }
 </div>

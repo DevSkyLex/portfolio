@@ -1,5 +1,5 @@
-import { lucideCircleDashed, lucideCode, lucideGlobe } from '@ng-icons/lucide';
 import type { AdminTimelineEntry } from '@vfortin/content-web-data-access/admin';
+import { techDefinition } from '@vfortin/content-web-ui';
 import type { DataTableFacet, DataTableFacetOption } from '@vfortin/ui';
 import { normalizeSearch } from '@internal/content-web-feature-admin/lib/utils/normalize-search/normalize-search.utils';
 
@@ -65,7 +65,7 @@ export function timelinePlaceOptions(
  * Function timelineTechOptions
  *
  * @description
- * Options of the « Technos » facet: the distinct technology keys of the rows, labelled by themselves
+ * Options of the « Technos » facet: the distinct technology keys of the rows, labelled by their name
  * as their badges are, in the collation of the build locale (numbers in numeric order).
  *
  * @param {readonly AdminTimelineEntry[]} entries - Rows of the table.
@@ -82,8 +82,10 @@ export function timelineTechOptions(
     entries.flatMap((entry: AdminTimelineEntry): readonly string[] => entry.techs),
   );
   return [...keys]
-    .sort((a: string, b: string): number => collator.compare(a, b))
-    .map((key: string): DataTableFacetOption => ({ value: key, label: key }));
+    .map((key: string): DataTableFacetOption => ({ value: key, label: techDefinition(key).label }))
+    .sort((a: DataTableFacetOption, b: DataTableFacetOption): number =>
+      collator.compare(a.label, b.label),
+    );
 }
 
 /**
@@ -93,8 +95,7 @@ export function timelineTechOptions(
  * Faceted filters of the experience and education tables, like the project table's: « État »
  * (« En cours » for an entry without end, else « Terminée »), « Lieu » and « Technos », whose options
  * come from the rows; an entry matches « Technos » when one of its keys is checked. The ids and values
- * stay in the table's in-memory state (the timeline list keeps no table state in its URL), and the
- * icons are glyphs the admin already ships.
+ * stay in the table's in-memory state (the timeline list keeps no table state in its URL).
  *
  * @param {readonly AdminTimelineEntry[]} entries - Rows of the table.
  * @param {string} locale - Build locale (`LOCALE_ID`).
@@ -109,7 +110,6 @@ export function timelineTableFacets(
     {
       id: 'etat',
       label: $localize`:@@admin.timeline.facet.state:État`,
-      icon: lucideCircleDashed,
       value: (entry: AdminTimelineEntry): string => (entry.end === null ? 'en-cours' : 'terminee'),
       options: [
         { value: 'en-cours', label: $localize`:@@admin.timeline.facet.ongoing:En cours` },
@@ -119,7 +119,6 @@ export function timelineTableFacets(
     {
       id: 'lieu',
       label: $localize`:@@admin.timeline.facet.place:Lieu`,
-      icon: lucideGlobe,
       value: (entry: AdminTimelineEntry): readonly string[] => {
         const key: string = placeKey(entry);
         return key ? [key] : [];
@@ -129,7 +128,6 @@ export function timelineTableFacets(
     {
       id: 'technos',
       label: $localize`:@@admin.timeline.facet.techs:Technos`,
-      icon: lucideCode,
       value: (entry: AdminTimelineEntry): readonly string[] => entry.techs,
       options: timelineTechOptions(entries, locale),
     },

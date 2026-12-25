@@ -23,6 +23,7 @@ import { NgIcon } from '@ng-icons/core';
 import { lucideCheck, lucideChevronDown } from '@ng-icons/lucide';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import { MenuMotion } from '@internal/ui/lib/menu-panel/animations/menu-motion/menu-motion';
+import { MotionService } from '@internal/ui/lib/motion/motion.service';
 import { RenderIdService } from '@internal/ui/lib/render-id/render-id.service';
 import type { MenuSelectOption } from '@internal/ui/lib/menu-select/models/menu-select/menu-select-option.interface';
 
@@ -155,6 +156,18 @@ export class MenuSelectComponent<T extends string = string> {
   public readonly size: InputSignal<'sm' | 'md'> = input<'sm' | 'md'>('md');
 
   /**
+   * Property variant
+   * @readonly
+   *
+   * @description
+   * `outline` draws the trigger as a control of a form or a toolbar; `ghost` as muted text, for a bar of
+   * links such as the public footer.
+   *
+   * @type {InputSignal<'outline' | 'ghost'>}
+   */
+  public readonly variant: InputSignal<'outline' | 'ghost'> = input<'outline' | 'ghost'>('outline');
+
+  /**
    * Property icons
    * @readonly
    *
@@ -251,10 +264,13 @@ export class MenuSelectComponent<T extends string = string> {
    */
   protected readonly buttonClasses: Signal<string> = computed<string>(() =>
     cn(
-      'flex w-full cursor-pointer items-center justify-between rounded-md border border-border-field bg-transparent text-left font-medium text-fg hover:border-border-hover hover:bg-surface-hover focus-visible:border-accent/55 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/12 aria-expanded:border-accent/55 aria-expanded:outline-none aria-expanded:hover:border-accent/55',
+      'flex w-full cursor-pointer items-center justify-between rounded-md border bg-transparent text-left font-medium hover:bg-surface-hover focus-visible:border-accent/80 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent/12 aria-expanded:border-accent/80 aria-expanded:outline-none aria-expanded:hover:border-accent/80',
+      this.variant() === 'ghost'
+        ? 'border-transparent text-fg-muted hover:text-fg aria-expanded:text-fg'
+        : 'border-border-control text-fg',
       this.size() === 'sm'
-        ? 'h-9 gap-2 pr-2.5 pl-3 text-[14px]/5'
-        : 'h-11 gap-2.5 pr-3.5 pl-4 text-[15px]/5',
+        ? 'h-9 gap-2 pr-2.5 pl-3 text-[0.875rem]/5'
+        : 'h-10 gap-2.5 pr-3 pl-3.5 text-[0.9375rem]/5',
     ),
   );
 
@@ -289,8 +305,8 @@ export class MenuSelectComponent<T extends string = string> {
     cn(
       'group/option relative z-1 flex -translate-y-1.5 cursor-pointer items-center rounded-sm whitespace-nowrap text-fg-muted opacity-0 blur-[3px] transition-[opacity,translate,filter,background-color,color] duration-[80ms,80ms,80ms,150ms,150ms] ease-orbit group-data-open/menu:translate-y-0 group-data-open/menu:opacity-100 group-data-open/menu:blur-none group-data-open/menu:delay-[calc(80ms+var(--i)*35ms),calc(80ms+var(--i)*35ms),calc(80ms+var(--i)*35ms),0s,0s] group-data-open/menu:duration-[300ms,400ms,300ms,150ms,150ms] data-active:text-fg motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:blur-none motion-reduce:transition-none',
       this.size() === 'sm'
-        ? 'min-h-8 gap-2 px-2 text-[14px]/5'
-        : 'min-h-10 gap-2.5 px-2.5 text-[15px]/5',
+        ? 'min-h-8 gap-2 px-2 text-[0.875rem]/5'
+        : 'min-h-10 gap-2.5 px-2.5 text-[0.9375rem]/5',
     ),
   );
 
@@ -368,15 +384,7 @@ export class MenuSelectComponent<T extends string = string> {
    */
   private readonly motion: MenuMotion = new MenuMotion();
 
-  /**
-   * Property reduced
-   *
-   * @description
-   * Cached reduced-motion preference read after rendering so animation can choose the fade path.
-   *
-   * @type {boolean}
-   */
-  private reduced: boolean = false;
+  private readonly preference: MotionService = inject<MotionService>(MotionService);
   // #endregion
 
   // #region Constructor
@@ -385,13 +393,11 @@ export class MenuSelectComponent<T extends string = string> {
    * @constructor
    *
    * @description
-   * Reads the user's motion preference after render and registers an outside-pointer listener with destruction cleanup.
+   * Registers an outside-pointer listener with destruction cleanup.
    */
   public constructor() {
     const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
     afterNextRender(() => {
-      const view: (Window & typeof globalThis) | null = this.host.ownerDocument.defaultView;
-      this.reduced = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       const outside = (event: PointerEvent): void => {
         if (this.open() && !this.host.contains(event.target as Node)) this.close(false);
       };
@@ -640,13 +646,13 @@ export class MenuSelectComponent<T extends string = string> {
       pill.removeAttribute('data-on');
       return;
     }
-    const jump: boolean = !pill.hasAttribute('data-on') || this.reduced;
+    const jump: boolean = !pill.hasAttribute('data-on') || this.preference.less();
     if (jump) pill.style.transition = 'none';
     pill.style.transform = `translateY(${option.offsetTop}px)`;
     pill.style.height = `${option.offsetHeight}px`;
 
     // Reduced motion skips pill movement while the reduced-motion class retains its short opacity fade.
-    if (this.reduced) pill.setAttribute('data-on', '');
+    if (this.preference.less()) pill.setAttribute('data-on', '');
     if (jump) {
       void pill.offsetHeight;
       pill.style.transition = '';
@@ -670,7 +676,7 @@ export class MenuSelectComponent<T extends string = string> {
       { trigger: this.trigger, list, chevron: this.chevronRef()?.nativeElement ?? null },
       open,
       {
-        reduced: this.reduced,
+        reduced: this.preference.less(),
         above: this.placement() === 'top',
         // In the flow of the page: the list leaves the accessibility tree and the pointer once rolled up.
         onFrame: (p) => {

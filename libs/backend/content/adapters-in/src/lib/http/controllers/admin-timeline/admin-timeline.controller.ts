@@ -15,6 +15,7 @@ import {
 import { AdminOnly } from '@vfortin/backend-auth';
 import { IfMatchVersion, ZodValidationPipe, versionEtag } from '@vfortin/backend-http';
 import {
+  type AdminTimelineEntryView,
   type AdminTimelineView,
   CreateTimelineEntry,
   DeleteTimelineEntry,
@@ -34,7 +35,6 @@ import {
   type TimelineOrderRequest,
   TimelineOrderRequestSchema,
 } from '@vfortin/content-contracts';
-import type { TimelineEntry } from '@vfortin/content-domain';
 import type { Response } from 'express';
 import {
   toAdminTimelineEntryDto,
@@ -50,7 +50,7 @@ import {
  * Administration of the education and experience entries under
  * `/api/content/admin/timeline/:kind`. Entry writes take the entry version in `If-Match`; a reorder
  * takes the list version, the `ETag` of the list and of the reorder and delete answers. Every write
- * advances the public content revision. `@AdminOnly` runs before the body pipes,
+ * advances the public content revision. A logo must be a stored image (422 otherwise). `@AdminOnly` runs before the body pipes,
  * so an anonymous call is answered 401 whatever it sends.
  */
 @Controller('content/admin/timeline/:kind')
@@ -172,9 +172,9 @@ export class AdminTimelineController {
     @Param('id') id: string,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AdminTimelineEntryDto> {
-    const entry: TimelineEntry = await this.getEntry.execute(kind, id);
+    const { entry, media }: AdminTimelineEntryView = await this.getEntry.execute(kind, id);
     response.setHeader('ETag', versionEtag(entry.version));
-    return toAdminTimelineEntryDto(entry);
+    return toAdminTimelineEntryDto(entry, media);
   }
 
   /**
@@ -253,7 +253,7 @@ export class AdminTimelineController {
    * Sets the entry version `ETag` and presents the entry.
    *
    * @param {Response} response - Response to update.
-   * @param {TimelineEntryChangeResult} result - Written entry and version.
+   * @param {TimelineEntryChangeResult} result - Written entry, its media and version.
    * @returns {AdminTimelineEntryDto} Administration entry.
    */
   private respondEntry(
@@ -261,7 +261,7 @@ export class AdminTimelineController {
     result: TimelineEntryChangeResult,
   ): AdminTimelineEntryDto {
     response.setHeader('ETag', versionEtag(result.version));
-    return toAdminTimelineEntryDto(result.entry, result.version);
+    return toAdminTimelineEntryDto(result.entry, result.media, result.version);
   }
   // #endregion
 }

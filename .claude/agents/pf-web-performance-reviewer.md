@@ -1,6 +1,6 @@
 ---
 name: pf-web-performance-reviewer
-description: 'Use to review frontend performance of the portfolio from evidence: the 500 kB initial budget of apps/web, tree-shaking of @vfortin/ui (sideEffects false), what the public bundle must not contain (Zod, NgRx, the session store, @angular/ssr), deferred and incremental hydration of the contact section, self-hosted fonts, and the frame cost of the canvas and scroll-driven animations. Invoke before a release or after adding a dependency or an animation. Read-only, reports findings.'
+description: 'Use to review frontend performance of the portfolio from evidence: the 850 kB initial budget of apps/web, tree-shaking of @vfortin/ui (sideEffects false), what the public bundle must not contain (Zod, NgRx, the session store, @angular/ssr), deferred and incremental hydration of the contact section and of the home questions, self-hosted fonts, and the frame cost of the scroll listeners. Invoke before a release or after adding a dependency or an animation. Read-only, reports findings.'
 tools: Skill, Read, Grep, Glob, Bash, mcp__angular__get_best_practices, mcp__angular__search_documentation
 model: sonnet
 effort: high
@@ -47,20 +47,22 @@ Load a skill with the `Skill` tool when its subject comes up, not before reading
 
 ## What to check
 
-- Budgets in `apps/web/project.json`: initial 500 kB warning / 1 MB error, component styles 4 kB / 8 kB.
+- Budgets in `apps/web/project.json`: initial 850 kB warning / 1 MB error, component styles 4 kB / 8 kB.
   Ask for the `npx nx build web` output (and `--stats-json` when a regression needs attribution).
 - `libs/frontend/ui/package.json` keeps `"sideEffects": false` (D26); the public `styles.css` scans only
   the sources the public pages reach and the admin's classes live in the lazy `admin.css` (D31).
 - The public bundle never contains Zod (snapshot validation is server-side, D10), NgRx or the session
   store (the admin interceptor loads them lazily, D18) or `@angular/ssr` (only `@vfortin/web-shell/server`).
   Admin routes stay lazy (`libs/frontend/shell/src/lib/admin/admin.routes.ts`).
-- The contact section is `@defer (hydrate on viewport)` with incremental hydration (D16, D22);
-  event replay is on (`libs/frontend/shell/src/lib/provide-web-shell.ts`).
+- The contact section and the questions of the home page are `@defer (hydrate on viewport)` with incremental
+  hydration (D16, D22); event replay is on
+  (`libs/frontend/shell/src/lib/provide-web-shell.ts`).
 - Fonts are self-hosted variable fonts (D21); report extra weights or subsets.
-- Animated layers (`libs/frontend/content/ui/src/lib/planet/`, `libs/frontend/content/ui/src/lib/timeline/`,
-  `libs/frontend/ui/src/lib/section-fx/`): work only in the browser, pause when off-screen or hidden,
-  respect reduced motion, avoid layout thrash in scroll handlers, cap device-pixel-ratio cost; ask for a
-  performance trace before claiming a frame-time problem.
+- Scroll effects (`libs/frontend/ui/src/lib/scroll-frame/`): transforms only, off with reduced motion, no
+  layout thrash in scroll handlers; ask for a performance trace before claiming a frame-time problem. Project
+  covers keep `srcset`, `sizes`, their dimensions and lazy loading.
+- Icons: `@ng-icons/simple-icons` is one module, so an import from the initial graph brings every logo the
+  application uses (D31).
 - Prerendering keeps the first paint free of client data calls (D7).
 
 ## Errors to avoid

@@ -64,18 +64,17 @@ describe('DialogFooterDirective', () => {
       'sticky',
       '-bottom-(--dialog-inset)',
       'flex-wrap',
-      'border-t',
-      'border-border',
       'bg-surface-raised',
       'px-[max(--spacing(4),var(--dialog-inset))]',
-      'py-2.5',
-      'min-h-13',
+      'pb-[max(--spacing(4),var(--dialog-inset))]',
+      'before:from-surface-raised',
     ]) {
       expect(bar.classList).toContain(name);
     }
     expect(bar.classList).not.toContain('bottom-0');
     expect(bar.classList).not.toContain('flex-col-reverse');
     expect(bar.classList).not.toContain('bg-surface-sunk');
+    expect(bar.className).not.toMatch(/\bborder-/);
 
     const custom: HTMLElement = fixture.nativeElement.querySelector('#custom');
     expect(custom.classList).toContain('px-3');

@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
  * Constant tabsTriggerVariants
  *
  * @description
- * Defines tab trigger states and the orientation-specific selection bar used by the design.
+ * Defines tab trigger states and the orientation-specific selection bar, in the colour of the site (D59).
  */
 export const tabsTriggerVariants = cva(
   [
@@ -18,16 +18,17 @@ export const tabsTriggerVariants = cva(
     variants: {
       orientation: {
         horizontal: [
-          '-mb-px h-11 px-0',
+          // 24 px at least, the smallest pointer target, for a one-word label.
+          '-mb-px h-11 min-w-6 justify-center px-0',
           'after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-right after:scale-x-0',
           'hover:after:origin-left hover:after:scale-x-100 hover:after:bg-border-strong',
-          'aria-selected:after:origin-left aria-selected:after:scale-x-100 aria-selected:after:bg-fill',
+          'aria-selected:after:origin-left aria-selected:after:scale-x-100 aria-selected:after:bg-brand',
         ],
         vertical: [
           '-ml-px min-h-9 px-4',
           'after:inset-y-2 after:left-0 after:w-0.5 after:origin-bottom after:scale-y-0',
           'hover:after:origin-top hover:after:scale-y-100 hover:after:bg-border-strong',
-          'aria-selected:after:origin-top aria-selected:after:scale-y-100 aria-selected:after:bg-fill',
+          'aria-selected:after:origin-top aria-selected:after:scale-y-100 aria-selected:after:bg-brand',
         ],
       },
     },

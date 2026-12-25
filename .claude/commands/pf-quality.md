@@ -1,6 +1,6 @@
 ---
 description: Run the portfolio quality gate (format, affected lint/typecheck/test/build, architecture test, and the agent-tooling tests when .claude/.codex changed), or a focused test run, stopping at the first failure.
-argument-hint: '[optional project and filter — e.g. "content-web-ui planet-math"]'
+argument-hint: '[optional project and filter — e.g. "content-web-ui project-cover"]'
 allowed-tools: Bash(npx nx format:check), Bash(npx nx affected:*), Bash(npx nx run architecture:test), Bash(npx nx test:*), Bash(python -B .codex/scripts/validate.py), Bash(python -B -m unittest discover -s .codex/scripts -p "test_*.py"), Bash(node --test:*)
 ---
 

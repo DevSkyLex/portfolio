@@ -56,12 +56,6 @@
         | map(attribute='value') | reject('match', '^[A-Za-z0-9]{24,}$') | list | length == 0
       - portfolio_postgres_password is match('^[A-Za-z0-9]{24,}$')
       - portfolio_all_postgres_passwords | unique(case_sensitive=true) | list | length == 7
-      - portfolio_brevo_smtp_login | length > 0
-      - portfolio_brevo_smtp_login != 'CHANGE_ME'
-      - portfolio_brevo_smtp_login is not search('\\s')
-      - portfolio_brevo_smtp_key | length > 0
-      - portfolio_brevo_smtp_key != 'CHANGE_ME'
-      - portfolio_brevo_smtp_key is not search('\\s')
       - portfolio_contact_client_key_secret | length >= 32
       - portfolio_ghcr_user | length > 0
       - portfolio_ghcr_token | length > 0
@@ -70,6 +64,37 @@
         | reject('match', '(?s)^-----BEGIN PRIVATE KEY-----\\s+.+\\s+-----END PRIVATE KEY-----\\s*$') | list | length == 0
     fail_msg: Required application secrets are missing or invalid; see docs/operations/deployment.md.
     quiet: true
+  no_log: true
+
+- name: Mail transport is known
+  ansible.builtin.assert:
+    that: portfolio_contact_mail_transport in ['smtp', 'resend']
+    fail_msg: CONTACT_MAIL_TRANSPORT must be smtp or resend.
+    quiet: true
+
+- name: Brevo SMTP credentials are valid
+  ansible.builtin.assert:
+    that:
+      - portfolio_brevo_smtp_login | length > 0
+      - portfolio_brevo_smtp_login != 'CHANGE_ME'
+      - portfolio_brevo_smtp_login is not search('\\s')
+      - portfolio_brevo_smtp_key | length > 0
+      - portfolio_brevo_smtp_key != 'CHANGE_ME'
+      - portfolio_brevo_smtp_key is not search('\\s')
+    fail_msg: BREVO_SMTP_LOGIN and BREVO_SMTP_KEY are required by the smtp transport.
+    quiet: true
+  when: portfolio_contact_mail_transport == 'smtp'
+  no_log: true
+
+- name: Resend API key is valid
+  ansible.builtin.assert:
+    that:
+      - portfolio_contact_resend_api_key | length > 0
+      - portfolio_contact_resend_api_key != 'CHANGE_ME'
+      - portfolio_contact_resend_api_key is not search('\\s')
+    fail_msg: RESEND_API_KEY is required by the resend transport.
+    quiet: true
+  when: portfolio_contact_mail_transport == 'resend'
   no_log: true
 
 - name: Deployment tag (commit SHA, -e tag=…)
@@ -138,6 +163,8 @@
     - { key: LOG_LEVEL, value: '{{ portfolio_log_level }}' }
     - { key: CONTACT_MAIL_FROM, value: '{{ portfolio_contact_mail_from }}' }
     - { key: CONTACT_NOTIFY_TO, value: '{{ portfolio_contact_notify_to }}' }
+    - { key: CONTACT_REPLY_TO, value: '{{ portfolio_contact_reply_to }}' }
+    - { key: CONTACT_MAIL_TRANSPORT, value: '{{ portfolio_contact_mail_transport }}' }
     - { key: WEB_MEMORY_LIMIT, value: '{{ portfolio_web_memory_limit }}' }
     - { key: WEB_CPU_LIMIT, value: '{{ portfolio_web_cpu_limit }}' }
     - { key: SSR_MEMORY_LIMIT, value: '{{ portfolio_ssr_memory_limit }}' }
@@ -216,6 +243,7 @@
   loop:
     - { name: postgres_password, value: '{{ portfolio_postgres_password }}' }
     - { name: contact_smtp_url, value: '{{ portfolio_contact_smtp_url }}' }
+    - { name: contact_resend_api_key, value: '{{ portfolio_contact_resend_api_key }}' }
     - { name: contact_client_key_secret, value: '{{ portfolio_contact_client_key_secret }}' }
     - { name: seo_google_credentials, value: '{{ portfolio_seo_google_credentials }}' }
     - { name: seo_pagespeed_api_key, value: '{{ portfolio_seo_pagespeed_api_key }}' }

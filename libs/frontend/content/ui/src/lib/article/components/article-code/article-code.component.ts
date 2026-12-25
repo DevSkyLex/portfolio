@@ -32,6 +32,8 @@ import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constan
  * Code block of a published article (D40 code block revision): a header row with the language name
  * (none for plain text), a polite status and a « Copier » button, above the code. Highlighted runs
  * render as `<span>`s coloured by kind, never through `innerHTML`; a block without runs shows its text.
+ * The code takes the focus, so that the arrow keys scroll its long lines in every browser (WCAG 2.1.1);
+ * it is a named group, not a region: an article with ten blocks does not get ten landmarks.
  * The clipboard is only written in the browser, from the click on a hydrated page.
  */
 @Component({
@@ -58,6 +60,10 @@ import { ARTICLE_TYPOGRAPHY } from '@internal/content-web-ui/lib/article/constan
       </button>
     </div>
     <pre
+      tabindex="0"
+      role="group"
+      aria-label="Code"
+      i18n-aria-label="@@project.code.label"
       [class]="typography.codePre"
     ><code>@for (token of code().tokens; track $index) {<span [class]="tokenClass(token.kind)">{{ token.text }}</span>} @empty {<ng-container>{{ code().text }}</ng-container>}</code></pre>`,
 })

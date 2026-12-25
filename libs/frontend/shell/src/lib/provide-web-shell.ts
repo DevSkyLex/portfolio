@@ -19,6 +19,7 @@ import {
   NavigationEnd,
   NavigationError,
   Router,
+  Scroll,
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
@@ -29,6 +30,7 @@ import { provideApiHttp } from '@vfortin/web-http';
 import { APP_ROUTES } from '@internal/web-shell/lib/app.routes';
 import { AUDIENCE_MEASUREMENT } from '@internal/web-shell/lib/consent/tokens/audience-measurement/audience-measurement.token';
 import type { WebShellOptions } from '@internal/web-shell/lib/models/web-shell-options/web-shell-options.interface';
+import { keepPlace } from '@internal/web-shell/lib/utils/keep-place/keep-place.utils';
 
 /**
  * Function provideWebShell
@@ -75,6 +77,7 @@ export function provideWebShell(options: WebShellOptions): EnvironmentProviders 
           : undefined;
         return [0, Number.parseFloat(margin ?? '') || 0];
       });
+      if (document.defaultView) keepPlace(document.defaultView);
       const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
       router.events.pipe(takeUntilDestroyed(destroyRef)).subscribe((event): void => {
         if (event instanceof NavigationEnd) {
@@ -83,6 +86,15 @@ export function provideWebShell(options: WebShellOptions): EnvironmentProviders 
           // A failed public chunk must not leave prerendered reveal states hidden indefinitely.
           root.removeAttribute('data-app');
           root.removeAttribute('data-js');
+        } else if (
+          event instanceof Scroll &&
+          event.routerEvent instanceof NavigationEnd &&
+          !event.position &&
+          !event.anchor &&
+          event.scrollBehavior !== 'manual'
+        ) {
+          // At once: a glide would show the new page from the place of the last one, and spend its arrivals (D60).
+          document.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
         }
       });
     }),

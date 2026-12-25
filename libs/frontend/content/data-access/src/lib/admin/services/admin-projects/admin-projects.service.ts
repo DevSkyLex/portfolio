@@ -1,14 +1,22 @@
-import { toAdminProject } from '@internal/content-web-data-access/lib/admin/adapters/admin-project/admin-project.adapter';
+import {
+  toAdminProject,
+  toAdminProjectList,
+} from '@internal/content-web-data-access/lib/admin/adapters/admin-project/admin-project.adapter';
+import { toEditorialArticle } from '@internal/content-web-data-access/lib/adapters/content/content.adapter';
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type {
   AdminArticleDto,
   AdminArticleList,
+  ArticleOrderRequest,
+  ArticlePreviewDto,
   ArticleRevisionRequest,
 } from '@vfortin/content-contracts';
+import type { EditorialArticle, SiteLocale } from '@vfortin/content-web-model';
 import { type Observable, map } from 'rxjs';
 import { ADMIN_PROJECTS_ENDPOINT } from '@internal/content-web-data-access/lib/admin/constants/admin-projects-endpoint.constants';
 import type { AdminProject } from '@internal/content-web-data-access/lib/admin/models/admin-project/admin-project.type';
+import type { AdminProjectList } from '@internal/content-web-data-access/lib/admin/models/admin-project-list/admin-project-list.interface';
 import { ifMatch } from '@internal/content-web-data-access/lib/admin/utils/if-match/if-match.utils';
 
 /**
@@ -39,14 +47,103 @@ export class AdminProjectsApiService {
    * @method list
    *
    * @description
-   * Loads the administrator article collection and exposes its `member` array.
+   * Loads the publications without the version of their list, for the consumers that never reorder them.
    *
    * @returns {Observable<AdminProject[]>} Project list response, or an observable error from the HTTP request.
    */
   public list(): Observable<AdminProject[]> {
+    return this.versionedList().pipe(
+      map((list: AdminProjectList): AdminProject[] => [...list.projects]),
+    );
+  }
+
+  /**
+   * Method versionedList
+   * @method versionedList
+   *
+   * @description
+   * Loads the publications by position with the version of the list that `reorder` quotes.
+   *
+   * @returns {Observable<AdminProjectList>} List, or the HTTP error.
+   */
+  public versionedList(): Observable<AdminProjectList> {
+    return this.http.get<AdminArticleList>(ADMIN_PROJECTS_ENDPOINT).pipe(map(toAdminProjectList));
+  }
+
+  /**
+   * Method reorder
+   * @method reorder
+   *
+   * @description
+   * Stores the order of the publications.
+   *
+   * @param {number} version - List version supplied in the `If-Match` header.
+   * @param {readonly string[]} ids - Every publication exactly once, drafts included.
+   *
+   * @returns {Observable<AdminProjectList>} Reordered list, or the HTTP error.
+   */
+  public reorder(version: number, ids: readonly string[]): Observable<AdminProjectList> {
+    const body: ArticleOrderRequest = { ids: [...ids] };
     return this.http
-      .get<AdminArticleList>(ADMIN_PROJECTS_ENDPOINT)
-      .pipe(map((list): AdminProject[] => list.member.map(toAdminProject)));
+      .put<AdminArticleList>(`${ADMIN_PROJECTS_ENDPOINT}/order`, body, {
+        headers: ifMatch(version),
+      })
+      .pipe(map(toAdminProjectList));
+  }
+
+  /**
+   * Method duplicate
+   * @method duplicate
+   *
+   * @description
+   * Copies a publication into a new draft, last in the order; the server marks its title as a copy.
+   *
+   * @param {string} id - Publication to copy.
+   *
+   * @returns {Observable<AdminProject>} Created draft at version 1, or the HTTP error.
+   */
+  public duplicate(id: string): Observable<AdminProject> {
+    return this.http
+      .post<AdminArticleDto>(`${ADMIN_PROJECTS_ENDPOINT}/${encodeURIComponent(id)}/duplicate`, null)
+      .pipe(map(toAdminProject));
+  }
+
+  /**
+   * Method remove
+   * @method remove
+   *
+   * @description
+   * Deletes a draft; the server refuses a published one (409 `content.article-published`).
+   *
+   * @param {string} id - Draft to delete.
+   * @param {number} version - Version supplied in the `If-Match` header.
+   *
+   * @returns {Observable<void>} Completion, or the HTTP error.
+   */
+  public remove(id: string, version: number): Observable<void> {
+    return this.http.delete<void>(`${ADMIN_PROJECTS_ENDPOINT}/${encodeURIComponent(id)}`, {
+      headers: ifMatch(version),
+    });
+  }
+
+  /**
+   * Method preview
+   * @method preview
+   *
+   * @description
+   * Loads the stored publication, draft or not, as its public page shows it.
+   *
+   * @param {string} id - Publication to preview.
+   * @param {SiteLocale} locale - Language of the page; a missing English text reads in French.
+   *
+   * @returns {Observable<EditorialArticle>} Public view model, or the HTTP error.
+   */
+  public preview(id: string, locale: SiteLocale): Observable<EditorialArticle> {
+    return this.http
+      .get<ArticlePreviewDto>(`${ADMIN_PROJECTS_ENDPOINT}/${encodeURIComponent(id)}/preview`, {
+        params: { locale },
+      })
+      .pipe(map(toEditorialArticle));
   }
 
   /**

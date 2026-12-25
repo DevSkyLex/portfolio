@@ -9,7 +9,7 @@ import {
   AlertDialogTitleDirective,
 } from '@internal/ui/lib/alert-dialog/directives/alert-dialog-parts/alert-dialog-parts.directive';
 import type { ConfirmDialogOptions } from '@internal/ui/lib/confirm-dialog/models/confirm-dialog/confirm-dialog-options.interface';
-import { KbdHintComponent } from '@internal/ui/lib/kbd/components/kbd-hint/kbd-hint.component';
+import { KbdDirective } from '@internal/ui/lib/kbd/kbd.directive';
 
 /**
  * Component ConfirmDialogComponent
@@ -17,8 +17,8 @@ import { KbdHintComponent } from '@internal/ui/lib/kbd/components/kbd-hint/kbd-h
  *
  * @description
  * Content of the confirmation opened by `ConfirmDialogService`: the question in a header bar, its
- * consequence, then a footer bar with the Escape hint, a cancelling button (focused first) and a
- * confirming one, red for a destructive action.
+ * consequence, then a footer bar with a cancelling button (focused first), which holds the Escape
+ * keycap except on a touch screen, and a confirming one, red for a destructive action.
  */
 @Component({
   selector: 'ui-confirm-dialog',
@@ -29,33 +29,34 @@ import { KbdHintComponent } from '@internal/ui/lib/kbd/components/kbd-hint/kbd-h
     AlertDialogFooterDirective,
     AlertDialogHeaderDirective,
     AlertDialogTitleDirective,
-    KbdHintComponent,
+    KbdDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents', 'data-slot': 'confirm-dialog' },
   template: `
-    @let cancel = options.cancelLabel ?? cancelLabel;
-    <div uiAlertDialogHeader variant="bar">
-      <h2 uiAlertDialogTitle class="text-[16px]/6 font-semibold">{{ options.title }}</h2>
+    <div uiAlertDialogHeader>
+      <h2 uiAlertDialogTitle>{{ options.title }}</h2>
+      @if (options.description) {
+        <p uiAlertDialogDescription>{{ options.description }}</p>
+      }
     </div>
-    @if (options.description) {
-      <p uiAlertDialogDescription class="py-5 text-[13px]/5">{{ options.description }}</p>
-    }
-    <!-- Without a body the two bars touch: one hairline between them, not two. -->
-    <div uiAlertDialogFooter variant="bar" [class]="options.description ? '' : 'border-t-0'">
-      <ui-kbd-hint [keys]="[escapeKey]" [label]="cancel" />
-      <div class="ml-auto flex items-center gap-2">
-        <button uiAlertDialogCancel variant="ghost" class="h-8 rounded-sm px-3 text-[13px]">
-          {{ cancel }}
-        </button>
-        <button
-          uiAlertDialogAction
-          class="h-8 rounded-sm px-3 text-[13px]"
-          [variant]="options.tone === 'danger' ? 'danger' : 'primary'"
-        >
-          {{ options.confirmLabel }}
-        </button>
-      </div>
+    <div uiAlertDialogFooter class="gap-2">
+      <button
+        uiAlertDialogCancel
+        variant="ghost"
+        class="h-9 gap-2 ps-4 pe-2.5 text-sm/5 pointer-coarse:h-10 pointer-coarse:pe-4"
+        aria-keyshortcuts="Escape"
+      >
+        {{ options.cancelLabel ?? cancelLabel }}
+        <kbd uiKbd class="pointer-coarse:hidden" aria-hidden="true">{{ escapeKey }}</kbd>
+      </button>
+      <button
+        uiAlertDialogAction
+        class="h-9 px-4 text-sm/5 pointer-coarse:h-10"
+        [variant]="options.tone === 'danger' ? 'danger' : 'primary'"
+      >
+        {{ options.confirmLabel }}
+      </button>
     </div>
   `,
 })
@@ -77,7 +78,7 @@ export class ConfirmDialogComponent {
    * @readonly
    *
    * @description
-   * Default label of the cancelling button, also the label of the Escape hint.
+   * Default label of the cancelling button.
    *
    * @type {string}
    */
@@ -88,7 +89,7 @@ export class ConfirmDialogComponent {
    * @readonly
    *
    * @description
-   * Keycap of the Escape key in the footer hint, named as the locale's keyboards print it.
+   * Keycap of the Escape key in the cancelling button, named as the locale's keyboards print it.
    *
    * @type {string}
    */

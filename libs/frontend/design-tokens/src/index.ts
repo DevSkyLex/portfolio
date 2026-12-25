@@ -2,7 +2,7 @@
  * Constant AURORA_TOKENS
  *
  * @description
- * Names of the Orbite accent colors consumed by canvas drawing code. Their computed
+ * Names of the brand hues, for the logo and the highlighting of code. Their computed
  * values follow the theme applied to the element on which they are read.
  */
 export const AURORA_TOKENS: readonly [
@@ -16,7 +16,7 @@ export const AURORA_TOKENS: readonly [
  * Type AuroraToken
  *
  * @description
- * One of the accent color custom properties exposed for canvas rendering.
+ * One of the brand hues.
  */
 export type AuroraToken = (typeof AURORA_TOKENS)[number];
 
@@ -24,8 +24,8 @@ export type AuroraToken = (typeof AURORA_TOKENS)[number];
  * Type ColorToken
  *
  * @description
- * Orbite color custom property supported by the drawing code, including accents,
- * background, foreground, border and signal colors.
+ * Orbite colour custom property that a script can read: the brand hues, the background, text and
+ * border greys, and the ink of focus and selection.
  */
 export type ColorToken =
   | AuroraToken

@@ -47,7 +47,14 @@ describe('migrateContact', (): void => {
         AdminAuthModule.forRoot({ issuer: 'https://exemple.fr/api/auth', jwks: { keys: [] } }),
         ContactModule.register({
           databaseUrl: url,
-          mail: { url: 'json:', from: 'Portfolio <noreply@exemple.fr>', to: 'moi@exemple.fr' },
+          mail: {
+            transport: 'smtp',
+            smtpUrl: 'json:',
+            from: 'Portfolio <noreply@exemple.fr>',
+            replyTo: 'moi@exemple.fr',
+            notifyTo: 'moi@exemple.fr',
+            siteUrl: 'https://exemple.fr',
+          },
           clientKeySecret: 'test-secret',
           workers: true,
         }),
@@ -63,6 +70,7 @@ describe('migrateContact', (): void => {
       sent: 0,
       failed: 0,
       lost: 0,
+      deferred: 0,
     });
     await app.close();
     // PGlite on disk, migrations and the Nest application exceed 5 seconds when the workspace tests in parallel.

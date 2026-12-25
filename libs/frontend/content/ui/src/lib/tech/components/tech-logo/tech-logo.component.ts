@@ -7,7 +7,10 @@ import {
   type Signal,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { TECH_LOGOS } from '@internal/content-web-ui/lib/tech/constants/tech-logos.constants';
+import {
+  TECH_LOGOS,
+  UNKNOWN_TECH_LOGO,
+} from '@internal/content-web-ui/lib/tech/constants/tech-logos.constants';
 import { techKey } from '@internal/content-web-ui/lib/tech/utils/tech-key/tech-key.utils';
 
 /**
@@ -23,11 +26,7 @@ import { techKey } from '@internal/content-web-ui/lib/tech/utils/tech-key/tech-k
   imports: [NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
-  template: `
-    @if (logo(); as svg) {
-      <ng-icon [svg]="svg" size="100%" strokeWidth="1.5" />
-    }
-  `,
+  template: ` <ng-icon [svg]="logo()" size="100%" strokeWidth="1.5" /> `,
 })
 export class TechLogoComponent {
   // #region Properties
@@ -47,13 +46,13 @@ export class TechLogoComponent {
    * @readonly
    *
    * @description
-   * SVG of the canonical entry, or undefined when no icon pack draws the technology.
+   * SVG of the canonical entry, or a plain symbol for a name that the catalogue does not know.
    *
-   * @type {Signal<string | undefined>}
+   * @type {Signal<string>}
    */
-  protected readonly logo: Signal<string | undefined> = computed(() => {
+  protected readonly logo: Signal<string> = computed<string>((): string => {
     const key: string = techKey(this.tech());
-    return Object.hasOwn(TECH_LOGOS, key) ? TECH_LOGOS[key] : undefined;
+    return (Object.hasOwn(TECH_LOGOS, key) ? TECH_LOGOS[key] : undefined) ?? UNKNOWN_TECH_LOGO;
   });
   // #endregion
 }

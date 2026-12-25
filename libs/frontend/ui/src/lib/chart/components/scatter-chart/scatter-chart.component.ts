@@ -18,6 +18,7 @@ import {
   CHART_TOOLTIP_CLASSES,
   CHART_EMPTY_CLASSES,
 } from '@internal/ui/lib/chart/constants/chart-tone.constants';
+import type { ChartSize } from '@internal/ui/lib/chart/models/chart/chart-size.type';
 import type { ChartTone } from '@internal/ui/lib/chart/models/chart/chart-tone.type';
 import type { ScatterPoint } from '@internal/ui/lib/chart/models/chart/scatter-point.interface';
 import { chartTicks } from '@internal/ui/lib/chart/utils/chart-ticks/chart-ticks.utils';
@@ -45,8 +46,8 @@ interface Dot {
  *
  * @description
  * Items placed by two measures, both from zero, to read how one varies with the other (CTR against
- * position). 8 px dots in one tone with a 2 px surface ring so overlaps stay countable, hairline grids
- * on `chartTicks` for both axes, the point nearest to the pointer activated (no pinpoint target), the
+ * position). 10 px dots in one tone with a ring in the colour of the tile so overlaps stay countable, hairline
+ * grids on `chartTicks` for both axes, the point nearest to the pointer activated (no pinpoint target), the
  * arrows walking the points in x order on the focused plot, and a table view.
  */
 @Component({
@@ -59,12 +60,12 @@ interface Dot {
   },
   template: `
     @if (empty()) {
-      <p [class]="emptyClasses">{{ emptyLabel() }}</p>
+      <p [class]="emptyClasses()">{{ emptyLabel() }}</p>
     } @else {
-      <p class="ms-10 mb-1 text-[11px]/4 text-fg-faint" aria-hidden="true">{{ yHeader() }}</p>
+      <p class="ms-10 mb-2 text-xs/4 text-fg-faint" aria-hidden="true">{{ yHeader() }}</p>
       <div class="ms-10">
         <div
-          class="relative h-48 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+          [class]="plotClasses()"
           tabindex="0"
           role="group"
           [attr.aria-label]="label()"
@@ -82,7 +83,7 @@ interface Dot {
               [style.bottom.%]="tick.offset"
             >
               <span
-                class="absolute end-full top-0 me-2 -translate-y-1/2 text-[11px]/4 whitespace-nowrap text-fg-faint tabular-nums"
+                class="absolute end-full top-0 me-3 -translate-y-1/2 text-xs/4 whitespace-nowrap text-fg-faint tabular-nums"
                 >{{ tick.label }}</span
               >
             </div>
@@ -117,16 +118,16 @@ interface Dot {
             </div>
           }
         </div>
-        <div class="relative mt-2 h-4" aria-hidden="true">
+        <div class="relative mt-3 h-4" aria-hidden="true">
           @for (tick of xTicks(); track tick.value) {
             <span
-              class="absolute top-0 -translate-x-1/2 text-[11px]/4 whitespace-nowrap text-fg-faint tabular-nums"
+              class="absolute top-0 -translate-x-1/2 text-xs/4 whitespace-nowrap text-fg-faint tabular-nums"
               [style.left.%]="tick.offset"
               >{{ tick.label }}</span
             >
           }
         </div>
-        <p class="mt-1 text-end text-[11px]/4 text-fg-faint" aria-hidden="true">{{ xHeader() }}</p>
+        <p class="mt-1 text-end text-xs/4 text-fg-faint" aria-hidden="true">{{ xHeader() }}</p>
       </div>
 
       <span class="sr-only" [id]="hintId">{{ keyboardHint() }}</span>
@@ -199,6 +200,9 @@ export class ScatterChartComponent {
   /** Colour of the dots. */
   public readonly tone: InputSignal<ChartTone> = input<ChartTone>('chart-1');
 
+  /** Height of the plot. */
+  public readonly size: InputSignal<ChartSize> = input<ChartSize>('default');
+
   /** Dims the chart while newer values load, without moving it. */
   public readonly stale: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
     false,
@@ -215,7 +219,16 @@ export class ScatterChartComponent {
     (): boolean => this.points().length === 0,
   );
 
-  protected readonly emptyClasses: string = cn(CHART_EMPTY_CLASSES, 'h-56');
+  protected readonly emptyClasses: Signal<string> = computed<string>((): string =>
+    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-82' : 'h-66'),
+  );
+
+  protected readonly plotClasses: Signal<string> = computed<string>((): string =>
+    cn(
+      'relative rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
+      this.size() === 'tall' ? 'h-64' : 'h-48',
+    ),
+  );
 
   /** Extra host classes. */
   public readonly class: InputSignal<string> = input<string>('');
@@ -258,7 +271,7 @@ export class ScatterChartComponent {
       left: this.offset(point.x, this.xScale()),
       bottom: this.offset(point.y, this.yScale()),
       classes: cn(
-        'pointer-events-none absolute size-2 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-surface transition-[opacity,scale] duration-(--dur-pop) motion-reduce:transition-none',
+        'pointer-events-none absolute size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full ring-2 ring-surface-raised transition-[opacity,scale] duration-(--dur-pop) motion-reduce:transition-none',
         fill,
         active === index && 'z-1 scale-150',
         active !== null && active !== index && 'opacity-40',

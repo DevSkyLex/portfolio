@@ -1,74 +1,155 @@
-<section
-  #hero
-  class="group/hero relative flex min-h-[max(640px,calc(100dvh-70px))] flex-col justify-center pt-[96px] pb-[168px] supports-[animation-timeline:view()]:motion-safe:[view-timeline:--hero_block] @max-[768px]:min-h-[max(560px,calc(100dvh-60px))] @max-[768px]:justify-start @max-[768px]:pt-14 @max-[768px]:pb-[120px]"
-  id="top"
->
-  <!-- The planet is pinned behind the page; this box clips it to the hero and the header above. -->
-  <div class="pointer-events-none absolute inset-x-0 -top-[100vh] bottom-0 [clip-path:inset(0)]">
-    <content-ascii-planet forms="squares" [scale]="0.65" [lift]="0.16" fixed />
-  </div>
-  <div
-    class="relative z-1 wrap group-data-scroll/hero:[transform:translateY(calc(var(--hp,0)*-120px))] group-data-scroll/hero:opacity-[calc(1-var(--hp,0)*1.3)] supports-[animation-timeline:view()]:motion-safe:animate-hero-out supports-[animation-timeline:view()]:motion-safe:[animation-range:exit_0%_exit_90%] supports-[animation-timeline:view()]:motion-safe:[animation-timeline:--hero]"
+<section>
+  <content-tech-stage
+    #stage
+    [leading]="leading()"
+    [others]="technologies()"
+    [kept]="tint.kept()"
+    (keptChange)="tint.keep($event)"
   >
-    <div class="flex flex-col items-start gap-8 @max-[768px]:gap-6">
-      <p
-        class="-mb-2 font-display text-[clamp(18px,2cqi,26px)] leading-tight font-medium tracking-[-0.01em] text-fg"
-        i18n="@@hero.greeting"
-      >
-        Hello, moi c’est <span class="text-accent">Valentin</span>.
-      </p>
-      <h1
-        class="font-display text-[clamp(40px,8cqi,120px)] leading-none font-semibold tracking-[-0.04em]"
-      >
-        <span class="sr-only">{{ title }}</span>
-        <span class="flex flex-wrap gap-x-[0.28em] gap-y-[0.06em]" aria-hidden="true">
-          @for (word of words; track $index) {
-            <span class="flex">
-              @for (letter of word; track letter.k) {
-                <span class="inline-block h-[1em] overflow-hidden">
-                  <span
-                    class="flex animate-slot-up flex-col [animation-delay:calc(200ms+var(--k)*40ms)] motion-reduce:[transform:translateY(-50%)] motion-reduce:animate-none"
-                    [style.--k]="letter.k"
-                  >
-                    <span class="flex h-[1em] items-center justify-center">
-                      <ui-glyph [class]="letter.color" [shape]="letter.shape" />
-                    </span>
-                    <span class="flex h-[1em] items-center justify-center">{{ letter.char }}</span>
-                  </span>
-                </span>
-              }
-            </span>
+    <!-- One line each: the breaks are part of the drawing, and a title of the owner has its own two. -->
+    <h1
+      class="font-display text-[clamp(3.5rem,5.4cqw,5.375rem)]/[1.02] font-semibold tracking-[-0.048em] whitespace-nowrap text-fg @max-[75rem]:text-[clamp(3rem,5.8cqw,4.25rem)] @max-[62.5rem]:text-[4.5rem] @max-[48rem]:text-[clamp(min(2rem,12cqw),10.8cqw,4rem)]/[1.03] @max-[48rem]:whitespace-normal"
+    >
+      @for (line of title(); track $index) {
+        <span
+          class="block"
+          [class]="scale() === null ? '' : 'tracking-[-0.048em] wrap-anywhere'"
+          [style.font-size.em]="scale()"
+        >
+          @for (word of line; track $index) {
+            <!-- Cut under the letters that go below the line, and above the accents. -->
+            <span class="inline-block [clip-path:inset(-0.12em_-0.3em_-0.2em)]"
+              ><span
+                class="inline-block animate-word motion-reduce:animate-none"
+                [style.animation-delay.ms]="word.delay"
+                >{{ word.text }}</span
+              ></span
+            >&ngsp;
           }
         </span>
-      </h1>
-      <p
-        class="-mt-2 max-w-[600px] text-lead text-fg-muted @max-[768px]:text-lead-sm"
-        i18n="@@hero.subtitle"
-      >
-        Je crée des applications web et mobiles, de l’interface jusqu’à l’API et la base de données.
-      </p>
-      <div
-        class="flex flex-wrap gap-3 @max-[560px]:w-full @max-[560px]:flex-col @max-[560px]:items-stretch"
-      >
+      }
+    </h1>
+    <p
+      class="mt-8 animate-arrive text-lead text-fg [animation-delay:350ms] motion-reduce:animate-none @max-[48rem]:mt-4 @max-[48rem]:text-body/[1.5625rem]"
+      [class]="
+        hello() === null
+          ? ''
+          : 'max-w-[25em] text-pretty wrap-anywhere @max-[75rem]:max-w-[20em] @max-[62.5rem]:max-w-[17em] @max-[48rem]:max-w-[30em]'
+      "
+    >
+      <ng-container>{{ hello() ?? own.hello }}</ng-container>
+    </p>
+    <p
+      class="max-w-[25em] animate-arrive text-lead text-pretty text-fg-muted [animation-delay:400ms] motion-reduce:animate-none @max-[75rem]:max-w-[20em] @max-[62.5rem]:max-w-[17em] @max-[48rem]:max-w-[30em] @max-[48rem]:text-body/[1.5625rem]"
+      [class.wrap-anywhere]="subtitle() !== null"
+    >
+      <ng-container>{{ subtitle() ?? own.subtitle }}</ng-container>
+    </p>
+    @if (stack().length > 0) {
+      <content-tech-list
+        class="mt-7 animate-arrive [animation-delay:450ms] motion-reduce:animate-none @max-[48rem]:mt-4.5"
+        [class]="
+          chosen()
+            ? '[&_button]:text-left @min-[21.25rem]:@max-[30rem]:[&>ul]:grid-cols-[repeat(2,auto)]'
+            : ''
+        "
+        layout="columns"
+        size="lg"
+        role="group"
+        aria-label="Donner au site la couleur d’une technologie"
+        i18n-aria-label="@@hero.tint"
+        pressable
+        [techs]="stack()"
+        [lit]="stage.lit()"
+        [pressed]="tint.kept()"
+      />
+    }
+    <div
+      class="mt-10 flex animate-arrive flex-wrap items-center gap-3 [animation-delay:500ms] motion-reduce:animate-none @max-[62.5rem]:max-w-85 @max-[48rem]:mt-6 @max-[48rem]:max-w-none @max-[48rem]:pr-9 @max-[23.4375rem]:gap-x-2 @max-[23.4375rem]:pr-0"
+    >
+      @if (projectsHere()) {
         <a
+          class="@max-[23.4375rem]:px-4.5"
+          [class]="projects() === null ? '' : ownerLabel"
           uiBtn
           size="lg"
-          class="@max-[560px]:w-full"
+          routerLink="/"
+          fragment="projects"
+          >{{ projects() ?? own.projects }}</a
+        >
+      } @else if (content.projects().length > 0) {
+        <a
+          class="@max-[23.4375rem]:px-4.5"
+          [class]="projects() === null ? '' : ownerLabel"
+          uiBtn
+          size="lg"
           routerLink="/articles"
-          [queryParams]="{ category: 'projects' }"
-          i18n="@@hero.projects"
-          >Voir les projets</a
+          [queryParams]="{ category: content.projectCategory.key }"
+          >{{ projects() ?? own.projects }}</a
         >
-        <a
-          uiBtn
-          variant="secondary"
-          size="lg"
-          class="@max-[560px]:w-full"
-          href="#contact"
-          i18n="@@hero.contact"
-          >Me contacter</a
-        >
-      </div>
+      }
+      <!-- On a phone the header carries it, but on the narrowest ones. -->
+      <a
+        class="@max-[48rem]:hidden @max-[23.4375rem]:inline-flex @max-[23.4375rem]:px-4.5"
+        [class]="
+          (contact() === null ? '' : ownerLabel) +
+          (contactOnPhone() ? ' @max-[48rem]:inline-flex!' : '')
+        "
+        uiBtn
+        variant="secondary"
+        size="lg"
+        routerLink="/"
+        fragment="contact"
+        >{{ contact() ?? own.contact }}</a
+      >
+      <ng-template #links>
+        @for (profile of profiles(); track profile.href) {
+          <a
+            class="size-12 px-0"
+            uiBtn
+            variant="secondary"
+            size="lg"
+            [href]="profile.href"
+            [attr.aria-label]="profile.label"
+          >
+            <ui-profile-icon class="size-5" [kind]="profile.kind" />
+          </a>
+        }
+      </ng-template>
+      <!-- Beside a label of the owner, which may be long, the profiles go to the next line together. -->
+      @if (projects() !== null || contact() !== null) {
+        <div class="flex flex-wrap gap-3">
+          <ng-container [ngTemplateOutlet]="links" />
+        </div>
+      } @else {
+        <ng-container [ngTemplateOutlet]="links" />
+      }
     </div>
-  </div>
+    @if (availability(); as text) {
+      <p
+        class="mt-5 flex animate-arrive items-start gap-2.5 text-small text-fg [animation-delay:550ms] motion-reduce:animate-none @max-[48rem]:mt-4"
+      >
+        <span class="mt-2 size-2 shrink-0 rounded-full bg-brand" aria-hidden="true"></span>
+        <span class="min-w-0 wrap-anywhere">{{ text }}</span>
+      </p>
+    }
+    <!-- Says that the page goes on under the window. Over a pad that stands below the words it would hide the logo of a key, and that pad already runs under the edge. -->
+    <a
+      class="group inline-flex h-14 w-11 items-center justify-center rounded-full @max-[62.5rem]:hidden"
+      contentTechStageFoot
+      routerLink="/"
+      [fragment]="next()"
+      aria-label="Voir la suite de la page"
+      i18n-aria-label="@@hero.next"
+    >
+      <span
+        class="flex h-9 w-5.5 justify-center rounded-full border-2 border-fg/40 pt-1.5 backdrop-blur-xs transition-colors duration-(--dur-pop) ease-orbit group-hover:border-fg motion-reduce:transition-none"
+        aria-hidden="true"
+      >
+        <i
+          class="h-1.5 w-0.5 animate-cue rounded-full bg-fg motion-reduce:animate-none forced-colors:bg-[CanvasText]"
+        ></i>
+      </span>
+    </a>
+  </content-tech-stage>
 </section>

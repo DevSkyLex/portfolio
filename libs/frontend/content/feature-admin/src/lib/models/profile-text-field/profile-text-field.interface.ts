@@ -14,9 +14,9 @@ export interface ProfileTextField {
    * @description
    * Profile field, also its contract path.
    *
-   * @type {'heroIntro' | 'aboutStatement' | 'aboutLead'}
+   * @type {'aboutStatement' | 'aboutLead'}
    */
-  readonly key: 'heroIntro' | 'aboutStatement' | 'aboutLead';
+  readonly key: 'aboutStatement' | 'aboutLead';
 
   /**
    * Property label
@@ -28,17 +28,6 @@ export interface ProfileTextField {
    * @type {string}
    */
   readonly label: string;
-
-  /**
-   * Property hint
-   * @readonly
-   *
-   * @description
-   * Where the site shows the text.
-   *
-   * @type {string}
-   */
-  readonly hint: string;
 
   /**
    * Property max

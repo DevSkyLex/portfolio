@@ -1,19 +1,23 @@
 import type { InboxFilter } from '@internal/contact-web-feature-admin/lib/models/inbox-filter/inbox-filter.interface';
 
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   type Signal,
   type TemplateRef,
   type WritableSignal,
+  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   LOCALE_ID,
+  afterNextRender,
   computed,
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -24,16 +28,18 @@ import {
   type AdminMessage,
   AdminInboxStore,
   type AdminInboxStoreType,
+  AdminMailStore,
+  type AdminMailStoreType,
+  AdminRepliesStore,
   type StoreError,
 } from '@vfortin/contact-web-data-access';
 import {
-  type DialogRef,
-  type PanelSize,
-  AlertDirective,
+  ALERT_IMPORTS,
   ButtonDirective,
   ConfirmDialogService,
   CountBadgeComponent,
   EMPTY_IMPORTS,
+  KeyComponent,
   PAGE_HEADER_IMPORTS,
   ResizableHandleComponent,
   ResizableLayoutService,
@@ -42,14 +48,17 @@ import {
   SheetCloseDirective,
   SheetService,
   SheetTitleDirective,
-  SidebarTriggerComponent,
   SkeletonDirective,
   TabsContentDirective,
   TabsDirective,
   TabsListDirective,
   TabsTriggerDirective,
+  TileDirective,
   ToastService,
   TooltipDirective,
+  restoreFocus,
+  type DialogRef,
+  type PanelSize,
 } from '@vfortin/ui';
 import { INBOX_FILTERS } from '@internal/contact-web-feature-admin/lib/constants/inbox-filters.constants';
 import {
@@ -58,9 +67,13 @@ import {
 } from '@internal/contact-web-feature-admin/lib/constants/inbox-layout.constants';
 import { INBOX_READ_DELAY_MS } from '@internal/contact-web-feature-admin/lib/constants/inbox-read.constants';
 import { INBOX_CONFLICT_MESSAGE } from '@internal/contact-web-feature-admin/lib/constants/inbox-toasts.constants';
+import type { LeavablePage } from '@internal/contact-web-feature-admin/lib/http/guards/leave-mail-page/leave-mail-page.guard';
 import type { InboxFilterKey } from '@internal/contact-web-feature-admin/lib/models/inbox-filter/inbox-filter-key.type';
+import { InboxConversationService } from '@internal/contact-web-feature-admin/lib/services/inbox-conversation/inbox-conversation.service';
 import { MessageDetailComponent } from '@internal/contact-web-feature-admin/lib/ui/components/message-detail/message-detail.component';
+import { MessageRepliesComponent } from '@internal/contact-web-feature-admin/lib/ui/components/message-replies/message-replies.component';
 import { MessageListDataviewComponent } from '@internal/contact-web-feature-admin/lib/ui/dataviews/message-list-dataview/message-list-dataview.component';
+import { ReplyFormComponent } from '@internal/contact-web-feature-admin/lib/ui/forms/reply-form/reply-form.component';
 import {
   inboxFilterOf,
   inboxFilterQuery,
@@ -73,43 +86,52 @@ import {
  * @description
  * Administrator inbox (D36): owns the inbox store, the status filter (kept in the `status` query
  * parameter), the open message, marking it read once shown, the mail-client shortcuts, the deletion
- * confirmation and the outcome toasts; the list and the reading pane only render. Wide screens show two panes split by a separator
- * whose position is remembered per viewer; below 1024 px the list fills the page and a message opens
- * in a right sheet.
+ * confirmation and the outcome toasts; the list and the reading pane only render. The replies and the
+ * texts being written belong to `InboxConversationService`, and leaving the page with one asks first.
+ * Wide screens show the list on the page and the message on a tile beside it, over its whole height,
+ * split by a separator that shows under the pointer or the focus and whose position is remembered per
+ * viewer; below 1024 px the list fills the page and a message opens in a right sheet.
  */
 @Component({
   selector: 'contact-admin-inbox-page',
   imports: [
-    AlertDirective,
+    ALERT_IMPORTS,
     ButtonDirective,
     CountBadgeComponent,
     EMPTY_IMPORTS,
+    KeyComponent,
     MessageDetailComponent,
     MessageListDataviewComponent,
+    MessageRepliesComponent,
     NgIcon,
+    NgTemplateOutlet,
     PAGE_HEADER_IMPORTS,
+    ReplyFormComponent,
     ResizableHandleComponent,
     ResizablePanelDirective,
     ResizablePanelGroupDirective,
     SheetCloseDirective,
     SheetTitleDirective,
-    SidebarTriggerComponent,
     SkeletonDirective,
     TabsContentDirective,
     TabsDirective,
     TabsListDirective,
     TabsTriggerDirective,
+    TileDirective,
     TooltipDirective,
   ],
   templateUrl: './admin-inbox-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [AdminInboxStore],
+  providers: [AdminInboxStore, AdminRepliesStore, AdminMailStore, InboxConversationService],
   host: {
-    class: 'flex min-h-dvh flex-col @min-[1024px]:h-dvh',
+    // One window high beside the sidebar, where each pane scrolls; below 1024 px the page fills the
+    // room under the layout's top bar and grows with the list.
+    class: 'flex min-w-0 flex-1 flex-col @min-[1024px]:h-dvh @min-[1024px]:flex-none',
     '(window:keydown)': 'shortcut($event)',
+    '(window:beforeunload)': 'beforeUnload($event)',
   },
 })
-export class AdminInboxPageComponent {
+export class AdminInboxPageComponent implements LeavablePage {
   // #region Properties
   /**
    * Property store
@@ -123,22 +145,67 @@ export class AdminInboxPageComponent {
   protected readonly store: AdminInboxStoreType = inject<AdminInboxStoreType>(AdminInboxStore);
 
   /**
+   * Property mail
+   * @readonly
+   *
+   * @description
+   * Templates and addresses of the replies.
+   *
+   * @type {AdminMailStoreType}
+   */
+  protected readonly mail: AdminMailStoreType = inject<AdminMailStoreType>(AdminMailStore);
+
+  /**
+   * Property conversation
+   * @readonly
+   *
+   * @description
+   * Replies of the message on screen, the one being written and the texts kept for the others.
+   *
+   * @type {InboxConversationService}
+   */
+  protected readonly conversation: InboxConversationService =
+    inject<InboxConversationService>(InboxConversationService);
+
+  /**
+   * Property app
+   * @readonly
+   *
+   * @description
+   * Renders within the press that opens a reply.
+   *
+   * @type {ApplicationRef}
+   */
+  private readonly app: ApplicationRef = inject<ApplicationRef>(ApplicationRef);
+
+  /**
    * Property host
    * @readonly
    *
    * @description
-   * Page element, used to move the focus to the row picked with the keyboard.
+   * Page element, used to move the focus to the row picked with the keyboard, or left by a removed one.
    *
    * @type {ElementRef<HTMLElement>}
    */
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /**
+   * Property injector
+   * @readonly
+   *
+   * @description
+   * Injector of the render hook that restores the focus after a write.
+   *
+   * @type {Injector}
+   */
+  private readonly injector: Injector = inject<Injector>(Injector);
+
+  /**
    * Property document
    * @readonly
    *
    * @description
-   * Document whose window answers the narrow layout query.
+   * Document whose window answers the narrow layout query and which knows the focused element.
    *
    * @type {Document}
    */
@@ -211,6 +278,18 @@ export class AdminInboxPageComponent {
     viewChild.required<TemplateRef<unknown>>('reading');
 
   /**
+   * Property replyForm
+   * @readonly
+   *
+   * @description
+   * Reply open under the message, in the pane or in the sheet.
+   *
+   * @type {Signal<ReplyFormComponent | undefined>}
+   */
+  protected readonly replyForm: Signal<ReplyFormComponent | undefined> =
+    viewChild<ReplyFormComponent>(ReplyFormComponent);
+
+  /**
    * Property sheet
    * @readonly
    *
@@ -275,7 +354,8 @@ export class AdminInboxPageComponent {
    * @readonly
    *
    * @description
-   * Message list width bound to its pane, as a pixel size; the reading pane takes the rest.
+   * Message list width bound to its pane and to its loading rows, as a pixel size; the reading pane
+   * takes the rest.
    *
    * @type {Signal<PanelSize>}
    */
@@ -326,10 +406,24 @@ export class AdminInboxPageComponent {
    * @readonly
    *
    * @description
-   * Row marked current in the list (`aria-current`, accent bar): the message on screen.
+   * Row marked current in the list (`aria-current`, selected surface): the message on screen.
    */
   protected readonly currentId: Signal<string | null> = computed<string | null>(
     () => this.shown()?.id ?? null,
+  );
+
+  /**
+   * Property busy
+   * @readonly
+   *
+   * @description
+   * Whether the actions on the message on screen wait: a write runs, or its reply is leaving, and the version that
+   * they would send is about to change.
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly busy: Signal<boolean> = computed<boolean>(
+    (): boolean => this.store.writing() || this.conversation.sending(),
   );
 
   /**
@@ -479,8 +573,8 @@ export class AdminInboxPageComponent {
    *
    * @description
    * Starts the initial inbox request on the filter tab named by the URL, follows the query parameters
-   * (Back, Forward, the sidebar link) and the two-pane breakpoint, and marks a received message read
-   * once it has stayed on screen for `INBOX_READ_DELAY_MS`.
+   * (Back, Forward, the sidebar link) and the two-pane breakpoint, shows the conversation of the message on
+   * screen, and marks a received message read once it has stayed there for `INBOX_READ_DELAY_MS`.
    */
   public constructor() {
     void this.store.filter(inboxFilterOf(this.route.snapshot.queryParamMap).status);
@@ -491,10 +585,15 @@ export class AdminInboxPageComponent {
       if (filter.key !== this.filterKey()) void this.store.filter(filter.status);
     });
     this.watchWidth(inject<DestroyRef>(DestroyRef));
+    effect((): void => {
+      const id: string | null = this.currentId();
+      untracked((): void => this.conversation.show(id));
+    });
     effect((onCleanup: (cleanup: () => void) => void): void => {
       const id: string | null = this.unreadShownId();
-      // While a write runs the delay waits for it: the effect runs again once it settles.
-      if (id === null || this.readAttempts.has(id) || this.store.writing()) return;
+      // While a write runs the delay waits for it: the effect runs again once it settles. A reply on its way
+      // marks its message read by itself.
+      if (id === null || this.readAttempts.has(id) || this.busy()) return;
       const timer: ReturnType<typeof setTimeout> = setTimeout(
         () => void this.autoRead(id),
         INBOX_READ_DELAY_MS,
@@ -530,6 +629,38 @@ export class AdminInboxPageComponent {
   }
 
   /**
+   * Method showAll
+   * @method showAll
+   *
+   * @description
+   * Leaves an empty filter for the whole inbox. The button pressed leaves with the empty state: the focus goes to
+   * the tab now selected.
+   */
+  protected showAll(): void {
+    this.applyFilter('all');
+    restoreFocus(this.host.nativeElement, '[role="tab"][aria-selected="true"]', this.injector);
+  }
+
+  /**
+   * Method reload
+   * @method reload
+   *
+   * @description
+   * Reads the list again after a failure. The button pressed leaves with its alert: the focus goes to that of the
+   * next failure, else to the list.
+   *
+   * @returns {Promise<void>} Resolves once the list is read.
+   */
+  protected async reload(): Promise<void> {
+    await this.store.load();
+    if (this.store.loadCallState().error) {
+      restoreFocus(this.host.nativeElement, '[data-slot="alert"] button', this.injector);
+    } else {
+      this.keepFocus(0);
+    }
+  }
+
+  /**
    * Method select
    * @method select
    *
@@ -548,10 +679,106 @@ export class AdminInboxPageComponent {
         showClose: false,
         // The title takes the focus: the close button would open its tooltip on arrival.
         autoFocus: 'first-heading',
+        closeOnEscape: false,
         class: 'max-w-[640px] gap-0 p-0',
       });
       this.sheet.set(sheet);
+      // Escape belongs first to the menu of the message, which closes on it but lets the key go on to the sheet.
+      sheet.keydownEvents.subscribe((event: KeyboardEvent): void => {
+        if (event.key === 'Escape' && !event.defaultPrevented) {
+          sheet.close(undefined, { focusOrigin: 'keyboard' });
+        }
+      });
       sheet.closed.subscribe(() => this.sheet.set(null));
+    }
+  }
+
+  /**
+   * Method reply
+   * @method reply
+   *
+   * @description
+   * Opens a reply under the message, or the draft kept for it, and puts the caret in its text. The form is
+   * rendered within the press: Safari on iPhone shows its keyboard only for a focus given during it.
+   *
+   * @param {AdminMessage} message - Message on screen.
+   */
+  protected reply(message: AdminMessage): void {
+    if (!this.conversation.writing()) {
+      // Picked from now on: a message that arrives meanwhile does not take its place in the pane.
+      this.selectedId.set(message.id);
+      this.conversation.compose(message);
+      this.app.tick();
+    }
+    this.replyForm()?.reveal();
+  }
+
+  /**
+   * Method send
+   * @method send
+   *
+   * @description
+   * Sends the reply being written. A refusal may show that the message has left the list, and the sheet with it.
+   *
+   * @param {AdminMessage} message - Message on screen.
+   *
+   * @returns {Promise<void>} Resolves once the outcome is reported.
+   */
+  protected async send(message: AdminMessage): Promise<void> {
+    const place: number = this.placeOf(message.id);
+    await this.conversation.send(message);
+    this.followList(message.id, place);
+  }
+
+  /**
+   * Method copyAddress
+   * @method copyAddress
+   *
+   * @description
+   * Copies the address of the visitor, for a computer where no program opens mail links.
+   *
+   * @param {AdminMessage} message - Message on screen.
+   *
+   * @returns {Promise<void>} Resolves once the outcome is reported.
+   */
+  protected async copyAddress(message: AdminMessage): Promise<void> {
+    try {
+      await this.document.defaultView?.navigator.clipboard.writeText(message.email);
+      this.toasts.success($localize`:@@admin.inbox.toast.addressCopied:Adresse copiée.`);
+    } catch {
+      this.toasts.error(
+        $localize`:@@admin.inbox.toast.addressNotCopied:L’adresse n’a pas été copiée.`,
+        { description: message.email },
+      );
+    }
+  }
+
+  /**
+   * Method canLeave
+   * @method canLeave
+   *
+   * @description
+   * Asks before the router leaves the page with a reply that is not sent (`leaveMailPage`).
+   *
+   * @returns {Promise<boolean>} Whether to leave.
+   */
+  public canLeave(): Promise<boolean> {
+    return this.conversation.canLeave();
+  }
+
+  /**
+   * Method beforeUnload
+   * @method beforeUnload
+   *
+   * @description
+   * Asks the browser to confirm leaving with a reply that is not sent.
+   *
+   * @param {BeforeUnloadEvent} event - Unload event.
+   */
+  protected beforeUnload(event: BeforeUnloadEvent): void {
+    if (this.conversation.unsaved()) {
+      event.preventDefault();
+      event.returnValue = '';
     }
   }
 
@@ -567,11 +794,13 @@ export class AdminInboxPageComponent {
    * @returns {Promise<void>} Resolves once the outcome is reported.
    */
   protected async archive(message: AdminMessage): Promise<void> {
+    const place: number = this.placeOf(message.id);
     await this.store.archive(message);
     this.report(
       $localize`:@@admin.inbox.toast.archived:Message archivé.`,
       $localize`:@@admin.inbox.toast.archiveFailed:Le message n’a pas été archivé.`,
     );
+    this.keepFocus(place, message.id);
   }
 
   /**
@@ -579,7 +808,8 @@ export class AdminInboxPageComponent {
    * @method remove
    *
    * @description
-   * Deletes the message once the administrator confirms; deletion cannot be undone.
+   * Deletes the message once the administrator confirms, told of the replies and of the draft that go with it;
+   * deletion cannot be undone.
    *
    * @param {AdminMessage} message - Message selected for permanent erasure.
    *
@@ -587,18 +817,44 @@ export class AdminInboxPageComponent {
    */
   protected async remove(message: AdminMessage): Promise<void> {
     const confirmed: boolean = await this.confirmDialog.confirm({
-      title: $localize`:@@admin.inbox.delete.title:Supprimer ce message ?`,
-      description: $localize`:@@admin.inbox.delete.description:Le message de ${message.name}:name: sera effacé définitivement. Cette action ne peut pas être annulée.`,
+      title: $localize`:@@admin.inbox.delete.title:Supprimer ce message\u00a0?`,
+      description: this.removalOf(message),
       confirmLabel: $localize`:@@admin.inbox.delete.confirm:Supprimer`,
       tone: 'danger',
     });
     if (confirmed) {
+      const place: number = this.placeOf(message.id);
       await this.store.remove(message);
+      const error: StoreError | null = this.store.writeCallState().error;
+      // Deleted elsewhere already, its draft has nothing left to answer either.
+      if (!error || error.status === 404) this.conversation.forget(message.id);
       this.report(
         $localize`:@@admin.inbox.toast.deleted:Message supprimé.`,
         $localize`:@@admin.inbox.toast.deleteFailed:Le message n’a pas été supprimé.`,
       );
+      this.keepFocus(place, message.id);
     }
+  }
+
+  /**
+   * Method removalOf
+   * @method removalOf
+   *
+   * @description
+   * What the deletion of a message erases.
+   *
+   * @param {AdminMessage} message - Message selected for permanent erasure.
+   *
+   * @returns {string} Sentences of the confirmation.
+   */
+  private removalOf(message: AdminMessage): string {
+    const erased: string =
+      message.answeredAt === null
+        ? $localize`:@@admin.inbox.delete.description:Le message de ${message.name}:name: sera effacé définitivement. Cette action ne peut pas être annulée.`
+        : $localize`:@@admin.inbox.delete.conversation:Le message de ${message.name}:name: et vos réponses seront effacés définitivement. Cette action ne peut pas être annulée.`;
+    return this.conversation.drafts().has(message.id)
+      ? `${erased} ${$localize`:@@admin.inbox.delete.draft:Votre brouillon sera perdu aussi.`}`
+      : erased;
   }
 
   /**
@@ -642,34 +898,41 @@ export class AdminInboxPageComponent {
    *
    * @description
    * Mail-client keys on the reading pane: J / Down and K / Up move through the list, E archives the
-   * open message (it is marked read by being shown, and the API has no way back to unread). Keys typed
-   * in a field, with a modifier or inside a dialog other than the reading sheet are left alone.
+   * open message (it is marked read by being shown, and the API has no way back to unread) and R answers the
+   * one on screen. Keys typed anywhere in a form, with a modifier, already handled, or inside a menu, a list
+   * box or a dialog other than the reading sheet are left alone, as are the arrows on the status tabs.
    *
    * @param {KeyboardEvent} event - Key pressed anywhere in the window.
    */
   protected shortcut(event: KeyboardEvent): void {
     const message: AdminMessage | undefined = this.selected();
+    const key: string = event.key.toLowerCase();
     const target: Element | null = event.target instanceof Element ? event.target : null;
     const dialog: Element | null | undefined = target?.closest(
       '[role="dialog"], [role="alertdialog"]',
     );
     if (
       !message ||
+      event.defaultPrevented ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
-      target?.closest('input, textarea, select, [contenteditable]') ||
+      target?.closest(
+        'form, input, textarea, select, [contenteditable], [role="menu"], [role="listbox"]',
+      ) ||
+      (key.startsWith('arrow') && target?.closest('[role="tablist"]')) ||
       (dialog && !this.sheet()?.overlayRef.overlayElement.contains(dialog))
     ) {
       return;
     }
-    const key: string = event.key.toLowerCase();
     if (key === 'j' || key === 'arrowdown') {
       this.move(message, 1);
     } else if (key === 'k' || key === 'arrowup') {
       this.move(message, -1);
-    } else if (key === 'e' && message.status !== 'archived' && !this.store.writing()) {
+    } else if (key === 'e' && message.status !== 'archived' && !this.busy()) {
       void this.archive(message);
+    } else if (key === 'r' && this.shown()) {
+      this.reply(message);
     } else {
       return;
     }
@@ -722,25 +985,28 @@ export class AdminInboxPageComponent {
    * @description
    * Marks a message read once it has been shown, with the version of its current row in `If-Match`.
    * Success is silent, since reading is not an action; a 412 is silent as well, the store has reloaded
-   * the actual state; any other failure is reported in an error toast and not retried.
+   * the actual state; any other failure is reported in a toast and not retried, and a message deleted
+   * elsewhere leaves the list.
    *
    * @param {string} id - Message shown for the reading delay.
    *
    * @returns {Promise<void>} Resolves once the outcome is applied.
    */
   private async autoRead(id: string): Promise<void> {
-    const message: AdminMessage | undefined = this.store.messages().find((m) => m.id === id);
+    const place: number = this.placeOf(id);
+    const message: AdminMessage | undefined = this.store.messages()[place];
     if (message?.status !== 'received' || this.store.writing()) return;
     this.readAttempts.add(id);
     await this.store.markRead(message);
     const error: StoreError | null = this.store.writeCallState().error;
+    if (error?.status === 404) await this.store.load();
     if (error && error.status !== 412) {
-      this.toasts.error(
+      this.reportFailure(
+        error,
         $localize`:@@admin.inbox.toast.readFailed:Le message n’a pas été marqué comme lu.`,
-        { description: error.message },
       );
     }
-    this.closeOrphanSheet();
+    this.followList(id, place);
   }
 
   /**
@@ -748,23 +1014,113 @@ export class AdminInboxPageComponent {
    * @method report
    *
    * @description
-   * Turns the last write's outcome into a toast: success, a warning for a 412 conflict (the store has
-   * already reloaded the list), or an error with the normalized cause. A reading sheet whose message
-   * left the list is closed, so it never shows another message in its place.
+   * Turns the last write's outcome into a toast. A reading sheet whose message left the list is closed,
+   * so it never shows another message in its place.
    *
    * @param {string} success - Toast of a successful write.
    * @param {string} failure - Toast of a refused or failed write.
    */
   private report(success: string, failure: string): void {
     const error: StoreError | null = this.store.writeCallState().error;
-    if (!error) {
-      this.toasts.success(success);
-    } else if (error.status === 412) {
+    if (error) this.reportFailure(error, failure);
+    else this.toasts.success(success);
+    this.closeOrphanSheet();
+  }
+
+  /**
+   * Method reportFailure
+   * @method reportFailure
+   *
+   * @description
+   * Toasts a failed write: a warning when the message was changed or deleted elsewhere, since the list has
+   * been reloaded by then, else an error with the normalized cause.
+   *
+   * @param {StoreError} error - Failure of the write.
+   * @param {string} failure - Toast of any other failure.
+   */
+  private reportFailure(error: StoreError, failure: string): void {
+    if (error.status === 412) {
       this.toasts.warning(INBOX_CONFLICT_MESSAGE);
+    } else if (error.status === 404) {
+      this.toasts.warning(
+        $localize`:@@admin.inbox.toast.gone:Ce message n’existe plus\u00a0: la liste a été rechargée.`,
+      );
     } else {
       this.toasts.error(failure, { description: error.message });
     }
+  }
+
+  /**
+   * Method keepFocus
+   * @method keepFocus
+   *
+   * @description
+   * Gives the keyboard a place after a write that lost it, since the row, the sheet or the button that
+   * held the focus is gone: the open sheet, else the row of the message now shown, on narrow screens the
+   * row that took the place of the written one, else the tab panel of an empty list. The buttons of the
+   * reading pane do not keep the focus once they act on another message: a second press would archive
+   * it unseen. A focus that the user moved elsewhere meanwhile stays there.
+   *
+   * @param {number} place - Position of the written message in the list before the write.
+   * @param {string | null} id - Message written from the buttons of the pane, `null` for another cause.
+   */
+  private keepFocus(place: number, id: string | null = null): void {
+    // A page left before the answer renders nothing more.
+    if (this.injector.get<DestroyRef>(DestroyRef).destroyed) return;
+    afterNextRender(
+      {
+        read: (): void => {
+          const { activeElement, body }: Document = this.document;
+          const replaced: boolean =
+            id !== null &&
+            this.selected()?.id !== id &&
+            !!activeElement?.closest('contact-message-detail');
+          if (activeElement && activeElement !== body && !replaced) return;
+          const messages: readonly AdminMessage[] = this.store.messages();
+          const next: AdminMessage | undefined = this.narrow()
+            ? messages[Math.min(Math.max(place, 0), messages.length - 1)]
+            : this.selected();
+          const target: HTMLElement | null | undefined = this.sheet()
+            ? this.sheet()?.overlayRef.overlayElement.querySelector<HTMLElement>('[role="dialog"]')
+            : this.host.nativeElement.querySelector<HTMLElement>(
+                next ? `#message-${next.id}` : '[role="tabpanel"]',
+              );
+          target?.focus();
+        },
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Method placeOf
+   * @method placeOf
+   *
+   * @description
+   * Position of a message in the list; by its id, since a read or a reply replaces the row.
+   *
+   * @param {string} id - Message.
+   *
+   * @returns {number} Position, -1 when it is not listed.
+   */
+  private placeOf(id: string): number {
+    return this.store.messages().findIndex((m) => m.id === id);
+  }
+
+  /**
+   * Method followList
+   * @method followList
+   *
+   * @description
+   * After a write that may have read the list again (a conflict): the message may have left it, and the sheet or
+   * the focus with it.
+   *
+   * @param {string} id - Message written.
+   * @param {number} place - Its position in the list before the write.
+   */
+  private followList(id: string, place: number): void {
     this.closeOrphanSheet();
+    if (this.placeOf(id) < 0) this.keepFocus(place);
   }
 
   /**

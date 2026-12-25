@@ -5,18 +5,22 @@ import {
   ProjectPeriod,
   type ArticleProps,
   type ArticleRevision,
+  type PublicationKind,
   ArticleSeo,
   Slug,
 } from '@vfortin/content-domain';
 import {
+  ArticlePublishedError,
   MediaNotFoundError,
   NotFoundError,
   VersionMismatchError,
 } from '@internal/content-application/lib/errors/application-error';
 import type {
+  ArticleListRepository,
   ContentUnitOfWork,
   ContentRepositories,
   Clock,
+  IdGenerator,
   MediaRecord,
   SiteBuildDispatcher,
   ArticleRepository,
@@ -29,7 +33,16 @@ import {
   type AdminArticleView,
   GetAdminArticle,
 } from '@internal/content-application/lib/use-cases/get-admin-article/get-admin-article.use-case';
-import { ListAdminArticles } from '@internal/content-application/lib/use-cases/list-admin-articles/list-admin-articles.use-case';
+import {
+  type AdminArticlesView,
+  ListAdminArticles,
+} from '@internal/content-application/lib/use-cases/list-admin-articles/list-admin-articles.use-case';
+import { DeleteArticle } from '@internal/content-application/lib/use-cases/delete-article/delete-article.use-case';
+import { DuplicateArticle } from '@internal/content-application/lib/use-cases/duplicate-article/duplicate-article.use-case';
+import {
+  type ArticleListChangeResult,
+  ReorderArticles,
+} from '@internal/content-application/lib/use-cases/reorder-articles/reorder-articles.use-case';
 import { PublishArticle } from '@internal/content-application/lib/use-cases/publish-article/publish-article.use-case';
 import { CreateArticle } from '@internal/content-application/lib/use-cases/create-article/create-article.use-case';
 import { ReviseArticle } from '@internal/content-application/lib/use-cases/revise-article/revise-article.use-case';
@@ -124,6 +137,10 @@ interface ProjectTestHarness {
   readonly revise: ReviseArticle;
   readonly publish: PublishArticle;
   readonly unpublish: UnpublishArticle;
+  readonly duplicate: DuplicateArticle;
+  readonly remove: DeleteArticle;
+  readonly reorder: ReorderArticles;
+  readonly lists: ArticleListRepository;
   readonly list: ListAdminArticles;
   readonly get: GetAdminArticle;
   readonly buildRequests: SiteBuildRequestRepository;
@@ -167,6 +184,23 @@ function setup(initial: Article[], media: readonly MediaRecord[] = []): ProjectT
       versions.set(p.id, p.version);
       stored.set(p.id, p);
     },
+    delete: async (id: string, expected: number): Promise<void> => {
+      if (versions.get(id) !== expected) throw new VersionMismatchError();
+      versions.delete(id);
+      stored.delete(id);
+    },
+    move: async (moved: readonly Article[]): Promise<void> => {
+      for (const p of moved) stored.get(p.id)?.moveTo(p.position);
+    },
+  };
+  let listVersion: number = 1;
+  const lists: ArticleListRepository = {
+    version: async (): Promise<number> => listVersion,
+    bump: async (expected: number | null): Promise<number> => {
+      if (expected !== null && expected !== listVersion) throw new VersionMismatchError();
+      listVersion++;
+      return listVersion;
+    },
   };
   const buildRequests: SiteBuildRequestRepository = {
     request: async (): Promise<number> => {
@@ -198,18 +232,23 @@ function setup(initial: Article[], media: readonly MediaRecord[] = []): ProjectT
   // Test transaction: writes are direct (rollback is tested with PGlite).
   const unitOfWork: ContentUnitOfWork = {
     run: <T>(work: (repositories: ContentRepositories) => Promise<T>): Promise<T> =>
-      work({ projects, buildRequests, media: mediaRepository }),
+      work({ projects, lists, buildRequests, media: mediaRepository }),
   };
   const clock: Clock = new FixedClock();
+  const ids: IdGenerator = { next: (): string => `new-${stored.size}` };
   return {
     requests,
     stored,
     media: mediaRepository,
-    create: new CreateArticle(unitOfWork, { next: (): string => `new-${stored.size}` }),
+    create: new CreateArticle(unitOfWork, ids),
     revise: new ReviseArticle(unitOfWork, clock),
     publish: new PublishArticle(unitOfWork, clock),
     unpublish: new UnpublishArticle(unitOfWork, clock),
-    list: new ListAdminArticles(projects, mediaRepository),
+    duplicate: new DuplicateArticle(unitOfWork, ids),
+    remove: new DeleteArticle(unitOfWork, clock),
+    reorder: new ReorderArticles(unitOfWork, clock),
+    lists,
+    list: new ListAdminArticles(projects, lists, mediaRepository),
     get: new GetAdminArticle(projects, mediaRepository),
     buildRequests,
     clock,
@@ -242,7 +281,7 @@ describe('project administration', (): void => {
       ...project('etude-de-cas', 'published').snapshot(),
       position: 3,
     });
-    const { create, stored, requests } = setup([existing]);
+    const { create, stored, requests, lists } = setup([existing]);
     const result: ArticleChangeResult = await create.execute(
       revision(existing, 'Étude de cas', { title: text('Étude de cas') }),
     );
@@ -255,6 +294,7 @@ describe('project administration', (): void => {
     expect(result.article.slug.value).toBe('etude-de-cas-2');
     expect(stored.get('new-1')).toBe(result.article);
     expect(requests).toEqual([]);
+    expect(await lists.version()).toBe(2);
   });
 
   it('refuses to create a project referencing an unknown media', async (): Promise<void> => {
@@ -324,9 +364,10 @@ describe('project administration', (): void => {
       position: 0,
     });
     const { list, get } = setup([second, first], [mediaRecord(M[0]), mediaRecord(M[1])]);
-    const views: AdminArticleView[] = await list.execute();
+    const view: AdminArticlesView = await list.execute();
+    expect(view.version).toBe(1);
     expect(
-      views.map((view: AdminArticleView): [string, string[]] => [
+      view.articles.map((view: AdminArticleView): [string, string[]] => [
         view.article.id,
         view.media.map((record: MediaRecord): string => record.id),
       ]),
@@ -390,6 +431,83 @@ describe('ReviseArticle', (): void => {
       details: [M[2], M[1]],
     });
     expect(stored.get('p1')?.snapshot().title.fr).toBe('Titre');
+  });
+
+  it('refuses an unknown or video phone capture, before saving', async (): Promise<void> => {
+    const draft: Article = project('p1', 'draft');
+    const { create, revise, stored } = setup(
+      [draft],
+      [mediaRecord(M[0]), mediaRecord(M[1], { kind: 'video' })],
+    );
+    const withPhone = (media: string): ArticleRevision =>
+      revision(draft, 'Nouveau', {
+        cover: {
+          media: M[0],
+          alt: { fr: 'Accueil' },
+          phone: { media, alt: { fr: 'Mobile' } },
+        },
+      });
+    await expect(revise.execute('p1', 1, withPhone(M[2]))).rejects.toMatchObject({
+      code: 'content.media-not-found',
+      details: [M[2]],
+    });
+    for (const attempt of [
+      revise.execute('p1', 1, withPhone(M[1])),
+      create.execute(withPhone(M[1])),
+    ]) {
+      await expect(attempt).rejects.toMatchObject({
+        code: 'content.cover-not-image',
+        details: ['cover.phone'],
+      });
+    }
+    expect([...stored.keys()]).toEqual(['p1']);
+  });
+
+  it('refuses a document as cover or as figure, in a creation as in a revision', async (): Promise<void> => {
+    const draft: Article = project('p1', 'draft');
+    const { create, revise, stored } = setup([draft], [mediaRecord(M[0], { kind: 'document' })]);
+    const cover: ArticleRevision = revision(draft, 'Nouveau', {
+      cover: { media: M[0], alt: { fr: 'Accueil' } },
+    });
+    const figure: ArticleRevision = revision(draft, 'Nouveau', {
+      article: { fr: articleDoc('Texte'), en: articleDoc('Text', [M[0]]) },
+    });
+    for (const attempt of [create.execute(cover), revise.execute('p1', 1, cover)]) {
+      await expect(attempt).rejects.toMatchObject({
+        code: 'content.cover-not-image',
+        details: ['cover'],
+      });
+    }
+    for (const attempt of [create.execute(figure), revise.execute('p1', 1, figure)]) {
+      await expect(attempt).rejects.toMatchObject({
+        code: 'content.figure-not-visual',
+        details: ['article.en.figures'],
+      });
+    }
+    expect([...stored.keys()]).toEqual(['p1']);
+  });
+
+  it('relinks a phone capture once referenced and unlinks it once removed', async (): Promise<void> => {
+    const draft: Article = project('p1', 'draft');
+    const { revise, media, clock } = setup(
+      [draft],
+      [mediaRecord(M[0]), mediaRecord(M[1], { unlinkedAt: new Date('2026-10-20T00:00:00Z') })],
+    );
+    const cover: NonNullable<ArticleRevision['cover']> = { media: M[0], alt: { fr: 'Accueil' } };
+    const added: ArticleChangeResult = await revise.execute(
+      'p1',
+      1,
+      revision(draft, 'Nouveau', {
+        cover: { ...cover, phone: { media: M[1], alt: { fr: 'Mobile' } } },
+      }),
+    );
+    expect(media.rows.get(M[1])?.unlinkedAt).toBeNull();
+    expect(added.media.map((record: MediaRecord): string => record.id).sort()).toEqual(
+      [M[0], M[1]].sort(),
+    );
+    await revise.execute('p1', 2, revision(draft, 'Nouveau', { cover }));
+    expect(media.rows.get(M[0])?.unlinkedAt).toBeNull();
+    expect(media.rows.get(M[1])?.unlinkedAt).toEqual(clock.now());
   });
 
   it('unlinks the media it no longer references and relinks those it references again', async (): Promise<void> => {
@@ -482,7 +600,7 @@ describe('DispatchSiteBuild', (): void => {
 });
 
 describe('article collection boundaries', (): void => {
-  it('creates an article with an independent position and a globally unique slug', async (): Promise<void> => {
+  it('creates an article after every publication, with a globally unique slug', async (): Promise<void> => {
     const seed: Article = project('existing', 'draft');
     const h: ProjectTestHarness = setup([seed]);
     const article: ArticleChangeResult = await h.create.execute(
@@ -495,15 +613,13 @@ describe('article collection boundaries', (): void => {
       'article',
     );
     expect(article.article.kind).toBe('article');
-    expect(article.article.position).toBe(0);
+    expect(article.article.position).toBe(1);
     expect(article.article.slug.value).not.toBe('existing');
-    expect((await h.list.execute()).map((x) => x.article.id)).toEqual(
-      expect.arrayContaining(['existing', article.article.id]),
-    );
-    expect((await h.list.execute('project')).map((x) => x.article.id)).toEqual(['existing']);
-    expect((await h.list.execute('article')).map((x) => x.article.id)).toEqual([
-      article.article.id,
-    ]);
+    const listed = async (kind?: PublicationKind): Promise<string[]> =>
+      (await h.list.execute(kind)).articles.map((x: AdminArticleView): string => x.article.id);
+    expect(await listed()).toEqual(['existing', article.article.id]);
+    expect(await listed('project')).toEqual(['existing']);
+    expect(await listed('article')).toEqual([article.article.id]);
     await expect(h.get.execute(article.article.id, 'project')).rejects.toBeInstanceOf(
       NotFoundError,
     );
@@ -525,5 +641,154 @@ describe('article collection boundaries', (): void => {
       'article',
     );
     expect(hidden.article.isPublished()).toBe(false);
+  });
+});
+
+/**
+ * Function placed
+ *
+ * @description
+ * Fixture publication stored at a position.
+ *
+ * @param {string} id - Identifier and slug.
+ * @param {number} position - Stored position.
+ * @param {'draft' | 'published'} status - Publication state.
+ * @param {Partial<ArticleProps>} overrides - Other replaced fields.
+ * @returns {Article} Publication.
+ */
+function placed(
+  id: string,
+  position: number,
+  status: 'draft' | 'published' = 'draft',
+  overrides: Partial<ArticleProps> = {},
+): Article {
+  return Article.rehydrate({ ...project(id, status).snapshot(), position, ...overrides });
+}
+
+describe('ReorderArticles', (): void => {
+  it('orders projects and articles together and publishes the new order', async (): Promise<void> => {
+    const { reorder, list, requests } = setup([
+      placed('a', 0, 'published'),
+      placed('b', 1, 'draft', { kind: 'article' }),
+      placed('c', 2, 'published'),
+    ]);
+    const result: ArticleListChangeResult = await reorder.execute(1, ['c', 'b', 'a']);
+    expect(result).toMatchObject({ version: 2, revision: 2 });
+    expect(result.articles.map((view: AdminArticleView): string => view.article.id)).toEqual([
+      'c',
+      'b',
+      'a',
+    ]);
+    expect(result.articles.map((view: AdminArticleView): number => view.article.version)).toEqual([
+      1, 1, 1,
+    ]);
+    expect((await list.execute()).articles.map((view): string => view.article.id)).toEqual([
+      'c',
+      'b',
+      'a',
+    ]);
+    expect(requests).toHaveLength(1);
+  });
+
+  it('leaves the public revision alone when only drafts move', async (): Promise<void> => {
+    const { reorder, requests } = setup([
+      placed('a', 0, 'published'),
+      placed('b', 1),
+      placed('c', 2),
+    ]);
+    await expect(reorder.execute(1, ['a', 'c', 'b'])).resolves.toMatchObject({
+      version: 2,
+      revision: null,
+    });
+    await expect(reorder.execute(2, ['a', 'c', 'b'])).resolves.toMatchObject({
+      version: 3,
+      revision: null,
+    });
+    expect(requests).toEqual([]);
+  });
+
+  it('refuses a stale list and an incomplete order', async (): Promise<void> => {
+    const { reorder, create, stored } = setup([placed('a', 0), placed('b', 1)]);
+    await create.execute(revision(project('x', 'draft'), 'Titre'));
+    await expect(reorder.execute(1, ['b', 'a'])).rejects.toBeInstanceOf(VersionMismatchError);
+    await expect(reorder.execute(2, ['b', 'a'])).rejects.toMatchObject({
+      code: 'content.article-order-invalid',
+      details: ['ids'],
+    });
+    expect(stored.get('a')?.position).toBe(0);
+  });
+});
+
+describe('DuplicateArticle', (): void => {
+  it('adds a draft copy at the end with a free slug and the same media', async (): Promise<void> => {
+    const source: Article = placed('titre', 0, 'published', {
+      kind: 'article',
+      featured: true,
+      cover: { media: M[0], alt: { fr: 'Accueil', en: 'Home' } },
+    });
+    const earlier: Date = new Date('2026-10-20T00:00:00Z');
+    const { duplicate, stored, media, lists, requests } = setup(
+      [source, placed('titre-copie', 4)],
+      [mediaRecord(M[0], { unlinkedAt: earlier })],
+    );
+    const result: ArticleChangeResult = await duplicate.execute('titre');
+    expect(result).toMatchObject({ version: 1, revision: null });
+    expect(result.media.map((record: MediaRecord): string => record.id)).toEqual([M[0]]);
+    expect(result.article.snapshot()).toMatchObject({
+      id: 'new-2',
+      kind: 'article',
+      status: 'draft',
+      featured: false,
+      position: 5,
+      version: 1,
+    });
+    expect(result.article.slug.value).toBe('titre-copie-2');
+    expect(result.article.snapshot().title.toProps()).toEqual({
+      fr: 'Titre (copie)',
+      en: 'Titre (en) (copy)',
+    });
+    expect(stored.get('titre')?.isPublished()).toBe(true);
+    expect(media.rows.get(M[0])?.unlinkedAt).toBeNull();
+    expect(await lists.version()).toBe(2);
+    expect(requests).toEqual([]);
+  });
+
+  it('reports an unknown source, or one of the other legacy collection', async (): Promise<void> => {
+    const { duplicate, stored } = setup([placed('a', 0)]);
+    await expect(duplicate.execute('absent')).rejects.toBeInstanceOf(NotFoundError);
+    await expect(duplicate.execute('a', 'article')).rejects.toBeInstanceOf(NotFoundError);
+    expect(stored.size).toBe(1);
+  });
+});
+
+describe('DeleteArticle', (): void => {
+  it('deletes a draft, unlinks its media and changes the list version only', async (): Promise<void> => {
+    const draft: Article = project('p1', 'draft', true, [M[0]]);
+    const { remove, stored, media, clock, lists, requests } = setup([draft], [mediaRecord(M[0])]);
+    await expect(remove.execute('p1', 1)).resolves.toEqual({ version: 2 });
+    expect(stored.size).toBe(0);
+    expect(media.rows.get(M[0])?.unlinkedAt).toEqual(clock.now());
+    expect(await lists.version()).toBe(2);
+    expect(requests).toEqual([]);
+  });
+
+  it('refuses a published article until it is unpublished', async (): Promise<void> => {
+    const { remove, unpublish, stored, lists } = setup([project('p1', 'published')]);
+    const refused: Promise<{ version: number }> = remove.execute('p1', 1);
+    await expect(refused).rejects.toBeInstanceOf(ArticlePublishedError);
+    await expect(refused).rejects.toMatchObject({ code: 'content.article-published' });
+    expect(await lists.version()).toBe(1);
+    await unpublish.execute('p1', 1);
+    await expect(remove.execute('p1', 2)).resolves.toEqual({ version: 2 });
+    expect(stored.size).toBe(0);
+  });
+
+  it('refuses a stale version and reports an unknown publication', async (): Promise<void> => {
+    const { remove, stored, lists } = setup([project('p1', 'draft')]);
+    await expect(remove.execute('p1', 2)).rejects.toBeInstanceOf(VersionMismatchError);
+    await expect(remove.execute('absent', 1)).rejects.toBeInstanceOf(NotFoundError);
+    await expect(remove.execute('p1', 1, 'article')).rejects.toBeInstanceOf(NotFoundError);
+    expect(stored.size).toBe(1);
+    expect(await lists.version()).toBe(1);
   });
 });

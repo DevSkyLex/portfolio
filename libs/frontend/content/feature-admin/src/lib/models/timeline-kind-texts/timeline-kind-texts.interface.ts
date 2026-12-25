@@ -91,7 +91,7 @@ export interface TimelineKindTexts {
    * @readonly
    *
    * @description
-   * Accessible name of the table search: « Rechercher dans les expériences ».
+   * Accessible name and placeholder of the table search: « Rechercher une expérience ».
    *
    * @type {string}
    */

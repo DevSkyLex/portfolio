@@ -28,7 +28,11 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { SiteSectionsService, provideContentSnapshots } from '@vfortin/content-web-data-access';
+import {
+  CONTENT_SNAPSHOTS,
+  SiteSectionsService,
+  provideContentSnapshots,
+} from '@vfortin/content-web-data-access';
 import { AdminLayoutComponent } from '@internal/web-shell/lib/admin/layouts/admin-layout/admin-layout.component';
 import { IDENTITY_SECURITY_ROUTES } from '@vfortin/identity-web-feature';
 import { ADMIN_PROTECTED_ROUTES } from '@internal/web-shell/lib/admin/admin-protected.routes';
@@ -74,6 +78,40 @@ const snapshot: {
     },
   },
 };
+
+/**
+ * Function serveProject
+ *
+ * @description
+ * Serves the snapshot with one project, whose section the scroll spy can follow.
+ *
+ * @param {object} fields - Other fields of the snapshot to fill.
+ */
+function serveProject(fields: object = {}): void {
+  const fr: object = {
+    ...snapshot,
+    projects: [
+      {
+        slug: 'library-trails',
+        title: 'Library Trails',
+        summary: 'Résumé.',
+        lead: 'Intro.',
+        periodLabel: '2026',
+        client: '',
+        role: '',
+        place: '',
+        siteUrl: null,
+        techs: [],
+        featured: true,
+        article: { type: 'doc', content: [{ type: 'paragraph' }] },
+        cover: null,
+        seo: { title: null, description: null },
+      },
+    ],
+    ...fields,
+  };
+  TestBed.overrideProvider(CONTENT_SNAPSHOTS, { useValue: { fr, en: { ...fr, locale: 'en' } } });
+}
 
 /**
  * Function flush
@@ -131,58 +169,86 @@ describe('SiteLayoutComponent', () => {
     await harness.fixture.whenStable();
     expect(button?.getAttribute('aria-expanded')).toBe('true');
     expect(doc.documentElement.style.overflow).toBe('hidden');
-    doc.querySelector<HTMLAnchorElement>('#site-menu a[href="/#journey"]')?.click();
+    doc.querySelector<HTMLAnchorElement>('#site-menu a[href="/#contact"]')?.click();
     await harness.fixture.whenStable();
     expect(button?.getAttribute('aria-expanded')).toBe('false');
     expect(doc.documentElement.style.overflow).toBe('');
     expect(doc.activeElement).toBe(button);
   });
 
-  it('links the FAQ, before the contact, only while the snapshot holds a question', async () => {
+  it('links the optional sections and the questions only while the snapshot fills them, in page order', async () => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
     const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
-    const fragments = (): string[] =>
-      [...doc.querySelectorAll<HTMLAnchorElement>('#footer-nav + ul a')].map(
+    const links = (selector: string): string[] =>
+      [...doc.querySelectorAll<HTMLAnchorElement>(selector)].map(
         (link: HTMLAnchorElement): string => link.getAttribute('href') ?? '',
       );
-    expect(fragments()).toEqual(['/#projects', '/#journey', '/#skills', '/articles', '/#contact']);
+    expect(links('header a')).toEqual(['/', '/articles', '/#contact']);
+    expect(links('footer a')).toEqual(['/articles', '/legal-notice', '/privacy']);
 
-    TestBed.inject(SiteSectionsService).publish(['faq']);
+    TestBed.inject(SiteSectionsService).publish(['projects', 'skills', 'about', 'journey', 'faq']);
     await harness.fixture.whenStable();
-    expect(fragments()).toEqual([
+    expect(links('header a')).toEqual([
+      '/',
       '/#projects',
-      '/#journey',
       '/#skills',
-      '/#faq',
+      '/#about',
+      '/#journey',
       '/articles',
       '/#contact',
     ]);
-    expect(doc.querySelector('#footer-nav + ul a[href="/#faq"]')?.textContent?.trim()).toBe('FAQ');
+    // The menu of a narrow page lists the same entries, the contact last.
+    expect(links('#site-menu nav a')).toEqual([
+      '/#projects',
+      '/#skills',
+      '/#about',
+      '/#journey',
+      '/articles',
+      '/#contact',
+    ]);
+    expect(
+      [...doc.querySelectorAll('header nav a')].map((link: Element): string | undefined =>
+        link.textContent?.trim(),
+      ),
+    ).toEqual(['Projets', 'Ce que je fais', 'À propos', 'Parcours', 'Articles']);
+    expect(links('footer a')).toEqual(['/articles', '/faq', '/legal-notice', '/privacy']);
+  });
+
+  it('leaves the contact to the menu on a page too narrow for the header link', async () => {
+    const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
+    const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
+    const link: Element | null = doc.querySelector('header a[href="/#contact"]');
+    expect(link?.textContent?.trim()).toBe('Me contacter');
+    expect(link?.classList).toContain('@max-[23.4375rem]:hidden');
+    expect(link?.classList).toContain('pointer-coarse:h-10');
+    // The menu button and the entry that takes its place stay at every width under 1024 px.
+    expect(doc.querySelector('button[aria-controls="site-menu"]')?.className).not.toContain(
+      '@max-',
+    );
+    expect(doc.querySelector('#site-menu a[href="/#contact"]')?.textContent?.trim()).toBe(
+      'Contact',
+    );
   });
 
   it('makes the skip link an explicit keyboard stop before the public navigation', async () => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
     const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
     const skip: HTMLAnchorElement | null =
-      doc.querySelector<HTMLAnchorElement>('a[href="#content"]');
+      doc.querySelector<HTMLAnchorElement>('a[href$="#content"]');
     expect(skip?.getAttribute('tabindex')).toBe('0');
     expect(skip?.textContent).toContain('Aller au contenu');
     expect(doc.getElementById('content')).not.toBeNull();
   });
 
-  it('compacts the header once the page scrolls', async () => {
+  it('keeps the skip link on its own page, whose base would send a bare fragment to the home page', async () => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
-    const header: HTMLElement | null = (
-      harness.fixture.nativeElement.ownerDocument as Document
-    ).querySelector('header');
-    const scrolled: () => boolean = (): boolean => header?.hasAttribute('data-scrolled') ?? false;
-    expect(scrolled()).toBe(false);
-    Object.defineProperty(window, 'scrollY', { value: 120, configurable: true });
-    window.dispatchEvent(new Event('scroll'));
-    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
+    const skip = (): string | null =>
+      doc.querySelector('a[href$="#content"]')?.getAttribute('href') ?? null;
+    expect(skip()).toBe('/legal-notice#content');
+    await harness.navigateByUrl('/privacy?from=footer#cookies');
     await harness.fixture.whenStable();
-    expect(scrolled()).toBe(true);
-    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+    expect(skip()).toBe('/privacy?from=footer#content');
   });
 
   it('names the current language in the footer menu of the English build', async () => {
@@ -206,19 +272,20 @@ describe('SiteLayoutComponent', () => {
     expect(set).toHaveBeenCalledWith('light', expect.any(HTMLButtonElement));
   });
 
-  it('shows the reading progress and the home section under the reading band, one frame per burst', async () => {
+  it('marks the home section under the reading band, one frame per burst', async () => {
     const root: HTMLElement = document.documentElement;
     vi.spyOn(root, 'scrollHeight', 'get').mockReturnValue(5000);
     const frame: Mock<
       ((callback: FrameRequestCallback) => number) & ((callback: FrameRequestCallback) => number)
     > = vi.spyOn(window, 'requestAnimationFrame');
+    serveProject();
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/');
     const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
-    const journey: HTMLElement | null = doc.getElementById('journey');
-    if (!journey) throw new Error('journey section missing');
+    const projects: HTMLElement | null = doc.getElementById('projects');
+    if (!projects) throw new Error('projects section missing');
 
     // Band at 40-45 % of the 768px jsdom viewport: 307px to 346px.
-    vi.spyOn(journey, 'getBoundingClientRect').mockReturnValue({
+    vi.spyOn(projects, 'getBoundingClientRect').mockReturnValue({
       top: 200,
       bottom: 900,
     } as DOMRect);
@@ -234,15 +301,50 @@ describe('SiteLayoutComponent', () => {
       expect(frame).toHaveBeenCalledTimes(requested);
       await new Promise((resolve) => requestAnimationFrame(resolve));
       await harness.fixture.whenStable();
-      const header: HTMLElement | null = doc.querySelector('header');
-      expect(header?.style.getPropertyValue('--hp')).toBe((600 / (5000 - 768)).toFixed(4));
-      expect(header?.style.getPropertyValue('--hc')).toBe('var(--aurora-violet)');
       expect(doc.querySelector('header nav a[aria-current="true"]')?.getAttribute('href')).toBe(
-        '/#journey',
+        '/#projects',
       );
     } finally {
       Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
     }
+  });
+
+  it('marks no entry while the questions are read, which have none', async () => {
+    vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(5000);
+    const faq: { id: string; question: string; answer: string }[] = [
+      { id: 'one', question: 'Une question ?', answer: 'Une réponse.' },
+    ];
+    serveProject({ faq });
+    const harness: RouterTestingHarness = await RouterTestingHarness.create('/');
+    const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
+    const section = (id: string): HTMLElement => {
+      const element: HTMLElement | null = doc.getElementById(id);
+      if (!element) throw new Error(`${id} section missing`);
+      return element;
+    };
+    const scroll = async (): Promise<void> => {
+      window.dispatchEvent(new Event('scroll'));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await harness.fixture.whenStable();
+    };
+    const current = (): (string | null)[] =>
+      [...doc.querySelectorAll('header a[aria-current="true"]')].map((link: Element) =>
+        link.getAttribute('href'),
+      );
+
+    const projects: MockInstance<() => DOMRect> = vi
+      .spyOn(section('projects'), 'getBoundingClientRect')
+      .mockReturnValue({ top: 200, bottom: 900 } as DOMRect);
+    await scroll();
+    expect(current()).toEqual(['/#projects']);
+
+    projects.mockReturnValue({ top: -900, bottom: -200 } as DOMRect);
+    vi.spyOn(section('faq'), 'getBoundingClientRect').mockReturnValue({
+      top: 200,
+      bottom: 900,
+    } as DOMRect);
+    await scroll();
+    expect(current()).toEqual([]);
   });
 
   it('closes the mobile menu once the window reaches the desktop layout', async () => {
@@ -589,14 +691,18 @@ describe('admin area', () => {
       'projects',
       'projects/:id',
       'articles',
+      'skills',
       'experiences',
       'education',
       'faq',
+      'site',
       'information',
       'legal',
       'maintenance',
       'messages',
+      'mails',
       'security',
+      '**',
     ]);
     // The dashboard is the administration's landing page.
     expect(children[0]?.redirectTo).toBe('dashboard');

@@ -296,7 +296,7 @@ export abstract class ComboboxBase<I extends ComboboxItem> {
    * Combines shared field interaction styles with caller-provided classes.
    */
   protected readonly fieldClasses: Signal<string> = computed<string>(() =>
-    cn('pr-10 aria-expanded:border-accent/55 aria-expanded:hover:border-accent/55', this.class()),
+    cn('pr-10 aria-expanded:border-accent/80 aria-expanded:hover:border-accent/80', this.class()),
   );
   // #endregion
 

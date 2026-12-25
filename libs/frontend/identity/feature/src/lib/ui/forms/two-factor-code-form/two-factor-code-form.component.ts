@@ -5,10 +5,12 @@ import {
   type WritableSignal,
   ChangeDetectionStrategy,
   Component,
+  afterNextRender,
   computed,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import {
   type FieldTree,
@@ -27,9 +29,9 @@ import {
   InputOtpGroupDirective,
   InputOtpSeparatorComponent,
   InputOtpSlotComponent,
-  KbdHintComponent,
+  KbdDirective,
 } from '@vfortin/ui';
-import { ESCAPE_KEYS } from '@internal/identity-web-feature/lib/constants/dialog-keys.constants';
+import { ESCAPE_KEY } from '@internal/identity-web-feature/lib/constants/dialog-keys.constants';
 import type { TwoFactorCodeFormValues } from '@internal/identity-web-feature/lib/ui/forms/two-factor-code-form/models/two-factor-code-form-values.model';
 
 /**
@@ -38,7 +40,8 @@ import type { TwoFactorCodeFormValues } from '@internal/identity-web-feature/lib
  *
  * @description
  * Last enrollment step (D17): the six-digit code generated from the pending secret, which activates
- * it. The page's refusal (`codeError`) stays on the field until the code is edited.
+ * it. It replaces the password step in the open dialog, so it takes the focus when it appears. The
+ * page's refusal (`codeError`) stays on the field until the code is edited.
  */
 @Component({
   selector: 'identity-two-factor-code-form',
@@ -51,7 +54,7 @@ import type { TwoFactorCodeFormValues } from '@internal/identity-web-feature/lib
     InputOtpGroupDirective,
     InputOtpSeparatorComponent,
     InputOtpSlotComponent,
-    KbdHintComponent,
+    KbdDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './two-factor-code-form.component.html',
@@ -104,15 +107,26 @@ export class TwoFactorCodeFormComponent {
   public readonly cancelled: OutputEmitterRef<void> = output<void>();
 
   /**
-   * Property escapeKeys
+   * Property otp
    * @readonly
    *
    * @description
-   * Key cap of the footer's cancel hint.
+   * Code field, focused when the step appears.
    *
-   * @type {readonly string[]}
+   * @type {Signal<InputOtpComponent>}
    */
-  protected readonly escapeKeys: readonly string[] = ESCAPE_KEYS;
+  private readonly otp: Signal<InputOtpComponent> = viewChild.required(InputOtpComponent);
+
+  /**
+   * Property escapeKey
+   * @readonly
+   *
+   * @description
+   * Key cap of the cancelling button.
+   *
+   * @type {string}
+   */
+  protected readonly escapeKey: string = ESCAPE_KEY;
 
   /**
    * Property sent
@@ -171,6 +185,19 @@ export class TwoFactorCodeFormComponent {
   protected readonly error: Signal<string | null> = computed<string | null>(() =>
     this.codeForm.totp().touched() ? (this.codeForm.totp().errors()[0]?.message ?? null) : null,
   );
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Focuses the code field once the step is rendered.
+   */
+  public constructor() {
+    afterNextRender(() => this.otp().focus());
+  }
   // #endregion
 
   // #region Methods

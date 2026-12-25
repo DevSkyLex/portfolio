@@ -8,7 +8,7 @@ import type { AdminShortcutGroup } from '@internal/web-shell/lib/admin/layouts/a
  * @description
  * Shortcuts of the administration (D36), grouped by area: the palette, this help and the sidebar
  * toggle in the layout, saving in the project editor, the article editor's formatting (its toolbar
- * tooltips), moving through the inbox and archiving (a message is marked read by being shown).
+ * tooltips), moving through the inbox, answering and archiving (a message is marked read by being shown).
  * `ADMIN_MODIFIER` stands for the platform modifier; the dialog spells the caps with
  * `ModifierKeyService.caps` (`⌘ ⌥ ⇧` on Apple platforms) and the spoken words alike; `Shift` is
  * the canonical shift token, shown as the locale's cap (`Maj` in French). Labels are localized
@@ -124,6 +124,7 @@ export const ADMIN_SHORTCUT_GROUPS: readonly AdminShortcutGroup[] = [
         combos: [['J'], ['K']],
         spoken: $localize`:@@admin.shell.shortcuts.spoken.jOrK:J ou K`,
       },
+      { label: $localize`:@@admin.shell.shortcuts.reply:Répondre`, combos: [['R']], spoken: 'R' },
       { label: $localize`:@@admin.shell.shortcuts.archive:Archiver`, combos: [['E']], spoken: 'E' },
     ],
   },

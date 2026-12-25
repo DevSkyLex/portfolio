@@ -1,5 +1,6 @@
 import { lockContentRevision } from '@internal/content-adapters-out/lib/persistence/repositories/publication/publication-lock';
 import {
+  type ArticleListRepository,
   type ContentRepositories,
   type ContentUnitOfWork,
   type ArticleRepository,
@@ -10,6 +11,7 @@ import type {
   LocalizedText,
   LocalizedTextProps,
   Article,
+  ArticleCoverImage,
   LocalizedArticleBody,
   ArticleProps,
   PublicationKind,
@@ -22,11 +24,21 @@ import type {
 import { toArticle } from '@internal/content-adapters-out/lib/persistence/mappers/content/content.mappers';
 import { DrizzleMediaRepository } from '@internal/content-adapters-out/lib/persistence/repositories/media/drizzle-media.repository';
 import {
+  type CoverImageColumn,
+  articleList,
   contentRevision,
   projects,
   siteBuildRequests,
   publicationState,
 } from '@internal/content-adapters-out/lib/persistence/schema/content.schema';
+
+/**
+ * Constant ARTICLE_LIST_ID
+ *
+ * @description
+ * Identifier of the singleton list row.
+ */
+const ARTICLE_LIST_ID: number = 1;
 
 /**
  * Constant props
@@ -35,6 +47,20 @@ import {
  * Converts normalized localized text back to the JSON representation stored in PostgreSQL.
  */
 const props = (text: LocalizedText): LocalizedTextProps => text.toProps();
+
+/**
+ * Function coverImage
+ *
+ * @description
+ * Stored form of one picture of a cover, leaving out an absent English alternative text.
+ *
+ * @param {ArticleCoverImage} image - Domain picture.
+ * @returns {CoverImageColumn} Column value.
+ */
+function coverImage(image: ArticleCoverImage): CoverImageColumn {
+  const { fr, en } = image.alt;
+  return { media: image.media, alt: en === undefined ? { fr } : { fr, en } };
+}
 
 /**
  * Function editableColumns
@@ -79,11 +105,8 @@ function editableColumns(
       p.cover === null
         ? null
         : {
-            media: p.cover.media,
-            alt:
-              p.cover.alt.en === undefined
-                ? { fr: p.cover.alt.fr }
-                : { fr: p.cover.alt.fr, en: p.cover.alt.en },
+            ...coverImage(p.cover),
+            ...(p.cover.phone == null ? {} : { phone: coverImage(p.cover.phone) }),
           },
     // Texts and keywords live in separate columns (migration 0005).
     seo: seoTexts,
@@ -195,6 +218,131 @@ export class DrizzleArticleRepository implements ArticleRepository {
       version: p.version,
       ...editableColumns(project),
     });
+  }
+
+  /**
+   * Method delete
+   * @method delete
+   *
+   * @description
+   * Deletes the row where the expected version matches.
+   *
+   * @param {string} id - Article identifier.
+   * @param {number} expectedVersion - Version read before deleting.
+   * @returns {Promise<void>} Completion after the delete.
+   */
+  public async delete(id: string, expectedVersion: number): Promise<void> {
+    const deleted: { id: string }[] = await this.db
+      .delete(projects)
+      .where(and(eq(projects.id, id), eq(projects.version, expectedVersion)))
+      .returning({ id: projects.id });
+    if (deleted.length === 0) {
+      throw new VersionMismatchError();
+    }
+  }
+
+  /**
+   * Method move
+   * @method move
+   *
+   * @description
+   * Writes the `position` column of the supplied publications.
+   *
+   * @param {readonly Article[]} moved - Moved aggregates.
+   * @returns {Promise<void>} Completion after the updates.
+   */
+  public async move(moved: readonly Article[]): Promise<void> {
+    for (const project of moved) {
+      await this.db
+        .update(projects)
+        .set({ position: project.position })
+        .where(eq(projects.id, project.id));
+    }
+  }
+  // #endregion
+}
+
+/**
+ * Class DrizzleArticleListRepository
+ * @class DrizzleArticleListRepository
+ *
+ * @description
+ * List version over the singleton row of `content.article_list`, created on first bump.
+ */
+export class DrizzleArticleListRepository implements ArticleListRepository {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Receives the database or transaction handle.
+   *
+   * @param {ContentDatabase} db - Typed Drizzle database.
+   */
+  public constructor(private readonly db: ContentDatabase) {}
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method version
+   * @method version
+   *
+   * @description
+   * Reads the list version; a missing row reads as 1, the version `bump` starts from.
+   *
+   * @returns {Promise<number>} List version.
+   */
+  public async version(): Promise<number> {
+    const [row] = await this.db
+      .select({ version: articleList.version })
+      .from(articleList)
+      .where(eq(articleList.id, ARTICLE_LIST_ID));
+    return row?.version ?? 1;
+  }
+
+  /**
+   * Method bump
+   * @method bump
+   *
+   * @description
+   * Increments the version with an upsert (a missing row counts as version 1), which row-locks the
+   * list until commit; with `expectedVersion`, a plain conditional update instead.
+   *
+   * @param {number | null} expectedVersion - Version read by the client, or `null`.
+   * @returns {Promise<number>} New list version.
+   */
+  public async bump(expectedVersion: number | null): Promise<number> {
+    if (expectedVersion === null) {
+      const [row] = await this.db
+        .insert(articleList)
+        .values({ id: ARTICLE_LIST_ID, version: 2 })
+        .onConflictDoUpdate({
+          target: articleList.id,
+          set: { version: sql`${articleList.version} + 1` },
+        })
+        .returning({ version: articleList.version });
+      return row?.version ?? 2;
+    }
+    const [row] = await this.db
+      .update(articleList)
+      .set({ version: sql`${articleList.version} + 1` })
+      .where(and(eq(articleList.id, ARTICLE_LIST_ID), eq(articleList.version, expectedVersion)))
+      .returning({ version: articleList.version });
+    if (row !== undefined) return row.version;
+    // A missing row reads as version 1: create it at 2, unless a concurrent writer just did.
+    const created: { version: number }[] =
+      expectedVersion === 1
+        ? await this.db
+            .insert(articleList)
+            .values({ id: ARTICLE_LIST_ID, version: 2 })
+            .onConflictDoNothing()
+            .returning({ version: articleList.version })
+        : [];
+    if (created[0] === undefined) {
+      throw new VersionMismatchError('The list changed in the meantime; reload it.');
+    }
+    return created[0].version;
   }
   // #endregion
 }
@@ -360,7 +508,7 @@ export class DrizzleSiteBuildRequestRepository implements SiteBuildRequestReposi
  * @class DrizzleContentUnitOfWork
  *
  * @description
- * Runs project, media and revision changes in one transaction.
+ * Runs project, list, media and revision changes in one transaction.
  */
 export class DrizzleContentUnitOfWork implements ContentUnitOfWork {
   // #region Constructor
@@ -394,6 +542,7 @@ export class DrizzleContentUnitOfWork implements ContentUnitOfWork {
       await lockContentRevision(tx);
       return work({
         projects: new DrizzleArticleRepository(tx),
+        lists: new DrizzleArticleListRepository(tx),
         buildRequests: new DrizzleSiteBuildRequestRepository(tx),
         media: new DrizzleMediaRepository(tx),
       });

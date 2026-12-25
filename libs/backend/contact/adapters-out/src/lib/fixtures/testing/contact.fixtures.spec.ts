@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { fileURLToPath } from 'node:url';
 import {
   CONTACT_MESSAGE_FIXTURES,
+  CONTACT_REPLY_FIXTURES,
   loadContactFixtures,
 } from '@internal/contact-adapters-out/lib/fixtures/contact.fixtures';
 import {
@@ -12,6 +13,7 @@ import {
 import {
   messages,
   notificationJobs,
+  replies,
 } from '@internal/contact-adapters-out/lib/persistence/schema/contact.schema';
 
 /**
@@ -48,7 +50,7 @@ describe('loadContactFixtures', (): void => {
     await handle.close();
   });
 
-  it('fills the inbox, dated from now, without notification job', async (): Promise<void> => {
+  it('fills the inbox, dated from now, with no mail to send', async (): Promise<void> => {
     expect(await loadContactFixtures(handle.db, NOW)).toBe(CONTACT_MESSAGE_FIXTURES.length);
     const rows: (typeof messages.$inferSelect)[] = await handle.db.select().from(messages);
     expect(rows).toHaveLength(6);
@@ -60,7 +62,12 @@ describe('loadContactFixtures', (): void => {
     );
     expect(newest?.receivedAt.toISOString()).toBe('2026-11-06T09:00:00.000Z');
     expect(newest?.purgeAt.toISOString()).toBe('2029-11-06T09:00:00.000Z');
-    expect(await handle.db.select().from(notificationJobs)).toEqual([]);
+    const jobs: (typeof notificationJobs.$inferSelect)[] = await handle.db
+      .select()
+      .from(notificationJobs);
+    expect(jobs.map((job): string => job.status).sort()).toEqual(['failed', 'sent', 'sent']);
+    expect(jobs.every((job): boolean => job.status !== 'failed' || job.mail !== null)).toBe(true);
+    expect(rows.filter((row): boolean => row.answeredAt !== null)).toHaveLength(3);
   });
 
   it('resets a fixture message changed since, and keeps the other messages', async (): Promise<void> => {
@@ -74,5 +81,6 @@ describe('loadContactFixtures', (): void => {
     const [row] = await handle.db.select().from(messages).where(eq(messages.id, id));
     expect(row).toMatchObject({ status: 'received', version: 1 });
     expect(await handle.db.select().from(messages)).toHaveLength(6);
+    expect(await handle.db.select().from(replies)).toHaveLength(CONTACT_REPLY_FIXTURES.length);
   });
 });

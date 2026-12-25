@@ -1,7 +1,10 @@
 import { HttpStatus } from '@nestjs/common';
 import type { ProblemMapper } from '@vfortin/backend-http';
 import {
+  ArticlePublishedError,
   CoverNotImageError,
+  CvNotDocumentError,
+  FigureNotVisualError,
   MediaMissingError,
   ManualPublicationDisabledError,
   MediaNotFoundError,
@@ -28,6 +31,7 @@ const FIELD_ERROR_CODES: ReadonlySet<string> = new Set<string>([
   'content.timeline-order-invalid',
   'content.faq-entry-incomplete',
   'content.faq-order-invalid',
+  'content.article-order-invalid',
   'content.profile-incomplete',
   'content.legal-document-incomplete',
 ]);
@@ -53,6 +57,9 @@ export const contentProblemMapper: ProblemMapper = (
       code: exception.code,
       title: exception.message,
     };
+  }
+  if (exception instanceof ArticlePublishedError) {
+    return { status: HttpStatus.CONFLICT, code: exception.code, title: exception.message };
   }
   if (exception instanceof SeoRefreshTooSoonError) {
     // The controller has set `Retry-After`; `details` carries the same time in ISO form.
@@ -89,6 +96,8 @@ export const contentProblemMapper: ProblemMapper = (
   if (
     exception instanceof MediaNotFoundError ||
     exception instanceof CoverNotImageError ||
+    exception instanceof CvNotDocumentError ||
+    exception instanceof FigureNotVisualError ||
     exception instanceof DomainError
   ) {
     return {

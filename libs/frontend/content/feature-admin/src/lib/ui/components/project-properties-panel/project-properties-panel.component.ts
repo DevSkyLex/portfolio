@@ -10,10 +10,8 @@ import {
   type TemplateRef,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { NgIcon } from '@ng-icons/core';
-import { lucideCircleCheck, lucideTriangleAlert } from '@ng-icons/lucide';
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
-import { BadgeDirective } from '@vfortin/ui';
+import { BadgeDirective, TileDirective } from '@vfortin/ui';
 import { missingLabel } from '@internal/content-web-feature-admin/lib/utils/missing-label/missing-label.utils';
 import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils/project-public-path/project-public-path.utils';
 
@@ -22,20 +20,19 @@ import { projectPublicPath } from '@internal/content-web-feature-admin/lib/utils
  * @class ProjectPropertiesPanelComponent
  *
  * @description
- * Properties of the edited project (D36): publication status, version, public address and
- * completeness with readable field names, with the D37 status colours, then the shared settings the
- * project form hands over as a template (cover, site, technologies, home-page feature), still bound to
- * that form. The page shows it in the column beside the editor on wide screens and in a right sheet
- * below 1180 px. Status and completeness use the list's terms ("Publié" / "Brouillon", "Complet" /
- * "N à compléter") and the address, the public page in the admin's language, wraps. Every row,
- * settings included, keeps one 88 px label column, from the 280 px of the sheet and the narrowest
- * panel to the widest panel.
+ * Properties of the edited project (D36): the shared settings the project form hands over as a
+ * template (cover, phone capture, period, site, home-page feature), still bound to that form, then the
+ * facts as quiet label and value rows on a last tile: public address, version and completeness, with the readable
+ * names of the fields to complete. The page shows it in the column beside the editor on wide screens
+ * and in a right sheet below 1180 px; the publication status is in the page header. The completeness
+ * uses the list's terms ("Complet" / "N à compléter") and the address, the public page in the admin's
+ * language, wraps.
  */
 @Component({
   selector: 'content-project-properties-panel',
-  imports: [BadgeDirective, NgIcon, NgTemplateOutlet],
+  imports: [BadgeDirective, NgTemplateOutlet, TileDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-6' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './project-properties-panel.component.html',
 })
 export class ProjectPropertiesPanelComponent {
@@ -56,7 +53,7 @@ export class ProjectPropertiesPanelComponent {
    * @readonly
    *
    * @description
-   * Shared settings of the project form, rendered under the properties; `null` before the form exists
+   * Shared settings of the project form, rendered above the facts; `null` before the form exists
    * or where another panel already shows them, so that their fields render once.
    *
    * @type {InputSignal<TemplateRef<unknown> | null>}
@@ -106,20 +103,5 @@ export class ProjectPropertiesPanelComponent {
   protected readonly pathSegments: Signal<readonly string[]> = computed<readonly string[]>(
     (): readonly string[] => this.path().split(/(?=\/)/),
   );
-
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Lucide icons of the completeness row.
-   */
-  protected readonly icons: {
-    readonly complete: typeof lucideCircleCheck;
-    readonly missing: typeof lucideTriangleAlert;
-  } = {
-    complete: lucideCircleCheck,
-    missing: lucideTriangleAlert,
-  } as const;
   // #endregion
 }

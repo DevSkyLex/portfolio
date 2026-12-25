@@ -1,5 +1,5 @@
 import type { Subscription } from 'rxjs';
-import { DOCUMENT } from '@angular/common';
+import { DOCUMENT, Location } from '@angular/common';
 import {
   type Signal,
   type WritableSignal,
@@ -10,16 +10,14 @@ import {
   LOCALE_ID,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
-import { flagFr, flagGb } from '@ng-icons/flag-icons';
 import {
-  lucideArrowRight,
   lucideConstruction,
-  lucideMail,
   lucideMenu,
   lucideMonitor,
   lucideMoon,
@@ -29,37 +27,43 @@ import {
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   PageSeoService,
+  SiteCopyService,
   SiteLinksService,
   SiteSectionsService,
 } from '@vfortin/content-web-data-access';
 import {
-  type DecoGlyph,
   ButtonDirective,
-  DecoComponent,
   MenuSelectComponent,
   MenuSelectIconDirective,
   type MenuSelectOption,
-  SECTION_FX_CONTENT,
-  SectionFxDirective,
-  ToastService,
+  ProfileIconComponent,
+  RevealDirective,
   ToasterComponent,
+  ToastService,
+  bindPunctuation,
 } from '@vfortin/ui';
 import {
   SPY_BOTTOM,
   SPY_TOP,
 } from '@internal/web-shell/lib/layout/site-layout/constants/scroll-spy.constants';
 import { SITE_DESCRIPTION } from '@internal/web-shell/lib/layout/site-layout/constants/site-description.constants';
-import { FOOTER_GLYPHS } from '@internal/web-shell/lib/layout/site-layout/constants/footer-glyphs.constants';
 import type { Language } from '@internal/web-shell/lib/layout/site-layout/models/language/language.type';
 import { MaintenancePreviewService } from '@internal/web-shell/lib/maintenance-preview/maintenance-preview.service';
 import type { NavItem } from '@internal/web-shell/lib/layout/site-layout/models/nav-item/nav-item.interface';
 import { leafRoute } from '@internal/web-shell/lib/layout/site-layout/utils/leaf-route/leaf-route.utils';
+import { leavesPhoneHeader } from '@internal/web-shell/lib/layout/site-layout/utils/phone-action/phone-action.utils';
 import { ConsentService } from '@internal/web-shell/lib/consent/consent.service';
 import { ConsentBannerComponent } from '@internal/web-shell/lib/layout/site-layout/components/consent-banner/consent-banner.component';
-import { ProfileIconComponent } from '@internal/web-shell/lib/layout/site-layout/components/profile-icon/profile-icon.component';
+import { SiteNavComponent } from '@internal/web-shell/lib/layout/site-layout/components/site-nav/site-nav.component';
 import { SiteLogoComponent } from '@internal/web-shell/lib/layout/site-layout/components/site-logo/site-logo.component';
+import { AccessibilityService } from '@internal/web-shell/lib/accessibility/accessibility.service';
+import { AccessibilityPanelComponent } from '@internal/web-shell/lib/layout/site-layout/components/accessibility-panel/accessibility-panel.component';
+import { THEME_OPTIONS } from '@internal/web-shell/lib/theme/constants/theme.constants';
 import type { ThemeMode } from '@internal/web-shell/lib/theme/models/theme-mode/theme-mode.type';
 import { ThemeService } from '@internal/web-shell/lib/theme/theme.service';
+
+/** Letters of the entries and of the action that the header holds on one line from 64rem; those of the site make 57. */
+const HEADER_LETTERS: number = 78;
 
 /**
  * Component SiteLayoutComponent
@@ -67,34 +71,36 @@ import { ThemeService } from '@internal/web-shell/lib/theme/theme.service';
  *
  * @description
  * Provides the public site header, responsive navigation, routed content, and footer. It tracks the
- * active section and scroll progress, while routes marked with minimal footer data retain only the © band.
+ * active section; routes marked with minimal footer data fill the window, the footer at its bottom.
  * After hydration it reads the cookie choice; the consent banner is a deferred block loaded only when
  * a choice is needed or « Gérer les cookies » is used (D48), so prerendered pages never contain it.
  */
 @Component({
   selector: 'app-site-layout',
   imports: [
+    AccessibilityPanelComponent,
     ButtonDirective,
     ConsentBannerComponent,
-    DecoComponent,
     MenuSelectComponent,
     MenuSelectIconDirective,
     NgIcon,
     ProfileIconComponent,
+    RevealDirective,
     RouterLink,
     RouterLinkActive,
     RouterOutlet,
-    SectionFxDirective,
     SiteLogoComponent,
+    SiteNavComponent,
     ToasterComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site-layout.component.html',
   host: {
     id: 'top',
-    // Page container (mockup .ob-cq): breakpoints follow its width, the scrollbar excluded.
-    class: '@container',
-    '[class]': "minimal() ? 'flex min-h-screen flex-col' : 'block'",
+    // Page container (mockup .ob-cq): breakpoints follow its width, the scrollbar excluded. `block` stays out of the
+    // binding: hydration writes the static classes first, and the page would be laid out inline for a moment.
+    class: '@container block',
+    '[class]': "minimal() ? 'flex min-h-screen flex-col' : ''",
   },
 })
 export class SiteLayoutComponent {
@@ -104,68 +110,86 @@ export class SiteLayoutComponent {
    * @readonly
    *
    * @description
-   * Optional home sections the content snapshot fills, none on a page rendered without it.
+   * Sections that the home page renders, in its order, the projects alone on a page rendered without the snapshot.
    *
    * @type {SiteSectionsService}
    */
   private readonly sections: SiteSectionsService = inject<SiteSectionsService>(SiteSectionsService);
 
+  /** Texts of the owner (D61); a missing one leaves the text of the site. */
+  private readonly copy: SiteCopyService = inject<SiteCopyService>(SiteCopyService);
+
   /**
-   * Property nav
+   * Property homeSections
    * @readonly
    *
    * @description
-   * Localized sections of the home page and the hue underlining the current one in the header, in page
-   * order, every one an anchor followed by the scroll spy; the FAQ is listed only while the snapshot
-   * holds a question (its section renders nothing otherwise). The header splits them: the sections,
-   * then the articles page, then the contact as its action.
+   * Entries of the sections of the home page, in its order, every one an anchor followed by the scroll spy. The
+   * questions have no entry: the footer links to their page. The articles page comes after them, then the contact.
    *
    * @type {Signal<readonly NavItem[]>}
    */
-  protected readonly nav: Signal<readonly NavItem[]> = computed<readonly NavItem[]>(
+  protected readonly homeSections: Signal<readonly NavItem[]> = computed<readonly NavItem[]>(
     (): readonly NavItem[] => {
-      const optional: readonly string[] = this.sections.optional();
-      return [
-        {
-          fragment: 'projects',
-          label: $localize`:@@nav.projects:Projets`,
-          hue: 'var(--aurora-pink)',
-        },
-        {
-          fragment: 'journey',
-          label: $localize`:@@nav.timeline:Parcours`,
-          hue: 'var(--aurora-violet)',
-        },
-        {
-          fragment: 'skills',
-          label: $localize`:@@nav.skills:Compétences`,
-          hue: 'var(--aurora-blue)',
-        },
-        {
-          fragment: 'faq',
-          label: $localize`:@@nav.faq:FAQ`,
-          hue: 'var(--aurora-blue)',
-          optional: true,
-        },
-        {
-          fragment: 'contact',
-          label: $localize`:@@nav.contact:Contact`,
-          hue: 'var(--aurora-cyan)',
-        },
-      ].filter((item: NavItem): boolean => !item.optional || optional.includes(item.fragment));
+      const labels: Readonly<Partial<Record<string, string>>> = {
+        projects: $localize`:@@nav.projects:Projets`,
+        skills: $localize`:@@nav.work:Ce que je fais`,
+        about: $localize`:@@nav.about:À propos`,
+        journey: $localize`:@@nav.timeline:Parcours`,
+      };
+      return this.sections.optional().flatMap((fragment): readonly NavItem[] => {
+        const label: string | undefined = labels[fragment];
+        return label === undefined
+          ? []
+          : [{ fragment, label: bindPunctuation(this.copy.section(fragment).menu ?? label) }];
+      });
     },
   );
 
-  /** Sections of the home page listed before the articles page: every one but the contact. */
-  protected readonly homeSections: Signal<readonly NavItem[]> = computed<readonly NavItem[]>(
-    (): readonly NavItem[] =>
-      this.nav().filter((item: NavItem): boolean => item.fragment !== 'contact'),
+  /** Entry of the contact section, the last one of the menu. */
+  protected readonly contact: Signal<NavItem> = computed<NavItem>((): NavItem => ({
+    fragment: 'contact',
+    label: bindPunctuation(this.copy.section('contact').menu ?? $localize`:@@nav.contact:Contact`),
+  }));
+
+  /** Label of the action of the header, the one of the hero. */
+  protected readonly contactAction: Signal<string> = computed<string>((): string =>
+    bindPunctuation(this.copy.text('hero.contact') ?? $localize`:@@hero.contact:Me contacter`),
   );
 
-  /** The contact section, the last entry of every navigation and the header's action. */
-  protected readonly contact: Signal<NavItem | undefined> = computed<NavItem | undefined>(
-    (): NavItem | undefined =>
-      this.nav().find((item: NavItem): boolean => item.fragment === 'contact'),
+  /** Whether that action leaves the header of a phone, where the menu lists the contact too. */
+  protected readonly longAction: Signal<boolean> = computed<boolean>((): boolean =>
+    leavesPhoneHeader(this.contactAction()),
+  );
+
+  /** Whether the header folds its entries into the menu under 78rem, rather than 64rem: from there the longest names fit. */
+  protected readonly longNames: Signal<boolean> = computed<boolean>((): boolean => {
+    const names: readonly string[] = [
+      ...this.homeSections().map(({ label }: NavItem): string => label),
+      this.articlesLabel,
+      this.contactAction(),
+    ];
+    return names.join('').length > HEADER_LETTERS;
+  });
+
+  /** Whether the owner renamed an entry or the action: under wider letters of the reader, a second line may be needed. */
+  protected readonly renamed: Signal<boolean> = computed<boolean>(
+    (): boolean =>
+      this.copy.text('hero.contact') !== null ||
+      this.copy.settings().sections.some(({ menu }): boolean => menu !== null),
+  );
+
+  /** Whether the questions have a page to link to, even while the owner hides them on the home page. */
+  protected readonly hasFaq: Signal<boolean> = this.sections.faqPage;
+
+  /** Name that the owner gave to the link to that page, `null` for the one of the site. */
+  protected readonly faqName: Signal<string | null> = computed<string | null>(
+    (): string | null => this.copy.section('faq').menu,
+  );
+
+  /** Label of that link. */
+  protected readonly faqLabel: Signal<string> = computed<string>((): string =>
+    bindPunctuation(this.faqName() ?? $localize`:@@nav.faq:FAQ`),
   );
 
   /** Label of the articles page, the one entry of the navigation that is a page of its own (D58). */
@@ -176,8 +200,8 @@ export class SiteLayoutComponent {
    * @readonly
    *
    * @description
-   * Public links of the content snapshot (e-mail in the menu and the footer, profiles in its
-   * « Ailleurs » column), empty on a page rendered without the snapshot (error pages).
+   * Public links of the content snapshot (e-mail and profiles, in the mobile menu), empty on a page
+   * rendered without the snapshot (error pages).
    *
    * @type {SiteLinksService}
    */
@@ -192,24 +216,16 @@ export class SiteLayoutComponent {
    * @readonly
    *
    * @description
-   * Icon registry for navigation, contact links and language flags.
+   * Icons of the menu buttons and of the maintenance preview.
    */
   protected readonly icons: {
-    readonly arrow: typeof lucideArrowRight;
     readonly maintenance: typeof lucideConstruction;
     readonly menu: typeof lucideMenu;
     readonly close: typeof lucideX;
-    readonly mail: typeof lucideMail;
-    readonly flagFr: typeof flagFr;
-    readonly flagGb: typeof flagGb;
   } = {
-    arrow: lucideArrowRight,
     maintenance: lucideConstruction,
     menu: lucideMenu,
     close: lucideX,
-    mail: lucideMail,
-    flagFr,
-    flagGb,
   } as const;
 
   /**
@@ -250,57 +266,27 @@ export class SiteLayoutComponent {
    *
    * @type {readonly MenuSelectOption<ThemeMode>[]}
    */
-  protected readonly themes: readonly MenuSelectOption<ThemeMode>[] = [
-    { value: 'system', label: $localize`:@@layout.themeSystem:Système` },
-    { value: 'dark', label: $localize`:@@layout.themeDark:Sombre` },
-    { value: 'light', label: $localize`:@@layout.themeLight:Clair` },
-  ];
+  protected readonly themes: readonly MenuSelectOption<ThemeMode>[] = THEME_OPTIONS;
 
-  /**
-   * Property footerGlyphs
-   * @readonly
-   *
-   * @description
-   * Decorative footer glyphs positioned in the page margins.
-   *
-   * @type {readonly DecoGlyph[]}
-   */
-  protected readonly footerGlyphs: readonly DecoGlyph[] = FOOTER_GLYPHS;
+  /** Classes of the mobile menu links, closer to each other in a short window: the whole menu shows without a scroll. */
+  protected readonly menuLink: string =
+    'flex min-h-[clamp(3rem,7.2svh,3.5rem)] items-center font-display text-[1.75rem]/9 font-semibold tracking-[-0.03em] text-fg';
 
-  /**
-   * Property sectionFx
-   * @readonly
-   *
-   * @description
-   * Shared section effect configuration applied to the public site layout.
-   *
-   * @type {typeof SECTION_FX_CONTENT}
-   */
-  protected readonly sectionFx: typeof SECTION_FX_CONTENT = SECTION_FX_CONTENT;
+  /** Classes of the frame of the language and of the theme, in the mobile menu. */
+  protected readonly menuToggles: string =
+    'flex flex-wrap rounded-[1.375rem] border border-border-control p-[3px]';
 
-  /**
-   * Property link
-   * @readonly
-   *
-   * @description
-   * Shared visual classes for footer links.
-   *
-   * @type {string}
-   */
+  /** Classes of their options: equal parts, on several lines when the text is too large for one. */
+  protected readonly menuToggle: string =
+    'inline-flex h-9 min-w-fit flex-1 cursor-pointer items-center justify-center rounded-full px-4 text-[0.875rem]/5 font-medium text-fg-muted transition-colors duration-(--dur-pop) ease-orbit hover:text-fg aria-pressed:bg-surface-selected aria-pressed:text-fg motion-reduce:transition-none';
+
+  /** Classes of the names that the owner wrote: a long word is cut, with a hyphen where the reader made the letters larger. */
+  protected readonly ownerName: string =
+    'wrap-anywhere in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
+
+  /** Classes of the footer links, tall enough for a finger. */
   protected readonly link: string =
-    'inline-flex min-h-9 items-center text-[15px]/5 text-fg-muted transition-colors duration-(--dur-pop) ease-orbit hover:text-fg focus-visible:text-fg';
-
-  /**
-   * Property bandLink
-   * @readonly
-   *
-   * @description
-   * Compact visual classes for links in the © band.
-   *
-   * @type {string}
-   */
-  protected readonly bandLink: string =
-    'inline-flex min-h-11 items-center text-[13px]/5 text-fg-muted transition-colors duration-(--dur-pop) ease-orbit hover:text-fg focus-visible:text-fg';
+    'inline-flex min-h-8 items-center rounded-xs transition-colors duration-(--dur-pop) ease-orbit hover:text-fg aria-[current=page]:text-fg motion-reduce:transition-none';
 
   /**
    * Property theme
@@ -325,6 +311,10 @@ export class SiteLayoutComponent {
    */
   protected readonly consent: ConsentService = inject<ConsentService>(ConsentService);
 
+  /** Settings of the reader (D60): the footer, the menu and the second skip link open their panel. */
+  protected readonly accessibility: AccessibilityService =
+    inject<AccessibilityService>(AccessibilityService);
+
   /**
    * Property toasts
    * @readonly
@@ -343,7 +333,7 @@ export class SiteLayoutComponent {
    * @description
    * Whether a toast has been shown: the toaster is a deferred block loaded with the first one, so it
    * stays out of the initial bundle. It sits here, outside the sections, because a transformed ancestor
-   * (their reveal and section effects) would turn its fixed position into a scrolling one.
+   * (a reveal in progress) would turn its fixed position into a scrolling one.
    *
    * @type {Signal<boolean>}
    */
@@ -367,7 +357,7 @@ export class SiteLayoutComponent {
    * @readonly
    *
    * @description
-   * Whether the active page requests the compact footer used by error routes.
+   * Whether the active page fills the window on its own, as the error pages do.
    *
    * @type {WritableSignal<boolean>}
    */
@@ -378,22 +368,11 @@ export class SiteLayoutComponent {
    * @readonly
    *
    * @description
-   * Current year shown in the site's © band.
+   * Current year shown in the footer.
    *
    * @type {number}
    */
   protected readonly year: number = new Date().getFullYear();
-
-  /**
-   * Property scrolled
-   * @readonly
-   *
-   * @description
-   * Whether the scroll position is beyond the threshold for the compact header.
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  protected readonly scrolled: WritableSignal<boolean> = signal<boolean>(false);
 
   /**
    * Property active
@@ -416,18 +395,6 @@ export class SiteLayoutComponent {
    * @type {WritableSignal<boolean>}
    */
   protected readonly menuOpen: WritableSignal<boolean> = signal<boolean>(false);
-
-  /**
-   * Property header
-   * @readonly
-   *
-   * @description
-   * Required header element whose CSS variables track scroll progress and active section color.
-   *
-   * @type {Signal<ElementRef<HTMLElement>>}
-   */
-  private readonly header: Signal<ElementRef<HTMLElement>> =
-    viewChild.required<ElementRef<HTMLElement>>('header');
 
   /**
    * Property menu
@@ -474,6 +441,29 @@ export class SiteLayoutComponent {
    * @type {Router}
    */
   private readonly router: Router = inject<Router>(Router);
+
+  /**
+   * Property location
+   * @readonly
+   *
+   * @description
+   * Address of the page, which the skip link completes.
+   *
+   * @type {Location}
+   */
+  private readonly location: Location = inject<Location>(Location);
+
+  /**
+   * Property contentLink
+   * @readonly
+   *
+   * @description
+   * Address of the skip link: the page itself with its content as the fragment. With the application's `base`, a bare
+   * `#content` would open the home page.
+   *
+   * @type {WritableSignal<string>}
+   */
+  protected readonly contentLink: WritableSignal<string> = signal<string>(this.contentAddress());
   // #endregion
 
   // #region Constructor
@@ -486,16 +476,20 @@ export class SiteLayoutComponent {
    * listeners and subscriptions when the layout is destroyed.
    */
   public constructor() {
-    inject<PageSeoService>(PageSeoService).setSiteDescription(SITE_DESCRIPTION);
+    const seo: PageSeoService = inject<PageSeoService>(PageSeoService);
+    effect((): void =>
+      seo.setSiteDescription(this.copy.text('seo.home.description') ?? SITE_DESCRIPTION),
+    );
     const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
     const router: Router = this.router;
 
-    // Also on the server: the prerendered error pages carry the reduced footer.
-    const footer: Subscription = router.events.subscribe((event) => {
-      if (event instanceof NavigationEnd)
-        this.minimal.set(leafRoute(router.routerState.snapshot.root).data['footer'] === 'minimal');
+    // Also on the server: the prerendered error pages carry the reduced footer, and every page its own skip link.
+    const page: Subscription = router.events.subscribe((event) => {
+      if (!(event instanceof NavigationEnd)) return;
+      this.minimal.set(leafRoute(router.routerState.snapshot.root).data['footer'] === 'minimal');
+      this.contentLink.set(this.contentAddress());
     });
-    destroyRef.onDestroy(() => footer.unsubscribe());
+    destroyRef.onDestroy(() => page.unsubscribe());
     afterNextRender(() => {
       const view: (Window & typeof globalThis) | null = this.document.defaultView;
       if (!view) return;
@@ -517,27 +511,17 @@ export class SiteLayoutComponent {
        * Function update
        *
        * @description
-       * Recomputes header density, closes an open mobile dialog at desktop width, and updates section
-       * and page progress indicators from the current viewport state.
+       * Closes an open mobile dialog at desktop width and updates the current section.
        *
-       * @returns {void} Writes the derived scroll state to signals and header CSS properties.
+       * @returns {void} Writes the derived scroll state to signals.
        */
       const update = (): void => {
         frame = 0;
+        // The menu only exists while the header is folded: a modal left open on a wider window would block the page.
         const root: HTMLElement = this.document.documentElement;
-        const y: number = view.scrollY;
-        const max: number = root.scrollHeight - view.innerHeight;
-        this.scrolled.set(y > 8);
-
-        // The menu only exists below 1024px: a modal left open on a wider window would block the page.
-        if (this.document.documentElement.clientWidth >= 1024) this.closeMenu();
+        const rem: number = Number.parseFloat(view.getComputedStyle(root).fontSize) || 16;
+        if (root.clientWidth >= (this.longNames() ? 78 : 64) * rem) this.closeMenu();
         this.spy(view);
-        const style: CSSStyleDeclaration = this.header().nativeElement.style;
-        style.setProperty('--hp', max > 0 ? Math.min(1, Math.max(0, y / max)).toFixed(4) : '0');
-        const current: NavItem | undefined = this.nav().find(
-          (item) => item.fragment === this.active(),
-        );
-        style.setProperty('--hc', current?.hue ?? 'var(--fg-faint)');
       };
       const navigation: Subscription = router.events.subscribe((event) => {
         if (!(event instanceof NavigationEnd)) return;
@@ -560,6 +544,19 @@ export class SiteLayoutComponent {
   // #endregion
 
   // #region Methods
+  /**
+   * Method contentAddress
+   * @method contentAddress
+   *
+   * @description
+   * Address of the page in the window, with its content as the fragment.
+   *
+   * @returns {string} Path, query and `#content`.
+   */
+  private contentAddress(): string {
+    return `${this.location.prepareExternalUrl(this.location.path())}#content`;
+  }
+
   /**
    * Method switchLanguage
    * @method switchLanguage
@@ -606,6 +603,13 @@ export class SiteLayoutComponent {
     if (this.menuOpen()) this.menu().nativeElement.close();
   }
 
+  /** Opens the accessibility settings from the menu, which would cover them: the focus then goes back to its button. */
+  protected openAccessibility(): void {
+    this.closeMenu();
+    // The menu gives the focus back in its close event, after this task.
+    setTimeout((): void => this.accessibility.open(this.menuButton()?.nativeElement));
+  }
+
   /**
    * Method menuClosed
    * @method menuClosed
@@ -627,7 +631,9 @@ export class SiteLayoutComponent {
    *
    * @description
    * Updates the active navigation section when its element intersects the reading band. Elements are
-   * looked up on each scroll because deferred sections replace placeholders after hydration.
+   * looked up on each scroll because deferred sections replace placeholders after hydration. The
+   * questions are followed without an entry, so that no other link stays marked while they are read, and
+   * none is marked over the first screen.
    *
    * @param {Window} view - Browser window supplying viewport dimensions for the reading band.
    *
@@ -638,12 +644,23 @@ export class SiteLayoutComponent {
     if (root.scrollHeight <= view.innerHeight + 40) return;
     const top: number = view.innerHeight * SPY_TOP;
     const bottom: number = view.innerHeight * SPY_BOTTOM;
-    for (const item of this.nav()) {
+    const sections: readonly string[] = [...this.sections.optional(), 'contact'];
+    // The questions come last: a section that has an entry is marked rather than them when both are in the band.
+    const fragments: readonly string[] = [
+      ...sections.filter((fragment: string): boolean => fragment !== 'faq'),
+      'faq',
+    ];
+    for (const fragment of fragments) {
       const rect: DOMRect | undefined = this.document
-        .getElementById(item.fragment)
+        .getElementById(fragment)
         ?.getBoundingClientRect();
       if (rect && rect.top < bottom && rect.bottom > top) {
-        this.active.set(item.fragment);
+        this.active.set(fragment);
+        return;
+      }
+      // The first section is still under the band: the reader is back in the first screen.
+      if (rect && fragment === sections[0] && rect.top >= bottom) {
+        this.active.set(null);
         return;
       }
     }

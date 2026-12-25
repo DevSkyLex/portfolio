@@ -1,0 +1,66 @@
+<nav class="relative" i18n-aria-label="@@layout.nav" aria-label="Navigation principale">
+  <!--
+    The sections of the home page (anchors followed by the scroll spy), then the articles page (current on /articles
+    and its details). They come up one after the other with the page, and a word rolls under the pointer.
+  -->
+  <ul
+    #list
+    class="flex items-center gap-8"
+    role="list"
+    [class]="wraps() ? 'flex-wrap justify-end gap-y-0' : ''"
+  >
+    @for (section of sections(); track section.fragment; let index = $index) {
+      <li>
+        <a
+          [class]="link"
+          routerLink="/"
+          [fragment]="section.fragment"
+          [attr.aria-current]="active() === section.fragment ? 'true' : null"
+        >
+          <ng-container
+            [ngTemplateOutlet]="word"
+            [ngTemplateOutletContext]="{ $implicit: section.label, index }"
+          />
+        </a>
+      </li>
+    }
+    <li>
+      <a [class]="link" routerLink="/articles" routerLinkActive [ariaCurrentWhenActive]="true">
+        <ng-container
+          [ngTemplateOutlet]="word"
+          [ngTemplateOutletContext]="{ $implicit: articlesLabel(), index: sections().length }"
+        />
+      </a>
+    </li>
+  </ul>
+  @if (mark(); as place) {
+    <!-- One bar for every entry, so that it can slide: a pixel stretched to the width of the word. -->
+    <span
+      class="pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-brand transition-[translate,scale] duration-(--dur-roll) ease-orbit motion-reduce:transition-none starting:[scale:0_1]"
+      data-slot="nav-mark"
+      aria-hidden="true"
+      [style.scale]="place.width + ' 1'"
+      [style.translate]="place.left + 'px ' + place.top + 'px'"
+    ></span>
+  }
+</nav>
+
+<!-- The same word waits under the first one, in the ink of the current entry; only the stylesheet writes it. -->
+<ng-template #word let-label let-index="index">
+  <span class="relative block overflow-y-clip py-1">
+    <span
+      class="block animate-word motion-reduce:animate-none"
+      [style.animation-delay.ms]="index * 45"
+    >
+      <span
+        class="block transition-[translate] duration-(--dur-roll) ease-orbit-roll group-hover/nav:-translate-y-[1.6em] motion-reduce:transition-none motion-reduce:group-hover/nav:translate-none"
+        >{{ label }}</span
+      >
+    </span>
+    <span
+      class="absolute inset-x-0 top-1 translate-y-[1.6em] text-fg transition-[translate] duration-(--dur-roll) ease-orbit-roll group-hover/nav:translate-y-0 after:content-[attr(data-word)] motion-reduce:hidden"
+      aria-hidden="true"
+      [attr.data-word]="label"
+    ></span>
+  </span>
+</ng-template>

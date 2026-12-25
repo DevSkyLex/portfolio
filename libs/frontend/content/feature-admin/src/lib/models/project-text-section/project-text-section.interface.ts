@@ -5,7 +5,7 @@ import type { ProjectShortField } from '@internal/content-web-feature-admin/lib/
  * @interface ProjectTextSection
  *
  * @description
- * One section of short fields in a language tab of the project form.
+ * One section of short fields of the project form.
  */
 export interface ProjectTextSection {
   // #region Properties
@@ -14,7 +14,7 @@ export interface ProjectTextSection {
    * @readonly
    *
    * @description
-   * Stable name, used in the heading ids (`edit-section-<key>-<locale>`).
+   * Stable name, used in the heading ids (`edit-section-<key>`).
    *
    * @type {string}
    */
@@ -58,7 +58,7 @@ export interface ProjectTextSection {
    * @readonly
    *
    * @description
-   * Whether the fields sit two by two once the form is wide enough.
+   * Whether the fields sit three to a row once the form is wide enough.
    *
    * @type {boolean}
    */

@@ -21,3 +21,11 @@ export { HeroSectionComponent } from '@internal/content-web-feature/lib/ui/secti
  * Composition of the public home page content sections.
  */
 export { ContentSectionsComponent } from '@internal/content-web-feature/lib/ui/sections/content-sections/content-sections.component';
+
+/**
+ * Export SiteTintService
+ *
+ * @description
+ * Technology that lends its hues to the site, for the guard that starts it and the icon of the site.
+ */
+export { SiteTintService } from '@internal/content-web-feature/lib/services/site-tint/site-tint.service';

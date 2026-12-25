@@ -7,7 +7,7 @@ import { PurgeMedia } from '@vfortin/content-application';
  * @class MediaPurgeJobs
  *
  * @description
- * Deletes, once a day, the media no project has referenced for seven days (D40).
+ * Deletes, once a day, the media nothing has referenced for seven days (D40).
  */
 @Injectable()
 export class MediaPurgeJobs {

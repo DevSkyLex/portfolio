@@ -3,6 +3,7 @@ import type { LegalDocument } from '@internal/legal-web-feature/lib/models/legal
 import type { LegalDocumentSource } from '@internal/legal-web-feature/lib/models/legal-document/legal-document-source.interface';
 import { LEGAL_DOCUMENTS } from '@internal/legal-web-feature/lib/tokens/legal-documents/legal-documents.token';
 import { LegalDocumentComponent } from '@internal/legal-web-feature/lib/ui/components/legal-document/legal-document.component';
+import { describePage } from '@internal/legal-web-feature/lib/utils/describe-page/describe-page.utils';
 
 /**
  * Component LegalNoticePageComponent
@@ -42,5 +43,16 @@ export class LegalNoticePageComponent {
    */
   protected readonly document: LegalDocument =
     inject<LegalDocumentSource>(LEGAL_DOCUMENTS).document('notice');
+  // #endregion
+
+  // #region Constructor
+  public constructor() {
+    describePage({
+      kind: 'notice',
+      title: $localize`:@@route.legalNotice:Mentions légales — Valentin Fortin`,
+      description: $localize`:@@legal.notice.description:Éditeur, hébergeur et propriété intellectuelle du site de Valentin Fortin.`,
+      path: '/legal-notice',
+    });
+  }
   // #endregion
 }

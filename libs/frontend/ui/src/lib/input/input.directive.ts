@@ -25,12 +25,14 @@ import { INPUT_GROUP_HOST } from '@internal/ui/lib/input/tokens/input-group-host
  * Applies Orbite input styling to native input, textarea and select elements while preserving
  * native control behavior. Inside a `uiInputGroup`, directly or through a catalogue control built on
  * it (`ui-autocomplete`), the control drops its own frame and becomes the group control: the group
- * draws the border, focus ring and invalid state around it and its addons.
+ * draws the border, focus ring and invalid state around it and its addons. A `multiline` textarea grows
+ * with its text from its static `rows` to 60 % of the screen (`inputVariants`).
  */
 @Directive({
   selector: 'input[uiInput], textarea[uiInput], select[uiInput]',
   host: {
     '[class]': 'classes()',
+    '[style.--field-rows]': 'rows',
     '[attr.data-slot]': 'group ? "input-group-control" : "input"',
   },
 })
@@ -63,7 +65,7 @@ export class InputDirective {
    * @readonly
    *
    * @description
-   * Enables free-height textarea styling; the attribute transform treats an empty attribute as true.
+   * Enables the growing height of a textarea; the attribute transform treats an empty attribute as true.
    *
    * @type {InputSignalWithTransform<boolean, boolean | '''}}
    */
@@ -87,6 +89,28 @@ export class InputDirective {
   protected readonly group: boolean = inject<true>(INPUT_GROUP_HOST, { optional: true }) ?? false;
 
   /**
+   * Property element
+   * @readonly
+   *
+   * @description
+   * Native control hosting the directive.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * Property rows
+   * @readonly
+   *
+   * @description
+   * Static `rows` of a textarea, the least number of lines shown while the field grows.
+   *
+   * @type {string | null}
+   */
+  protected readonly rows: string | null = this.element.getAttribute('rows');
+
+  /**
    * Property tag
    * @readonly
    *
@@ -96,7 +120,7 @@ export class InputDirective {
    *
    * @type {string}
    */
-  private readonly tag: string = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.tagName;
+  private readonly tag: string = this.element.tagName;
 
   /**
    * Property classes

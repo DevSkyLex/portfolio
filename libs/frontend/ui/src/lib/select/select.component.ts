@@ -32,6 +32,7 @@ import { lucideChevronDown } from '@ng-icons/lucide';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import { type InputSize, inputVariants } from '@internal/ui/lib/input/constants/input.variants';
 import { panelPositions } from '@internal/ui/lib/menu-panel/utils/menu-panel/menu-panel.utils';
+import { MotionService } from '@internal/ui/lib/motion/motion.service';
 import { menuPanelVariants } from '@internal/ui/lib/menu-panel/constants/menu-panel.variants';
 import { MenuMotion } from '@internal/ui/lib/menu-panel/animations/menu-motion/menu-motion';
 import { SelectOptionComponent } from '@internal/ui/lib/select/components/select-option/select-option.component';
@@ -340,6 +341,8 @@ export class SelectComponent<T = unknown> implements FormValueControl<T | null>,
    */
   private readonly document: Document = inject<Document>(DOCUMENT);
 
+  private readonly preference: MotionService = inject<MotionService>(MotionService);
+
   /**
    * Property motion
    * @readonly
@@ -496,9 +499,11 @@ export class SelectComponent<T = unknown> implements FormValueControl<T | null>,
       inputVariants({ size: this.size() }),
       'flex cursor-pointer items-center justify-between gap-2.5 text-left',
       // A button shows its ring for keyboard focus only.
-      'focus:border-border-field focus:outline-transparent focus:hover:border-border-hover focus-visible:border-accent/55 focus-visible:outline-accent/12',
-      // Open: the focus ring gives way to the blue border, which would otherwise overlap the list.
-      'aria-expanded:border-accent/55 aria-expanded:hover:border-accent/55 aria-expanded:focus-visible:outline-transparent',
+      'focus:border-border-field focus:outline-transparent focus:hover:border-border-hover focus-visible:border-accent/80 focus-visible:outline-accent/12',
+      // Open: the focus ring gives way to the ink border, which would otherwise overlap the list.
+      'aria-expanded:border-accent/80 aria-expanded:hover:border-accent/80 aria-expanded:focus-visible:outline-transparent',
+      // The danger ring of an invalid field follows the same two rules.
+      'aria-invalid:focus:outline-transparent aria-invalid:not-aria-expanded:focus-visible:outline-danger/65',
       this.class(),
     ),
   );
@@ -611,6 +616,21 @@ export class SelectComponent<T = unknown> implements FormValueControl<T | null>,
   }
 
   /**
+   * Method onMousedown
+   * @method onMousedown
+   *
+   * @description
+   * Keeps the focus on the trigger of an open listbox. Safari takes it from a pressed button: the list would close with
+   * the focus, and the click that follows would open it again.
+   *
+   * @param {MouseEvent} event - Press on the trigger.
+   * @returns {void}
+   */
+  protected onMousedown(event: MouseEvent): void {
+    if (this.open()) event.preventDefault();
+  }
+
+  /**
    * Method toggle
    * @method toggle
    *
@@ -630,12 +650,14 @@ export class SelectComponent<T = unknown> implements FormValueControl<T | null>,
    *
    * @description
    * Opens the listbox when enabled, records trigger width and chooses the initial active option according to `start`.
+   * The trigger takes the focus, which Safari does not give to a pressed button: the keys go through it.
    *
    * @param {'selected' | 'first' | 'last'} start - Initial active option policy.
    * @returns {void}
    */
   protected show(start: 'selected' | 'first' | 'last' = 'selected'): void {
     if (this.disabled() || this.open()) return;
+    this.focus({ preventScroll: true });
     this.minWidth.set(this.trigger().nativeElement.offsetWidth);
     this.open.set(true);
     this.rendered.set(true);
@@ -699,14 +721,12 @@ export class SelectComponent<T = unknown> implements FormValueControl<T | null>,
    * @method reducedMotion
    *
    * @description
-   * Reads the owner window's reduced-motion preference, treating a missing window or API as motion allowed.
+   * Reads the choice of the reader and the one of the device.
    *
    * @returns {boolean} Whether the user requested reduced motion.
    */
   private reducedMotion(): boolean {
-    return (
-      this.document.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-    );
+    return this.preference.less();
   }
 
   /**

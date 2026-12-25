@@ -39,5 +39,17 @@ export interface DataTableColumnToggle {
    * @type {boolean}
    */
   readonly visible: boolean;
+
+  /**
+   * Property unavailable
+   * @readonly
+   *
+   * @description
+   * Whether the table is too narrow for the column, which its responsive class then hides whatever the
+   * menu says.
+   *
+   * @type {boolean}
+   */
+  readonly unavailable: boolean;
   // #endregion
 }

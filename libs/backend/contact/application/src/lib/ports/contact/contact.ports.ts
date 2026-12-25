@@ -2,6 +2,9 @@ import type {
   ContactMessage,
   ContactMessageProps,
   ContactMessageStatus,
+  ContactReply,
+  MailContent,
+  MailTemplate,
   NotificationJob,
 } from '@vfortin/contact-domain';
 
@@ -185,7 +188,7 @@ export interface ClaimedNotification {
    * @readonly
    *
    * @description
-   * Message snapshot supplied to the notification renderer.
+   * Message of the job, needed to render a notification queued before mails were stored.
    *
    * @type {ContactMessageProps}
    */
@@ -250,6 +253,143 @@ export interface NotificationJobRepository {
    * @returns {Promise<boolean>} Whether this lease still owned the job and recorded the outcome.
    */
   save(job: NotificationJob, lease: string): Promise<boolean>;
+
+  /**
+   * Method requeue
+   * @method requeue
+   *
+   * @description
+   * Stores a job put back in the outbox, only while the stored one is still failed.
+   * @param {NotificationJob} job - Requeued job.
+   *
+   * @returns {Promise<boolean>} Whether the job was requeued by this call.
+   */
+  requeue(job: NotificationJob): Promise<boolean>;
+
+  /**
+   * Method thread
+   * @method thread
+   *
+   * @description
+   * Lists the mails already addressed to the author of a message, for the threading headers.
+   * @param {string} messageId - Message of the conversation.
+   *
+   * @returns {Promise<string[]>} Keys of the acknowledgement and replies that have not failed, oldest first.
+   */
+  thread(messageId: string): Promise<string[]>;
+  // #endregion
+}
+
+/**
+ * Interface StoredReply
+ * @interface StoredReply
+ *
+ * @description
+ * Reply with the job that delivers it, from which its state is read.
+ */
+export interface StoredReply {
+  // #region Properties
+  /**
+   * Property reply
+   * @readonly
+   *
+   * @description
+   * Text sent to the author of the message.
+   *
+   * @type {ContactReply}
+   */
+  readonly reply: ContactReply;
+
+  /**
+   * Property job
+   * @readonly
+   *
+   * @description
+   * Outbox job of the reply.
+   *
+   * @type {NotificationJob}
+   */
+  readonly job: NotificationJob;
+  // #endregion
+}
+
+/**
+ * Interface ContactReplyRepository
+ * @interface ContactReplyRepository
+ *
+ * @description
+ * Port for the replies of a message; they disappear with it.
+ */
+export interface ContactReplyRepository {
+  // #region Methods
+  /**
+   * Method add
+   * @method add
+   *
+   * @description
+   * Persists a reply; its job is written in the same transaction.
+   * @param {ContactReply} reply - Reply to insert.
+   * @returns {Promise<void>} Completion after insertion.
+   */
+  add(reply: ContactReply): Promise<void>;
+
+  /**
+   * Method list
+   * @method list
+   *
+   * @description
+   * Reads the replies of a message with their jobs.
+   * @param {string} messageId - Answered message.
+   * @returns {Promise<StoredReply[]>} Replies, oldest first.
+   */
+  list(messageId: string): Promise<StoredReply[]>;
+  // #endregion
+}
+
+/**
+ * Interface MailTemplateRepository
+ * @interface MailTemplateRepository
+ *
+ * @description
+ * Port for the templates the owner changed or created; the built-in texts are not stored.
+ */
+export interface MailTemplateRepository {
+  // #region Methods
+  /**
+   * Method list
+   * @method list
+   *
+   * @description
+   * Reads the stored templates in no particular order.
+   * @returns {Promise<MailTemplate[]>} Stored templates.
+   */
+  list(): Promise<MailTemplate[]>;
+
+  /**
+   * Method save
+   * @method save
+   *
+   * @description
+   * Inserts a template expected at version 0, or replaces the one stored at the expected version.
+   * @param {MailTemplate} template - Template to write.
+   * @param {number} expectedVersion - Version read before the change.
+   * @returns {Promise<number>} Stored version.
+   * @throws {VersionMismatchError} When the stored version is another one.
+   */
+  save(template: MailTemplate, expectedVersion: number): Promise<number>;
+
+  /**
+   * Method delete
+   * @method delete
+   *
+   * @description
+   * Deletes the stored template at the expected version.
+   * @param {string} id - Template identifier.
+   * @param {number} expectedVersion - Version read before the deletion.
+   * @returns {Promise<void>} Completion after deletion.
+   * @throws {VersionMismatchError} When the stored version is another one.
+   */
+  delete(id: string, expectedVersion: number): Promise<void>;
   // #endregion
 }
 
@@ -258,7 +398,7 @@ export interface NotificationJobRepository {
  * @interface ContactRepositories
  *
  * @description
- * Transaction-scoped repositories that persist messages and their notification outbox jobs.
+ * Transaction-scoped repositories that persist messages, replies and their outbox jobs.
  */
 export interface ContactRepositories {
   // #region Properties
@@ -283,6 +423,17 @@ export interface ContactRepositories {
    * @type {NotificationJobRepository}
    */
   readonly jobs: NotificationJobRepository;
+
+  /**
+   * Property replies
+   * @readonly
+   *
+   * @description
+   * Reply repository participating in the current transaction.
+   *
+   * @type {ContactReplyRepository}
+   */
+  readonly replies: ContactReplyRepository;
   // #endregion
 }
 
@@ -310,57 +461,46 @@ export interface ContactUnitOfWork {
 }
 
 /**
- * Interface ContactNotificationMail
- * @interface ContactNotificationMail
+ * Interface OutgoingMail
+ * @interface OutgoingMail
  *
  * @description
- * Rendered owner notification; its recipient is supplied by the mail adapter configuration.
+ * Mail handed to the transport, with the key that identifies it on every attempt.
  */
-export interface ContactNotificationMail {
+export interface OutgoingMail extends MailContent {
   // #region Properties
   /**
-   * Property messageId
+   * Property key
    * @readonly
    *
    * @description
-   * Stable identifier used to derive the outgoing `Message-ID` across retry attempts.
+   * Identifier of the job: the transport derives its message or idempotency identifier from it.
    *
    * @type {string}
    */
-  readonly messageId: string;
+  readonly key: string;
+  // #endregion
+}
 
+/**
+ * Interface MailReceipt
+ * @interface MailReceipt
+ *
+ * @description
+ * Answer of a transport that accepted a mail.
+ */
+export interface MailReceipt {
+  // #region Properties
   /**
-   * Property replyTo
+   * Property providerId
    * @readonly
    *
    * @description
-   * Sender identity used when the owner replies to the notification.
+   * Identifier given by the provider, or `null` when it gives none.
    *
-   * @type {{ readonly name: string; readonly email: string }}
+   * @type {string | null}
    */
-  readonly replyTo: { readonly name: string; readonly email: string };
-
-  /**
-   * Property subject
-   * @readonly
-   *
-   * @description
-   * Rendered subject line delivered to the site owner.
-   *
-   * @type {string}
-   */
-  readonly subject: string;
-
-  /**
-   * Property text
-   * @readonly
-   *
-   * @description
-   * Plain-text body of the owner notification.
-   *
-   * @type {string}
-   */
-  readonly text: string;
+  readonly providerId: string | null;
   // #endregion
 }
 
@@ -369,7 +509,7 @@ export interface ContactNotificationMail {
  * @interface MailSender
  *
  * @description
- * Port for delivering the owner notification through an outbound mail adapter.
+ * Port of the outgoing mail transport.
  */
 export interface MailSender {
   // #region Methods
@@ -378,11 +518,12 @@ export interface MailSender {
    * @method send
    *
    * @description
-   * Delivers the supplied notification; transport failures reject the returned promise.
-   * @param {ContactNotificationMail} mail - Rendered message to deliver.
-   * @returns {Promise<void>} Completion after transport acceptance.
+   * Hands the mail to the transport.
+   * @param {OutgoingMail} mail - Complete mail.
+   * @returns {Promise<MailReceipt>} Answer once the transport accepted the mail.
+   * @throws {MailDeliveryError} When the transport refuses the mail or cannot be reached.
    */
-  send(mail: ContactNotificationMail): Promise<void>;
+  send(mail: OutgoingMail): Promise<MailReceipt>;
   // #endregion
 }
 
@@ -495,13 +636,3 @@ export interface IdGenerator {
   next(): string;
   // #endregion
 }
-
-/**
- * Method purgeExpired
- * @method purgeExpired
- *
- * @description
- * Removes counters for windows that ended before the supplied instant.
- * @param {Date} now - Expiry comparison instant.
- * @returns {Promise<void>} Completion after expired counters are removed.
- */

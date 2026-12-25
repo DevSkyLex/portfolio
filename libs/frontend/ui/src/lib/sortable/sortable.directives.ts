@@ -10,38 +10,73 @@ import {
 import {
   DestroyRef,
   Directive,
+  ElementRef,
   computed,
+  effect,
   inject,
   input,
   output,
+  signal,
   type InputSignal,
   type OutputEmitterRef,
   type Signal,
+  type WritableSignal,
 } from '@angular/core';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
 import type { SortableMove } from '@internal/ui/lib/sortable/models/sortable-move/sortable-move.interface';
 
 /**
+ * Type SortableLayout
+ * @type SortableLayout
+ *
+ * @description
+ * How the items of a sortable list follow one another: one under the other, or side by side on as
+ * many lines as they need.
+ */
+export type SortableLayout = 'column' | 'wrap';
+
+/**
+ * Constant SORTABLE_PREVIEW
+ *
+ * @description
+ * Look of the dragged item: a raised card for a row, a raised pill for an item of a wrapped list. The
+ * CDK clones the item into the body, so its look comes from these classes, not from a stylesheet.
+ *
+ * @type {Readonly<Record<SortableLayout, string[]>>}
+ */
+const SORTABLE_PREVIEW: Readonly<Record<SortableLayout, string[]>> = {
+  column: [
+    // Important: the CDK strips the ground, the border and the padding of its preview, in a later layer.
+    'rounded-xl',
+    'border!',
+    'border-border-control!',
+    'bg-surface-float!',
+    'px-3!',
+    'py-3!',
+    'shadow-float',
+  ],
+  wrap: [
+    'rounded-full',
+    'border!',
+    'border-border-control!',
+    'bg-surface-float!',
+    'p-0.5!',
+    'shadow-float',
+  ],
+};
+
+/**
  * Constant SORTABLE_DRAG_CONFIG
  *
  * @description
- * Drag behaviour of every item of a sortable list: vertical only, kept inside the list, a preview
- * drawn like a raised card (the CDK clones the item into the body, so its look comes from these
- * classes, not from a stylesheet).
+ * Drag behaviour of every item of a sortable list, kept inside the list: the one of a column, which an
+ * item of a wrapped list replaces.
  *
  * @type {DragDropConfig}
  */
 const SORTABLE_DRAG_CONFIG: DragDropConfig = {
   lockAxis: 'y',
-  previewClass: [
-    'rounded-lg',
-    'border',
-    'border-border-hover',
-    'bg-surface-raised',
-    'px-3',
-    'shadow-float',
-    'opacity-95',
-  ],
+  previewClass: SORTABLE_PREVIEW.column,
 };
 
 /**
@@ -49,18 +84,41 @@ const SORTABLE_DRAG_CONFIG: DragDropConfig = {
  * @class SortableListDirective
  *
  * @description
- * Vertical list whose `uiSortableItem`s reorder by dragging their `uiSortableHandle`, or with the
- * handle's ArrowUp / ArrowDown keys (the CDK drag-and-drop has no keyboard support), with a polite
- * announcement of the new position. It emits `moved`; the owner applies the move to its array.
+ * List whose `uiSortableItem`s reorder by dragging their `uiSortableHandle`, or with the handle's arrow
+ * keys (the CDK drag-and-drop has no keyboard support), with a polite announcement of the new position.
+ * It emits `moved`; the owner applies the move to its array. `layout="wrap"` sorts items laid out side by
+ * side on several lines, such as tags.
+ *
+ * From the press to the drop, the list keeps the height it had: the CDK takes the lifted item out of its
+ * place for an instant, and at its end the page, shorter, would scroll under the pointer.
  */
 @Directive({
   selector: '[uiSortableList]',
   hostDirectives: [{ directive: CdkDropList, inputs: ['cdkDropListDisabled: disabled'] }],
   providers: [{ provide: CDK_DRAG_CONFIG, useValue: SORTABLE_DRAG_CONFIG }],
-  host: { 'data-slot': 'sortable-list' },
+  host: {
+    'data-slot': 'sortable-list',
+    class: 'has-[>.cdk-drag-placeholder]:min-h-(--held-height) data-pressed:min-h-(--held-height)',
+    '[attr.data-pressed]': 'pressed() ? "" : null',
+    '[style.--held-height.px]': 'heldHeight()',
+    '(pointerdown)': 'press()',
+    '(window:pointerup)': 'pressed.set(false)',
+    '(window:pointercancel)': 'pressed.set(false)',
+  },
 })
 export class SortableListDirective {
   // #region Properties
+  /**
+   * Property layout
+   * @readonly
+   *
+   * @description
+   * One item under the other, or side by side on several lines.
+   *
+   * @type {InputSignal<SortableLayout>}
+   */
+  public readonly layout: InputSignal<SortableLayout> = input<SortableLayout>('column');
+
   /**
    * Property moved
    * @readonly
@@ -71,6 +129,39 @@ export class SortableListDirective {
    * @type {OutputEmitterRef<SortableMove>}
    */
   public readonly moved: OutputEmitterRef<SortableMove> = output<SortableMove>();
+
+  /**
+   * Property heldHeight
+   * @readonly
+   *
+   * @description
+   * Height of the list when the pointer went down, in pixels.
+   *
+   * @type {WritableSignal<number | null>}
+   */
+  protected readonly heldHeight: WritableSignal<number | null> = signal<number | null>(null);
+
+  /**
+   * Property pressed
+   * @readonly
+   *
+   * @description
+   * Whether a pointer is down on the list; `:active` does not say it of a finger.
+   *
+   * @type {WritableSignal<boolean>}
+   */
+  protected readonly pressed: WritableSignal<boolean> = signal<boolean>(false);
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * List element.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   /**
    * Property dropList
@@ -101,11 +192,14 @@ export class SortableListDirective {
    * @constructor
    *
    * @description
-   * Sorts vertically and forwards the pointer drops that moved an item.
+   * Sorts along the layout and forwards the pointer drops that moved an item.
    */
   public constructor() {
-    this.dropList.orientation = 'vertical';
-    this.dropList.lockAxis = 'y';
+    effect((): void => {
+      const wrapped: boolean = this.layout() === 'wrap';
+      this.dropList.orientation = wrapped ? 'mixed' : 'vertical';
+      this.dropList.lockAxis = wrapped ? null : 'y';
+    });
     const subscription: { unsubscribe(): void } = this.dropList.dropped.subscribe(
       (drop: CdkDragDrop<unknown>): void => {
         if (drop.previousIndex === drop.currentIndex) return;
@@ -122,11 +216,25 @@ export class SortableListDirective {
 
   // #region Methods
   /**
+   * Method press
+   * @method press
+   *
+   * @description
+   * Notes the height that the list keeps while an item may be lifted.
+   *
+   * @returns {void}
+   */
+  protected press(): void {
+    this.heldHeight.set(this.host.offsetHeight);
+    this.pressed.set(true);
+  }
+
+  /**
    * Method moveBy
    * @method moveBy
    *
    * @description
-   * Moves an item one place up or down from its handle's keyboard, within the list, and announces
+   * Moves an item one place back or forward from its handle's keyboard, within the list, and announces
    * its new position (« Position 2 sur 5 »).
    *
    * @param {number} index - Current position of the item.
@@ -204,6 +312,29 @@ export class SortableItemDirective {
     ),
   );
   // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Frees the item of a wrapped list from the vertical axis and gives it the look of a pill.
+   */
+  public constructor() {
+    const list: SortableListDirective | null = inject<SortableListDirective>(
+      SortableListDirective,
+      { optional: true },
+    );
+    const drag: CdkDrag = inject<CdkDrag>(CdkDrag);
+    if (!list) return;
+    effect((): void => {
+      const layout: SortableLayout = list.layout();
+      drag.lockAxis = layout === 'wrap' ? null : 'y';
+      drag.previewClass = SORTABLE_PREVIEW[layout];
+    });
+  }
+  // #endregion
 }
 
 /**
@@ -212,7 +343,7 @@ export class SortableItemDirective {
  *
  * @description
  * Grip button of a `uiSortableItem`: the pointer drags the item from it, ArrowUp / ArrowDown move the
- * item one place (`aria-keyshortcuts`). The caller gives it its accessible name (« Déplacer le lien
+ * item one place (ArrowLeft / ArrowRight in a wrapped list; `aria-keyshortcuts` names them). The caller gives it its accessible name (« Déplacer le lien
  * 2 ») and its look (`uiBtn`, a grip icon).
  */
 @Directive({
@@ -221,7 +352,7 @@ export class SortableItemDirective {
   host: {
     'data-slot': 'sortable-handle',
     class: 'cursor-grab touch-none active:cursor-grabbing',
-    'aria-keyshortcuts': 'ArrowUp ArrowDown',
+    '[attr.aria-keyshortcuts]': 'keys().join(" ")',
     '(keydown)': 'onKeydown($event)',
   },
 })
@@ -250,6 +381,20 @@ export class SortableHandleDirective {
    */
   private readonly item: SortableItemDirective =
     inject<SortableItemDirective>(SortableItemDirective);
+
+  /**
+   * Property keys
+   * @readonly
+   *
+   * @description
+   * Keys that move the item back and forward.
+   *
+   * @type {Signal<readonly [string, string]>}
+   */
+  protected readonly keys: Signal<readonly [string, string]> = computed<readonly [string, string]>(
+    (): readonly [string, string] =>
+      this.list.layout() === 'wrap' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'],
+  );
   // #endregion
 
   // #region Methods
@@ -258,7 +403,7 @@ export class SortableHandleDirective {
    * @method onKeydown
    *
    * @description
-   * Moves the item one place with an unmodified ArrowUp or ArrowDown.
+   * Moves the item one place with an unmodified arrow key of the layout.
    *
    * @param {KeyboardEvent} event - Key pressed on the handle.
    *
@@ -266,11 +411,10 @@ export class SortableHandleDirective {
    */
   protected onKeydown(event: KeyboardEvent): void {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const offset: -1 | 1 | null =
-      event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : null;
-    if (offset === null) return;
+    const place: number = this.keys().indexOf(event.key);
+    if (place === -1) return;
     event.preventDefault();
-    this.list.moveBy(this.item.index(), offset);
+    this.list.moveBy(this.item.index(), place === 0 ? -1 : 1);
   }
   // #endregion
 }

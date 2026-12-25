@@ -1,11 +1,13 @@
 import {
   MediaMissingError,
   MediaTooLargeError,
+  UnsupportedMediaError,
 } from '@internal/content-application/lib/errors/application-error';
 import type {
   Clock,
   IdGenerator,
   ImageProcessor,
+  MediaKind,
   MediaRecord,
   MediaRepository,
   MediaStorage,
@@ -16,13 +18,31 @@ import type {
 } from '@internal/content-application/lib/ports/content/content.ports';
 
 /**
+ * Constant ALL_KINDS
+ *
+ * @description
+ * Kinds of media an upload accepts unless its caller restricts them.
+ */
+const ALL_KINDS: readonly MediaKind[] = ['image', 'video', 'document'];
+
+/**
+ * Constant PDF_SIGNATURE
+ *
+ * @description
+ * First bytes of a PDF file, `%PDF-`. A reader tolerates some bytes before them; the upload does not, so
+ * that a stored document is a PDF from its first byte.
+ */
+const PDF_SIGNATURE: readonly number[] = [0x25, 0x50, 0x44, 0x46, 0x2d];
+
+/**
  * Class UploadMedia
  * @class UploadMedia
  *
  * @description
- * Stores an uploaded image (D40), re-encoded by the image processor, or an MP4 video (D57), kept as
- * sent once its header is read; the files are written to the media storage, then recorded. Uploads run one at a time in the process, which bounds the memory of decoding and
- * keeps the SHA-256 check free of races between two identical uploads.
+ * Stores an uploaded image (D40), re-encoded by the image processor, an MP4 video (D57), kept as sent
+ * once its header is read, or a PDF document (D62), kept as sent once its signature is read; the files
+ * are written to the media storage, then recorded. Uploads run one at a time in the process, which bounds
+ * the memory of decoding and keeps the SHA-256 check free of races between two identical uploads.
  */
 export class UploadMedia {
   // #region Properties
@@ -49,7 +69,7 @@ export class UploadMedia {
    * @param {IdGenerator} ids - Random media identifiers.
    * @param {Clock} clock - Upload time source.
    * @param {VideoProbe} videos - MP4 recognition and display size.
-   * @param {MediaUploadLimits} limits - Largest image and video.
+   * @param {MediaUploadLimits} limits - Largest image, video and document.
    */
   public constructor(
     private readonly media: MediaRepository,
@@ -69,17 +89,22 @@ export class UploadMedia {
    *
    * @description
    * Returns the existing media when the same bytes were uploaded before, restarting its purge grace
-   * period if no project references it. Otherwise processes the image, writes its files and inserts
+   * period if nothing references it. Otherwise processes the image, writes its files and inserts
    * its row, unlinked until a revision references it; the files are removed if the insert fails.
    *
    * @param {Uint8Array} bytes - Uploaded file.
+   * @param {readonly MediaKind[]} accepted - Kinds the caller accepts, all by default.
    * @throws {MediaMissingError} When the file is empty.
-   * @throws {UnsupportedMediaError} When the processor refuses the bytes.
+   * @throws {MediaTooLargeError} When the file exceeds the limit of its kind.
+   * @throws {UnsupportedMediaError} When the processor refuses the bytes or the kind is not accepted.
    * @returns {Promise<MediaRecord>} Stored media.
    */
-  public execute(bytes: Uint8Array): Promise<MediaRecord> {
+  public execute(
+    bytes: Uint8Array,
+    accepted: readonly MediaKind[] = ALL_KINDS,
+  ): Promise<MediaRecord> {
     const run: Promise<MediaRecord> = this.queue.then((): Promise<MediaRecord> =>
-      this.upload(bytes),
+      this.upload(bytes, accepted),
     );
     this.queue = run.catch((): undefined => undefined);
     return run;
@@ -93,11 +118,20 @@ export class UploadMedia {
    * Performs one upload once the previous one settled.
    *
    * @param {Uint8Array} bytes - Uploaded file.
+   * @param {readonly MediaKind[]} accepted - Kinds the caller accepts.
    * @returns {Promise<MediaRecord>} Stored media.
    */
-  private async upload(bytes: Uint8Array): Promise<MediaRecord> {
+  private async upload(bytes: Uint8Array, accepted: readonly MediaKind[]): Promise<MediaRecord> {
     if (bytes.byteLength === 0) {
       throw new MediaMissingError('The file is empty.');
+    }
+    const isDocument: boolean = PDF_SIGNATURE.every(
+      (byte: number, index: number): boolean => bytes[index] === byte,
+    );
+    const video: ProbedVideo | null = isDocument ? null : this.videos.probe(bytes);
+    const kind: MediaKind = isDocument ? 'document' : video === null ? 'image' : 'video';
+    if (!accepted.includes(kind)) {
+      throw new UnsupportedMediaError();
     }
     const sha256: string = await digest(bytes);
     const existing: MediaRecord | null = await this.media.findBySha256(sha256);
@@ -109,23 +143,22 @@ export class UploadMedia {
       await this.media.markUnlinked([existing.id], now);
       return { ...existing, unlinkedAt: now };
     }
-    const video: ProbedVideo | null = this.videos.probe(bytes);
-    if (video === null && bytes.byteLength > this.limits.imageBytes) {
-      throw new MediaTooLargeError();
-    }
-    if (video !== null && bytes.byteLength > this.limits.videoBytes) {
+    const limit: number = this.limits[`${kind}Bytes`];
+    if (bytes.byteLength > limit) {
       throw new MediaTooLargeError(
-        `The video exceeds ${Math.floor(this.limits.videoBytes / 1024 / 1024)} MiB.`,
+        kind === 'image'
+          ? undefined
+          : `The ${kind} exceeds ${Math.floor(limit / 1024 / 1024)} MiB.`,
       );
     }
     const image: ProcessedImage | null =
-      video === null ? await this.processor.process(bytes) : null;
+      kind === 'image' ? await this.processor.process(bytes) : null;
     const full: Uint8Array = image?.full ?? bytes;
     const small: Uint8Array | null = image?.small ?? null;
     const now: Date = this.clock.now();
     const record: MediaRecord = {
       id: this.ids.next(),
-      kind: video === null ? 'image' : 'video',
+      kind,
       width: image?.width ?? video?.width ?? 0,
       height: image?.height ?? video?.height ?? 0,
       bytes: full.byteLength,

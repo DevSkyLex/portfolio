@@ -9,6 +9,9 @@ import {
   MaintenanceMode,
   type MaintenanceModeProps,
   type Profile,
+  SiteSettings,
+  type SiteSettingsProps,
+  type SkillGroup,
   TimelineEntry,
   type TimelineEntryProps,
   type SeoRange,
@@ -39,6 +42,13 @@ import type {
   SiteBuildRequestRepository,
   SiteTextsRepositories,
   SiteTextsUnitOfWork,
+  SiteSettingsRepositories,
+  SiteSettingsRepository,
+  SiteSettingsUnitOfWork,
+  SkillGroupList,
+  SkillGroupRepository,
+  SkillsRepositories,
+  SkillsUnitOfWork,
   TimelineEntryRepository,
   TimelineListRepository,
   TimelineRepositories,
@@ -462,7 +472,7 @@ export class InMemoryTimeline implements TimelineUnitOfWork {
     save: async (entry: TimelineEntry, expectedVersion: number): Promise<number> => {
       const row: TimelineEntryProps | undefined = this.rows.get(entry.id);
       if (row === undefined || row.version !== expectedVersion) throw new VersionMismatchError();
-      const { title, place, description, period, techs } = entry.snapshot();
+      const { title, place, description, period, techs, logo } = entry.snapshot();
       this.rows.set(entry.id, {
         ...row,
         title,
@@ -470,6 +480,7 @@ export class InMemoryTimeline implements TimelineUnitOfWork {
         description,
         period,
         techs,
+        logo,
         version: expectedVersion + 1,
       });
       return expectedVersion + 1;
@@ -533,8 +544,12 @@ export class InMemoryTimeline implements TimelineUnitOfWork {
    * Stores the initial entries.
    *
    * @param {readonly TimelineEntry[]} initial - Entries present before the test.
+   * @param {InMemoryMediaRepository} media - Media the logos reference.
    */
-  public constructor(initial: readonly TimelineEntry[] = []) {
+  public constructor(
+    initial: readonly TimelineEntry[] = [],
+    public readonly media: InMemoryMediaRepository = new InMemoryMediaRepository(),
+  ) {
     for (const entry of initial) this.rows.set(entry.id, entry.snapshot());
   }
   // #endregion
@@ -555,17 +570,21 @@ export class InMemoryTimeline implements TimelineUnitOfWork {
     const rows: Map<string, TimelineEntryProps> = new Map(this.rows);
     const versions: Map<TimelineKind, number> = new Map(this.listVersions);
     const requests: number = this.requests.length;
+    const media: Map<string, MediaRecord> = new Map(this.media.rows);
     try {
       return await work({
         entries: this.entries,
         lists: this.lists,
         buildRequests: this.buildRequests,
+        media: this.media,
       });
     } catch (error) {
       this.rows.clear();
       for (const [id, row] of rows) this.rows.set(id, row);
       for (const [kind, version] of versions) this.listVersions.set(kind, version);
       this.requests.length = requests;
+      this.media.rows.clear();
+      for (const [id, record] of media) this.media.rows.set(id, record);
       throw error;
     }
   }
@@ -779,6 +798,188 @@ export class InMemoryMaintenance implements MaintenanceRepository {
     if ((this.row?.version ?? 1) !== expectedVersion) throw new VersionMismatchError();
     this.row = { ...mode.snapshot(), version: expectedVersion + 1 };
     return expectedVersion + 1;
+  }
+  // #endregion
+}
+
+/**
+ * Class InMemorySiteSettings
+ * @class InMemorySiteSettings
+ *
+ * @description
+ * Site settings unit of work that restores the row, the media and the requests when its callback fails.
+ */
+export class InMemorySiteSettings implements SiteSettingsUnitOfWork {
+  // #region Properties
+  /**
+   * Property row
+   *
+   * @description
+   * Stored settings, `null` before their first save.
+   */
+  public row: SiteSettingsProps | null = null;
+
+  /**
+   * Property requests
+   * @readonly
+   *
+   * @description
+   * Rebuild revisions requested, in order.
+   */
+  public readonly requests: number[] = [];
+
+  /**
+   * Property buildRequests
+   * @readonly
+   *
+   * @description
+   * Outbox recording requested revisions.
+   */
+  public readonly buildRequests: SiteBuildRequestRepository = {
+    request: async (): Promise<number> => {
+      const revision: number = (this.requests.at(-1) ?? 1) + 1;
+      this.requests.push(revision);
+      return revision;
+    },
+    claimLatest: async (): Promise<null> => null,
+    markDispatched: async (): Promise<void> => undefined,
+    markFailed: async (): Promise<void> => undefined,
+  };
+
+  /**
+   * Property settings
+   * @readonly
+   *
+   * @description
+   * Settings repository over `row`.
+   */
+  public readonly settings: SiteSettingsRepository = {
+    load: async (): Promise<SiteSettings> =>
+      this.row === null ? SiteSettings.initial() : SiteSettings.rehydrate(this.row),
+    save: async (settings: SiteSettings, expectedVersion: number): Promise<number> => {
+      if ((this.row?.version ?? 1) !== expectedVersion) throw new VersionMismatchError();
+      this.row = { ...settings.snapshot(), version: expectedVersion + 1 };
+      return expectedVersion + 1;
+    },
+  };
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Receives the media the social image references.
+   *
+   * @param {InMemoryMediaRepository} media - Media rows.
+   */
+  public constructor(
+    public readonly media: InMemoryMediaRepository = new InMemoryMediaRepository(),
+  ) {}
+  // #endregion
+
+  // #region Methods
+  /** Runs the callback and restores the state if it throws. */
+  public async run<T>(work: (repositories: SiteSettingsRepositories) => Promise<T>): Promise<T> {
+    const row: SiteSettingsProps | null = this.row;
+    const requests: number = this.requests.length;
+    const media: Map<string, MediaRecord> = new Map(this.media.rows);
+    try {
+      return await work({
+        settings: this.settings,
+        media: this.media,
+        buildRequests: this.buildRequests,
+      });
+    } catch (error) {
+      this.row = row;
+      this.requests.length = requests;
+      this.media.rows.clear();
+      for (const [id, record] of media) this.media.rows.set(id, record);
+      throw error;
+    }
+  }
+  // #endregion
+}
+
+/**
+ * Class InMemorySkills
+ * @class InMemorySkills
+ *
+ * @description
+ * Skill group unit of work that restores the list and the requests when its callback fails.
+ */
+export class InMemorySkills implements SkillsUnitOfWork {
+  // #region Properties
+  /**
+   * Property requests
+   * @readonly
+   *
+   * @description
+   * Rebuild revisions requested, in order.
+   */
+  public readonly requests: number[] = [];
+
+  /**
+   * Property buildRequests
+   * @readonly
+   *
+   * @description
+   * Outbox recording requested revisions.
+   */
+  public readonly buildRequests: SiteBuildRequestRepository = {
+    request: async (): Promise<number> => {
+      const revision: number = (this.requests.at(-1) ?? 1) + 1;
+      this.requests.push(revision);
+      return revision;
+    },
+    claimLatest: async (): Promise<null> => null,
+    markDispatched: async (): Promise<void> => undefined,
+    markFailed: async (): Promise<void> => undefined,
+  };
+
+  /**
+   * Property skills
+   * @readonly
+   *
+   * @description
+   * Repository over `list`.
+   */
+  public readonly skills: SkillGroupRepository = {
+    load: async (): Promise<SkillGroupList> => this.list,
+    replace: async (groups: readonly SkillGroup[], expectedVersion: number): Promise<number> => {
+      if (this.list.version !== expectedVersion) throw new VersionMismatchError();
+      this.list = { groups, version: expectedVersion + 1 };
+      return expectedVersion + 1;
+    },
+  };
+  // #endregion
+
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Stores the initial list.
+   *
+   * @param {SkillGroupList} list - Groups and version present before the test.
+   */
+  public constructor(public list: SkillGroupList = { groups: [], version: 1 }) {}
+  // #endregion
+
+  // #region Methods
+  /** Runs the callback and restores the state if it throws. */
+  public async run<T>(work: (repositories: SkillsRepositories) => Promise<T>): Promise<T> {
+    const list: SkillGroupList = this.list;
+    const requests: number = this.requests.length;
+    try {
+      return await work({ skills: this.skills, buildRequests: this.buildRequests });
+    } catch (error) {
+      this.list = list;
+      this.requests.length = requests;
+      throw error;
+    }
   }
   // #endregion
 }

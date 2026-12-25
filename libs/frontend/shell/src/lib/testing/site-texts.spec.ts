@@ -98,40 +98,38 @@ describe('site texts from the snapshot', (): void => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/legal-notice');
     const root: HTMLElement = harness.routeNativeElement as HTMLElement;
     expect(root.querySelector('h1')?.textContent?.trim()).toBe('Mentions légales');
-    expect(root.textContent).toContain('Dernière mise à jour : 4 novembre 2026');
+    expect(root.textContent).toContain('Dernière mise à jour\u00a0: 4 novembre 2026');
     const sections: string[] = [...root.querySelectorAll('section[aria-labelledby] h2')].map(
       (heading: Element): string => heading.textContent?.trim() ?? '',
     );
     expect(sections).toEqual(['Éditeur du site', 'Hébergement']);
+    // Through the port that the routes bind: without it the pages would lose them in silence.
+    const head: HTMLHeadElement = root.ownerDocument.head;
+    const metadata = (): (string | null | undefined)[] => [
+      head.querySelector('meta[name="description"]')?.getAttribute('content'),
+      head.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+    ];
+    const [notice, address]: (string | null | undefined)[] = metadata();
+    expect(notice).toBeTruthy();
+    expect(address).toMatch(/\/fr\/legal-notice$/);
     expect(
       root.querySelector('section[aria-labelledby="legal-hebergement"] p strong')?.textContent,
     ).toBe('Hébergeur');
     await harness.navigateByUrl('/privacy');
     expect(harness.routeNativeElement?.textContent).toContain('Trois ans.');
+    expect(metadata()).toEqual([expect.any(String), expect.stringMatching(/\/fr\/privacy$/)]);
+    expect(metadata()[0]).not.toBe(notice);
   });
 
-  it('list the e-mail and the profiles of the snapshot in the menu, the footer and the contact section', async (): Promise<void> => {
+  it('list the e-mail and the profiles of the snapshot in the menu and the contact section', async (): Promise<void> => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/');
     const doc: Document = harness.fixture.nativeElement.ownerDocument as Document;
-    const footer: HTMLElement | null = doc.querySelector('footer');
-    expect(footer?.querySelector('a[href="mailto:hello@exemple.fr"]')?.textContent?.trim()).toBe(
-      'hello@exemple.fr',
-    );
-    expect(
-      [...(footer?.querySelectorAll('a[href^="https://"]') ?? [])].map((link: Element) => [
-        link.getAttribute('href'),
-        link.textContent?.trim(),
-      ]),
-    ).toEqual([
-      ['https://github.com/exemple', 'GitHub'],
-      ['https://www.malt.fr/profile/exemple', 'Mon profil Malt'],
-    ]);
     expect(
       [
         ...doc.querySelectorAll('#site-menu a[href^="mailto:"], #site-menu a[href^="https://"]'),
       ].map((link: Element) => [link.getAttribute('href'), link.textContent?.trim()]),
     ).toEqual([
-      ['mailto:hello@exemple.fr', 'hello@exemple.fr'],
+      ['mailto:hello@exemple.fr', 'E-mail'],
       ['https://github.com/exemple', 'GitHub'],
       ['https://www.malt.fr/profile/exemple', 'Mon profil Malt'],
     ]);
@@ -141,8 +139,8 @@ describe('site texts from the snapshot', (): void => {
     await harness.fixture.whenStable();
     const section: HTMLElement | null = doc.querySelector('contact-section');
     expect(
-      [...(section?.querySelectorAll('ul[role="list"] a') ?? [])].map((link: Element) =>
-        link.getAttribute('href'),
+      [...(section?.querySelectorAll('a[href^="mailto:"], ul[role="list"] a') ?? [])].map(
+        (link: Element) => link.getAttribute('href'),
       ),
     ).toEqual([
       'mailto:hello@exemple.fr',

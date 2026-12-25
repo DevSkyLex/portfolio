@@ -6,6 +6,7 @@ import {
   lucideTriangleAlert,
 } from '@ng-icons/lucide';
 import type { SeoDashboard } from '@vfortin/content-web-data-access/admin';
+import { SEO_SOURCE_NAMES } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
 import type { SeoSectionView } from '@internal/content-web-feature-admin/lib/models/seo-section-view/seo-section-view.interface';
 import type { SeoSourceStatus } from '@internal/content-web-feature-admin/lib/models/seo-source-status/seo-source-status.interface';
@@ -92,19 +93,19 @@ export function seoSourceStatuses(
   return [
     googleSourceStatus(
       'search-console',
-      'Search Console',
+      SEO_SOURCE_NAMES.searchConsole,
       seoSectionView<unknown>(dashboard.searchConsole),
       format,
     ),
     googleSourceStatus(
       'analytics',
-      'Google Analytics',
+      SEO_SOURCE_NAMES.analytics,
       seoSectionView<unknown>(dashboard.analytics),
       format,
     ),
     googleSourceStatus(
       'web-vitals',
-      'PageSpeed Insights',
+      SEO_SOURCE_NAMES.webVitals,
       seoSectionView<unknown>(dashboard.webVitals),
       format,
     ),

@@ -131,7 +131,7 @@ export class AutocompleteComponent
    * @type {Signal<string>}
    */
   protected override readonly fieldClasses: Signal<string> = computed<string>(() =>
-    cn('aria-expanded:border-accent/55 aria-expanded:hover:border-accent/55', this.class()),
+    cn('aria-expanded:border-accent/80 aria-expanded:hover:border-accent/80', this.class()),
   );
 
   /**

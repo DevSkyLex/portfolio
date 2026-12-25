@@ -41,6 +41,14 @@ const snapshot = (projects: ProjectDto[]): ContentSnapshot => ({
   locale: 'fr',
   revision: 7,
   maintenance: { enabled: false, message: '' },
+  site: {
+    sections: [],
+    copy: {},
+    heroTechs: [],
+    socialImage: null,
+    cv: null,
+    availability: null,
+  },
   profile: {
     heroIntro: 'Intro',
     aboutStatement: 'Phrase',
@@ -139,6 +147,48 @@ describe('toSiteContent', (): void => {
     });
   });
 
+  it('keeps the site settings, and reads a raw snapshot without them as an unchanged site', (): void => {
+    const site: ContentSnapshot['site'] = {
+      sections: [
+        { key: 'faq', visible: false, title: 'Questions', menu: null, intro: null, link: 'Voir' },
+      ],
+      copy: { 'hero.hello': 'Bonjour' },
+      heroTechs: ['vue'],
+      socialImage: { src: '/media/card.webp', small: null, width: 1200, height: 630 },
+      cv: { url: '/media/5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d.pdf', bytes: 184320 },
+      availability: 'Disponible',
+    };
+    expect(toSiteContent({ ...snapshot([]), site }).site).toEqual({
+      ...site,
+      socialImage: { ...site.socialImage, alt: '' },
+    });
+    const withoutCv: Partial<ContentSnapshot['site']> = { ...site };
+    delete withoutCv.cv;
+    expect(
+      toSiteContent({ ...snapshot([]), site: withoutCv as ContentSnapshot['site'] }).site.cv,
+    ).toBeNull();
+
+    const older: Partial<ContentSnapshot> = { ...snapshot([]) };
+    delete older.site;
+    const settings: SiteContent['site'] = toSiteContent(older as ContentSnapshot).site;
+    expect(settings.sections.map((section): string => section.key)).toEqual([
+      'projects',
+      'skills',
+      'about',
+      'journey',
+      'faq',
+      'contact',
+    ]);
+    expect(settings.sections.every((section): boolean => section.visible)).toBe(true);
+    expect(settings).toMatchObject({
+      copy: {},
+      heroTechs: [],
+      socialImage: null,
+      cv: null,
+      availability: null,
+    });
+  });
+
   it('splits each legal document at its level-2 headings and keeps its date', (): void => {
     const content: SiteContent = toSiteContent(snapshot([]));
     expect(content.legal.notice).toEqual({
@@ -178,6 +228,24 @@ describe('toSiteContent', (): void => {
     ).projects[0];
     expect(article?.seo).toEqual({ title: null, description: null, keywords: [] });
     expect(article?.cover?.alt).toBe('Accueil de Library Trails');
+  });
+
+  it('separates the phone capture from the cover, null when absent', (): void => {
+    const dto: ProjectDto = project({ title: null, description: null, keywords: [] });
+    if (dto.cover === null) throw new Error('cover missing');
+    const phone: NonNullable<ProjectDto['cover']>['phone'] = {
+      src: '/media/3f2b8c1e-7a4d-4e2f-9b1a-0c5d6e7f8a90.webp',
+      small: null,
+      width: 780,
+      height: 1688,
+      alt: 'Library Trails sur mobile',
+    };
+    const [both, single, none] = toSiteContent(
+      snapshot([{ ...dto, cover: { ...dto.cover, phone } }, dto, { ...dto, cover: null }]),
+    ).projects;
+    expect([both?.cover, both?.phone]).toEqual([dto.cover, phone]);
+    expect([single?.cover, single?.phone]).toEqual([dto.cover, null]);
+    expect([none?.cover, none?.phone]).toEqual([null, null]);
   });
 
   it('labels the external site with its host name without www', (): void => {

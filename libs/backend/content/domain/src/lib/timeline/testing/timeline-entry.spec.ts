@@ -125,6 +125,32 @@ describe('TimelineEntry', (): void => {
     ).toEqual(['techs']);
   });
 
+  it('holds an optional logo and lists it as its only media', (): void => {
+    const plain: TimelineEntry = entry('a', 0);
+    expect(plain.logo).toBeNull();
+    expect(plain.mediaIds()).toEqual([]);
+    plain.revise(TimelineEntry.revisionOf({ ...DRAFT, logo: 'media-1' }));
+    expect(plain.logo).toBe('media-1');
+    expect(plain.mediaIds()).toEqual(['media-1']);
+    plain.moveTo(3);
+    expect(plain.logo).toBe('media-1');
+    // The revision replaces the content: a draft without a logo removes it.
+    plain.revise(TimelineEntry.revisionOf(DRAFT));
+    expect(plain.logo).toBeNull();
+    expect(TimelineEntry.revisionOf({ ...DRAFT, logo: null }).logo).toBeNull();
+  });
+
+  it('refuses a blank logo identifier', (): void => {
+    const error: DomainError = failure(() =>
+      TimelineEntry.create(
+        { id: 'x', kind: 'education', position: 0 },
+        TimelineEntry.revisionOf({ ...DRAFT, logo: ' ' }),
+      ),
+    );
+    expect(error).toBeInstanceOf(InvalidValueError);
+    expect(error.details).toEqual(['logo']);
+  });
+
   it('revises the content and keeps identity, position and version', (): void => {
     const subject: TimelineEntry = entry('oaas', 1);
     subject.revise(

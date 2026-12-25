@@ -1,0 +1,143 @@
+<div uiInputGroup size="sm" class="h-11 w-full rounded-md">
+  <div uiInputGroupAddon>
+    <ng-icon [svg]="icons.search" size="16" aria-hidden="true" />
+  </div>
+  <input
+    #field
+    uiInputGroupInput
+    class="text-[0.9375rem] pointer-coarse:text-base [&::-webkit-search-cancel-button]:hidden"
+    type="search"
+    [value]="state().search"
+    [placeholder]="labels().searchPlaceholder"
+    [attr.aria-label]="labels().searchLabel"
+    [attr.aria-controls]="controls()"
+    (input)="onSearch($event)"
+  />
+  @if (state().search) {
+    <div uiInputGroupAddon align="inline-end">
+      <button
+        uiInputGroupButton
+        size="icon-xs"
+        class="pointer-coarse:size-9"
+        [attr.aria-label]="labels().clearSearch"
+        (click)="clearSearch()"
+      >
+        <ng-icon [svg]="icons.remove" size="14" aria-hidden="true" />
+      </button>
+    </div>
+  }
+</div>
+
+<div
+  class="mt-3 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2 @min-[64rem]/page:mt-4 @min-[64rem]/page:min-h-9"
+>
+  <button
+    class="h-10 px-4 @min-[64rem]/page:hidden"
+    uiBtn
+    variant="secondary"
+    type="button"
+    aria-controls="article-filters"
+    [attr.aria-expanded]="open()"
+    (click)="open.set(!open())"
+  >
+    <ng-icon [svg]="icons.filter" size="16" strokeWidth="1.75" aria-hidden="true" />
+    <ng-container i18n="@@articles.filter">Filtrer</ng-container>
+    @if (chosen(); as number) {
+      <span class="text-fg-muted tabular-nums" aria-hidden="true">{{ number }}</span>
+      <span class="sr-only">, {{ labels().facetSelected(number) }}</span>
+    }
+  </button>
+  <p
+    #count
+    class="rounded-xs text-[0.9375rem]/[1.375rem] text-fg-muted"
+    role="status"
+    tabindex="-1"
+  >
+    {{ result() }}
+  </p>
+  @if (chosen() > 0) {
+    <button
+      class="ms-auto cursor-pointer rounded-xs py-1 text-[0.9375rem]/[1.375rem] text-fg underline decoration-border-strong underline-offset-4 transition-colors duration-(--dur-pop) ease-orbit hover:decoration-fg motion-reduce:transition-none"
+      type="button"
+      (click)="reset()"
+    >
+      {{ labels().reset }}
+    </button>
+  }
+</div>
+
+<div id="article-filters">
+  @for (facet of views(); track facet.id) {
+    <fieldset
+      class="mt-4 min-w-0 @min-[64rem]/page:mt-8"
+      [class]="open() || facet.selected ? '' : '@max-[64rem]/page:hidden'"
+    >
+      <legend
+        class="mb-2 text-[0.9375rem]/[1.375rem] font-medium text-fg"
+        [class]="open() ? '' : '@max-[64rem]/page:sr-only'"
+      >
+        {{ facet.label }}
+      </legend>
+      <!-- Pills that wrap on a narrow page, lines in the column. -->
+      <div
+        class="flex flex-wrap gap-2 @min-[64rem]/page:-mx-3 @min-[64rem]/page:flex-col @min-[64rem]/page:flex-nowrap @min-[64rem]/page:gap-px"
+      >
+        @for (option of facet.options; track option.value) {
+          @if (option.listed) {
+            <label
+              class="group/option relative inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2 rounded-full border border-border-control px-4 text-[0.9375rem]/[1.375rem] text-fg outline-4 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:bg-surface-hover has-checked:border-transparent has-checked:bg-surface-selected has-focus-visible:border-fg/55 has-focus-visible:outline-fg/12 motion-reduce:transition-none @min-[64rem]/page:min-h-9 @min-[64rem]/page:gap-2.5 @min-[64rem]/page:rounded-md @min-[64rem]/page:border-transparent @min-[64rem]/page:px-[11px] @min-[64rem]/page:text-fg-muted @min-[64rem]/page:hover:text-fg @min-[64rem]/page:has-checked:text-fg forced-colors:has-checked:border-[Highlight]"
+              [class]="open() || option.selected ? '' : '@max-[64rem]/page:hidden'"
+            >
+              <!-- Over the whole line, where a finger that explores the page meets it. -->
+              <input
+                class="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
+                type="checkbox"
+                [checked]="option.selected"
+                (change)="choose(facet, option.value, $event.target)"
+              />
+              @if (facet.id === pictured()) {
+                <!-- A plain symbol for a subject without a logo: the names stay in line. -->
+                <content-tech-icon
+                  class="inline-flex! size-4 text-fg-muted transition-colors duration-(--dur-pop) ease-orbit group-hover/option:text-brand group-has-checked/option:text-brand motion-reduce:transition-none"
+                  [tech]="option.value"
+                />
+              }
+              <span class="min-w-0 truncate">{{ option.label }}</span
+              >&ngsp;
+              <!-- What the choice would keep, then the mark that takes it back. -->
+              @if (option.selected) {
+                <ng-icon
+                  class="shrink-0 text-fg-muted @min-[64rem]/page:ms-auto"
+                  [svg]="icons.remove"
+                  size="14"
+                  aria-hidden="true"
+                />
+              } @else {
+                <span class="text-fg-faint tabular-nums @min-[64rem]/page:ms-auto">{{
+                  option.count
+                }}</span>
+              }
+            </label>
+          }
+        }
+      </div>
+      @if (facet.rest > 0) {
+        <button
+          class="mt-2 min-h-9 cursor-pointer rounded-xs text-[0.9375rem]/[1.375rem] text-fg-muted transition-colors duration-(--dur-pop) ease-orbit hover:text-fg motion-reduce:transition-none"
+          type="button"
+          [class]="open() ? '' : '@max-[64rem]/page:hidden'"
+          [attr.aria-expanded]="facet.expanded"
+          (click)="expand(facet.id)"
+        >
+          @if (facet.expanded) {
+            <ng-container i18n="@@articles.filterLess">Réduire la liste</ng-container>
+          } @else {
+            <ng-container i18n="@@articles.filterMore"
+              >Voir les {{ facet.rest }} autres</ng-container
+            >
+          }
+        </button>
+      }
+    </fieldset>
+  }
+</div>

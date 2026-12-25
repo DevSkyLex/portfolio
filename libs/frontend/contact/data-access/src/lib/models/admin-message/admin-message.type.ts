@@ -108,6 +108,16 @@ export type AdminMessage = {
   readonly purgeAt: string;
 
   /**
+   * Property answeredAt
+   *
+   * @description
+   * ISO time of the last reply written in the administration, or null.
+   *
+   * @type {string | null}
+   */
+  readonly answeredAt: string | null;
+
+  /**
    * Property version
    *
    * @description

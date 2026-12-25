@@ -8,64 +8,46 @@ import {
   type InputSignalWithTransform,
   type Signal,
 } from '@angular/core';
-import { NgIcon } from '@ng-icons/core';
-import {
-  SEO_DELTA_ICONS,
-  SEO_DELTA_TONE_CLASSES,
-} from '@internal/content-web-feature-admin/lib/constants/seo-delta-tones.constants';
-import type { SeoDelta } from '@internal/content-web-feature-admin/lib/models/seo-delta/seo-delta.interface';
 import type { SeoFigure } from '@internal/content-web-feature-admin/lib/models/seo-figure/seo-figure.interface';
+import { SeoKpiTileComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-kpi-tile/seo-kpi-tile.component';
+
+/**
+ * Constant GRID_CLASSES
+ *
+ * @description
+ * Columns by the number of figures, each wide enough for the longest name and its change on one line.
+ *
+ * @type {Readonly<Record<number, string>>}
+ */
+const GRID_CLASSES: Readonly<Record<number, string>> = {
+  4: 'grid grid-cols-2 @min-[60rem]/dashboard:grid-cols-4',
+  5: 'grid grid-cols-2 [&>:last-child]:col-span-2 @min-[48rem]/dashboard:[&>:last-child]:col-span-1 @min-[48rem]/dashboard:grid-cols-3 @min-[66rem]/dashboard:grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.4fr)]',
+  6: 'grid grid-cols-2 @min-[40rem]/dashboard:grid-cols-3 @min-[64rem]/dashboard:grid-cols-6',
+};
 
 /**
  * Component SeoFigureListComponent
  * @class SeoFigureListComponent
  *
  * @description
- * Key figures of a dashboard tab in the « Détails » sheet (D51): one row per figure, its name on the start
- * side and its value on the end side with, for a windowed report, its signed change in the ink of
- * its meaning; screen readers also hear whether the change is favourable. The period compared is
- * named once, under the list, instead of on every row as the strip's tiles do.
+ * Key figures opening a tab of the « Tableau de bord » (D51), told apart by the room between them like the selectable
+ * ones of the overview. The tile that opens the tab holds them: the list has no ground of its own, and gives the
+ * padding of its outer figures back so that they stand on the edge of the title. The period they are compared with is
+ * written once, in the header of the section.
  */
 @Component({
   selector: 'content-seo-figure-list',
-  imports: [NgIcon],
+  imports: [SeoKpiTileComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-2' },
+  host: { class: '-m-5 block @max-[640px]:-mx-3 @max-[640px]:-my-4' },
   template: `
-    <dl class="flex flex-col">
+    <ul [class]="gridClasses()">
       @for (figure of figures(); track figure.id) {
-        <div
-          class="flex items-start justify-between gap-3 border-b border-border py-2.5 first:pt-0 last:border-b-0 last:pb-0"
-        >
-          <dt class="min-w-0 text-[13px]/5 text-fg-muted">{{ figure.label }}</dt>
-          <dd class="flex shrink-0 flex-col items-end gap-0.5">
-            <span class="text-[15px]/5 font-semibold text-fg tabular-nums">{{ figure.value }}</span>
-            @if (figure.delta; as change) {
-              <span [class]="toneClasses(change)" class="text-[12px]/4">
-                <ng-icon [svg]="icon(change)" size="12" aria-hidden="true" />
-                {{ change.display }}
-                @if (change.tone === 'good') {
-                  <span class="sr-only" i18n="@@admin.dashboard.kpi.favourable">(favorable)</span>
-                } @else if (change.tone === 'bad') {
-                  <span class="sr-only" i18n="@@admin.dashboard.kpi.unfavourable"
-                    >(défavorable)</span
-                  >
-                }
-              </span>
-            }
-          </dd>
-        </div>
+        <li class="min-w-0">
+          <content-seo-kpi-tile [figure]="figure" [stale]="stale()" />
+        </li>
       }
-    </dl>
-    @if (compared()) {
-      @if (changed()) {
-        <p class="text-[12px]/4 text-fg-faint">{{ comparison() }}</p>
-      } @else {
-        <p class="text-[12px]/4 text-fg-faint" i18n="@@admin.dashboard.kpi.noComparison">
-          Pas de période précédente à comparer
-        </p>
-      }
-    }
+    </ul>
   `,
 })
 export class SeoFigureListComponent {
@@ -83,73 +65,30 @@ export class SeoFigureListComponent {
     input.required<readonly SeoFigure[]>();
 
   /**
-   * Property comparison
+   * Property stale
    * @readonly
    *
    * @description
-   * Name of the period compared (`vs 7 sept. – 4 oct. 2026`).
-   *
-   * @type {InputSignal<string>}
-   */
-  public readonly comparison: InputSignal<string> = input<string>('');
-
-  /**
-   * Property compared
-   * @readonly
-   *
-   * @description
-   * Whether the figures are compared with a period before: counts of the current state (the audit,
-   * the Web Vitals) are not, so the list prints no period note.
+   * Whether another window is loading.
    *
    * @type {InputSignalWithTransform<boolean, unknown>}
    */
-  public readonly compared: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    true,
+  public readonly stale: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
+    false,
     { transform: booleanAttribute },
   );
 
   /**
-   * Property changed
+   * Property gridClasses
    * @readonly
    *
    * @description
-   * Whether a figure carries a change, so the note names the period compared; without any, the
-   * report has no period before and the note says so.
+   * Columns for the number of figures.
    *
-   * @type {Signal<boolean>}
+   * @type {Signal<string>}
    */
-  protected readonly changed: Signal<boolean> = computed<boolean>((): boolean =>
-    this.figures().some((figure: SeoFigure): boolean => figure.delta !== null),
+  protected readonly gridClasses: Signal<string> = computed<string>(
+    (): string => GRID_CLASSES[this.figures().length] ?? 'grid grid-cols-2',
   );
-  // #endregion
-
-  // #region Methods
-  /**
-   * Method icon
-   * @method icon
-   *
-   * @description
-   * Arrow of a change's direction.
-   *
-   * @param {SeoDelta} change - Change of a figure.
-   * @returns {string} Lucide icon.
-   */
-  protected icon(change: SeoDelta): string {
-    return SEO_DELTA_ICONS[change.direction];
-  }
-
-  /**
-   * Method toneClasses
-   * @method toneClasses
-   *
-   * @description
-   * Classes of a change, in the ink of its tone.
-   *
-   * @param {SeoDelta} change - Change of a figure.
-   * @returns {string} Classes.
-   */
-  protected toneClasses(change: SeoDelta): string {
-    return SEO_DELTA_TONE_CLASSES[change.tone];
-  }
   // #endregion
 }

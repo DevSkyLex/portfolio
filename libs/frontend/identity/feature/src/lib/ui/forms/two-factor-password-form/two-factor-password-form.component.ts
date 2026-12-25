@@ -24,9 +24,9 @@ import {
   DialogFooterDirective,
   FieldComponent,
   InputDirective,
-  KbdHintComponent,
+  KbdDirective,
 } from '@vfortin/ui';
-import { ESCAPE_KEYS } from '@internal/identity-web-feature/lib/constants/dialog-keys.constants';
+import { ESCAPE_KEY } from '@internal/identity-web-feature/lib/constants/dialog-keys.constants';
 import type { TwoFactorPasswordFormValues } from '@internal/identity-web-feature/lib/ui/forms/two-factor-password-form/models/two-factor-password-form-values.model';
 
 /**
@@ -46,7 +46,7 @@ import type { TwoFactorPasswordFormValues } from '@internal/identity-web-feature
     FieldComponent,
     FormField,
     InputDirective,
-    KbdHintComponent,
+    KbdDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './two-factor-password-form.component.html',
@@ -99,15 +99,15 @@ export class TwoFactorPasswordFormComponent {
   public readonly cancelled: OutputEmitterRef<void> = output<void>();
 
   /**
-   * Property escapeKeys
+   * Property escapeKey
    * @readonly
    *
    * @description
-   * Key cap of the footer's cancel hint.
+   * Key cap of the cancelling button.
    *
-   * @type {readonly string[]}
+   * @type {string}
    */
-  protected readonly escapeKeys: readonly string[] = ESCAPE_KEYS;
+  protected readonly escapeKey: string = ESCAPE_KEY;
 
   /**
    * Property sent

@@ -33,8 +33,8 @@ export const GA_COOKIE: RegExp = /^_ga/;
  * Constant UNMEASURED_PATH
  *
  * @description
- * Paths never reported as page views: the administration, in both locales.
+ * Paths where nothing is measured: the administration, in both locales.
  *
  * @type {RegExp}
  */
-export const UNMEASURED_PATH: RegExp = /^\/(?:en\/)?admin(?:\/|$)/;
+export const UNMEASURED_PATH: RegExp = /^\/(?:(?:fr|en)\/)?admin(?:\/|$)/;

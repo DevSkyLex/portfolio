@@ -7,12 +7,13 @@ import { SiteLayoutComponent } from '@internal/web-shell/lib/layout/site-layout/
 import { ErrorPageComponent } from '@internal/web-shell/lib/pages/error-page/error-page.component';
 import { MaintenancePageComponent } from '@internal/web-shell/lib/pages/maintenance-page/maintenance-page.component';
 import { maintenanceGuard } from '@internal/web-shell/lib/http/guards/maintenance/maintenance.guard';
-import { HOME_TITLE } from '@internal/web-shell/lib/pages/home-page/constants/home-title.constants';
 import { HomePageComponent } from '@internal/web-shell/lib/pages/home-page/home-page.component';
 import { publicContentGuard } from '@internal/web-shell/lib/http/guards/public-content/public-content.guard';
+import { siteTintGuard } from '@internal/web-shell/lib/http/guards/site-tint/site-tint.guard';
 import {
   provideCookiePreferences,
   provideLegalDocuments,
+  provideLegalMetadata,
 } from '@internal/web-shell/lib/providers/legal-documents/legal-documents.provider';
 
 /**
@@ -27,36 +28,47 @@ import {
  * maintenance mode is on, the maintenance route, matched after the admin area and before the site
  * layout, answers every public URL (HTTP 503) and leaves the admin reachable to switch it off.
  *
+ * No public route has a title: the router writes it after the page is activated, over the one of the owner. Each
+ * public page writes its own, with the rest of its metadata (D42); the admin routes keep theirs.
+ *
  * @type {Routes}
  */
 export const APP_ROUTES: Routes = [
   {
     path: 'admin',
+    canActivate: [siteTintGuard],
     loadChildren: () =>
       Promise.all([
         import('@internal/web-shell/lib/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
         inject<AdminStylesheetService>(AdminStylesheetService).load(),
       ]).then(([routes]) => routes),
   },
-  { path: '**', canMatch: [maintenanceGuard], component: MaintenancePageComponent },
+  {
+    path: '**',
+    canMatch: [maintenanceGuard],
+    canActivate: [siteTintGuard],
+    component: MaintenancePageComponent,
+  },
   {
     path: '',
     component: SiteLayoutComponent,
+    canActivate: [siteTintGuard],
+    // The content may come back while the reader moves in the site: the colour then comes from it.
+    runGuardsAndResolvers: 'always',
     children: [
       {
         path: '',
         canActivate: [publicContentGuard],
         children: [
-          {
-            path: '',
-            pathMatch: 'full',
-            component: HomePageComponent,
-            title: HOME_TITLE,
-          },
+          { path: '', pathMatch: 'full', component: HomePageComponent },
           ...CONTENT_ROUTES,
           {
             path: '',
-            providers: [provideLegalDocuments(), provideCookiePreferences()],
+            providers: [
+              provideLegalDocuments(),
+              provideCookiePreferences(),
+              provideLegalMetadata(),
+            ],
             children: LEGAL_ROUTES,
           },
         ],

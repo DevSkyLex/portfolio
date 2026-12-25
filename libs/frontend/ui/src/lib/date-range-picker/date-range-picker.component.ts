@@ -553,7 +553,7 @@ export class DateRangePickerComponent implements FormValueControl<DateRange | nu
     cn(
       inputVariants({ size: this.size() }),
       'inline-flex cursor-pointer items-center justify-between gap-3 text-left',
-      this.open() && 'border-accent/55',
+      this.open() && 'border-accent/80',
       !this.value() && 'text-fg-faint',
     ),
   );

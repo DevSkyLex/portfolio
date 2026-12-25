@@ -43,8 +43,9 @@ type AnalyticsWindow = Window & { dataLayer?: unknown[] } & Record<string, unkno
  * Google Analytics 4 behind the visitor's consent (D48). Nothing of Google exists before `enable`:
  * it queues Consent Mode v2 defaults (every storage denied), grants `analytics_storage` alone, then
  * creates the `gtag.js` script element from the bundle (no inline script, `script-src` allows the
- * Google tag origin). Page views are sent on router navigations, the administration excepted;
- * `disable` denies the storage again, stops the collection and deletes the `_ga*` cookies.
+ * Google tag origin). Page views are sent on router navigations; nothing is collected under the
+ * administration. `disable` denies the storage again, stops the collection and deletes the `_ga*`
+ * cookies.
  */
 @Injectable({ providedIn: 'root' })
 export class GoogleAnalyticsService {
@@ -178,7 +179,7 @@ export class GoogleAnalyticsService {
     const view: AnalyticsWindow | null = this.view;
     if (view === null || this.measurementId === '') return;
     this.granted = true;
-    delete view[`ga-disable-${this.measurementId}`];
+    this.applySilence(view);
     if (this.gtag === null) {
       this.load(view);
     } else {
@@ -205,9 +206,29 @@ export class GoogleAnalyticsService {
     this.granted = false;
     if (this.gtag !== null) {
       this.gtag('consent', 'update', { analytics_storage: 'denied' });
-      view[`ga-disable-${this.measurementId}`] = true;
+      this.applySilence(view);
     }
     this.deleteCookies();
+  }
+
+  /**
+   * Method applySilence
+   * @method applySilence
+   *
+   * @description
+   * Tells the tag whether it may collect on the current page: never after a refusal, nor under the
+   * administration, which the maintenance link of the public site opens in the same document.
+   * Skipping the page views there is not enough: the enhanced measurement of the property sends
+   * scrolls, outbound clicks and forms by itself. The tag reads `ga-disable-<id>` each time it is
+   * about to send.
+   *
+   * @param {AnalyticsWindow} view - Browser window.
+   * @returns {void}
+   */
+  private applySilence(view: AnalyticsWindow): void {
+    const key: string = `ga-disable-${this.measurementId}`;
+    if (this.granted && !UNMEASURED_PATH.test(this.document.location.pathname)) delete view[key];
+    else view[key] = true;
   }
 
   /**
@@ -250,7 +271,9 @@ export class GoogleAnalyticsService {
     script.src = `${GTAG_SCRIPT_URL}?id=${encodeURIComponent(this.measurementId)}`;
     this.document.head.appendChild(script);
     const navigations: Subscription = this.router.events.subscribe((event: unknown): void => {
-      if (event instanceof NavigationEnd) this.schedulePageView();
+      if (!(event instanceof NavigationEnd)) return;
+      this.applySilence(view);
+      this.schedulePageView();
     });
     this.destroyRef.onDestroy((): void => navigations.unsubscribe());
   }

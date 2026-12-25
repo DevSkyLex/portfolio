@@ -6,12 +6,17 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { MCP_TOKEN_VERIFIER, McpAuthModule, type McpPrincipal } from '@vfortin/backend-auth';
 import { PROBLEM_MAPPER, ProblemDetailsFilter } from '@vfortin/backend-http';
 import {
+  ArticlePublishedError,
   CreateFaqEntry,
   CreateTimelineEntry,
+  DeleteArticle,
   DeleteFaqEntry,
   DeleteTimelineEntry,
+  DuplicateArticle,
   GetAdminFaqEntry,
   GetAdminMaintenance,
+  GetAdminSiteSettings,
+  GetAdminSkills,
   ListAdminFaq,
   ReorderFaq,
   ReviseFaqEntry,
@@ -23,12 +28,16 @@ import {
   ListAdminArticles,
   ManagePublication,
   ListAdminTimeline,
+  type MediaRecord,
   MediaUnreachableError,
   NotFoundError,
   PublishArticle,
+  ReorderArticles,
   ReorderTimeline,
   ReviseLegalDocument,
   ReviseMaintenance,
+  ReviseSiteSettings,
+  ReviseSkills,
   ReviseProfile,
   ReviseArticle,
   CreateArticle,
@@ -40,6 +49,9 @@ import {
 import {
   type AdminProjectDto,
   type ProfileRevisionRequest,
+  SITE_SECTION_KEYS,
+  type SiteSettingsRequest,
+  type SkillsRequest,
   ProjectRevisionRequestSchema,
   type FaqEntryRequest,
   type TimelineEntryRequest,
@@ -49,7 +61,9 @@ import {
   FaqEntry,
   LegalDocument,
   MaintenanceMode,
+  SiteSettings,
   Article,
+  type ArticleRevision,
   Slug,
   TimelineEntry,
   reviseProfile,
@@ -71,6 +85,30 @@ const FIXTURE: AdminProjectDto = JSON.parse(
     'utf8',
   ),
 ) as AdminProjectDto;
+/** Site settings of the MCP cases, as the contract sends them. */
+const SETTINGS: SiteSettingsRequest = {
+  sections: SITE_SECTION_KEYS.map((key): SiteSettingsRequest['sections'][number] => ({
+    key,
+    visible: true,
+    title: null,
+    menu: null,
+    intro: null,
+    link: null,
+  })),
+  copy: { 'hero.hello': { fr: 'Bonjour', en: 'Hello' } },
+  heroTechs: ['vue'],
+  socialImage: null,
+  cv: { fr: '5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8d', en: null },
+  availability: null,
+};
+
+/** Skill group of the MCP cases, without identifier: a new one. */
+const SKILL: SkillsRequest['groups'][number] = {
+  domain: { fr: 'Outils', en: 'Tools' },
+  usage: { fr: 'Maquettes.', en: 'Mockups.' },
+  techs: ['figma'],
+};
+
 const PROFILE: ProfileRevisionRequest = {
   heroIntro: { fr: 'Introduction', en: 'Introduction' },
   aboutStatement: { fr: 'Phrase', en: 'Statement' },
@@ -119,6 +157,9 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
     reviseProject: { execute: vi.fn<ReviseArticle['execute']>() },
     publish: { execute: vi.fn<PublishArticle['execute']>() },
     unpublish: { execute: vi.fn<UnpublishArticle['execute']>() },
+    reorderArticles: { execute: vi.fn<ReorderArticles['execute']>() },
+    duplicateArticle: { execute: vi.fn<DuplicateArticle['execute']>() },
+    deleteArticle: { execute: vi.fn<DeleteArticle['execute']>() },
     listTimeline: { execute: vi.fn<ListAdminTimeline['execute']>() },
     getEntry: { execute: vi.fn<GetAdminTimelineEntry['execute']>() },
     createEntry: { execute: vi.fn<CreateTimelineEntry['execute']>() },
@@ -133,6 +174,10 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
     deleteFaqEntry: { execute: vi.fn<DeleteFaqEntry['execute']>() },
     getMaintenance: { execute: vi.fn<GetAdminMaintenance['execute']>() },
     reviseMaintenance: { execute: vi.fn<ReviseMaintenance['execute']>() },
+    getSiteSettings: { execute: vi.fn<GetAdminSiteSettings['execute']>() },
+    reviseSiteSettings: { execute: vi.fn<ReviseSiteSettings['execute']>() },
+    getSkills: { execute: vi.fn<GetAdminSkills['execute']>() },
+    reviseSkills: { execute: vi.fn<ReviseSkills['execute']>() },
     getProfile: { execute: vi.fn<GetAdminProfile['execute']>() },
     reviseProfile: { execute: vi.fn<ReviseProfile['execute']>() },
     getLegal: { execute: vi.fn<GetAdminLegalDocument['execute']>() },
@@ -182,6 +227,9 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
         { provide: ReviseArticle, useValue: useCases.reviseProject },
         { provide: PublishArticle, useValue: useCases.publish },
         { provide: UnpublishArticle, useValue: useCases.unpublish },
+        { provide: ReorderArticles, useValue: useCases.reorderArticles },
+        { provide: DuplicateArticle, useValue: useCases.duplicateArticle },
+        { provide: DeleteArticle, useValue: useCases.deleteArticle },
         { provide: ListAdminTimeline, useValue: useCases.listTimeline },
         { provide: GetAdminTimelineEntry, useValue: useCases.getEntry },
         { provide: CreateTimelineEntry, useValue: useCases.createEntry },
@@ -196,6 +244,10 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
         { provide: DeleteFaqEntry, useValue: useCases.deleteFaqEntry },
         { provide: GetAdminMaintenance, useValue: useCases.getMaintenance },
         { provide: ReviseMaintenance, useValue: useCases.reviseMaintenance },
+        { provide: GetAdminSiteSettings, useValue: useCases.getSiteSettings },
+        { provide: ReviseSiteSettings, useValue: useCases.reviseSiteSettings },
+        { provide: GetAdminSkills, useValue: useCases.getSkills },
+        { provide: ReviseSkills, useValue: useCases.reviseSkills },
         { provide: GetAdminProfile, useValue: useCases.getProfile },
         { provide: ReviseProfile, useValue: useCases.reviseProfile },
         { provide: GetAdminLegalDocument, useValue: useCases.getLegal },
@@ -245,7 +297,22 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
       version: 4,
       updatedAt: new Date('2026-11-05T09:00:00Z'),
     });
-    useCases.listProjects.execute.mockResolvedValue([{ article: aggregate, media: [] }]);
+    useCases.listProjects.execute.mockResolvedValue({
+      version: 9,
+      articles: [{ article: aggregate, media: [] }],
+    });
+    useCases.reorderArticles.execute.mockResolvedValue({
+      version: 10,
+      articles: [{ article: aggregate, media: [] }],
+      revision: 11,
+    });
+    useCases.duplicateArticle.execute.mockResolvedValue({
+      article: aggregate,
+      media: [],
+      version: 1,
+      revision: null,
+    });
+    useCases.deleteArticle.execute.mockResolvedValue({ version: 11 });
     useCases.getProject.execute.mockResolvedValue({ article: aggregate, media: [] });
     useCases.createProject.execute.mockResolvedValue({
       article: aggregate,
@@ -260,9 +327,10 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
         kind: 'experience',
         version: 7,
         entries: [entry],
+        media: [],
         revision: 10,
       });
-    useCases.getEntry.execute.mockResolvedValue(entry);
+    useCases.getEntry.execute.mockResolvedValue({ entry, media: [] });
     const question: FaqEntry = FaqEntry.rehydrate({
       ...FaqEntry.revisionOf(QUESTION),
       id: 'remote-work',
@@ -275,11 +343,22 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
     for (const mock of [useCases.createFaqEntry, useCases.reviseFaqEntry])
       mock.execute.mockResolvedValue({ entry: question, version: 3, revision: 10 });
     for (const mock of [useCases.createEntry, useCases.reviseEntry])
-      mock.execute.mockResolvedValue({ entry, version: 6, revision: 10 });
+      mock.execute.mockResolvedValue({ entry, media: [], version: 6, revision: 10 });
     useCases.getMaintenance.execute.mockResolvedValue(MaintenanceMode.initial());
     useCases.reviseMaintenance.execute.mockResolvedValue(
       MaintenanceMode.rehydrate({ enabled: true, message: { fr: 'Retour à 14 h.' }, version: 2 }),
     );
+    useCases.getSiteSettings.execute.mockResolvedValue({
+      settings: SiteSettings.initial(),
+      media: [],
+    });
+    useCases.reviseSiteSettings.execute.mockResolvedValue({
+      settings: SiteSettings.rehydrate({ ...SETTINGS, version: 2 }),
+      media: [],
+      revision: 10,
+    });
+    useCases.getSkills.execute.mockResolvedValue({ groups: [], version: 4 });
+    useCases.reviseSkills.execute.mockResolvedValue({ groups: [], version: 5, revision: 10 });
     useCases.getProfile.execute.mockResolvedValue(reviseProfile(PROFILE, 3));
     useCases.reviseProfile.execute.mockResolvedValue({
       profile: reviseProfile(PROFILE, 4),
@@ -291,7 +370,15 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
 
   it('presents every tool result and passes validated inputs and optimistic versions to use cases', async (): Promise<void> => {
     const cases: [string, Record<string, unknown>, Record<string, unknown>][] = [
-      ['list_projects', {}, { totalItems: 1 }],
+      ['list_articles', {}, { version: 9, totalItems: 1 }],
+      [
+        'reorder_articles',
+        { expectedVersion: 9, ids: [FIXTURE.id] },
+        { version: 10, ids: [FIXTURE.id] },
+      ],
+      ['duplicate_article', { id: FIXTURE.id }, { id: FIXTURE.id, version: 1 }],
+      ['delete_article', { id: FIXTURE.id, expectedVersion: 3 }, { version: 11 }],
+      ['list_projects', {}, { version: 9, totalItems: 1 }],
       ['get_project', { id: FIXTURE.id }, { id: FIXTURE.id, version: 3 }],
       ['create_project', { project: FIXTURE }, { version: 1 }],
       ['revise_project', { id: FIXTURE.id, expectedVersion: 3, revision: FIXTURE }, { version: 5 }],
@@ -331,6 +418,14 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
         { expectedVersion: 1, maintenance: { enabled: true, message: { fr: 'Retour à 14 h.' } } },
         { enabled: true, message: { fr: 'Retour à 14 h.' }, version: 2 },
       ],
+      ['get_site_settings', {}, { heroTechs: [], media: [], version: 1 }],
+      [
+        'revise_site_settings',
+        { expectedVersion: 1, settings: SETTINGS },
+        { heroTechs: ['vue'], version: 2 },
+      ],
+      ['get_skills', {}, { groups: [], version: 4 }],
+      ['revise_skills', { expectedVersion: 4, groups: [SKILL] }, { version: 5 }],
       ['get_profile', {}, { version: 3 }],
       ['revise_profile', { expectedVersion: 3, profile: PROFILE }, { version: 4 }],
       ['get_legal_document', { kind: 'notice' }, { version: 4 }],
@@ -359,6 +454,9 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
       toArticleRevision(ProjectRevisionRequestSchema.parse(FIXTURE)),
       'project',
     );
+    expect(useCases.reorderArticles.execute).toHaveBeenCalledWith(9, [FIXTURE.id]);
+    expect(useCases.duplicateArticle.execute).toHaveBeenCalledWith(FIXTURE.id);
+    expect(useCases.deleteArticle.execute).toHaveBeenCalledWith(FIXTURE.id, 3);
     expect(useCases.reviseEntry.execute).toHaveBeenCalledWith('experience', 'entry', 2, ENTRY);
     expect(useCases.reorder.execute).toHaveBeenCalledWith('experience', 7, ['entry']);
     expect(useCases.deleteEntry.execute).toHaveBeenCalledWith('experience', 'entry', 2);
@@ -366,13 +464,15 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
     expect(useCases.reviseFaqEntry.execute).toHaveBeenCalledWith('remote-work', 2, QUESTION);
     expect(useCases.reorderFaq.execute).toHaveBeenCalledWith(8, ['remote-work']);
     expect(useCases.deleteFaqEntry.execute).toHaveBeenCalledWith('remote-work', 2);
+    expect(useCases.reviseSiteSettings.execute).toHaveBeenCalledWith(1, SETTINGS);
+    expect(useCases.reviseSkills.execute).toHaveBeenCalledWith(4, [SKILL]);
     expect(useCases.reviseProfile.execute).toHaveBeenCalledWith(3, PROFILE);
     expect(useCases.reviseLegal.execute).toHaveBeenCalledWith('notice', 4, { fr: DOC, en: DOC });
   });
 
   it('advertises schemas, handles notifications and reports unknown methods and tools', async (): Promise<void> => {
     const listed: request.Response = await rpc('tools/list');
-    expect(listed.body.result.tools).toHaveLength(26);
+    expect(listed.body.result.tools).toHaveLength(33);
     const revise: { inputSchema: unknown } = listed.body.result.tools.find(
       (entry: { name: string }): boolean => entry.name === 'revise_article',
     );
@@ -405,6 +505,79 @@ describe('ContentMcpController and ContentMcpTools', (): void => {
         .set('content-type', 'application/json')
         .send(body ?? 'null');
       expect([400, 202]).toContain(malformed.status);
+    }
+  });
+
+  it('writes the phone capture of a cover and returns it, so that a read can be sent back', async (): Promise<void> => {
+    const cover: AdminProjectDto['cover'] = {
+      media: FIXTURE.media[0]?.id ?? '',
+      alt: { fr: 'Accueil', en: 'Home' },
+      phone: { media: FIXTURE.media[1]?.id ?? '', alt: { fr: 'Mobile', en: 'Phone' } },
+    };
+    const revised: request.Response = await call('revise_project', {
+      id: FIXTURE.id,
+      expectedVersion: 3,
+      revision: { ...FIXTURE, cover },
+    });
+    expect(revised.body.result.isError).toBeUndefined();
+    const revision: ArticleRevision | undefined = useCases.reviseProject.execute.mock.lastCall?.[2];
+    expect(revision?.cover).toEqual(cover);
+
+    useCases.getProject.execute.mockResolvedValueOnce({
+      article: Article.rehydrate({ ...project().snapshot(), cover }),
+      media: [],
+    });
+    const read: request.Response = await call('get_project', { id: FIXTURE.id });
+    expect(read.body.result.structuredContent.cover).toEqual(cover);
+  });
+
+  it('writes the logo of a timeline entry and returns it, so that a read can be sent back', async (): Promise<void> => {
+    const logo: string = FIXTURE.media[0]?.id ?? '';
+    const withLogo: TimelineEntry = TimelineEntry.rehydrate({
+      ...TimelineEntry.revisionOf({ ...ENTRY, logo }),
+      id: 'entry',
+      kind: 'experience',
+      position: 0,
+      version: 2,
+    });
+    const media: MediaRecord[] = [
+      {
+        id: logo,
+        kind: 'image',
+        width: 256,
+        height: 256,
+        bytes: 1000,
+        sha256: 'a'.repeat(64),
+        hasSmall: false,
+        createdAt: new Date('2026-11-05T09:00:00Z'),
+        unlinkedAt: null,
+      },
+    ];
+    useCases.getEntry.execute.mockResolvedValueOnce({ entry: withLogo, media });
+    const read: request.Response = await call('get_timeline_entry', {
+      kind: 'experience',
+      id: 'entry',
+    });
+    const content: Record<string, unknown> = read.body.result.structuredContent;
+    expect(content).toMatchObject({ logo, media: [{ id: logo, src: `/media/${logo}.webp` }] });
+
+    const revised: request.Response = await call('revise_timeline_entry', {
+      kind: 'experience',
+      id: 'entry',
+      expectedVersion: 2,
+      entry: content,
+    });
+    expect(revised.body.result.isError).toBeUndefined();
+    expect(useCases.reviseEntry.execute.mock.lastCall?.[3].logo).toBe(logo);
+    await call('create_timeline_entry', { kind: 'experience', entry: { ...ENTRY, logo } });
+    expect(useCases.createEntry.execute.mock.lastCall?.[1].logo).toBe(logo);
+
+    const listed: request.Response = await rpc('tools/list');
+    for (const name of ['create_timeline_entry', 'revise_timeline_entry']) {
+      const described: { inputSchema: unknown } = listed.body.result.tools.find(
+        (tool: { name: string }): boolean => tool.name === name,
+      );
+      expect(JSON.stringify(described.inputSchema)).toContain('logo: media id from upload_media');
     }
   });
 
@@ -496,6 +669,7 @@ Un site **rapide**.
       src: `/media/${record.id}.webp`,
       width: 1600,
       height: 900,
+      bytes: 1234,
       figure: `![](media:${record.id})`,
     });
     expect(useCases.importMedia.execute).toHaveBeenCalledWith('https://images.example/photo.png');
@@ -503,6 +677,8 @@ Un site **rapide**.
     expect(Buffer.from(useCases.uploadMedia.execute.mock.calls.at(-1)?.[0] ?? []).toString()).toBe(
       'image bytes',
     );
+    // A PDF is a CV of the site settings, stored from the administration only (D62).
+    expect(useCases.uploadMedia.execute.mock.calls.at(-1)?.[1]).toEqual(['image', 'video']);
     expect(
       (await call('upload_media', { url: 'http://images.example/x.png' })).body.error.code,
     ).toBe(-32602);
@@ -601,6 +777,11 @@ Un site **rapide**.
       (await call('publish_project', { id: FIXTURE.id, expectedVersion: 3 })).body.result
         .structuredContent,
     ).toMatchObject({ status: 412 });
+    useCases.deleteArticle.execute.mockRejectedValueOnce(new ArticlePublishedError());
+    expect(
+      (await call('delete_article', { id: FIXTURE.id, expectedVersion: 3 })).body.result
+        .structuredContent,
+    ).toMatchObject({ status: 409, code: 'content.article-published' });
     const log: ReturnType<typeof vi.spyOn> = vi
       .spyOn(Logger.prototype, 'error')
       .mockImplementation((): void => undefined);
@@ -629,6 +810,12 @@ Un site **rapide**.
     expect((await call('revise_project', args, 'write')).status).toBe(403);
     expect((await call('revise_project', {}, 'read')).status).toBe(403);
     expect((await call('delete_timeline_entry', {}, 'read')).status).toBe(403);
+    expect((await call('reorder_articles', {}, 'write')).status).toBe(403);
+    expect((await call('delete_article', {}, 'write')).status).toBe(403);
+    expect((await call('revise_site_settings', {}, 'write')).status).toBe(403);
+    expect((await call('revise_skills', {}, 'write')).status).toBe(403);
+    expect((await call('duplicate_article', { id: FIXTURE.id }, 'read')).status).toBe(403);
+    expect((await call('duplicate_article', { id: FIXTURE.id }, 'write')).status).toBe(200);
     const malformedId: request.Response = await call('revise_project', { id: 7 }, 'full');
     expect(malformedId.body.error.code).toBe(-32602);
   });

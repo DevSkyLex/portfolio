@@ -8,7 +8,13 @@ import type { SeoTab } from '@internal/content-web-feature-admin/lib/models/seo-
  *
  * @type {readonly SeoTab[]}
  */
-export const SEO_TABS: readonly SeoTab[] = ['search-console', 'audience', 'vitals', 'audit'];
+export const SEO_TABS: readonly SeoTab[] = [
+  'overview',
+  'search-console',
+  'audience',
+  'vitals',
+  'audit',
+];
 
 /**
  * Function seoTabParam
@@ -33,5 +39,5 @@ export function seoTabParam(tab: SeoTab): string | null {
  * @returns {SeoTab} Tab to show.
  */
 export function seoTabFromParam(value: string | null): SeoTab {
-  return SEO_TABS.find((tab: SeoTab): boolean => tab === value) ?? 'search-console';
+  return SEO_TABS.find((tab: SeoTab): boolean => tab === value) ?? 'overview';
 }

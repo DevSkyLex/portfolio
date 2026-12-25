@@ -1,5 +1,5 @@
+import type { ContentLocale } from '@vfortin/ui';
 import type { AdminTimelineEntry } from '@vfortin/content-web-data-access/admin';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
 
 /**
  * Constant TIMELINE_PLACE_DEFAULTS

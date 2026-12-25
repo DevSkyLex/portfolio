@@ -48,11 +48,12 @@ export class RadioGroupItemComponent {
    * @readonly
    *
    * @description
-   * Option value compared with the group's selected value.
+   * Option value compared with the group's selected value. Every option needs one; it is no required input, because the
+   * group already reads the options of a `@for` while the last ones wait for theirs.
    *
    * @type {InputSignal<unknown>}
    */
-  public readonly value: InputSignal<unknown> = input.required<unknown>();
+  public readonly value: InputSignal<unknown> = input<unknown>();
 
   /**
    * Property disabled

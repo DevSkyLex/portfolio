@@ -1,0 +1,29 @@
+{
+  "member": [
+    {
+      "id": "0a7e7c1e-5d3c-4c0b-8d15-3f0a4b1c2d01",
+      "subject": "Re: Une offre de poste",
+      "body": "Bonjour Camille,\n\nMerci pour votre message.",
+      "createdAt": "2026-11-03T10:00:00.000Z",
+      "status": "sent",
+      "sentAt": "2026-11-03T10:00:15.000Z",
+      "failure": null
+    },
+    {
+      "id": "0a7e7c1e-5d3c-4c0b-8d15-3f0a4b1c2d02",
+      "subject": "Re: Une offre de poste",
+      "body": "Avez-vous une date de début ?",
+      "createdAt": "2026-11-04T10:00:00.000Z",
+      "status": "failed",
+      "sentAt": null,
+      "failure": "uncertain"
+    }
+  ],
+  "totalItems": 2,
+  "variables": {
+    "name": "Camille Martin",
+    "company": "Atelier Nord",
+    "subject": "Une offre de poste",
+    "date": "2 novembre 2026"
+  }
+}

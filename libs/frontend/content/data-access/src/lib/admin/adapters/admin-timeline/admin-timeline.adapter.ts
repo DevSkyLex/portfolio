@@ -2,6 +2,7 @@ import type {
   AdminTimelineEntryDto,
   AdminTimelineList as AdminTimelineListDto,
 } from '@vfortin/content-contracts';
+import { toAdminMedia } from '@internal/content-web-data-access/lib/admin/adapters/admin-media/admin-media.adapter';
 import type { AdminTimelineEntry } from '@internal/content-web-data-access/lib/admin/models/admin-timeline-entry/admin-timeline-entry.interface';
 import type { AdminTimelineList } from '@internal/content-web-data-access/lib/admin/models/admin-timeline-list/admin-timeline-list.interface';
 
@@ -26,13 +27,16 @@ function text(value: { fr: string; en?: string | undefined }): {
  * Function toAdminTimelineEntry
  *
  * @description
- * Maps an administration entry DTO to its view model.
+ * Maps an administration entry DTO to its view model. The services and the site deploy separately
+ * (`docs/operations/deployment.md`), so a content service older than the logo answers without `logo`
+ * and `media`: the entry then has none instead of failing to load.
  *
  * @param {AdminTimelineEntryDto} dto - Entry received from the API.
  *
  * @returns {AdminTimelineEntry} View model.
  */
 export function toAdminTimelineEntry(dto: AdminTimelineEntryDto): AdminTimelineEntry {
+  const { logo, media }: Partial<Pick<AdminTimelineEntryDto, 'logo' | 'media'>> = dto;
   return {
     id: dto.id,
     kind: dto.kind,
@@ -44,6 +48,8 @@ export function toAdminTimelineEntry(dto: AdminTimelineEntryDto): AdminTimelineE
     start: { year: dto.start.year, month: dto.start.month },
     end: dto.end === null ? null : { year: dto.end.year, month: dto.end.month },
     techs: [...dto.techs],
+    logo: logo ?? null,
+    media: (media ?? []).map(toAdminMedia),
   };
 }
 

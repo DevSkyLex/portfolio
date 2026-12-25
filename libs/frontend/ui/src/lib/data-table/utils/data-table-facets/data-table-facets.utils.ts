@@ -87,7 +87,6 @@ export function buildFacetViews<T>(
       return {
         id: facet.id,
         label: facet.label,
-        ...(facet.icon ? { icon: facet.icon } : {}),
         options: facetOptions(facet, rows, collator).map((option) => ({
           ...option,
           count: pool.filter((row) => facetValues(facet, row).includes(option.value)).length,

@@ -386,6 +386,7 @@ export class SidebarComponent {
       type="button"
       variant="ghost"
       size="icon-sm"
+      class="pointer-coarse:size-10"
       [attr.aria-label]="currentLabel()"
       [attr.aria-expanded]="control.expanded()"
       [attr.aria-controls]="control.controls()"

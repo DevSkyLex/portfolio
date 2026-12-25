@@ -39,5 +39,17 @@ export interface DialogPanel {
    * @type {string | null}
    */
   readonly closeLabel: string | null;
+
+  /**
+   * Property restoreFocus
+   * @readonly
+   *
+   * @description
+   * What takes the focus once the panel has left: the element that had it (`true`), nothing (`false`), an element or
+   * the first match of a selector.
+   *
+   * @type {boolean | string | HTMLElement}
+   */
+  readonly restoreFocus: boolean | string | HTMLElement;
   // #endregion
 }

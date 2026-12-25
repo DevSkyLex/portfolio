@@ -26,6 +26,7 @@
 @source '../../../libs/frontend/shell/src';
 @source not '../../../libs/frontend/shell/src/lib/admin';
 @source '../../../libs/frontend/ui/src/lib/accordion';
+@source '../../../libs/frontend/ui/src/lib/bind-punctuation';
 @source '../../../libs/frontend/ui/src/lib/boolean-attribute';
 @source '../../../libs/frontend/ui/src/lib/button';
 @source '../../../libs/frontend/ui/src/lib/checkbox';
@@ -37,25 +38,31 @@
 @source '../../../libs/frontend/ui/src/lib/data-table/utils/data-table';
 @source '../../../libs/frontend/ui/src/lib/data-table/utils/data-table-facets';
 @source '../../../libs/frontend/ui/src/lib/data-table/utils/data-table-state';
-@source '../../../libs/frontend/ui/src/lib/deco';
 @source '../../../libs/frontend/ui/src/lib/dialog';
 @source '../../../libs/frontend/ui/src/lib/empty';
 @source '../../../libs/frontend/ui/src/lib/field';
 @source '../../../libs/frontend/ui/src/lib/input';
 @source '../../../libs/frontend/ui/src/lib/input-group';
+@source '../../../libs/frontend/ui/src/lib/key';
 @source '../../../libs/frontend/ui/src/lib/menu-panel';
 @source '../../../libs/frontend/ui/src/lib/menu-select';
+@source '../../../libs/frontend/ui/src/lib/motion';
 @source '../../../libs/frontend/ui/src/lib/popover';
+@source '../../../libs/frontend/ui/src/lib/profile-icon';
+@source '../../../libs/frontend/ui/src/lib/radio-group';
 @source '../../../libs/frontend/ui/src/lib/render-id';
 @source '../../../libs/frontend/ui/src/lib/reveal';
 @source '../../../libs/frontend/ui/src/lib/scroll-frame';
-@source '../../../libs/frontend/ui/src/lib/scroll-progress';
-@source '../../../libs/frontend/ui/src/lib/section-fx';
 @source '../../../libs/frontend/ui/src/lib/section-heading';
 @source '../../../libs/frontend/ui/src/lib/select';
+@source '../../../libs/frontend/ui/src/lib/sheet';
 @source '../../../libs/frontend/ui/src/lib/sonner';
+@source '../../../libs/frontend/ui/src/lib/spinner';
+@source '../../../libs/frontend/ui/src/lib/straighten';
 @source '../../../libs/frontend/ui/src/lib/switch';
+@source '../../../libs/frontend/ui/src/lib/text-reveal';
 @source '../../../libs/frontend/ui/src/lib/textarea';
+@source '../../../libs/frontend/ui/src/lib/tile';
 
 @layer base {
   html {
@@ -65,33 +72,141 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scrollbar-gutter: stable;
-    /* The header compacts on scroll (72 → 56px): scroll anchoring would pull the page back by the difference. */
-    overflow-anchor: none;
   }
 
-  /* Anchor links glide to their section. The router restores reload and back positions with an explicit
-     instant scroll, which this rule does not affect; reduced motion keeps every jump instant. */
+  /* The gutter would stay beside a video in full screen. */
+  html:has(:fullscreen) {
+    scrollbar-gutter: auto;
+  }
+
+  /*
+   * A control that takes the focus stops below the sticky header (76px) with its focus ring, never under
+   * it (WCAG 2.4.11). 96px, because some browsers align a text field by its line of text; they also
+   * ignore a scroll margin of its own. Only while a control of the page has the focus: a permanent padding
+   * would move the page at each link of the header itself. Not for the target of an anchor link
+   * (tabindex="-1"), which WebKit focuses: its own scroll margin already clears the header.
+   */
+  html:not([data-admin]):has(:is(main, footer) :focus:not([tabindex='-1'])) {
+    scroll-padding-top: 6rem;
+  }
+
+  /*
+   * While the cookie banner waits for a choice, the page ends below it and a focused control stops above
+   * it (WCAG 2.4.11): the banner is up to 288px high, 12px from the window's edge, and 200px high at 24px
+   * from 640px. No more than it needs: in a short window the rest would push the last controls of the
+   * page under the header.
+   */
+  html:has(app-consent-banner > section) {
+    --consent-space: 20rem;
+
+    &:has(:is(main, footer) :focus) {
+      scroll-padding-bottom: var(--consent-space);
+    }
+
+    & body {
+      padding-bottom: var(--consent-space);
+    }
+
+    @media (width >= 40rem) {
+      --consent-space: 15rem;
+    }
+  }
+
+  /* Anchor links glide to their section. A new page starts at its top at once (`provideWebShell`), and the router
+     restores reload and back positions with an explicit instant scroll, which this rule does not affect; reduced
+     motion keeps every jump instant. */
   @media (prefers-reduced-motion: no-preference) {
     html {
       scroll-behavior: smooth;
     }
   }
 
-  /* Body copy of the mockup; on body so that rem-based utilities keep a 16px root. */
+  /*
+   * The reader asked for less motion on the site (`MotionService`), as the device can: nothing slides nor plays, and
+   * each state shows at once. Important, so that a component does not have to know it.
+   */
+  html[data-motion='less'] {
+    scroll-behavior: auto;
+
+    &,
+    & *,
+    & ::before,
+    & ::after,
+    & ::backdrop {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+
+  /* On body, so that rem-based utilities keep the root of the reader, 16px by default. */
   body {
-    font-size: 17px;
-    line-height: 28px;
+    font-size: 1.0625rem;
+    line-height: 1.75rem;
+    letter-spacing: -0.011em;
     background: var(--surface);
   }
 
+  /* Inverted, so that a muted text or a run of code stays readable once selected. An opaque colour would be
+     blended by Chrome: 99% is painted as it is. */
   ::selection {
-    background: var(--aurora-violet);
-    color: var(--on-fill);
+    background: color-mix(in srgb, var(--accent) 99%, transparent);
+    color: var(--surface);
+  }
+
+  /* The passage that a link with a text fragment points to: mauve or yellow by default. */
+  ::target-text {
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--fg);
+  }
+
+  /*
+   * What the browser paints itself follows the neutral palette (D59): the caret and the flash of a tap are
+   * blue on phones, and a field filled by the browser turns blue or yellow. Only a shadow covers that last
+   * background, which Chrome and Safari declare `!important`; clipped to the content, it does not show through
+   * the border either. The key and the contact that Safari adds to such a field are black, then blue.
+   */
+  html {
+    caret-color: var(--fg);
+    -webkit-tap-highlight-color: var(--surface-selected);
+  }
+
+  :is(input, textarea, select):autofill {
+    box-shadow: inset 0 0 0 100vmax var(--surface-field);
+    background-clip: content-box;
+    -webkit-text-fill-color: var(--fg);
+  }
+
+  ::-webkit-contacts-auto-fill-button,
+  ::-webkit-credentials-auto-fill-button {
+    background-color: var(--fg-muted);
   }
 
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 3px;
+  }
+
+  /*
+   * Many controls keep a transparent outline at rest, that takes its colour with the focus. Forced colours
+   * would paint it everywhere, and no control would show that it has the focus.
+   */
+  @media (forced-colors: active) {
+    .outline-transparent:not(:focus-visible, :focus-within, :focus-visible:not(main) *) {
+      outline-style: none !important;
+    }
+  }
+}
+
+/*
+ * Behind a dialog, CDK fixes the page where it stands. Firefox then places its sticky parts against that fixed box:
+ * the header, the menu and the bars of a page left the screen. There the page stays as it is and only stops
+ * scrolling. Safari on a phone still scrolls such a page under a finger: it keeps CDK's way.
+ */
+@supports (-moz-appearance: none) {
+  html.cdk-global-scrollblock {
+    position: static;
+    overflow: hidden;
+    scrollbar-gutter: stable;
   }
 }
 
@@ -160,4 +275,94 @@ html[data-theme-vt]::view-transition-new(root) {
     clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 0));
     filter: blur(0);
   }
+}
+
+/*
+ * Display that the reader asked for (D60, `AccessibilityService`), on the public pages: the administration keeps its own
+ * measures. Out of the layers, because each text sets its own spacing. The colours are in the tokens (`data-contrast`).
+ */
+html:not([data-admin]) {
+  /* Every size of the site is in rem, its breakpoints included: this is the zoom of the browser. */
+  &[data-text='125'] {
+    font-size: 125%;
+
+    /* The longest word of a title stays whole on the smallest phone. */
+    --text-hero-sm: 2.125rem;
+    --text-hero-sm--line-height: 2.5rem;
+  }
+  &[data-text='150'] {
+    font-size: 150%;
+
+    /* The titles are large already: they grow less, and a long word stays whole on a phone. */
+    --text-hero: 3.5rem;
+    --text-hero--line-height: 4rem;
+    --text-hero-sm: 1.875rem;
+    --text-hero-sm--line-height: 2.25rem;
+    --text-d1: 2.375rem;
+    --text-d1--line-height: 2.875rem;
+    --text-d1-sm: 1.75rem;
+    --text-d1-sm--line-height: 2.1875rem;
+    --text-d2: 1.6875rem;
+    --text-d2--line-height: 2.25rem;
+  }
+
+  /*
+   * Values of WCAG 1.4.12, but for the titles, whose size already parts their letters. The code keeps its columns, and a
+   * drawing the measures of its boxes.
+   */
+  &[data-spacing='wide'] {
+    & body :not(svg, svg *, pre, pre *, code, kbd) {
+      letter-spacing: 0.12em;
+      word-spacing: 0.16em;
+    }
+    & body :is(h1, h2, h3, h4, h1 *, h2 *, h3 *, h4 *) {
+      letter-spacing: 0.03em;
+    }
+    & :is(p, li, dd, dt, blockquote) {
+      line-height: 1.8;
+    }
+    & :is(h1, h2, h3, h4) {
+      line-height: 1.35;
+    }
+  }
+
+  /* What the sizes above cannot promise once the settings add up. */
+  &:is([data-text], [data-spacing], [data-font]) main h1 {
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  /* A label that no longer fits on one line. */
+  &:is([data-text], [data-spacing], [data-font]) :is(main, dialog, [role='dialog']) {
+    & [data-slot='button']:not([aria-label]) {
+      height: auto;
+      max-width: 100%;
+      min-height: 2.5rem;
+      padding-block: 0.375rem;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* On most systems; the others keep the font of their own interface. The titles keep theirs, without its tightening. */
+  &[data-font='legible'] {
+    --font-sans: Verdana, 'DejaVu Sans', system-ui, sans-serif;
+
+    &:not([data-spacing='wide']) body :not(svg, svg *, pre, pre *, code, kbd) {
+      letter-spacing: normal;
+    }
+  }
+
+  &[data-links='underlined'] :is(nav, main, footer) a:not([data-slot='button'], [aria-label]) {
+    text-decoration: underline currentcolor;
+    text-underline-offset: 0.2em;
+  }
+}
+
+/*
+ * Not around the whole page, which takes the focus of the skip link. The offset stays the one of each control: a ring is
+ * drawn inside where a frame would cut it.
+ */
+html:is([data-focus='strong'], [data-contrast='more']) :focus-visible:not(main) {
+  outline: 3px solid var(--fg);
 }

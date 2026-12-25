@@ -1,0 +1,184 @@
+@let to = message();
+<form
+  id="reply-form"
+  class="flex max-w-3xl animate-fade-up flex-col gap-6 border-t border-border pt-8 motion-reduce:animate-none"
+  data-slot="reply-form"
+  aria-labelledby="reply-title"
+  novalidate
+  (submit)="onSubmit($event)"
+  (keydown)="shortcut($event)"
+>
+  <!-- The head of a sent reply: the form is already the next item of the conversation. -->
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-3 text-sm/5">
+    <span
+      uiAvatar
+      class="size-10 self-start border-transparent bg-surface-selected text-fg"
+      aria-hidden="true"
+    >
+      <span uiAvatarFallback>
+        <ng-icon [svg]="icons.reply" size="16" strokeWidth="2.25" />
+      </span>
+    </span>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <h3
+        id="reply-title"
+        class="text-[0.9375rem]/5 font-medium text-fg"
+        i18n="@@admin.inbox.reply.title"
+      >
+        Votre réponse
+      </h3>
+      <p class="wrap-anywhere text-fg-muted" data-slot="reply-route">
+        @if (settings(); as mail) {
+          <ng-container i18n="@@admin.inbox.reply.route"
+            >À {{ to.name }}, depuis&nbsp;{{ address(mail.from) }}</ng-container
+          >
+        } @else {
+          <ng-container i18n="@@admin.inbox.reply.recipient">À {{ to.name }}</ng-container>
+        }
+      </p>
+    </div>
+    @if (unprepared()) {
+      <p
+        class="flex items-center gap-1 text-fg-muted @max-[30rem]:w-full @min-[30rem]:-me-3"
+        data-slot="reply-templates-failed"
+        role="status"
+      >
+        <ng-container i18n="@@admin.inbox.reply.templatesFailed"
+          >Modèles indisponibles</ng-container
+        >
+        <button
+          uiBtn
+          size="sm"
+          variant="ghost"
+          class="pointer-coarse:h-10"
+          type="button"
+          (click)="prepare()"
+          i18n="@@admin.inbox.retry"
+        >
+          Réessayer
+        </button>
+      </p>
+    } @else if (preparing() || templates().length > 0) {
+      <ui-select
+        size="sm"
+        class="w-60 @max-[30rem]:w-full"
+        panelClass="w-0 min-w-full"
+        triggerId="reply-template"
+        ariaLabel="Modèle"
+        i18n-ariaLabel="@@admin.inbox.reply.template"
+        placeholder="Partir d’un modèle"
+        i18n-placeholder="@@admin.inbox.reply.templatePlaceholder"
+        [disabled]="preparing() || pending()"
+        [value]="values().template"
+        (valueChange)="choose($event)"
+      >
+        @for (template of templates(); track template.id) {
+          <ui-select-option [value]="template.id">{{ template.name }}</ui-select-option>
+        }
+      </ui-select>
+    }
+  </div>
+
+  <ui-field
+    [label]="labels.subject"
+    controlId="reply-subject"
+    [required]="true"
+    [error]="errorOf('subject')"
+  >
+    <input
+      uiInput
+      id="reply-subject"
+      type="text"
+      autocomplete="off"
+      aria-required="true"
+      [attr.lang]="to.locale"
+      [attr.aria-describedby]="errorOf('subject') ? 'reply-subject-error' : null"
+      [formField]="replyForm.subject"
+      (keydown.enter)="toBody($event)"
+    />
+  </ui-field>
+
+  <ui-field
+    [label]="labels.body"
+    controlId="reply-body"
+    [required]="true"
+    [hint]="hint()"
+    [error]="errorOf('body')"
+  >
+    <!-- As high as its text: the pane alone scrolls, with the sending at its foot. -->
+    <textarea
+      #body
+      uiInput
+      multiline
+      class="supports-[field-sizing:content]:max-h-none"
+      rows="6"
+      id="reply-body"
+      aria-required="true"
+      [attr.lang]="to.locale"
+      [attr.aria-describedby]="
+        errorOf('body') ? 'reply-body-error' : hint() ? 'reply-body-hint' : null
+      "
+      [formField]="replyForm.body"
+    ></textarea>
+    @if (counted()) {
+      <span
+        uiFieldAside
+        class="ms-auto shrink-0 text-[0.8125rem]/5 tabular-nums"
+        [class]="length() > limits.body ? 'text-danger-ink' : 'text-fg-muted'"
+        ><span class="sr-only" i18n="@@admin.inbox.reply.characters">Caractères&nbsp;: </span
+        >{{ length() }} / {{ limits.body }}</span
+      >
+    }
+  </ui-field>
+</form>
+
+<!-- At the foot of the pane, in view whatever the length of the text. The sending stands on the other side of the
+     button that opened the form: the second click of a double click must not send. -->
+<ng-template #actions>
+  <div class="flex w-full max-w-3xl flex-col gap-4" data-slot="reply-actions">
+    @if (refusal(); as why) {
+      <div uiAlert variant="danger" class="rounded-none border-0 bg-transparent p-0">
+        <ng-icon [svg]="icons.error" size="16" strokeWidth="2.25" aria-hidden="true" />
+        <p uiAlertTitle i18n="@@admin.inbox.reply.refusal.title">La réponse n’est pas partie.</p>
+        <p uiAlertDescription>{{ why }}</p>
+      </div>
+    }
+    <div class="flex items-center justify-end gap-2">
+      <button
+        uiBtn
+        size="sm"
+        variant="ghost"
+        class="pointer-coarse:h-10"
+        type="button"
+        [attr.aria-disabled]="pending() ? 'true' : null"
+        (click)="cancel()"
+        i18n="@@admin.inbox.reply.cancel"
+      >
+        Annuler
+      </button>
+      <button
+        uiBtn
+        size="sm"
+        class="gap-2.5 pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-4"
+        type="submit"
+        form="reply-form"
+        [attr.aria-disabled]="pending() ? 'true' : null"
+        [attr.aria-keyshortcuts]="modifier.ariaKeys(['Mod', 'Enter'])"
+      >
+        @if (pending()) {
+          <ui-spinner size="sm" label="" />
+          <ng-container i18n="@@admin.inbox.reply.sending">Envoi…</ng-container>
+        } @else {
+          <ng-icon [svg]="icons.send" size="16" strokeWidth="2.25" aria-hidden="true" />
+          <ng-container i18n="@@admin.inbox.reply.send">Envoyer</ng-container>
+          <kbd
+            uiKbd
+            class="h-5 min-w-0 rounded-full border-0 bg-current/12 px-2 text-[11px]/4 font-normal text-current pointer-coarse:hidden"
+            aria-hidden="true"
+            >{{ modifier.key }} ↵</kbd
+          >
+        }
+      </button>
+    </div>
+  </div>
+</ng-template>

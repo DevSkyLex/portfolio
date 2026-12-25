@@ -66,25 +66,28 @@ const slots = (host: HTMLElement): HTMLElement[] => [
 ];
 
 describe('HeatmapComponent', (): void => {
-  it('steps each cell on the ramp of the largest, leaves the window out and keeps a table', async (): Promise<void> => {
+  afterEach((): void => {
+    vi.restoreAllMocks();
+  });
+
+  it('steps each cell between the smallest and the largest value, leaves the window out and keeps a table', async (): Promise<void> => {
     const { host, grid } = await setup();
     expect(host.getAttribute('data-slot')).toBe('heatmap');
     expect(grid.getAttribute('aria-label')).toBe('Sessions par jour de la semaine');
     expect(grid.style.gridTemplateColumns).toBe('max-content repeat(2, minmax(0, 1fr))');
     const classes: string[] = slots(host).map((slot: HTMLElement) => slot.className);
     // No value and a zero both show the empty surface, like an empty day of a contribution graph.
-    expect(classes[0]).toContain('bg-surface-raised');
-    expect(classes[1]).toContain('bg-chart-1');
-    expect(classes[1]).not.toContain('bg-chart-1/');
-    expect(classes[2]).toContain('bg-surface-raised');
-    // 2 of 8: the first of the four steps.
-    expect(classes[3]).toContain('bg-chart-1/50');
-    // Legend from the empty square to the full hue.
+    expect(classes[0]).toContain('bg-surface-hover');
+    expect(classes[1]).toContain('bg-chart-1/90');
+    expect(classes[2]).toContain('bg-surface-hover');
+    // The smallest measured value takes the first of the four steps, whatever its share of the largest.
+    expect(classes[3]).toContain('bg-chart-1/46');
+    // Legend from the empty square to the strongest step.
     const legend: string[] = [
       ...host.querySelectorAll<HTMLElement>('[aria-hidden="true"] .size-2\\.5'),
     ].map((swatch: HTMLElement): string => swatch.className);
     expect(legend).toHaveLength(5);
-    expect(legend[0]).toContain('bg-surface-raised');
+    expect(legend[0]).toContain('bg-surface-hover');
     expect(host.textContent).toContain('3 nov.');
     // A table ignores the 1 px height of sr-only: a hidden wrapper keeps a long window off the layout.
     expect(host.querySelector('table')?.parentElement?.className).toBe('sr-only');
@@ -117,6 +120,67 @@ describe('HeatmapComponent', (): void => {
     await fixture.whenStable();
     expect(host.querySelector('.ring-2')).toBeNull();
     expect(tooltip()).toBeNull();
+  });
+
+  it('keeps the bubble inside the frame, centred on its cell as far as the nearest side', async (): Promise<void> => {
+    // jsdom lays nothing out: a 200 px frame, the cells 20 px wide at the given places.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(20);
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(30);
+    const { fixture, host } = await setup();
+    const place = async (index: number, offsetLeft: number): Promise<HTMLElement | null> => {
+      const cell: HTMLElement | undefined = slots(host)[index];
+      if (!cell) throw new Error('The cell is missing.');
+      Object.defineProperty(cell, 'offsetLeft', { value: offsetLeft });
+      cell.dispatchEvent(new PointerEvent('pointerenter'));
+      await fixture.whenStable();
+      return (
+        host.querySelector<HTMLElement>('[data-slot="heatmap-tooltip"]')?.parentElement ?? null
+      );
+    };
+    const left: HTMLElement | null = await place(2, 30);
+    expect([left?.style.left, left?.style.width, left?.style.top]).toEqual(['0px', '80px', '30px']);
+    expect(left?.classList).not.toContain('flex-row-reverse');
+    // In the right half a bubble wider than its box grows to the left.
+    const right: HTMLElement | null = await place(3, 180);
+    expect([right?.style.left, right?.style.width]).toEqual(['180px', '20px']);
+    expect(right?.classList).toContain('flex-row-reverse');
+  });
+
+  it('spans each column label to the end of the grid and thins them out in a narrow one', async (): Promise<void> => {
+    // A 200 px frame, the labels 30 px wide, their columns 20 px apart.
+    const slot = (element: HTMLElement): boolean =>
+      element.dataset['slot'] === 'heatmap-column-label';
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (
+      this: HTMLElement,
+    ): number {
+      return slot(this) ? Number(this.style.gridArea.split(' / ')[1]) * 20 : 0;
+    });
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 30, 16));
+    const { fixture, host } = await setup();
+    const labels = (): HTMLElement[] => [
+      ...host.querySelectorAll<HTMLElement>('[data-slot="heatmap-column-label"]'),
+    ];
+    const shown = (): (string | undefined)[] =>
+      labels()
+        .filter((label: HTMLElement): boolean => !label.classList.contains('invisible'))
+        .map((label: HTMLElement) => label.textContent?.trim());
+    fixture.componentRef.setInput('columns', ['1', '2', '3', '4', '5', '']);
+    await fixture.whenStable();
+    // Only the named columns have a label, on the row under the two weekdays.
+    expect(labels().map((label: HTMLElement) => label.style.gridArea)).toEqual([
+      '3 / 2 / auto / -1',
+      '3 / 3 / auto / -1',
+      '3 / 4 / auto / -1',
+      '3 / 5 / auto / -1',
+      '3 / 6 / auto / -1',
+    ]);
+    // 30 px and an 8 px gap need two columns of 20 px.
+    expect(shown()).toEqual(['1', '3', '5']);
+    fixture.componentRef.setInput('columns', ['1', '', '3', '', '5', '']);
+    await fixture.whenStable();
+    expect(shown()).toEqual(['1', '3', '5']);
   });
 
   it('moves through the grid with the arrows from the latest measured day', async (): Promise<void> => {
@@ -155,11 +219,32 @@ describe('HeatmapComponent', (): void => {
     expect(live()).toBe('2 sessions mardi 10');
   });
 
+  it('spreads close values over the ramp and draws equal ones at its strongest step', async (): Promise<void> => {
+    const week = (values: readonly number[]): readonly HeatmapRow[] => [
+      {
+        key: 'mon',
+        label: 'lun.',
+        cells: values.map((value: number) => ({
+          label: `${value}`,
+          value,
+          display: `${value} sessions`,
+        })),
+      },
+    ];
+    const { fixture, host } = await setup(week([20, 23, 26, 28]));
+    const steps = (): (string | undefined)[] =>
+      slots(host).map((slot: HTMLElement) => /bg-chart-1\/\d+/.exec(slot.className)?.[0]);
+    expect(steps()).toEqual(['bg-chart-1/46', 'bg-chart-1/60', 'bg-chart-1/90', 'bg-chart-1/90']);
+    fixture.componentRef.setInput('rows', week([5, 5]));
+    await fixture.whenStable();
+    expect(steps().slice(0, 2)).toEqual(['bg-chart-1/90', 'bg-chart-1/90']);
+  });
+
   it('draws an empty window flat and dims a stale render', async (): Promise<void> => {
     const { fixture, host, grid } = await setup([
       { key: 'mon', label: 'lun.', cells: [{ label: 'lundi', value: 0, display: '0' }, null] },
     ]);
-    expect(slots(host)[0]?.className).toContain('bg-surface-raised');
+    expect(slots(host)[0]?.className).toContain('bg-surface-hover');
     fixture.componentRef.setInput('rows', [{ key: 'mon', label: 'lun.', cells: [null] }]);
     fixture.componentRef.setInput('stale', true);
     await fixture.whenStable();
@@ -178,8 +263,8 @@ describe('HeatmapComponent', (): void => {
     await fixture.whenStable();
     const note: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
-    expect(note?.className).toContain('h-52');
+    expect(note?.className).toContain('bg-surface-hover');
+    expect(note?.className).toContain('h-40');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table, ul, [role="group"]'),
     ).toBeNull();

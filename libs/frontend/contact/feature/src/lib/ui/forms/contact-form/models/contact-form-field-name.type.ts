@@ -5,6 +5,6 @@
  * @description
  * Contact form fields that can show validation or server-provided errors.
  *
- * @type {'name' | 'company' | 'email' | 'subject' | 'message'}
+ * @type {'subject' | 'name' | 'email' | 'message'}
  */
-export type ContactFormFieldName = 'name' | 'company' | 'email' | 'subject' | 'message';
+export type ContactFormFieldName = 'subject' | 'name' | 'email' | 'message';

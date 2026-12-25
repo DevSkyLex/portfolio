@@ -2,7 +2,7 @@
 
 Composes content persistence, application use cases, HTTP adapters and optional background workers.
 `ContentModule.register` owns and closes the database it opens. Tests can replace the clock, outbound
-sources, build dispatcher and database preparation without enabling workers.
+sources and database preparation without enabling workers.
 
 ## MCP resource (D49)
 

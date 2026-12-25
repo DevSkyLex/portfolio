@@ -1,69 +1,94 @@
 /*
  * Orbite — design system tokens (dark theme by default, light theme on [data-theme='light']).
- * Source: "Portfolio — One page v2" mockup (orbite.css + v2.css).
+ * `data-theme='dark'` on an element keeps its content dark in both themes (the first screen, D59).
+ * Neutral greys, one ink for actions, colour kept for statuses, charts, code and what takes `--brand` (D59).
  * Values live in CSS variables; @theme inline exposes them to Tailwind without copying them.
  */
-:root {
+:root,
+[data-theme='dark'] {
   color-scheme: dark;
-  /* Motion durations of the mockup (used as duration-(--dur-*)). */
+  /* Motion durations (used as duration-(--dur-*)). */
   --dur-press: 120ms;
   --dur-pop: 180ms;
   --dur-roll: 420ms;
   --dur-wipe: 560ms;
   --dur-reveal: 900ms;
-  --dur-pulse: 2400ms;
   /*
-   * Colour roles (D41). Surfaces are near-neutral, text is neutral, the aurora is the only hue, besides
-   * the status families. Every state derives from these roles so both themes follow:
-   * - surfaces: page `surface`, `surface-raised` (cards, dialogs), `surface-sunk`, `surface-glass`
+   * Room above each section of the home page: 128px on a phone, 192px from 1200px (D59). A link to a section
+   * passes over that room: its title stops 112px under the top of the window, just below the header.
+   */
+  --section: clamp(8rem, 6rem + 8vw, 12rem);
+  --section-anchor: calc(7rem - var(--section));
+  /*
+   * Colour roles (D41, D59). Surfaces, text, borders, focus and selection are neutral greys; nothing else
+   * is coloured but the statuses, the second and third chart series, the code and what takes `--brand` (below).
+   * Every state derives from these roles so both themes follow:
+   * - surfaces: page `surface`, `surface-raised` (tiles, cards, dialogs), `surface-sunk`, `surface-glass`
    *   (translucent bars), `surface-float` (floating bars, menus, listboxes, popovers and tooltips) and
-   *   `surface-field` (the rest of every text field): both raised in the dark theme, white in the light
-   *   one (owner review, D41); `surface-hover` under the pointer and `surface-selected` for the current
+   *   `surface-field` (the rest of every text field): raised, halfway for a field, in the dark theme and
+   *   white in the light one (owner review, D41); `surface-hover` under the pointer and `surface-selected` for the current
    *   or pressed entry are translucent ink, so they read the same on any surface;
    * - text: `fg`, `fg-muted`, `fg-faint` (4.5:1 or more on every surface);
-   * - borders: `border` (hairlines), `border-strong`, `border-field` (rest of every control, lighter in
-   *   the light theme) and `border-hover` (control under the pointer);
+   * - borders: `border` (hairlines), `border-control` (outlined buttons and toggles, which their label
+   *   already identifies), `border-field` (rest of every field, the same thin rim: the label and the fill
+   *   identify the field), `border-strong` (checkboxes and radios, 3:1 on the page) and `border-hover`
+   *   (control under the pointer);
    * - fills: `fill` (filled ink button), `fill-hover` and `fill-disabled`; `on-fill` is the text on
-   *   `fill`, on the aurora and on every status fill.
+   *   `fill` and on every status fill.
    */
-  /* The background of the brand assets (`branding/generate.py`): a faint blue cast of the void (D41 revision). */
-  --surface: #05050b;
-  --surface-raised: #0e0e19;
-  --surface-sunk: #020207;
+  --surface: #090909;
+  --surface-raised: #111111;
+  --surface-sunk: #050505;
   --surface-glass: color-mix(in srgb, var(--surface-raised) 62%, transparent);
   --surface-float: var(--surface-raised);
-  --surface-field: var(--surface-raised);
-  /* Translucent ink of the hover and selected states, in the surfaces' blue cast: a share of the
-     neutral text ink read as grey on the tinted surfaces (D41 brand surface revision). */
-  --ink: #b4b4ff;
+  --surface-field: color-mix(in srgb, var(--surface-raised) 50%, var(--surface));
+  /* Translucent ink of the hover and selected states. */
+  --ink: #ffffff;
   --surface-hover: color-mix(in srgb, var(--ink) 6%, transparent);
-  /* 5 % in the dark theme: a light ink reads brighter on near-black than the same share does on white. */
-  --surface-selected: color-mix(in srgb, var(--ink) 8%, transparent);
-  --fg: #ececf2;
-  --fg-muted: #a0a0b0;
-  --fg-faint: #808092;
-  --border: #212130;
-  --border-strong: #606072;
-  --border-field: color-mix(in srgb, var(--border-strong) 42%, var(--surface));
-  --border-hover: color-mix(in srgb, var(--border-strong) 68%, var(--surface));
+  --surface-selected: color-mix(in srgb, var(--ink) 9%, transparent);
+  --fg: #f8f8f8;
+  --fg-muted: #a1a1a1;
+  --fg-faint: #8e8e8e;
+  --border: #1e1e1e;
+  --border-control: #2d2d2d;
+  --border-strong: #666666;
+  --border-field: var(--border-control);
+  --border-hover: #828282;
   /* Scrollbar thumbs: a surface-tinted grey between the hairline and the strong border (both themes). */
   --scrollbar: color-mix(in srgb, var(--border-strong) 45%, var(--surface));
   --scrollbar-hover: color-mix(in srgb, var(--border-strong) 80%, var(--surface));
-  --fill: var(--fg);
+  --fill: #e9e9e9;
   /*
    * The hover fill moves away from the disabled fill: a dimmer ink read as a disabled control, so the
    * dark theme brightens to white and the light theme lifts the ink a single step. A disabled filled
    * button rests on `fill-disabled`, a quiet control surface (D37, D41).
    */
   --fill-hover: #ffffff;
-  --fill-disabled: var(--border-field);
+  --fill-disabled: var(--border-control);
   --on-fill: var(--surface);
-  /* Brand palette; `accent` (the aurora cyan) marks focus, selection and the planet lens, never a status. */
+  /*
+   * Grain of a lit ground (D59): the first screen and the tiles. A square of fractal noise that repeats without
+   * a seam, as a picture or as the mask of a colour; its consumer sets the strength.
+   */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='192'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 1.6 0 0 0 -.35'/%3E%3C/filter%3E%3Crect width='192' height='192' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Colours of the logo, also used for the highlighting of code. */
   --aurora-pink: #ff4fae;
   --aurora-violet: #9b6dff;
   --aurora-blue: #4f80ff;
   --aurora-cyan: #4fe6ff;
-  --accent: var(--aurora-cyan);
+  /*
+   * Bands of the logo, from the top; `brand` is also the colour of the lines of the journey, of the light of a
+   * tile under the pointer, of the link under the pointer in « Ce que je fais », of the mark of a question under the pointer or
+   * open, of the drawing of « À propos », of the icons of its facts, of the bullets and the current section of an article, and of the lit key of an error page (D59). The technology whose key is down on
+   * the first screen lends them its hues (`data-tint`, under the light theme).
+   */
+  --brand-top: var(--aurora-pink);
+  --brand: var(--aurora-violet);
+  --brand-bottom: var(--aurora-cyan);
+  /* Lightness of a lent hue: at least 3:1 on the page. */
+  --tint-lightness: max(l, 0.68);
+  /* Focus and selection only, never a status: the ink, without a hue (owner review, D59). */
+  --accent: var(--fg);
   /*
    * Status colours (D37): `<status>` fills dots, icons and buttons; `<status>-ink` is text (4.5:1 or more
    * on every surface and on an 8 % tint of itself); the text on a `<status>` fill is `on-fill`.
@@ -74,97 +99,171 @@
   --warning-ink: #f7b860;
   --danger: #ff5c6c;
   --danger-ink: #ff8590;
-  --info: var(--aurora-blue);
-  --info-ink: #8aa9ff;
+  /* An information asks for nothing, so it has no hue: its icon tells it apart. */
+  --info: var(--fg-muted);
+  --info-ink: var(--fg);
   /*
-   * Chart series (D51), in this fixed order: the aurora hues stepped into the chart lightness band
-   * (OKLCH L 0.48–0.67 here, 0.43–0.77 in the light theme) and checked for colour-vision separation on
-   * every pair. `chart-1` is the one hue of a single series and of the sequential heat ramp.
+   * Chart series (D51), in this fixed order: ink, cyan, pink. `chart-1` is a grey, for a single series and
+   * the sequential heat ramp have nothing to tell apart; the next two take a hue, and stand 2:1 or more away
+   * from it in luminance, 1.5:1 or more with a colour vision deficiency.
    */
-  --chart-1: #9b6dff;
+  --chart-1: #d4d4d4;
   --chart-2: #1aa3be;
   --chart-3: #e9578c;
   --scrim: color-mix(in srgb, var(--surface-sunk) 66%, transparent);
   --shadow-float: 0 24px 48px -16px color-mix(in srgb, var(--surface-sunk) 90%, transparent);
-  --glow: 0 0 32px 0 color-mix(in srgb, var(--aurora-violet) 45%, transparent);
-  --aurora: linear-gradient(
-    90deg,
-    var(--aurora-pink) 0%,
-    var(--aurora-violet) 38%,
-    var(--aurora-blue) 70%,
-    var(--aurora-cyan) 100%
-  );
-  --aurora-diag: linear-gradient(
-    225deg,
-    var(--aurora-pink) 0%,
-    var(--aurora-violet) 38%,
-    var(--aurora-blue) 70%,
-    var(--aurora-cyan) 100%
-  );
-  --aurora-down: linear-gradient(
-    180deg,
-    var(--aurora-pink) 0%,
-    var(--aurora-violet) 38%,
-    var(--aurora-blue) 70%,
-    var(--aurora-cyan) 100%
-  );
+  /* Stops of a mask that lets a light die slowly: a straight gradient shows where it ends (D59). */
+  --falloff:
+    #000, rgb(0 0 0 / 0.82) 8%, rgb(0 0 0 / 0.66) 16%, rgb(0 0 0 / 0.5) 25%, rgb(0 0 0 / 0.37) 34%,
+    rgb(0 0 0 / 0.25) 44%, rgb(0 0 0 / 0.15) 55%, rgb(0 0 0 / 0.07) 67%, rgb(0 0 0 / 0.02) 80%,
+    transparent;
+  /* Edge and drop shadow of a screenshot laid on a tile (D59). */
+  --shadow-shot: 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 80px -30px rgb(0 0 0 / 0.8);
+  /* The same for a phone capture, inside its black frame. */
+  --shadow-device:
+    0 0 0 8px #000, 0 0 0 9px rgb(255 255 255 / 0.1), 0 40px 80px -30px rgb(0 0 0 / 0.8);
+  /* Under the logo of a company or a school, in both themes: a transparent one is drawn for a light page (D59). */
+  --logo-face: #ffffff;
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
   --surface: #ffffff;
-  --surface-raised: #f6f6fa;
-  --surface-sunk: #eeeef4;
+  --surface-raised: #f5f5f5;
+  --surface-sunk: #ededed;
   --surface-glass: color-mix(in srgb, var(--surface) 72%, transparent);
   --surface-float: #ffffff;
   --surface-field: #ffffff;
-  --fg: #13131a;
-  --fg-muted: #4a4a58;
-  --fg-faint: #636374;
-  --ink: #2a2a8a;
-  --surface-hover: color-mix(in srgb, var(--ink) 5%, transparent);
-  --surface-selected: color-mix(in srgb, var(--ink) 8%, transparent);
-  --border: #e4e4ec;
-  --border-strong: #7a7a8c;
-  /* A white field reads by a light rim; the 42 % mix of the dark theme drew a dark grey frame here. */
-  --border-field: color-mix(in srgb, var(--border-strong) 32%, var(--surface));
-  --fill-hover: #2c2c3a;
-  --fill-disabled: #e6e6ee;
+  --fg: #0a0a0a;
+  --fg-muted: #5c5c5c;
+  --fg-faint: #6a6a6a;
+  --ink: #000000;
+  --surface-hover: color-mix(in srgb, var(--ink) 4%, transparent);
+  --surface-selected: color-mix(in srgb, var(--ink) 7%, transparent);
+  --border: #e6e6e6;
+  --border-control: #d4d4d4;
+  --border-strong: #767676;
+  --border-field: var(--border-control);
+  --border-hover: #6a6a6a;
+  --fill: #141414;
+  --fill-hover: #333333;
+  --fill-disabled: #e6e6e6;
   --on-fill: #ffffff;
   --aurora-pink: #c8156f;
   --aurora-violet: #6a3fe6;
   --aurora-blue: #2257e0;
   --aurora-cyan: #007f99;
+  --tint-lightness: min(l, 0.58);
   --success: #0d7f57;
   --success-ink: #0a6b49;
   --warning: #b45309;
   --warning-ink: #9a4508;
   --danger: #d1243b;
   --danger-ink: #b51d32;
-  --info-ink: #1d48c0;
-  --chart-1: #6a3fe6;
+  --chart-1: #3a3a3a;
   --chart-2: #00869f;
   --chart-3: #c8156f;
   --scrim: color-mix(in srgb, var(--fg) 32%, transparent);
   --shadow-float: 0 16px 32px -16px color-mix(in srgb, var(--fg) 25%, transparent);
-  --glow: 0 0 24px 0 color-mix(in srgb, var(--aurora-violet) 25%, transparent);
+  --shadow-shot: 0 0 0 1px rgb(0 0 0 / 0.14), 0 40px 70px -30px rgb(0 0 0 / 0.35);
+  --shadow-device: 0 0 0 8px #000, 0 40px 70px -30px rgb(0 0 0 / 0.35);
+}
+
+/*
+ * More contrast (D60): the device asks for it, or the reader does on the site. Greys that stand 7:1 or more away from every
+ * surface, borders at 3:1 or more, and lent hues that move away from the page. The first screen is dark in both themes.
+ */
+@media screen {
+  :root[data-contrast='more'],
+  :root[data-contrast='more'] [data-theme='dark'] {
+    --fg: #ffffff;
+    --fg-muted: #d0d0d0;
+    --fg-faint: #bdbdbd;
+    --border: #8a8a8a;
+    --border-control: #8a8a8a;
+    --border-strong: #b0b0b0;
+    --border-hover: #ffffff;
+    --fill: #ffffff;
+    --fill-disabled: #2d2d2d;
+    --surface-glass: var(--surface-raised);
+    --surface-hover: color-mix(in srgb, var(--ink) 14%, transparent);
+    --surface-selected: color-mix(in srgb, var(--ink) 22%, transparent);
+    --tint-lightness: max(l, 0.8);
+  }
+}
+
+:root[data-theme='light'][data-contrast='more'] {
+  --fg: #000000;
+  --fg-muted: #333333;
+  --fg-faint: #404040;
+  --border: #767676;
+  --border-control: #767676;
+  --border-strong: #4a4a4a;
+  --border-hover: #000000;
+  --fill: #000000;
+  --fill-disabled: #e6e6e6;
+  --surface-hover: color-mix(in srgb, var(--ink) 9%, transparent);
+  --surface-selected: color-mix(in srgb, var(--ink) 15%, transparent);
+  --tint-lightness: min(l, 0.45);
+}
+
+/* Paper is light, whatever the theme (D41): the inks of the light theme, since a browser leaves the grounds out. */
+@media print {
+  :root:not([data-theme='light']),
+  :root [data-theme='dark'] {
+    color-scheme: light;
+    --surface: #ffffff;
+    --surface-raised: #f5f5f5;
+    --surface-sunk: #ededed;
+    --ink: #000000;
+    --fg: #0a0a0a;
+    --fg-muted: #5c5c5c;
+    --fg-faint: #6a6a6a;
+    --border: #e6e6e6;
+    --border-control: #d4d4d4;
+    --border-strong: #767676;
+    --fill: #141414;
+    --on-fill: #ffffff;
+    --aurora-pink: #c8156f;
+    --aurora-violet: #6a3fe6;
+    --aurora-blue: #2257e0;
+    --aurora-cyan: #007f99;
+    --tint-lightness: min(l, 0.58);
+  }
+}
+
+/* `--tint-from` and `--tint-to` are the two hues of a technology, the same one twice for a plain one. */
+@supports (color: oklch(from red l c h)) {
+  :root[data-tint],
+  :root[data-tint] [data-theme='dark'] {
+    --brand-top: oklch(from var(--tint-from) var(--tint-lightness) c h);
+    --brand: oklch(
+      from color-mix(in srgb, var(--tint-from), var(--tint-to)) var(--tint-lightness) c h
+    );
+    --brand-bottom: oklch(from var(--tint-to) var(--tint-lightness) c h);
+  }
 }
 
 @custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
-/*
- * A scroll scene that does not run lays its content out as a static flow: reduced motion, no script or no
- * application ([data-js] missing on <html>, see apps/web/public/theme.js), or a failed mount ([data-static]).
- */
-@custom-variant scene-static {
+
+/* Less motion (`MotionService`, D60): the device asks for it, or the reader does on the site. Same names as Tailwind. */
+@custom-variant motion-reduce {
   @media (prefers-reduced-motion: reduce) {
     @slot;
   }
-  &:where(:root:not([data-js]) *, [data-static], [data-static] *) {
+  &:where([data-motion='less'] *) {
     @slot;
   }
 }
-
+@custom-variant motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-motion='less']) *) {
+      @slot;
+    }
+  }
+}
 @theme inline {
+  --spacing-section: var(--section);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunk: var(--surface-sunk);
@@ -178,12 +277,16 @@
   --color-fg-faint: var(--fg-faint);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
+  --color-border-control: var(--border-control);
   --color-border-field: var(--border-field);
   --color-border-hover: var(--border-hover);
   --color-fill: var(--fill);
   --color-fill-hover: var(--fill-hover);
   --color-fill-disabled: var(--fill-disabled);
   --color-on-fill: var(--on-fill);
+  --color-brand-top: var(--brand-top);
+  --color-brand: var(--brand);
+  --color-brand-bottom: var(--brand-bottom);
   --color-aurora-pink: var(--aurora-pink);
   --color-aurora-violet: var(--aurora-violet);
   --color-aurora-blue: var(--aurora-blue);
@@ -201,75 +304,80 @@
   --color-info: var(--info);
   --color-info-ink: var(--info-ink);
   --color-scrim: var(--scrim);
+  --color-logo-face: var(--logo-face);
   --shadow-float: var(--shadow-float);
-  --shadow-glow: var(--glow);
+  --shadow-shot: var(--shadow-shot);
+  --shadow-device: var(--shadow-device);
 }
 
 @theme {
-  /* Geist for headings and text, Geist Mono for details (D21): one legible family across the site. */
-  --font-display:
-    'Bricolage Grotesque Variable', 'Geist Variable', system-ui, -apple-system, sans-serif;
+  /* Geist for headings and text, Geist Mono for code and figures (D21, D59). */
+  --font-display: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  /* Type scale of the mockup (orbite.css .t-* / .m-*); -sm variants apply below 768px. */
-  --text-hero: 96px;
-  --text-hero--line-height: 96px;
-  --text-hero--letter-spacing: -0.04em;
-  --text-hero--font-weight: 600;
-  --text-hero-sm: 44px;
-  --text-hero-sm--line-height: 46px;
-  --text-hero-sm--letter-spacing: -0.04em;
-  --text-hero-sm--font-weight: 600;
-  --text-d1: 60px;
-  --text-d1--line-height: 64px;
-  --text-d1--letter-spacing: -0.03em;
-  --text-d1--font-weight: 600;
-  --text-d1-sm: 36px;
-  --text-d1-sm--line-height: 40px;
-  --text-d1-sm--letter-spacing: -0.03em;
-  --text-d1-sm--font-weight: 600;
-  --text-d2: 36px;
-  --text-d2--line-height: 42px;
-  --text-d2--letter-spacing: -0.02em;
-  --text-d2--font-weight: 600;
-  --text-d2-sm: 28px;
-  --text-d2-sm--line-height: 34px;
-  --text-d2-sm--letter-spacing: -0.02em;
-  --text-d2-sm--font-weight: 600;
-  --text-d3: 22px;
-  --text-d3--line-height: 28px;
-  --text-d3--letter-spacing: -0.01em;
-  --text-d3--font-weight: 600;
-  --text-lead: 21px;
-  --text-lead--line-height: 32px;
-  --text-lead--letter-spacing: -0.01em;
-  --text-lead-sm: 18px;
-  --text-lead-sm--line-height: 28px;
-  --text-lead-sm--letter-spacing: -0.01em;
-  --text-body: 17px;
-  --text-body--line-height: 28px;
-  --text-small: 15px;
-  --text-small--line-height: 24px;
-  --text-control: 15px;
-  --text-control--line-height: 20px;
+  /* One weight for every title: Geist is a variable font, and 600 reads heavy at these sizes. */
+  --font-weight-semibold: 560;
+
+  /* Type scale (D59); -sm variants apply below 768px. */
+  --text-hero: 4.25rem;
+  --text-hero--line-height: 4.75rem;
+  --text-hero--letter-spacing: -0.042em;
+  --text-hero--font-weight: 560;
+  --text-hero-sm: 2.5rem;
+  --text-hero-sm--line-height: 2.875rem;
+  --text-hero-sm--letter-spacing: -0.042em;
+  --text-hero-sm--font-weight: 560;
+  --text-d1: 2.75rem;
+  --text-d1--line-height: 3.25rem;
+  --text-d1--letter-spacing: -0.036em;
+  --text-d1--font-weight: 560;
+  --text-d1-sm: 2.125rem;
+  --text-d1-sm--line-height: 2.5625rem;
+  --text-d1-sm--letter-spacing: -0.036em;
+  --text-d1-sm--font-weight: 560;
+  --text-d2: 1.9375rem;
+  --text-d2--line-height: 2.625rem;
+  --text-d2--letter-spacing: -0.03em;
+  --text-d2--font-weight: 560;
+  --text-d2-sm: 1.5rem;
+  --text-d2-sm--line-height: 2.125rem;
+  --text-d2-sm--letter-spacing: -0.025em;
+  --text-d2-sm--font-weight: 560;
+  --text-d3: 1.375rem;
+  --text-d3--line-height: 1.875rem;
+  --text-d3--letter-spacing: -0.02em;
+  --text-d3--font-weight: 560;
+  --text-lead: 1.3125rem;
+  --text-lead--line-height: 2.0625rem;
+  --text-lead--letter-spacing: -0.015em;
+  --text-lead-sm: 1.125rem;
+  --text-lead-sm--line-height: 1.75rem;
+  --text-lead-sm--letter-spacing: -0.012em;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.75rem;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5rem;
+  --text-control: 0.9375rem;
+  --text-control--line-height: 1.25rem;
   --text-control--letter-spacing: -0.005em;
   --text-control--font-weight: 500;
-  --text-label: 12px;
-  --text-label--line-height: 16px;
+  --text-label: 0.75rem;
+  --text-label--line-height: 1rem;
   --text-label--letter-spacing: 0.08em;
   --text-label--font-weight: 500;
-  --text-data: 14px;
-  --text-data--line-height: 20px;
-  --text-code: 14px;
-  --text-code--line-height: 22px;
+  --text-data: 0.875rem;
+  --text-data--line-height: 1.25rem;
+  --text-code: 0.875rem;
+  --text-code--line-height: 1.375rem;
 
   /*
    * Radius scale by element size (D43); Tailwind's default radii are cleared so only these exist.
    * 2xs: hairline details and items nested in an xs chip; xs: kbd, badges, checkboxes, chips, inline
-   * code; sm: small controls (h-7, h-8), menu options, sidebar entries, tab triggers; md: fields and
-   * buttons (h-9 to h-11), select triggers, input groups; lg: menus, select lists, popovers,
-   * toolbars, the save bar; xl: cards, dialogs, sheets, toasts, large previews.
+   * code; sm: small controls (h-7, h-8), menu options, sidebar entries, tab triggers; md: fields,
+   * select triggers, input groups; lg: menus, select lists, popovers, toolbars; xl: cards, dialogs,
+   * sheets, toasts, the save bar, large previews; 2xl: the project tiles and the large panels of the
+   * public pages. Buttons are fully rounded, whatever their size (D59).
    * An element hugging a rounded container with a gap of 8 px or less takes the container's radius
    * minus that gap, measured edge to edge with the border: menus pad 3 px inside a 1 px border, so
    * lg = sm + 4. With a generous padding (16 px or more) each element keeps its own size step.
@@ -281,35 +389,210 @@
   --radius-md: 8px;
   --radius-lg: 10px;
   --radius-xl: 12px;
+  --radius-2xl: 20px;
 
-  --container-content: 1200px;
+  --container-content: 75rem;
   --container-measure: 68ch;
 
   --ease-orbit: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-orbit-in-out: cubic-bezier(0.76, 0, 0.24, 1);
   --ease-orbit-roll: cubic-bezier(0.65, 0, 0.35, 1);
+  /* What arrives in the page, its titles first (D60): fast at once, and long to settle. */
+  --ease-rise: cubic-bezier(0.35, 0, 0, 1);
+  /*
+   * A project tile that comes into the window (D59), in 1.4 s: exponentials, fast at once and long to settle. Its frame
+   * comes to its place, its outline opens faster, and its picture steps back as much as the outline opens.
+   */
+  --ease-tile-settle: linear(
+    0,
+    0.132 2.9%,
+    0.247 5.7%,
+    0.346 8.6%,
+    0.453 12.1%,
+    0.558 16.4%,
+    0.656 21.4%,
+    0.742 27.1%,
+    0.82 34.3%,
+    0.885 42.9%,
+    0.937 54.3%,
+    0.973 68.6%,
+    0.99 82.9%,
+    1
+  );
+  --ease-tile-open: linear(
+    0,
+    0.171 2.9%,
+    0.312 5.7%,
+    0.43 8.6%,
+    0.549 12.1%,
+    0.66 16.4%,
+    0.755 21.4%,
+    0.832 27.1%,
+    0.895 34.3%,
+    0.941 42.9%,
+    0.973 54.3%,
+    0.99 68.6%,
+    0.997 82.9%,
+    1
+  );
+  --ease-tile-back: linear(
+    0,
+    0.215 2.9%,
+    0.377 5.7%,
+    0.501 8.6%,
+    0.619 12.1%,
+    0.721 16.4%,
+    0.804 21.4%,
+    0.868 27.1%,
+    0.919 34.3%,
+    0.955 42.9%,
+    0.979 54.3%,
+    0.993 68.6%,
+    0.998 82.9%,
+    1
+  );
   --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Entrance animations of the mockup (ob-fade, v2-menu-in). */
+/* Entrance animations. */
 @theme {
   --animate-fade-up: fade-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-menu-in: menu-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  /* Floating shapes (v2-float): duration and delay set per shape. */
-  --animate-float: float 6s ease-in-out infinite alternate;
-  /* Pixel of the error code lighting up (v2-px-in): delay set per cell. */
-  --animate-px-in: px-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  /* Hero name (v2-slot): each letter rolls up from its shape, delay set per letter. */
-  --animate-slot-up: slot-up 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  /* Scroll hint wheel (v2-wheel). */
-  --animate-wheel: wheel 1800ms cubic-bezier(0.65, 0, 0.35, 1) infinite;
-  /* Hero copy leaving on scroll (v2-hero-out), driven by a view timeline. */
-  --animate-hero-out: hero-out linear both;
   /*
    * Skeleton sweep (uiSkeleton): a band of a 200 %-wide gradient crosses the placeholder from left to
    * right, then rests off-screen for two thirds of the cycle.
    */
   --animate-shimmer: shimmer 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+
+  /*
+   * Dot of the scroll indicator of the first screen (D59): it slides down and starts again from the top, almost always in
+   * sight. The delay shows it from the first frame, since it waits for the pad there.
+   */
+  --animate-cue: cue 2.2s ease-in-out -0.35s infinite;
+
+  @keyframes cue {
+    0% {
+      transform: none;
+      opacity: 0;
+    }
+    15%,
+    30% {
+      transform: none;
+      opacity: 1;
+    }
+    75% {
+      transform: translateY(13px);
+      opacity: 1;
+    }
+    95%,
+    100% {
+      transform: translateY(13px);
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Ember of a project tile under the pointer (D59): it rises by `--rise`, drifts by `--sway`, flickers and dies. Its
+   * element sets the time.
+   */
+  --animate-ember: ember 3s linear infinite;
+
+  @keyframes ember {
+    0% {
+      transform: none;
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+    30% {
+      transform: translate(var(--sway), calc(var(--rise) * 0.34));
+    }
+    45% {
+      opacity: 0.7;
+    }
+    55% {
+      opacity: 1;
+    }
+    62% {
+      transform: translate(calc(var(--sway) * -0.5), calc(var(--rise) * 0.68)) scale(0.8);
+    }
+    100% {
+      transform: translate(calc(var(--sway) * 0.8), var(--rise)) scale(0.3);
+      opacity: 0;
+    }
+  }
+
+  /*
+   * A picture or a video of an article under the window (D59): smaller, twisted and bent like a sheet held by a corner, it
+   * straightens. Paused: its delay says how far. Both outlines have the same commands, so that the browser can go from
+   * one to the other; the last one is the rounded box of the picture.
+   */
+  --animate-straighten: straighten 1s cubic-bezier(0.3, 0.5, 0.5, 1) paused both;
+
+  @keyframes straighten {
+    from {
+      transform: perspective(1300px) translate(-7%, 6%) rotateX(26deg) rotateY(-24deg) rotateZ(5deg)
+        skewX(-10deg) scale(0.7);
+      clip-path: shape(
+        from var(--straighten-corner, 12px) 0%,
+        curve to calc(100% - var(--straighten-corner, 12px)) 0% with 33% 13% / 67% 13%,
+        curve to 100% var(--straighten-corner, 12px) with calc(100% - 5px) 0% / 100% 5px,
+        curve to 96% calc(100% - var(--straighten-corner, 12px)) with 97% 40% / 90% 70%,
+        curve to calc(96% - var(--straighten-corner, 12px)) 100% with 96% calc(100% - 5px) /
+          calc(96% - 5px) 100%,
+        curve to var(--straighten-corner, 12px) 90% with 70% 100% / 33% 90%,
+        curve to 0% calc(90% - var(--straighten-corner, 12px)) with 5px 90% / 0% calc(90% - 5px),
+        curve to 0% var(--straighten-corner, 12px) with 4% 60% / 4% 30%,
+        curve to var(--straighten-corner, 12px) 0% with 0% 5px / 5px 0%
+      );
+    }
+    to {
+      transform: none;
+      clip-path: shape(
+        from var(--straighten-corner, 12px) 0%,
+        curve to calc(100% - var(--straighten-corner, 12px)) 0% with 33% 0% / 67% 0%,
+        curve to 100% var(--straighten-corner, 12px) with calc(100% - 5px) 0% / 100% 5px,
+        curve to 100% calc(100% - var(--straighten-corner, 12px)) with 100% 33% / 100% 67%,
+        curve to calc(100% - var(--straighten-corner, 12px)) 100% with 100% calc(100% - 5px) /
+          calc(100% - 5px) 100%,
+        curve to var(--straighten-corner, 12px) 100% with 67% 100% / 33% 100%,
+        curve to 0% calc(100% - var(--straighten-corner, 12px)) with 5px 100% / 0% calc(100% - 5px),
+        curve to 0% var(--straighten-corner, 12px) with 0% 67% / 0% 33%,
+        curve to var(--straighten-corner, 12px) 0% with 0% 5px / 5px 0%
+      );
+    }
+  }
+
+  /* A curve of the administration that draws itself from its first day (D51), once. */
+  --animate-draw: draw 1.4s cubic-bezier(0.35, 0, 0, 1) both;
+
+  @keyframes draw {
+    from {
+      clip-path: inset(-20% 100% -20% -2%);
+    }
+    to {
+      clip-path: inset(-20% -2% -20% -2%);
+    }
+  }
+
+  /*
+   * First words and first blocks of a page (D60), from its first paint, without a script. Each word of the title of the home
+   * page comes up behind its own mask; the blocks of a page come up as they appear. Their delay sets their turn.
+   */
+  --animate-word: word 1s cubic-bezier(0.35, 0, 0, 1) backwards;
+  --animate-arrive: arrive 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+
+  @keyframes word {
+    from {
+      transform: translateY(1.7em) rotate(15deg);
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+  }
 
   @keyframes shimmer {
     from {
@@ -332,55 +615,11 @@
       filter: blur(4px);
     }
   }
-  @keyframes float {
-    from {
-      transform: translateY(-10px) rotate(-10deg);
-    }
-    to {
-      transform: translateY(10px) rotate(10deg);
-    }
-  }
-  @keyframes px-in {
-    from {
-      opacity: 0;
-      transform: scale(0.2);
-    }
-  }
-  @keyframes slot-up {
-    from {
-      transform: translateY(0);
-    }
-    to {
-      transform: translateY(-50%);
-    }
-  }
-  @keyframes wheel {
-    0% {
-      transform: translateY(0);
-      opacity: 0;
-    }
-    20% {
-      opacity: 1;
-    }
-    70% {
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(11px);
-      opacity: 0;
-    }
-  }
-  @keyframes hero-out {
-    to {
-      opacity: 0;
-      transform: translateY(-96px);
-    }
-  }
 }
 
 /*
- * Page column of the mockup (.ob-wrap): 1200px of content, gutter 24px → 48px (768px) → 64px (1280px).
- * Like the mockup, the steps follow the page container (the layouts carry @container), not the window:
+ * Page column: 1200px of content, gutter 24px → 48px (768px) → 64px (1280px).
+ * The steps follow the page container (the layouts carry @container), not the window:
  * the window's scrollbar is not part of the width.
  */
 @utility wrap {
@@ -389,12 +628,158 @@
   margin-inline: auto;
   padding-inline: 24px;
 
-  @container (width >= 768px) {
+  @container (width >= 48rem) {
     max-width: calc(var(--container-content) + 96px);
     padding-inline: 48px;
   }
-  @container (width >= 1280px) {
+  @container (width >= 80rem) {
     max-width: calc(var(--container-content) + 128px);
     padding-inline: 64px;
+  }
+}
+
+/* Side room of an administration page, whose content stops at 96rem (D36): 32px, 16px under 640px of page. */
+@utility gutter {
+  padding-inline: max(2rem, calc((100% - 96rem) / 2 + 2rem));
+
+  @container (width < 640px) {
+    padding-inline: 1rem;
+  }
+}
+
+/* Grain of a tile, in the ink of the theme: the grey of the first screen would be lost on a light tile (D59). */
+@utility grain {
+  background-color: var(--fg);
+  mask-image: var(--grain);
+  opacity: 0.07;
+}
+
+/*
+ * Light of the edge of a tile (D59): `--brand`, only beside the pointer (`--rim-x`, `--rim-y`) and as strong as `--rim`
+ * says, from 0 to 1. A ring: the mask keeps the padding only. Without it the light would cover the tile.
+ */
+@utility edge-light {
+  display: none;
+  padding: 2px;
+  background-image: radial-gradient(
+    circle 20rem at var(--rim-x, -100%) var(--rim-y, -100%),
+    color-mix(in oklab, var(--brand) 80%, var(--fg)),
+    var(--brand) 30%,
+    color-mix(in srgb, var(--brand) 40%, transparent) 60%,
+    transparent
+  );
+  mask:
+    linear-gradient(black, black) content-box exclude,
+    linear-gradient(black, black);
+  opacity: var(--rim, 0);
+  transition: opacity var(--dur-roll) var(--ease-orbit);
+  @supports (mask-composite: exclude) {
+    display: block;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/*
+ * A project tile that comes into the window (D59), the first time (`followTileMotion`): its frame leaves the axis of the
+ * window and turns back, while its outline opens around a picture that steps back. `tile-motion` goes on its place, that
+ * stays still and says how far it is from rest (`--tile-away`, 1 or 0) and on which side (`--side`). It waits closed, but in
+ * sight, so that a page whose application is late still shows it; at rest without scripts, on paper and with less motion.
+ */
+@utility tile-motion {
+  --tile-away: 0;
+  @media screen and (prefers-reduced-motion: no-preference) {
+    --tile-time: 1.4s;
+    :where([data-js]:not([data-motion='less'])) &:not([data-in]) {
+      --tile-away: 1;
+      --tile-time: 0s;
+    }
+  }
+}
+
+@utility tile-frame {
+  translate: calc(var(--tile-away) * var(--side, -1) * -5vw);
+  rotate: calc(var(--tile-away) * var(--side, -1) * 2.865deg);
+  transition:
+    translate var(--tile-time, 0s) var(--ease-tile-settle),
+    rotate var(--tile-time, 0s) var(--ease-tile-settle);
+}
+
+/* The corners keep their radius while the outline opens. */
+@utility tile-outline {
+  clip-path: inset(calc(var(--tile-away) * 15%) round var(--radius-2xl));
+  transition: clip-path var(--tile-time, 0s) var(--ease-tile-open);
+}
+
+@utility tile-picture {
+  scale: calc(1 + var(--tile-away) / 3);
+  transition: scale var(--tile-time, 0s) var(--ease-tile-back);
+}
+
+/*
+ * A picture or a video of an article that straightens as the page scrolls to it (D59), once: `uiStraighten` keeps it twisted
+ * under the window (`data-waiting`), then says how far it has come (`--straight`, from 0 to 1).
+ */
+@utility straighten {
+  @media screen {
+    &[data-waiting]:not(:fullscreen) {
+      animation: var(--animate-straighten);
+      animation-delay: calc(var(--straight, 0) * -1s);
+    }
+  }
+}
+
+/*
+ * Arrival of a block of the page (D60), once: `uiReveal` keeps it waiting under the window (`data-waiting`), then lets it
+ * come up to its place. `--rise-y` and `--rise-turn` say from how far, `--rise-step` its turn after its neighbours.
+ */
+@utility rise {
+  /*
+   * No anchor for the scroll until it has climbed: Firefox would scroll the page back by as much. Then it is one again, and
+   * holds the text under what changes size above it.
+   */
+  transition-property: translate, rotate, opacity, overflow-anchor;
+  transition-duration: 1s;
+  transition-timing-function:
+    var(--rise-ease, var(--ease-rise)), var(--rise-ease, var(--ease-rise)),
+    var(--rise-ease, var(--ease-rise)), step-end;
+  transition-behavior: allow-discrete;
+  transition-delay: calc(var(--rise-step, 0) * 80ms);
+  @media screen {
+    &:where([data-waiting], [data-waiting] *) {
+      overflow-anchor: none;
+      transition: none;
+      translate: 0 var(--rise-y, 30px);
+      rotate: var(--rise-turn, 0deg);
+      opacity: 0;
+    }
+  }
+}
+
+/*
+ * A line that comes up from behind the edge of its `rise-mask`, without fading. The mask only cuts below, with room for a
+ * focus ring: it stays, and what opens above the line has to show.
+ */
+@utility rise-line {
+  transition: translate 1s var(--ease-rise);
+  transition-delay: calc(var(--rise-step, 0) * 100ms);
+  @media screen {
+    &:where([data-waiting], [data-waiting] *) {
+      transition: none;
+      translate: 0 calc(100% + 0.5rem);
+    }
+  }
+}
+@utility rise-mask {
+  clip-path: inset(-100vmax -100vmax -0.375rem);
+}
+
+/* A text whose copy rises over it (`uiTextReveal`): the page keeps the text, and shows it once the copy has left. */
+@utility rise-text {
+  @media screen {
+    &:where([data-waiting], [data-rising]) {
+      -webkit-text-fill-color: transparent;
+    }
   }
 }

@@ -36,7 +36,7 @@ describe('AlertDialogFooterDirective', () => {
     expect(bar.classList).toContain('sticky');
     expect(bar.classList).toContain('-bottom-(--dialog-inset)');
     expect(bar.classList).not.toContain('bottom-0');
-    expect(bar.classList).toContain('border-t');
+    expect(bar.className).not.toMatch(/\bborder-/);
     expect(bar.classList).toContain('bg-surface-raised');
     expect(bar.classList).not.toContain('bg-surface-sunk');
   });

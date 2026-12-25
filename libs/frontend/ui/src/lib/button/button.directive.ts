@@ -8,6 +8,7 @@ import {
   type Signal,
 } from '@angular/core';
 import { cn } from '@internal/ui/lib/class-names/class-names.utils';
+import { MotionService } from '@internal/ui/lib/motion/motion.service';
 import {
   type ButtonSize,
   type ButtonVariant,
@@ -78,6 +79,8 @@ export class ButtonDirective {
    */
   private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
+  private readonly motion: MotionService = inject<MotionService>(MotionService);
+
   /**
    * Property classes
    * @readonly
@@ -99,15 +102,17 @@ export class ButtonDirective {
    *
    * @description
    * Animates the pseudo-element from the pointer position or button center when Web Animations are
-   * available and reduced motion is not requested. Missing browser animation support skips feedback.
+   * available and reduced motion is not requested. Missing browser animation support skips feedback,
+   * and so does `aria-disabled`: such a button keeps the focus, but looks and stays as inert as a
+   * `disabled` one.
    *
    * @param {Event} event - Optional pointer event used to locate the ripple origin.
    *
    * @returns {void}
    */
   protected ripple(event?: Event): void {
-    const view: (Window & typeof globalThis) | null = this.element.ownerDocument.defaultView;
-    if (!view || view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (this.motion.less()) return;
+    if (this.element.getAttribute('aria-disabled') === 'true') return;
     if (typeof this.element.animate !== 'function') return;
     const box: DOMRect = this.element.getBoundingClientRect();
     const pointer: PointerEvent | undefined = event as PointerEvent | undefined;

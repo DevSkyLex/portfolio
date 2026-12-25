@@ -34,7 +34,7 @@ import type { CommandHost } from '@internal/ui/lib/command/models/command/comman
       aria-expanded="true"
       autocomplete="off"
       spellcheck="false"
-      class="h-11 w-full min-w-0 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-faint"
+      class="h-11 w-full min-w-0 bg-transparent text-[15px] text-ellipsis text-fg outline-none placeholder:text-fg-faint"
       data-slot="command-input-field"
       [attr.aria-controls]="command.listId"
       [attr.aria-activedescendant]="command.activeItem()?.id ?? null"

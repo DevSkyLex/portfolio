@@ -213,7 +213,7 @@ export class MediaNotFoundError extends ApplicationError {
    * @param {readonly string[]} details - Identifiers of the unknown media.
    */
   public constructor(public readonly details: readonly string[]) {
-    super('content.media-not-found', 'The article references unknown media.');
+    super('content.media-not-found', 'The content references unknown media.');
     this.name = 'MediaNotFoundError';
   }
   // #endregion
@@ -283,7 +283,8 @@ export class SeoRefreshTooSoonError extends ApplicationError {
  * @class CoverNotImageError
  *
  * @description
- * A project cover points to a video; covers are images (D57).
+ * A project cover, its phone capture, the logo of a timeline entry or the social image points to a
+ * video or a document; all are images (D57).
  */
 export class CoverNotImageError extends ApplicationError {
   // #region Properties
@@ -292,9 +293,9 @@ export class CoverNotImageError extends ApplicationError {
    * @readonly
    *
    * @description
-   * The rejected field, `cover`.
+   * The rejected fields, `cover`, `cover.phone`, `logo` or `socialImage`.
    */
-  public readonly details: readonly string[] = ['cover'];
+  public readonly details: readonly string[];
   // #endregion
 
   // #region Constructor
@@ -303,11 +304,90 @@ export class CoverNotImageError extends ApplicationError {
    * @constructor
    *
    * @description
-   * Creates the stable failure of a video chosen as cover.
+   * Creates the stable failure of another kind of media chosen as cover, phone capture or logo.
+   *
+   * @param {readonly string[]} fields - Paths of the rejected fields.
+   */
+  public constructor(fields: readonly string[]) {
+    super('content.cover-not-image', 'A cover or a logo must be an image.');
+    this.details = [...fields];
+    this.name = 'CoverNotImageError';
+  }
+  // #endregion
+}
+
+/**
+ * Class FigureNotVisualError
+ * @class FigureNotVisualError
+ *
+ * @description
+ * A figure of an article points to a document (D62); it shows an image or a video.
+ */
+export class FigureNotVisualError extends ApplicationError {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Creates the stable failure of a document placed in an article.
+   *
+   * @param {readonly string[]} details - Paths of the documents holding it, `article.<locale>.figures`.
+   */
+  public constructor(public readonly details: readonly string[]) {
+    super('content.figure-not-visual', 'A figure must be an image or a video.');
+    this.name = 'FigureNotVisualError';
+  }
+  // #endregion
+}
+
+/**
+ * Class CvNotDocumentError
+ * @class CvNotDocumentError
+ *
+ * @description
+ * A CV of the site settings points to an image or a video; it is a PDF document (D62).
+ */
+export class CvNotDocumentError extends ApplicationError {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Creates the stable failure of another kind of media chosen as CV.
+   *
+   * @param {readonly string[]} details - Rejected fields, `cv.fr` or `cv.en`.
+   */
+  public constructor(public readonly details: readonly string[]) {
+    super('content.cv-not-document', 'A CV must be a PDF document.');
+    this.name = 'CvNotDocumentError';
+  }
+  // #endregion
+}
+
+/**
+ * Class ArticlePublishedError
+ * @class ArticlePublishedError
+ *
+ * @description
+ * A published project or article cannot be deleted; it has to be unpublished first.
+ */
+export class ArticlePublishedError extends ApplicationError {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Creates the stable failure of the deletion of a public page.
    */
   public constructor() {
-    super('content.cover-not-image', 'A project cover must be an image.');
-    this.name = 'CoverNotImageError';
+    super(
+      'content.article-published',
+      'A published article cannot be deleted; unpublish it first.',
+    );
+    this.name = 'ArticlePublishedError';
   }
   // #endregion
 }

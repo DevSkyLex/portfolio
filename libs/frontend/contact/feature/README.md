@@ -12,8 +12,9 @@ It has no independent route: the home page composes its published section.
 | ------------------------------ | ----------- |
 | `@vfortin/contact-web-feature` | `web-shell` |
 
-Only `ContactSectionComponent` is public. The form, value models, options and decorative details remain
-private. Other owners do not import the internal form or submission store.
+Only `ContactSectionComponent` is public, with the types of the texts and of the CV that the shell passes to it
+(`ContactTexts`, `ContactCv`). The form, value models, options and decorative details remain private. Other owners do
+not import the internal form or submission store.
 
 ## Provider scope
 
@@ -29,6 +30,8 @@ catalogue controls supply value-control integration.
 - The honeypot stays invisible and unvalidated; it is never a user-facing required field.
 - Pending sends reject duplicates; success does not disclose silent honeypot handling.
 - Public copy has explicit localization IDs; the section remains readable before hydration.
+- The texts, the CV and the availability of the owner are inputs (D61, D62): this library reads no content library. A
+  `null` text leaves the one of the site, and a renamed subject is still sent under its own key.
 
 ## Validation
 

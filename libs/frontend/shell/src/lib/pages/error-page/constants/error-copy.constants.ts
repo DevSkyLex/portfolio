@@ -12,17 +12,17 @@ import type { ErrorCopy } from '@internal/web-shell/lib/pages/error-page/models/
 export const ERROR_COPY: Readonly<Record<ErrorCode, ErrorCopy>> = {
   '404': {
     title: $localize`:@@error.404.title:Page introuvable`,
-    text: $localize`:@@error.404.text:Cette page n'existe pas, ou elle a changé d'adresse. Le reste du site est toujours là.`,
+    text: $localize`:@@error.404.body:Cette page n’existe pas, ou elle a changé d’adresse. Le reste du site est toujours là.`,
     retry: false,
   },
   '403': {
     title: $localize`:@@error.403.title:Accès refusé`,
-    text: $localize`:@@error.403.text:Vous n'avez pas l'autorisation d'ouvrir cette page.`,
+    text: $localize`:@@error.403.body:Vous n’avez pas l’autorisation d’ouvrir cette page.`,
     retry: false,
   },
   '500': {
     title: $localize`:@@error.500.title:Erreur du serveur`,
-    text: $localize`:@@error.500.text:Quelque chose s'est mal passé de mon côté. Réessayez dans quelques instants ; si ça continue, écrivez-moi.`,
+    text: $localize`:@@error.500.body:Quelque chose s’est mal passé de mon côté. Réessayez dans quelques instants\u00a0; si ça continue, écrivez-moi.`,
     retry: true,
   },
   '503': {

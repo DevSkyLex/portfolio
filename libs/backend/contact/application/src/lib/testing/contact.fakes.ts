@@ -1,22 +1,29 @@
 import {
   ContactMessage,
+  type ContactReply,
+  MailTemplate,
   type NotificationJob,
   type NotificationJobProps,
 } from '@vfortin/contact-domain';
 import { VersionMismatchError } from '@internal/contact-application/lib/errors/application-error';
+import type { MailSettings } from '@internal/contact-application/lib/mail/mail-settings';
 import type {
   ClaimedNotification,
   Clock,
   ContactMessageRepository,
-  ContactNotificationMail,
+  ContactReplyRepository,
   ContactRepositories,
   ContactUnitOfWork,
   IdGenerator,
+  MailReceipt,
   MailSender,
+  MailTemplateRepository,
   MessagePage,
   NotificationJobRepository,
+  OutgoingMail,
   RateLimit,
   RateLimiter,
+  StoredReply,
 } from '@internal/contact-application/lib/ports/contact/contact.ports';
 
 /**
@@ -90,6 +97,16 @@ export class InMemoryContactStore implements ContactUnitOfWork {
   public jobs: Map<string, JobEntry> = new Map<string, JobEntry>();
 
   /**
+   * Property replies
+   *
+   * @description
+   * Committed replies in the order they were sent.
+   *
+   * @type {Map<string, ContactReply>}
+   */
+  public replies: Map<string, ContactReply> = new Map<string, ContactReply>();
+
+  /**
    * Property leases
    *
    * @description
@@ -145,6 +162,39 @@ export class InMemoryContactStore implements ContactUnitOfWork {
       this.jobs.set(job.id, { job, claimedUntil: null, lease: null });
       return true;
     },
+    requeue: async (job): Promise<boolean> => {
+      if (this.jobs.get(job.id)?.job.status !== 'failed') return false;
+      this.jobs.set(job.id, { job, claimedUntil: null, lease: null });
+      return true;
+    },
+    thread: async (messageId): Promise<string[]> =>
+      [...this.jobs.values()]
+        .map(({ job }): NotificationJobProps => job.snapshot())
+        .filter(
+          (job): boolean =>
+            job.messageId === messageId && job.kind !== 'notification' && job.status !== 'failed',
+        )
+        .map((job): string => job.id),
+  };
+
+  /**
+   * Property replyRepository
+   * @readonly
+   *
+   * @description
+   * Direct reply repository backed by the committed store.
+   *
+   * @type {ContactReplyRepository}
+   */
+  public readonly replyRepository: ContactReplyRepository = {
+    add: async (reply): Promise<void> => void this.replies.set(reply.id, reply),
+    list: async (messageId): Promise<StoredReply[]> =>
+      [...this.replies.values()].flatMap((reply): StoredReply[] => {
+        const entry: JobEntry | undefined = [...this.jobs.values()].find(
+          ({ job }): boolean => job.snapshot().replyId === reply.id,
+        );
+        return entry && reply.snapshot().messageId === messageId ? [{ reply, job: entry.job }] : [];
+      }),
   };
 
   /**
@@ -175,12 +225,18 @@ export class InMemoryContactStore implements ContactUnitOfWork {
   public async run<T>(work: (repositories: ContactRepositories) => Promise<T>): Promise<T> {
     const messages: Map<string, ContactMessage> = new Map(this.messages);
     const jobs: Map<string, JobEntry> = new Map(this.jobs);
+    const replies: Map<string, ContactReply> = new Map(this.replies);
     const result: Awaited<T> = await work({
       messages: this.messagesOf((): Map<string, ContactMessage> => messages),
       jobs: { ...this.jobRepository, add: async (job): Promise<void> => this.addJob(jobs, job) },
+      replies: {
+        ...this.replyRepository,
+        add: async (reply): Promise<void> => void replies.set(reply.id, reply),
+      },
     });
     this.messages = messages;
     this.jobs = jobs;
+    this.replies = replies;
     return result;
   }
 
@@ -322,11 +378,93 @@ export class FakeRateLimiter implements RateLimiter {
 }
 
 /**
+ * Class InMemoryMailTemplates
+ * @class InMemoryMailTemplates
+ *
+ * @description
+ * Implements the template repository over a map, with its version checks.
+ */
+export class InMemoryMailTemplates implements MailTemplateRepository {
+  // #region Properties
+  /**
+   * Property stored
+   * @readonly
+   *
+   * @description
+   * Templates the owner saved.
+   *
+   * @type {Map<string, MailTemplate>}
+   */
+  public readonly stored: Map<string, MailTemplate> = new Map<string, MailTemplate>();
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method list
+   * @method list
+   *
+   * @description
+   * Reads the stored templates.
+   * @returns {Promise<MailTemplate[]>} Stored templates.
+   */
+  public async list(): Promise<MailTemplate[]> {
+    return [...this.stored.values()];
+  }
+
+  /**
+   * Method save
+   * @method save
+   *
+   * @description
+   * Writes the template when the stored version is the expected one.
+   * @param {MailTemplate} template - Template to write.
+   * @param {number} expectedVersion - Version read before the change.
+   * @returns {Promise<number>} Stored version.
+   */
+  public async save(template: MailTemplate, expectedVersion: number): Promise<number> {
+    this.check(template.id, expectedVersion);
+    const version: number = expectedVersion + 1;
+    this.stored.set(template.id, MailTemplate.rehydrate({ ...template.snapshot(), version }));
+    return version;
+  }
+
+  /**
+   * Method delete
+   * @method delete
+   *
+   * @description
+   * Deletes the template when the stored version is the expected one.
+   * @param {string} id - Template identifier.
+   * @param {number} expectedVersion - Version read before the deletion.
+   * @returns {Promise<void>} Completion after deletion.
+   */
+  public async delete(id: string, expectedVersion: number): Promise<void> {
+    this.check(id, expectedVersion);
+    this.stored.delete(id);
+  }
+
+  /**
+   * Method check
+   * @method check
+   *
+   * @description
+   * Refuses a write based on another version.
+   * @param {string} id - Template identifier.
+   * @param {number} expectedVersion - Version read by the caller.
+   * @returns {void}
+   */
+  private check(id: string, expectedVersion: number): void {
+    if ((this.stored.get(id)?.version ?? 0) !== expectedVersion) throw new VersionMismatchError();
+  }
+  // #endregion
+}
+
+/**
  * Class FakeMailer
  * @class FakeMailer
  *
  * @description
- * Records notifications for application tests and can simulate a transport rejection.
+ * Records the mails and can simulate a refusal of the transport.
  */
 export class FakeMailer implements MailSender {
   // #region Properties
@@ -335,21 +473,21 @@ export class FakeMailer implements MailSender {
    * @readonly
    *
    * @description
-   * Notification payloads accepted by the fake transport.
+   * Mails accepted by the fake transport.
    *
-   * @type {ContactNotificationMail[]}
+   * @type {OutgoingMail[]}
    */
-  public readonly sent: ContactNotificationMail[] = [];
+  public readonly sent: OutgoingMail[] = [];
 
   /**
    * Property failWith
    *
    * @description
-   * Optional error message that makes `send` reject.
+   * Rejection of the next sends, or `null` to accept them.
    *
-   * @type {string | null}
+   * @type {Error | null}
    */
-  public failWith: string | null = null;
+  public failWith: Error | null = null;
   // #endregion
 
   // #region Methods
@@ -358,16 +496,34 @@ export class FakeMailer implements MailSender {
    * @method send
    *
    * @description
-   * Rejects with the configured reason or records the supplied notification.
-   * @param {ContactNotificationMail} mail - Notification to record.
-   * @returns {Promise<void>} Completion after recording or rejection.
+   * Rejects with the configured reason or records the mail.
+   * @param {OutgoingMail} mail - Mail to record.
+   * @returns {Promise<MailReceipt>} Receipt with an identifier derived from the key.
    */
-  public async send(mail: ContactNotificationMail): Promise<void> {
-    if (this.failWith) throw new Error(this.failWith);
+  public async send(mail: OutgoingMail): Promise<MailReceipt> {
+    if (this.failWith !== null) throw this.failWith;
     this.sent.push(mail);
+    return { providerId: `provider-${mail.key}` };
   }
   // #endregion
 }
+
+/**
+ * Constant TEST_MAIL_SETTINGS
+ * @readonly
+ *
+ * @description
+ * Fictional addresses of the mails.
+ *
+ * @type {MailSettings}
+ */
+export const TEST_MAIL_SETTINGS: MailSettings = {
+  transport: 'smtp',
+  from: 'Portfolio <noreply@exemple.test>',
+  replyTo: 'reponses@exemple.test',
+  notifyTo: 'contact@exemple.test',
+  siteUrl: 'https://exemple.test',
+};
 
 /**
  * Class FixedClock

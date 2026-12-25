@@ -1,0 +1,148 @@
+@let current = media();
+<input
+  #picker
+  class="hidden"
+  type="file"
+  tabindex="-1"
+  aria-hidden="true"
+  [id]="'edit-' + name() + '-file'"
+  [accept]="accept"
+  (change)="pick(picker)"
+/>
+<!-- Always mounted: a live region announces what changes in it, not its own arrival. -->
+<span class="sr-only" role="status">
+  @if (uploading()) {
+    <ng-container i18n="@@admin.project.form.uploading">Envoi…</ng-container>
+  }
+</span>
+@if (current) {
+  <!-- A small picture has its buttons beside it; the others keep the column of the host. -->
+  <div [class]="shape() === 'square' && src() ? 'flex items-center gap-4' : 'contents'">
+    @if (src(); as url) {
+      <img alt="" [class]="classes().image" [src]="url" />
+    } @else {
+      <!-- Keeps the room of the image. -->
+      <div [class]="classes().missing" [attr.data-slot]="name() + '-placeholder'">
+        <div uiEmpty layout="panel">
+          <div uiEmptyHeader>
+            <p uiEmptyTitle class="text-sm/5" i18n="@@admin.project.form.coverUnavailable">
+              Image indisponible
+            </p>
+            <p
+              uiEmptyDescription
+              class="text-[13px]/5"
+              i18n="@@admin.project.form.coverUnavailableHint"
+            >
+              Le fichier ne se charge pas&nbsp;: remplacez-le ou retirez-le.
+            </p>
+          </div>
+        </div>
+      </div>
+    }
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        #choice
+        uiBtn
+        variant="secondary"
+        size="sm"
+        class="pointer-coarse:h-10"
+        type="button"
+        [attr.aria-describedby]="describedBy()"
+        [attr.aria-disabled]="uploading() ? 'true' : null"
+        [attr.aria-invalid]="mediaError() ? 'true' : null"
+        [disabled]="!uploadable()"
+        (click)="choose(picker)"
+      >
+        @if (uploading()) {
+          <ng-container i18n="@@admin.project.form.uploading">Envoi…</ng-container>
+        } @else {
+          <ng-container i18n="@@admin.project.form.replace">Remplacer</ng-container>
+        }
+      </button>
+      <button
+        uiBtn
+        variant="ghost"
+        size="sm"
+        class="pointer-coarse:h-10"
+        type="button"
+        [attr.aria-describedby]="'edit-' + name() + '-label'"
+        (click)="removed.emit()"
+      >
+        <ng-container i18n="@@admin.project.form.removeCover">Retirer</ng-container>
+      </button>
+    </div>
+  </div>
+} @else {
+  <!-- One frame: the drop zone is the button that opens the file picker. -->
+  <div class="flex flex-col gap-3">
+    <button
+      #choice
+      type="button"
+      class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border-strong bg-surface-field px-3 text-sm/5 font-medium text-fg-muted outline-4 outline-offset-0 outline-transparent transition-colors duration-(--dur-pop) ease-orbit *:pointer-events-none hover:border-border-hover hover:bg-surface-hover hover:text-fg focus-visible:border-fg/55 focus-visible:outline-fg/12 disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-progress data-dragging:border-solid data-dragging:border-fg/55 data-dragging:bg-surface-selected data-dragging:text-fg motion-reduce:transition-none"
+      [class]="classes().zone"
+      [attr.data-slot]="name() + '-placeholder'"
+      [attr.data-dragging]="dragging() ? '' : null"
+      [attr.aria-describedby]="describedBy() + ' edit-' + name() + '-formats'"
+      [attr.aria-disabled]="uploading() ? 'true' : null"
+      [attr.aria-invalid]="mediaError() ? 'true' : null"
+      [disabled]="!uploadable()"
+      (click)="choose(picker)"
+      (dragenter)="allowDrop($event)"
+      (dragover)="allowDrop($event)"
+      (dragleave)="dragging.set(false)"
+      (drop)="drop($event)"
+    >
+      <ng-icon
+        class="shrink-0"
+        [svg]="icons.choose"
+        size="16"
+        strokeWidth="2.25"
+        aria-hidden="true"
+      />
+      @if (uploading()) {
+        <ng-container i18n="@@admin.project.form.uploading">Envoi…</ng-container>
+      } @else {
+        <ng-container i18n="@@admin.project.form.chooseImage">Choisir une image</ng-container>
+      }
+    </button>
+    <p
+      class="text-[13px]/5 text-fg-muted"
+      i18n="@@admin.project.form.noCoverHint"
+      [id]="'edit-' + name() + '-formats'"
+    >
+      JPEG, PNG, WebP, AVIF ou GIF, 10 Mo au plus.
+    </p>
+  </div>
+}
+@if (mediaError(); as message) {
+  <p uiFieldError class="text-sm/5" [id]="'edit-' + name() + '-error'">{{ message }}</p>
+}
+@if (alt(); as texts) {
+  @if (current) {
+    @let lang = locale();
+    @let altId = 'edit-' + name() + '-alt-' + lang;
+    <ui-field [label]="altLabel" [controlId]="altId" [required]="complete()" [error]="altError()">
+      <ui-locale-switch
+        uiFieldLabelAside
+        [label]="altLabel"
+        [states]="states()"
+        [(value)]="locale"
+      />
+      <textarea
+        uiInput
+        multiline
+        rows="2"
+        class="min-h-0"
+        placeholder="Décrivez l’image"
+        i18n-placeholder="@@admin.project.form.coverAltPlaceholder"
+        [id]="altId"
+        [attr.form]="form()"
+        [attr.aria-label]="altName()"
+        [attr.lang]="lang"
+        [attr.aria-required]="complete() ? 'true' : null"
+        [attr.aria-describedby]="altError() ? altId + '-error' : null"
+        [formField]="texts[lang]"
+      ></textarea>
+    </ui-field>
+  }
+}

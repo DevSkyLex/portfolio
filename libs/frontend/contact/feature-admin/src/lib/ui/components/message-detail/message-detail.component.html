@@ -1,96 +1,163 @@
 @let current = message();
-<article class="flex min-h-0 min-w-0 flex-col overflow-y-auto" [attr.aria-label]="label()">
+<article
+  class="@container flex min-h-0 min-w-0 flex-1 flex-col"
+  data-slot="message-detail"
+  [attr.aria-label]="label()"
+>
   <div
-    class="sticky top-0 z-10 flex min-h-12 shrink-0 flex-wrap items-center gap-1.5 border-b border-border px-6 py-2 @max-[640px]:px-4"
-    [class.bg-surface]="surface() === 'page'"
-    [class.bg-surface-raised]="surface() === 'raised'"
+    class="flex shrink-0 items-center gap-2 px-7 pt-7 pb-2 @max-[640px]:px-5 @max-[640px]:pt-5"
+    data-slot="message-actions"
   >
-    <a uiBtn size="xs" variant="secondary" [href]="'mailto:' + current.email">
-      <ng-icon [svg]="icons.reply" size="14" aria-hidden="true" />
-      <ng-container i18n="@@admin.inbox.detail.reply">Répondre</ng-container>
-    </a>
     @if (current.status !== 'archived') {
       <button
         uiBtn
-        size="xs"
-        variant="ghost"
+        size="sm"
+        variant="secondary"
+        class="@max-[30rem]:px-3 pointer-coarse:h-10"
         type="button"
-        [disabled]="writing()"
+        [attr.aria-disabled]="writing() ? 'true' : null"
         aria-keyshortcuts="E"
         uiTooltip="Raccourci"
         i18n-uiTooltip="@@admin.inbox.detail.shortcut"
         [tooltipShortcut]="['E']"
-        (click)="archiveRequested.emit(current)"
+        (click)="request(archiveRequested)"
       >
-        <ng-icon [svg]="icons.archive" size="14" aria-hidden="true" />
+        <ng-icon [svg]="icons.archive" size="16" strokeWidth="2.25" aria-hidden="true" />
         <ng-container i18n="@@admin.inbox.detail.archive">Archiver</ng-container>
       </button>
     }
     <button
       uiBtn
-      size="xs"
-      variant="ghost"
-      class="ml-auto"
+      size="sm"
+      variant="secondary"
+      class="@max-[30rem]:px-3 pointer-coarse:h-10"
       type="button"
-      [disabled]="writing()"
-      (click)="removeRequested.emit(current)"
+      [attr.aria-disabled]="writing() ? 'true' : null"
+      (click)="request(removeRequested)"
     >
-      <ng-icon class="text-danger-ink" [svg]="icons.remove" size="14" aria-hidden="true" />
+      <ng-icon [svg]="icons.remove" size="16" strokeWidth="2.25" aria-hidden="true" />
       <ng-container i18n="@@admin.inbox.detail.delete">Supprimer</ng-container>
     </button>
+    <!-- Its dots, not its transparent pill, end on the right edge of the message. -->
+    <button
+      uiBtn
+      size="icon-sm"
+      variant="ghost"
+      class="ms-auto -me-2 pointer-coarse:-me-3 pointer-coarse:size-10"
+      type="button"
+      align="end"
+      aria-label="Autres actions"
+      i18n-aria-label="@@admin.inbox.detail.more"
+      [uiDropdownMenuTrigger]="actions"
+    >
+      <ng-icon [svg]="icons.more" size="16" strokeWidth="2.25" aria-hidden="true" />
+    </button>
+    <ng-template #actions>
+      <div uiDropdownMenuContent class="min-w-56">
+        <a uiDropdownMenuItem [href]="mailto()">
+          <ng-icon [svg]="icons.mail" size="14" aria-hidden="true" />
+          <ng-container i18n="@@admin.inbox.detail.replyByMail"
+            >Répondre depuis ma messagerie</ng-container
+          >
+        </a>
+        <button uiDropdownMenuItem type="button" (triggered)="copyRequested.emit(current)">
+          <ng-icon [svg]="icons.copy" size="14" aria-hidden="true" />
+          <ng-container i18n="@@admin.inbox.detail.copyAddress">Copier l’adresse</ng-container>
+        </button>
+      </div>
+    </ng-template>
   </div>
-  <div class="flex flex-col gap-6 px-6 py-6 @max-[640px]:px-4">
-    <header class="flex items-start gap-3">
-      <span
-        uiAvatar
-        size="md"
-        class="size-10 font-sans text-[13px] font-semibold"
-        aria-hidden="true"
-      >
-        <span uiAvatarFallback>{{ initials(current.name) }}</span>
-      </span>
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
-        <h2 class="text-[16px]/6 font-semibold text-fg">{{ subjects[current.subject] }}</h2>
-        <p class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px]/5 text-fg-muted">
-          <span class="font-medium text-fg">{{ current.name }}</span>
-          @if (current.company) {
-            <span>· {{ current.company }}</span>
-          }
-          <span aria-hidden="true">·</span>
-          <a
-            class="min-w-0 truncate underline decoration-border-hover underline-offset-4 transition-colors duration-(--dur-pop) ease-orbit hover:text-fg hover:decoration-current"
-            [href]="'mailto:' + current.email"
-            >{{ current.email }}</a
+  <!-- The text fades out under the actions and at the foot: no line, and no ground laid over the grain of the tile.
+       What is brought into view, the line being typed first of all, stops clear of the fades. -->
+  <div
+    #scroll
+    class="min-h-0 flex-1 scroll-pt-6 scroll-pb-10 overflow-y-auto mask-y-from-[calc(100%-1.5rem)] px-7 py-6 @max-[640px]:px-5 @max-[640px]:pt-4"
+    data-slot="message-scroll"
+  >
+    <div class="flex flex-col gap-8" data-slot="message-column">
+      <header class="flex flex-col gap-5">
+        <h2 class="font-display text-d3 text-fg">
+          {{ subjects[current.subject] }}
+        </h2>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm/5">
+          <span
+            uiAvatar
+            class="size-10 self-start border-transparent bg-surface-selected font-sans text-sm/5 font-medium text-fg"
+            aria-hidden="true"
+          >
+            <span uiAvatarFallback>{{ initials(current.name) }}</span>
+          </span>
+          <div class="flex min-w-0 flex-1 flex-col">
+            <p class="wrap-anywhere text-fg-muted">
+              <span class="text-[0.9375rem]/5 font-medium text-fg">{{ current.name }}</span>
+              @if (current.company) {
+                <!-- The dot stays with the company when the line breaks. -->
+                <span> ·&nbsp;{{ current.company }}</span>
+              }
+            </p>
+            <a
+              class="-my-0.5 self-start rounded-xs py-0.5 wrap-anywhere text-fg-muted underline-offset-4 outline-2 outline-transparent transition-colors duration-(--dur-pop) ease-orbit hover:text-fg hover:underline focus-visible:outline-accent/55 motion-reduce:transition-none"
+              [href]="mailto()"
+              >{{ current.email }}</a
+            >
+          </div>
+          <!-- Beside the sender, or on its own line under the address in a narrow pane. -->
+          <p class="text-fg-muted tabular-nums @max-[30rem]:basis-full @max-[30rem]:ps-13">
+            <span class="sr-only" i18n="@@admin.inbox.detail.receivedAt">Reçu</span>
+            <time [attr.datetime]="current.receivedAt">{{ when(current.receivedAt) }}</time>
+          </p>
+        </div>
+      </header>
+      <div class="flex flex-col gap-5">
+        <!-- Lines of about 68 characters: a zero, the unit of ch, is wider than the letters of a text. -->
+        <p
+          class="max-w-[54ch] text-base/7 wrap-anywhere whitespace-pre-line text-fg"
+          data-slot="message-text"
+          [textContent]="current.message"
+        ></p>
+        <!-- With the message and not after the replies, where "Message lu" would speak of them. -->
+        <p class="text-sm/6 text-pretty text-fg-faint" data-slot="message-details">
+          {{ statuses[current.status] }} {{ locales[current.locale] }}
+          <ng-container i18n="@@admin.inbox.detail.purgeDate"
+            >Suppression automatique le {{ current.purgeAt | date: 'mediumDate' }}.</ng-container
           >
         </p>
       </div>
-    </header>
-    <dl
-      class="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-6 gap-y-2 border-y border-border py-4 text-[13px]/5"
-    >
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.status">Statut</dt>
-      <dd>
-        <span
-          uiBadge
-          dot
-          appearance="ghost"
-          class="h-auto px-0 ps-0 text-[13px]/5 font-normal text-fg"
-          [variant]="statuses[current.status].variant"
-          >{{ statuses[current.status].label }}</span
-        >
-      </dd>
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.receivedAt">Reçu le</dt>
-      <dd class="text-fg tabular-nums">{{ current.receivedAt | date: 'short' }}</dd>
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.locale">Langue</dt>
-      <dd class="text-fg">{{ locales[current.locale] }}</dd>
-      <dt class="font-medium text-fg-muted" i18n="@@admin.inbox.detail.purgeAt">
-        Suppression auto le
-      </dt>
-      <dd class="text-fg-muted tabular-nums">{{ current.purgeAt | date: 'shortDate' }}</dd>
-    </dl>
-    <p
-      class="max-w-[75ch] text-[14px]/6 whitespace-pre-line text-fg"
-      [textContent]="current.message"
-    ></p>
+      <!-- The replies, then the one being written. -->
+      <ng-content />
+    </div>
   </div>
+  <!-- Out of what scrolls: the answer to a long message stays at hand, and so does its sending. -->
+  <footer
+    class="flex shrink-0 flex-col px-7 pt-2 pb-7 @max-[640px]:px-5 @max-[640px]:pb-5"
+    data-slot="message-foot"
+  >
+    @if (composing()) {
+      <ng-container [ngTemplateOutlet]="foot()" />
+    } @else {
+      <button
+        uiBtn
+        size="sm"
+        class="gap-2.5 self-start pe-2.5 pointer-coarse:h-10 pointer-coarse:pe-4"
+        type="button"
+        aria-keyshortcuts="R"
+        (click)="replyRequested.emit(current)"
+      >
+        @if (draft()) {
+          <ng-icon [svg]="icons.resume" size="16" strokeWidth="2.25" aria-hidden="true" />
+          <ng-container i18n="@@admin.inbox.detail.resume">Reprendre le brouillon</ng-container>
+        } @else {
+          <ng-icon [svg]="icons.reply" size="16" strokeWidth="2.25" aria-hidden="true" />
+          <ng-container i18n="@@admin.inbox.detail.reply">Répondre</ng-container>
+        }
+        <!-- On the button and not in a tooltip, which would open when the focus comes back here after a reply. -->
+        <kbd
+          uiKbd
+          class="h-5 min-w-0 rounded-full border-0 bg-current/12 px-2 text-[11px]/4 font-normal text-current pointer-coarse:hidden"
+          aria-hidden="true"
+          >R</kbd
+        >
+      </button>
+    }
+  </footer>
 </article>

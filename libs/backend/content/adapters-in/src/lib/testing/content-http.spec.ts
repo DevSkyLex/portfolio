@@ -6,7 +6,11 @@ import type { Mock } from 'vitest';
 import { AdminAuthModule } from '@vfortin/backend-auth';
 import { PROBLEM_MAPPER, ProblemDetailsFilter } from '@vfortin/backend-http';
 import {
+  ArticlePublishedError,
+  DeleteArticle,
   DispatchSiteBuild,
+  DuplicateArticle,
+  FigureNotVisualError,
   GetAdminArticle,
   GetPublishedContent,
   ListAdminArticles,
@@ -18,6 +22,7 @@ import {
   PublishArticle,
   type PublishedContent,
   PurgeMedia,
+  ReorderArticles,
   ReviseArticle,
   CreateArticle,
   UnpublishArticle,
@@ -26,7 +31,10 @@ import {
   VersionMismatchError,
 } from '@vfortin/content-application';
 import {
+  AdminArticleListSchema,
   AdminProjectDtoSchema,
+  ArticlePreviewDtoSchema,
+  type ArticlePreviewDto,
   ContentSnapshotSchema,
   MediaDtoSchema,
   PROJECT_SEO_LIMITS,
@@ -47,7 +55,9 @@ import {
   MaintenanceMode,
   Period,
   Article,
+  type ArticleBlock,
   type ArticleRevision,
+  SiteSettings,
   Slug,
   TimelineEntry,
   profileLinks,
@@ -86,7 +96,7 @@ type AdminFixture = ProjectRevisionRequest & {
   id: string;
   slug: string;
   status: 'draft' | 'published';
-  media: { id: string; src: string; width: number; height: number }[];
+  media: { id: string; src: string; width: number; height: number; bytes: number }[];
 };
 
 /**
@@ -116,7 +126,7 @@ const [COVER, FIGURE] = FIXTURE.media.map((media: AdminFixture['media'][number])
   id: media.id,
   width: media.width,
   height: media.height,
-  bytes: 1000,
+  bytes: media.bytes,
   sha256: media.id.replaceAll('-', '').padEnd(64, '0'),
   kind: 'image',
   hasSmall: media.width > 960,
@@ -218,6 +228,7 @@ const published = (media: readonly MediaRecord[] = [COVER, FIGURE]): PublishedCo
       description: t('Lycée'),
       period: Period.of({ year: 2021, month: 9 }, { year: 2023, month: 6 }),
       techs: ['php'],
+      logo: null,
       position: 0,
       version: 1,
     }),
@@ -242,6 +253,7 @@ const published = (media: readonly MediaRecord[] = [COVER, FIGURE]): PublishedCo
   ],
   media: new Map(media.map((record: MediaRecord): [string, MediaRecord] => [record.id, record])),
   legal: { notice: legal('notice'), privacy: legal('privacy') },
+  settings: SiteSettings.initial(),
   maintenance: MaintenanceMode.initial(),
 });
 
@@ -256,6 +268,9 @@ describe('ContentController, AdminContentController and AdminMediaController', (
     revise: { execute: vi.fn<ReviseArticle['execute']>() },
     publish: { execute: vi.fn<PublishArticle['execute']>() },
     unpublish: { execute: vi.fn<UnpublishArticle['execute']>() },
+    reorder: { execute: vi.fn<ReorderArticles['execute']>() },
+    duplicate: { execute: vi.fn<DuplicateArticle['execute']>() },
+    remove: { execute: vi.fn<DeleteArticle['execute']>() },
     upload: { execute: vi.fn<UploadMedia['execute']>() },
   } satisfies {
     published: Pick<GetPublishedContent, 'execute'>;
@@ -265,6 +280,9 @@ describe('ContentController, AdminContentController and AdminMediaController', (
     revise: Pick<ReviseArticle, 'execute'>;
     publish: Pick<PublishArticle, 'execute'>;
     unpublish: Pick<UnpublishArticle, 'execute'>;
+    reorder: Pick<ReorderArticles, 'execute'>;
+    duplicate: Pick<DuplicateArticle, 'execute'>;
+    remove: Pick<DeleteArticle, 'execute'>;
     upload: Pick<UploadMedia, 'execute'>;
   };
 
@@ -292,6 +310,9 @@ describe('ContentController, AdminContentController and AdminMediaController', (
         { provide: ReviseArticle, useValue: useCases.revise },
         { provide: PublishArticle, useValue: useCases.publish },
         { provide: UnpublishArticle, useValue: useCases.unpublish },
+        { provide: ReorderArticles, useValue: useCases.reorder },
+        { provide: DuplicateArticle, useValue: useCases.duplicate },
+        { provide: DeleteArticle, useValue: useCases.remove },
         { provide: UploadMedia, useValue: useCases.upload },
         { provide: PROBLEM_MAPPER, useValue: contentProblemMapper },
         { provide: APP_FILTER, useClass: ProblemDetailsFilter },
@@ -454,7 +475,7 @@ describe('ContentController, AdminContentController and AdminMediaController', (
     });
 
     it('routes article queries to the article collection and rejects unknown kinds', async (): Promise<void> => {
-      useCases.list.execute.mockResolvedValue([]);
+      useCases.list.execute.mockResolvedValue({ version: 1, articles: [] });
       const response: request.Response = await admin(
         server().get('/content/admin/projects?kind=article'),
       );
@@ -469,13 +490,16 @@ describe('ContentController, AdminContentController and AdminMediaController', (
     });
 
     it('lists the whole collection on the article path, ignoring a kind query', async (): Promise<void> => {
-      useCases.list.execute.mockResolvedValue([
-        { article: projectFromFixture(), media: [FIGURE, COVER] },
-      ]);
+      useCases.list.execute.mockResolvedValue({
+        version: 6,
+        articles: [{ article: projectFromFixture(), media: [FIGURE, COVER] }],
+      });
       const response: request.Response = await admin(
         server().get('/content/admin/articles?kind=article'),
       );
       expect(response.status).toBe(200);
+      expect(response.headers['etag']).toBe('"6"');
+      expect(AdminArticleListSchema.parse(response.body).version).toBe(6);
       // The article API reads every publication: the kind filter belongs to the legacy path.
       expect(useCases.list.execute).toHaveBeenCalledWith(undefined);
       expect(response.body).toMatchObject({
@@ -489,9 +513,10 @@ describe('ContentController, AdminContentController and AdminMediaController', (
     });
 
     it('lists the projects with their version and media', async (): Promise<void> => {
-      useCases.list.execute.mockResolvedValue([
-        { article: projectFromFixture(), media: [FIGURE, COVER] },
-      ]);
+      useCases.list.execute.mockResolvedValue({
+        version: 6,
+        articles: [{ article: projectFromFixture(), media: [FIGURE, COVER] }],
+      });
       const response: request.Response = await admin(server().get('/content/admin/projects'));
       expect(response.status).toBe(200);
       expect(response.headers['cache-control']).toBe('no-store');
@@ -740,6 +765,192 @@ describe('ContentController, AdminContentController and AdminMediaController', (
     });
   });
 
+  describe('order, copy and deletion', (): void => {
+    const path: string = '/content/admin/articles/project-library-trails';
+
+    it('refuses every action without a token', async (): Promise<void> => {
+      for (const call of [
+        (): request.Test => server().put('/content/admin/articles/order').send({ ids: [] }),
+        (): request.Test => server().post(`${path}/duplicate`),
+        (): request.Test => server().delete(path),
+        (): request.Test => server().get(`${path}/preview?locale=fr`),
+      ]) {
+        expect((await call()).status).toBe(401);
+      }
+    });
+
+    it('reorders with the list version, never taking "order" for an identifier', async (): Promise<void> => {
+      useCases.reorder.execute.mockResolvedValue({
+        version: 7,
+        revision: 9,
+        articles: [{ article: projectFromFixture(), media: [FIGURE, COVER] }],
+      });
+      const response: request.Response = await admin(
+        server()
+          .put('/content/admin/articles/order')
+          .set('if-match', '"6"')
+          .send({ ids: ['project-library-trails'] }),
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers['etag']).toBe('"7"');
+      expect(AdminArticleListSchema.parse(response.body)).toMatchObject({
+        version: 7,
+        totalItems: 1,
+        member: [{ id: 'project-library-trails', version: 3 }],
+      });
+      expect(response.body).not.toHaveProperty('revision');
+      expect(useCases.reorder.execute).toHaveBeenCalledWith(6, ['project-library-trails']);
+      expect(useCases.revise.execute).not.toHaveBeenCalled();
+    });
+
+    it('refuses an order without precondition, repeated or incomplete', async (): Promise<void> => {
+      const put = (ids: string[]): request.Test =>
+        admin(server().put('/content/admin/articles/order')).send({ ids });
+      expect((await put(['a'])).status).toBe(428);
+      const repeated: request.Response = await put(['a', 'a']).set('if-match', '"6"');
+      expect(repeated.status).toBe(400);
+      expect(repeated.body.errors[0].field).toBe('ids');
+      expect(useCases.reorder.execute).not.toHaveBeenCalled();
+      useCases.reorder.execute.mockRejectedValue(
+        new DomainError('content.article-order-invalid', 'Incomplete.', ['ids']),
+      );
+      const incomplete: request.Response = await put(['a']).set('if-match', '"6"');
+      expect(incomplete.status).toBe(422);
+      expect(incomplete.body).toMatchObject({
+        code: 'content.article-order-invalid',
+        errors: [{ field: 'ids' }],
+      });
+    });
+
+    it('copies an article without precondition and answers the new draft (201)', async (): Promise<void> => {
+      useCases.duplicate.execute.mockResolvedValue({
+        article: Article.rehydrate({
+          ...projectFromFixture(1).snapshot(),
+          id: 'copy',
+          status: 'draft',
+        }),
+        version: 1,
+        revision: null,
+        media: [COVER, FIGURE],
+      });
+      const response: request.Response = await admin(server().post(`${path}/duplicate`));
+      expect(response.status).toBe(201);
+      expect(response.headers['etag']).toBe('"1"');
+      expect(response.body).toMatchObject({ id: 'copy', status: 'draft', media: FIXTURE.media });
+      expect(useCases.duplicate.execute).toHaveBeenCalledWith('project-library-trails', undefined);
+    });
+
+    it('deletes with the article version and answers 204', async (): Promise<void> => {
+      useCases.remove.execute.mockResolvedValue({ version: 8 });
+      expect((await admin(server().delete(path))).status).toBe(428);
+      expect(useCases.remove.execute).not.toHaveBeenCalled();
+      const response: request.Response = await admin(server().delete(path)).set('if-match', '"3"');
+      expect(response.status).toBe(204);
+      expect(response.text).toBe('');
+      expect(useCases.remove.execute).toHaveBeenCalledWith('project-library-trails', 3, undefined);
+    });
+
+    it('refuses the deletion of a published article (409)', async (): Promise<void> => {
+      useCases.remove.execute.mockRejectedValue(new ArticlePublishedError());
+      const response: request.Response = await admin(server().delete(path)).set('if-match', '"3"');
+      expect(response.status).toBe(409);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.body.code).toBe('content.article-published');
+    });
+
+    it('answers a figure showing a document with 422 and its language', async (): Promise<void> => {
+      useCases.revise.execute.mockRejectedValue(new FigureNotVisualError(['article.fr.figures']));
+      const response: request.Response = await admin(
+        server().put(path).set('if-match', '"3"').send(FIXTURE),
+      );
+      expect(response.status).toBe(422);
+      expect(response.body).toMatchObject({
+        code: 'content.figure-not-visual',
+        details: ['article.fr.figures'],
+      });
+    });
+  });
+
+  describe('preview', (): void => {
+    const preview = (query: string): request.Test =>
+      admin(server().get(`/content/admin/articles/project-library-trails/preview${query}`));
+
+    it('shows the stored version exactly as the snapshot publishes it', async (): Promise<void> => {
+      useCases.get.execute.mockResolvedValue({
+        article: projectFromFixture(),
+        media: [FIGURE, COVER],
+      });
+      for (const locale of ['fr', 'en'] as const) {
+        const response: request.Response = await preview(`?locale=${locale}`);
+        expect(response.status).toBe(200);
+        expect(response.headers['cache-control']).toBe('no-store');
+        expect(response.body).toEqual((await toContentSnapshot(published(), locale)).projects[0]);
+      }
+    });
+
+    it('shows a French-only draft in English, under an empty category', async (): Promise<void> => {
+      useCases.get.execute.mockResolvedValue({
+        article: Article.rehydrate({
+          ...projectFromFixture().snapshot(),
+          kind: 'article',
+          status: 'draft',
+          title: t('Brouillon'),
+          taxonomy: { category: null, tags: [] },
+          techs: [],
+          article: {
+            fr: ArticleDocument.of('article.fr', {
+              type: 'doc',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Texte' }] }],
+            }),
+          },
+          cover: null,
+        }),
+        media: [],
+      });
+      const draft: ArticlePreviewDto = ArticlePreviewDtoSchema.parse(
+        (await preview('?locale=en')).body,
+      );
+      expect(draft).toMatchObject({
+        title: 'Brouillon',
+        cover: null,
+        taxonomy: { category: { label: '' }, tags: [] },
+        article: { content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Texte' }] }] },
+      });
+    });
+
+    it('reads an empty English document or alternative text as missing', async (): Promise<void> => {
+      const { article, cover } = projectFromFixture().snapshot();
+      const drafted = (en: ArticleDocument | undefined, alt: string): void => {
+        useCases.get.execute.mockResolvedValue({
+          article: Article.rehydrate({
+            ...projectFromFixture().snapshot(),
+            status: 'draft',
+            article: en === undefined ? { fr: article.fr } : { fr: article.fr, en },
+            cover: cover === null ? null : { media: cover.media, alt: { fr: 'Accueil', en: alt } },
+          }),
+          media: [FIGURE, COVER],
+        });
+      };
+      drafted(undefined, 'Accueil');
+      const missing: unknown = (await preview('?locale=en')).body;
+      drafted(
+        ArticleDocument.of('article.en', { type: 'doc', content: [{ type: 'paragraph' }] }),
+        '',
+      );
+      expect((await preview('?locale=en')).body).toEqual(missing);
+    });
+
+    it('requires a known locale and an existing article', async (): Promise<void> => {
+      for (const query of ['', '?locale=de']) {
+        const response: request.Response = await preview(query);
+        expect(response.status).toBe(400);
+        expect(response.body.errors[0].field).toBe('locale');
+      }
+      useCases.get.execute.mockRejectedValue(new NotFoundError('Article'));
+      expect((await preview('?locale=fr')).status).toBe(404);
+    });
+  });
+
   describe('media upload', (): void => {
     const upload = (): request.Test => server().post('/content/admin/media');
     const png: Buffer = Buffer.from('fake image bytes');
@@ -752,6 +963,26 @@ describe('ContentController, AdminContentController and AdminMediaController', (
       expect(MediaDtoSchema.parse(response.body)).toEqual(FIXTURE.media[0]);
       const [bytes] = useCases.upload.execute.mock.calls[0] ?? [];
       expect(Buffer.from(bytes ?? []).toString()).toBe('fake image bytes');
+    });
+
+    it('returns the address of a stored document, which has no size in pixels', async (): Promise<void> => {
+      useCases.upload.execute.mockResolvedValue({
+        ...COVER,
+        kind: 'document',
+        width: 0,
+        height: 0,
+        hasSmall: false,
+      });
+      const response: request.Response = await admin(upload()).attach('file', png, 'cv.pdf');
+      expect(response.status).toBe(201);
+      expect(MediaDtoSchema.parse(response.body)).toEqual({
+        id: COVER.id,
+        kind: 'document',
+        src: `/media/${COVER.id}.pdf`,
+        width: 0,
+        height: 0,
+        bytes: COVER.bytes,
+      });
     });
 
     it('refuses an anonymous upload before reading it', async (): Promise<void> => {
@@ -861,6 +1092,32 @@ describe('toAdminArticleDto, toArticleRevision and contentProblemMapper', (): vo
     expect(toAdminArticleDto(withoutCover, []).article).not.toHaveProperty('en');
   });
 
+  it('carries the phone capture of a cover both ways and reports its missing text', (): void => {
+    const cover: ProjectRevisionRequest['cover'] = {
+      media: COVER.id,
+      alt: { fr: 'Accueil', en: 'Home' },
+      phone: { media: FIGURE.id, alt: { fr: 'Mobile' } },
+    };
+    const revision: ArticleRevision = toArticleRevision(
+      ProjectRevisionRequestSchema.parse({ ...FIXTURE, cover }),
+    );
+    expect(revision.cover).toEqual(cover);
+    const project: Article = Article.rehydrate({
+      ...projectFromFixture().snapshot(),
+      status: 'draft',
+      cover: revision.cover,
+    });
+    const dto: AdminArticleDto = toAdminArticleDto(project, [FIGURE, COVER]);
+    expect(dto.cover).toEqual(cover);
+    expect(dto.missing).toEqual(['cover.phone.alt.en']);
+    expect(dto.media.map((media): string => media.id)).toEqual([COVER.id, FIGURE.id]);
+    expect(
+      toArticleRevision(
+        ProjectRevisionRequestSchema.parse({ ...FIXTURE, cover: { ...cover, phone: null } }),
+      ).cover,
+    ).not.toHaveProperty('phone');
+  });
+
   it('presents a translated cover and keeps a cleared one cleared', (): void => {
     const translated: Article = Article.rehydrate({
       ...projectFromFixture().snapshot(),
@@ -931,7 +1188,76 @@ describe('toAdminArticleDto, toArticleRevision and contentProblemMapper', (): vo
 });
 
 describe('toContentSnapshot', (): void => {
-  it('falls back to the French document and keeps a document of missing figures valid', (): void => {
+  it('publishes the phone capture inside the cover, never without it', async (): Promise<void> => {
+    const phone: MediaRecord = { ...FIGURE, width: 780, height: 1688, hasSmall: false };
+    const project: Article = Article.rehydrate({
+      ...projectFromFixture().snapshot(),
+      cover: {
+        media: COVER.id,
+        alt: { fr: 'Accueil', en: 'Home' },
+        phone: { media: phone.id, alt: { fr: 'Accueil sur mobile', en: 'Home on a phone' } },
+      },
+    });
+    const cover = async (
+      media: readonly MediaRecord[],
+      locale: 'fr' | 'en' = 'fr',
+    ): Promise<ContentSnapshot['projects'][number]['cover'] | undefined> =>
+      (await toContentSnapshot({ ...published(media), articles: [project] }, locale)).projects[0]
+        ?.cover;
+    expect((await cover([COVER, phone]))?.phone).toEqual({
+      src: `/media/${phone.id}.webp`,
+      small: null,
+      width: 780,
+      height: 1688,
+      alt: 'Accueil sur mobile',
+    });
+    expect((await cover([COVER, phone], 'en'))?.phone?.alt).toBe('Home on a phone');
+    expect(await cover([COVER])).not.toHaveProperty('phone');
+    expect(await cover([phone])).toBeNull();
+  });
+
+  it('publishes the logo of a timeline entry, never a null one nor one without its media', async (): Promise<void> => {
+    const logo: MediaRecord = { ...FIGURE, width: 256, height: 256, hasSmall: false };
+    const entryWith = async (
+      media: readonly MediaRecord[],
+      id: string | null = logo.id,
+    ): Promise<ContentSnapshot['timeline'][number] | undefined> =>
+      (
+        await toContentSnapshot(
+          {
+            ...published(media),
+            timeline: published(media).timeline.map((entry: TimelineEntry): TimelineEntry =>
+              TimelineEntry.rehydrate({ ...entry.snapshot(), logo: id }),
+            ),
+          },
+          'fr',
+        )
+      ).timeline[0];
+    expect((await entryWith([logo]))?.logo).toEqual({
+      src: `/media/${logo.id}.webp`,
+      small: null,
+      width: 256,
+      height: 256,
+    });
+    expect(await entryWith([COVER])).not.toHaveProperty('logo');
+    expect(await entryWith([logo], null)).not.toHaveProperty('logo');
+  });
+
+  it('publishes the site settings, the availability ending with its last day in Paris', async (): Promise<void> => {
+    const settings: SiteSettings = SiteSettings.rehydrate({
+      ...SiteSettings.initial().snapshot(),
+      socialImage: COVER.id,
+      availability: { text: { fr: 'Disponible', en: 'Available' }, until: '2027-03-31' },
+    });
+    const site = async (now: string): Promise<ContentSnapshot['site']> =>
+      (await toContentSnapshot({ ...published(), settings }, 'en', new Date(now))).site;
+    expect((await site('2027-03-31T21:59:59Z')).availability).toBe('Available');
+    // 00:00 on 1 April in Paris.
+    expect((await site('2027-03-31T22:00:00Z')).availability).toBeNull();
+    expect((await site('2027-03-31T22:00:00Z')).socialImage?.src).toBe(`/media/${COVER.id}.webp`);
+  });
+
+  it('falls back to the French document and keeps a document of missing figures valid', async (): Promise<void> => {
     const french: Article = Article.rehydrate({
       ...projectFromFixture().snapshot(),
       article: {
@@ -943,7 +1269,7 @@ describe('toContentSnapshot', (): void => {
       cover: { media: COVER.id, alt: { fr: 'Accueil', en: 'Home' } },
     });
     const small: MediaRecord = { ...COVER, width: 900, hasSmall: false };
-    const snapshot: ContentSnapshot = toContentSnapshot(
+    const snapshot: ContentSnapshot = await toContentSnapshot(
       { ...published([small]), articles: [french] },
       'en',
     );
@@ -958,6 +1284,34 @@ describe('toContentSnapshot', (): void => {
       height: 1350,
       alt: 'Home',
     });
+  });
+
+  it('publishes an architecture block as its drawing, and as code when it cannot be drawn', async (): Promise<void> => {
+    const code = (text: string): ArticleBlock => ({
+      type: 'codeBlock',
+      attrs: { language: 'architecture' },
+      content: [{ type: 'text', text }],
+    });
+    const drawn: string = 'description: Un service.\na: A';
+    const project: Article = Article.rehydrate({
+      ...projectFromFixture().snapshot(),
+      article: {
+        fr: ArticleDocument.of('article.fr', { type: 'doc', content: [code(drawn), code('a ->')] }),
+      },
+    });
+    const snapshot: ContentSnapshot = await toContentSnapshot(
+      { ...published(), articles: [project] },
+      'fr',
+    );
+    expect(snapshot.projects[0]?.article.content).toEqual([
+      expect.objectContaining({
+        type: 'architecture',
+        source: drawn,
+        description: 'Un service.',
+        nodes: [expect.objectContaining({ label: 'A' })],
+      }),
+      code('a ->'),
+    ]);
   });
 });
 

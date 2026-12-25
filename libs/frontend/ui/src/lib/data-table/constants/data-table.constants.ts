@@ -11,3 +11,17 @@ export const alignClasses = {
   center: 'text-center',
   end: 'text-end',
 } as const;
+
+/**
+ * Constant justifyClasses
+ *
+ * @description
+ * Maps column alignment options to the utility placing a cell's flex content on the same edge.
+ *
+ * @type {Readonly<{ start: 'justify-start'; center: 'justify-center'; end: 'justify-end' }>}
+ */
+export const justifyClasses = {
+  start: 'justify-start',
+  center: 'justify-center',
+  end: 'justify-end',
+} as const;

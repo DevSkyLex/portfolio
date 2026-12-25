@@ -1,11 +1,12 @@
 import { HttpStatus } from '@nestjs/common';
 import type { ProblemMapper } from '@vfortin/backend-http';
 import {
+  MailDeliveryError,
   NotFoundError,
   RateLimitedError,
   VersionMismatchError,
 } from '@vfortin/contact-application';
-import { DomainError } from '@vfortin/contact-domain';
+import { DomainError, InvalidMailError } from '@vfortin/contact-domain';
 import type { FieldErrorDto } from '@vfortin/contact-contracts';
 
 /**
@@ -46,9 +47,23 @@ export const contactProblemMapper: ProblemMapper = (exception) => {
       title: exception.message,
     };
   }
+  if (exception instanceof MailDeliveryError) {
+    return {
+      status: HttpStatus.BAD_GATEWAY,
+      code: exception.code,
+      title: `The mail was not sent (${exception.message}).`,
+      // The page of the mails says what to do for each failure.
+      details: [exception.failure],
+    };
+  }
+  if (exception instanceof DomainError && exception.code === 'contact.not-failed') {
+    return { status: HttpStatus.CONFLICT, code: exception.code, title: exception.message };
+  }
   if (exception instanceof DomainError) {
+    const names: Readonly<Record<string, string>> =
+      exception instanceof InvalidMailError ? {} : CONTRACT_FIELDS;
     const errors: FieldErrorDto[] = exception.details.map((field) => ({
-      field: CONTRACT_FIELDS[field] ?? field,
+      field: names[field] ?? field,
       message: exception.message,
     }));
     return {

@@ -19,6 +19,7 @@ import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 import { createLowlight } from 'lowlight';
 import type { CodeLanguage } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/code-language.type';
+import { isDiagramLanguage } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/utils/diagram-kind/diagram-kind.utils';
 
 /**
  * Constant lowlight
@@ -202,7 +203,8 @@ export function isCodeLanguage(name: unknown): name is CodeLanguage {
  * Highlighter given to the editor's code blocks. It knows only the listed languages, so a block
  * pasted with another name or an alias (`ts`) stays plain until the service normalizes it on save,
  * like its picker shows it; it never guesses: a plain text block (`language: null`), for which the
- * extension asks `highlightAuto`, gets no colours, like Mermaid source. Its trees are flat (`flatten`).
+ * extension asks `highlightAuto`, gets no colours, like the source of a diagram, which has no grammar. Its trees are flat
+ * (`flatten`).
  */
 export const ARTICLE_LOWLIGHT: Pick<
   ReturnType<typeof createLowlight>,
@@ -218,6 +220,6 @@ export const ARTICLE_LOWLIGHT: Pick<
     data: { language: undefined, relevance: 0 },
   }),
   listLanguages: (): string[] =>
-    Object.keys(CODE_LANGUAGE_LABELS).filter((name): boolean => name !== 'mermaid'),
-  registered: (name: string): boolean => isCodeLanguage(name) && name !== 'mermaid',
+    Object.keys(CODE_LANGUAGE_LABELS).filter((name): boolean => !isDiagramLanguage(name)),
+  registered: (name: string): boolean => isCodeLanguage(name) && !isDiagramLanguage(name),
 };

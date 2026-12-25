@@ -33,9 +33,7 @@ import {
   type ValidationError,
 } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { NgIcon } from '@ng-icons/core';
-import { lucideSend } from '@ng-icons/lucide';
-import { CONTACT_FORM_LIMITS } from '@internal/contact-web-feature/lib/ui/forms/contact-form/constants/contact-form-limits.constants';
+import { CONTACT_FORM_LIMITS } from '@vfortin/contact-web-data-access';
 import type { ContactFormServerError } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-server-error.interface';
 import {
   ButtonDirective,
@@ -50,8 +48,25 @@ import { CONTACT_FORM_FIELDS } from '@internal/contact-web-feature/lib/ui/forms/
 import { CONTACT_FORM_MESSAGES } from '@internal/contact-web-feature/lib/ui/forms/contact-form/constants/contact-form-messages.constants';
 import { EMPTY_CONTACT_FORM } from '@internal/contact-web-feature/lib/ui/forms/contact-form/constants/empty-contact-form.constants';
 import type { ContactFormFieldName } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-field-name.type';
-import type { ContactFormValues } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
+import type { ContactFormSubject } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-subject.type';
+import type { ContactFormTexts } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-texts.interface';
+import type {
+  ContactFormDraft,
+  ContactFormValues,
+} from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
+import type { ContactSubjectOption } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-subject-option.interface';
 import { CONTACT_SUBJECT_OPTIONS } from '@internal/contact-web-feature/lib/ui/forms/contact-form/options/contact-subject-options.constants';
+
+/**
+ * Constant FAILED_TOAST
+ * @const FAILED_TOAST
+ *
+ * @description
+ * Id of the toast of a refused submission: there is one at a time.
+ *
+ * @type {string}
+ */
+const FAILED_TOAST: string = 'contact-form';
 
 /**
  * Function CONTACT_FAILED_TITLE
@@ -62,7 +77,7 @@ import { CONTACT_SUBJECT_OPTIONS } from '@internal/contact-web-feature/lib/ui/fo
  * @returns {string} Localized title.
  */
 const CONTACT_FAILED_TITLE: () => string = (): string =>
-  $localize`:@@contact.failed:Le message n'est pas parti.`;
+  $localize`:@@contact.notSent:Le message n’est pas parti.`;
 
 /**
  * Component ContactFormComponent
@@ -81,7 +96,6 @@ const CONTACT_FAILED_TITLE: () => string = (): string =>
     FieldComponent,
     FormField,
     InputDirective,
-    NgIcon,
     RouterLink,
     SelectComponent,
     SelectOptionComponent,
@@ -137,6 +151,19 @@ export class ContactFormComponent {
   >([]);
 
   /**
+   * Property texts
+   * @readonly
+   *
+   * @description
+   * Texts of the owner, `null` when they gave none.
+   *
+   * @type {InputSignal<ContactFormTexts | null>}
+   */
+  public readonly texts: InputSignal<ContactFormTexts | null> = input<ContactFormTexts | null>(
+    null,
+  );
+
+  /**
    * Property submitted
    * @readonly
    *
@@ -185,20 +212,28 @@ export class ContactFormComponent {
    * @readonly
    *
    * @description
-   * Localized subject choices offered in the select.
+   * Subject choices offered in the select, under the names of the owner; what the form sends does not change.
    *
-   * @type {typeof CONTACT_SUBJECT_OPTIONS}
+   * @type {Signal<readonly ContactSubjectOption[]>}
    */
-  protected readonly subjects: typeof CONTACT_SUBJECT_OPTIONS = CONTACT_SUBJECT_OPTIONS;
+  protected readonly subjects: Signal<readonly ContactSubjectOption[]> = computed<
+    readonly ContactSubjectOption[]
+  >((): readonly ContactSubjectOption[] => {
+    const texts: ContactFormTexts | null = this.texts();
+    if (texts === null) return CONTACT_SUBJECT_OPTIONS;
+    const labels: Readonly<Record<ContactFormSubject, string | null>> = {
+      job: texts.subjectJob,
+      project: texts.subjectProject,
+      other: texts.subjectOther,
+    };
+    return CONTACT_SUBJECT_OPTIONS.map(({ value, label }: ContactSubjectOption) => ({
+      value,
+      label: labels[value] ?? label,
+    }));
+  });
 
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Icon of the submit button.
-   */
-  protected readonly icons: { readonly send: typeof lucideSend } = { send: lucideSend } as const;
+  /** Label of the button of the site, which the one of the owner replaces. */
+  protected readonly sendLabel: string = $localize`:@@contact.send:Envoyer le message`;
 
   /**
    * Property toasts
@@ -218,10 +253,10 @@ export class ContactFormComponent {
    * @description
    * Values of the last submission, against which server field errors are matched.
    *
-   * @type {WritableSignal<ContactFormValues | null>}
+   * @type {WritableSignal<ContactFormDraft | null>}
    */
-  private readonly sentValues: WritableSignal<ContactFormValues | null> =
-    signal<ContactFormValues | null>(null);
+  private readonly sentValues: WritableSignal<ContactFormDraft | null> =
+    signal<ContactFormDraft | null>(null);
 
   /**
    * Property model
@@ -230,9 +265,9 @@ export class ContactFormComponent {
    * @description
    * Form values, blank at creation; the section recreates the form for a new message.
    *
-   * @type {WritableSignal<ContactFormValues>}
+   * @type {WritableSignal<ContactFormDraft>}
    */
-  private readonly model: WritableSignal<ContactFormValues> = signal<ContactFormValues>({
+  private readonly model: WritableSignal<ContactFormDraft> = signal<ContactFormDraft>({
     ...EMPTY_CONTACT_FORM,
   });
 
@@ -244,17 +279,15 @@ export class ContactFormComponent {
    * Signal Forms tree with the contact contract's required fields and text length constraints, plus
    * the server field errors of the last submission.
    *
-   * @type {FieldTree<ContactFormValues>}
+   * @type {FieldTree<ContactFormDraft>}
    */
-  protected readonly contactForm: FieldTree<ContactFormValues> = form(this.model, (path) => {
+  protected readonly contactForm: FieldTree<ContactFormDraft> = form(this.model, (path) => {
     required(path.name, { message: CONTACT_FORM_MESSAGES.name });
     maxLength(path.name, CONTACT_FORM_LIMITS.name, { message: CONTACT_FORM_MESSAGES.name });
-    maxLength(path.company, CONTACT_FORM_LIMITS.company, {
-      message: CONTACT_FORM_MESSAGES.company,
-    });
     required(path.email, { message: CONTACT_FORM_MESSAGES.email });
     email(path.email, { message: CONTACT_FORM_MESSAGES.email });
     maxLength(path.email, CONTACT_FORM_LIMITS.email, { message: CONTACT_FORM_MESSAGES.email });
+    required(path.subject, { message: CONTACT_FORM_MESSAGES.subject });
     required(path.message, { message: CONTACT_FORM_MESSAGES.message });
     minLength(path.message, CONTACT_FORM_LIMITS.messageMin, {
       message: CONTACT_FORM_MESSAGES.message,
@@ -352,7 +385,9 @@ export class ContactFormComponent {
     effect(() => {
       const failure: string | null = this.failure();
       if (failure && !this.serverErrors().some((error) => this.isField(error.field))) {
-        untracked(() => this.toasts.error(CONTACT_FAILED_TITLE(), { description: failure }));
+        untracked(() =>
+          this.toasts.error(CONTACT_FAILED_TITLE(), { id: FAILED_TOAST, description: failure }),
+        );
       }
     });
   }
@@ -386,7 +421,7 @@ export class ContactFormComponent {
    * @returns {string | null} First error, or `null` while the field should remain quiet.
    */
   private fieldError(name: ContactFormFieldName): string | null {
-    const state: FieldState<string, string> = this.contactForm[name]();
+    const state: FieldState<string | null, string> = this.contactForm[name]();
     if (!this.attempted() && !state.touched()) {
       return null;
     }
@@ -398,18 +433,19 @@ export class ContactFormComponent {
    * @method describedBy
    *
    * @description
-   * Selects the field's error id when invalid, otherwise its hint id when a hint exists.
+   * Selects the field's error id when invalid.
    *
    * @param {ContactFormFieldName} name - Contact form field whose accessible description is requested.
-   * @param {boolean} [hint] - Whether the caller has a hint to reference when there is no error.
    *
    * @returns {string | null} Id referenced by `aria-describedby`, or `null` when none applies.
    */
-  protected describedBy(name: ContactFormFieldName, hint: boolean = false): string | null {
-    if (this.error(name)) {
-      return `contact-${name}-error`;
-    }
-    return hint ? `contact-${name}-hint` : null;
+  protected describedBy(name: ContactFormFieldName): string | null {
+    return this.error(name) ? `contact-${name}-error` : null;
+  }
+
+  /** Writes the subject picked in the select. */
+  protected choose(subject: ContactFormSubject | null): void {
+    this.contactForm.subject().value.set(subject);
   }
 
   /**
@@ -428,9 +464,12 @@ export class ContactFormComponent {
     this.attempted.set(true);
     await submit(this.contactForm, {
       action: async () => {
-        const values: ContactFormValues = this.model();
-        this.sentValues.set(values);
-        this.submitted.emit(values);
+        const { subject, ...values }: ContactFormDraft = this.model();
+        if (subject === null) return;
+        // A new attempt: the report of the previous one would stay beside its result.
+        this.toasts.dismiss(FAILED_TOAST);
+        this.sentValues.set({ ...values, subject });
+        this.submitted.emit({ ...values, subject });
       },
       onInvalid: () => {
         this.reportInvalid(
@@ -458,7 +497,7 @@ export class ContactFormComponent {
     name: ContactFormFieldName,
     value: unknown,
   ): ValidationError.WithoutFieldTree | null {
-    const sent: ContactFormValues | null = this.sentValues();
+    const sent: ContactFormDraft | null = this.sentValues();
     if (!sent || sent[name] !== value || !this.serverErrors().some((e) => e.field === name)) {
       return null;
     }
@@ -476,11 +515,11 @@ export class ContactFormComponent {
    */
   private reportInvalid(count: number): void {
     this.toasts.error(CONTACT_FAILED_TITLE(), {
-      id: 'contact-form',
+      id: FAILED_TOAST,
       description:
         count === 1
-          ? $localize`:@@contact.failed.one:Un champ est à corriger ci-dessous.`
-          : $localize`:@@contact.failed.many:${count}:INTERPOLATION: champs sont à corriger ci-dessous.`,
+          ? $localize`:@@contact.invalid.one:Un champ est à corriger dans le formulaire.`
+          : $localize`:@@contact.invalid.many:${count}:INTERPOLATION: champs sont à corriger dans le formulaire.`,
     });
   }
 

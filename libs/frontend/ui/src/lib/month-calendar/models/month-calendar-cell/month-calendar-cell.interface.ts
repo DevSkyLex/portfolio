@@ -41,7 +41,7 @@ export interface MonthCalendarCell {
    * Property label
    *
    * @description
-   * Accessible name: the full month and year, or the year.
+   * Accessible name: the visible month and its year, or the year.
    *
    * @type {string}
    */

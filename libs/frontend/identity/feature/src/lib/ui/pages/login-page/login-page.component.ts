@@ -17,6 +17,7 @@ import {
   LoginFlowStore,
   type LoginFlowStoreType,
 } from '@vfortin/identity-web-data-access';
+import { TileDirective } from '@vfortin/ui';
 import type { LoginScreen } from '@internal/identity-web-feature/lib/models/login-screen/login-screen.type';
 import { CredentialsFormComponent } from '@internal/identity-web-feature/lib/ui/forms/credentials-form/credentials-form.component';
 import type { CredentialsFormValues } from '@internal/identity-web-feature/lib/ui/forms/credentials-form/models/credentials-form-values.model';
@@ -30,14 +31,14 @@ import type { LoginCodeFormValues } from '@internal/identity-web-feature/lib/ui/
  * @description
  * Login of the sole administrator (D17, D36): e-mail and password first, then the one-time code
  * only when the account enabled it and this browser is not a trusted device; navigates to a safe
- * admin destination.
+ * admin destination. Each step stands on one tile, under the mark that the layout of the shell draws.
  */
 @Component({
   selector: 'identity-login-page',
-  imports: [CredentialsFormComponent, LoginCodeFormComponent, NgIcon, RouterLink],
+  imports: [CredentialsFormComponent, LoginCodeFormComponent, NgIcon, RouterLink, TileDirective],
   providers: [LoginFlowStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block bg-surface' },
+  host: { class: 'block' },
   templateUrl: './login-page.component.html',
 })
 export class LoginPageComponent {

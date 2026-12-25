@@ -1,4 +1,5 @@
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
+import { NOTES } from '@internal/content-web-feature-admin/lib/testing/publications';
 import {
   bulkTargets,
   changesPublicSite,
@@ -39,6 +40,13 @@ describe('project bulk utils', (): void => {
     expect(bulkTargets('feature', selection).map((p) => p.id)).toEqual(['incomplete', 'complete']);
     expect(bulkTargets('unfeature', selection).map((p) => p.id)).toEqual(['published']);
     expect(bulkTargets('publish', selection).map((p) => p.id)).toEqual(['complete']);
+  });
+
+  it('never features an article, which the home page does not show, but takes one back', (): void => {
+    expect(isBulkEligible('feature', project('note', { taxonomy: NOTES }))).toBe(false);
+    expect(isBulkEligible('unfeature', project('note', { taxonomy: NOTES, featured: true }))).toBe(
+      true,
+    );
   });
 
   it('changes the public site on any publication change, a feature only for a published project', (): void => {

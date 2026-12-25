@@ -54,18 +54,18 @@ describe('KbdHintComponent', () => {
     fixture.componentInstance.keys.set(['↑', '↓']);
     await fixture.whenStable();
     expect(hint.querySelectorAll('kbd[data-slot="kbd"]')).toHaveLength(2);
-    expect(hint.querySelector('.sr-only')?.textContent).toBe('↑ ↓ : Ouvrir la palette');
+    expect(hint.querySelector('.sr-only')?.textContent).toBe('↑ ↓\u00a0: Ouvrir la palette');
   });
 
   it('reads one sentence built from the spoken keys and merges caller classes', async () => {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
     const enter: HTMLElement = fixture.nativeElement.querySelector('#enter');
-    expect(enter.querySelector('.sr-only')?.textContent).toBe('Entrée : Valider');
+    expect(enter.querySelector('.sr-only')?.textContent).toBe('Entrée\u00a0: Valider');
     expect(enter.classList).toContain('gap-2');
     expect(enter.classList).not.toContain('gap-1.5');
     expect(fixture.nativeElement.querySelector('#combo .sr-only')?.textContent).toBe(
-      'Ctrl K : Ouvrir la palette',
+      'Ctrl K\u00a0: Ouvrir la palette',
     );
   });
 });

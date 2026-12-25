@@ -80,6 +80,9 @@ export interface DialogOptions<D = unknown> {
    */
   readonly closeOnBackdropClick?: boolean | undefined;
 
+  /** Classes of the ground that covers the page, `bg-scrim` by default: a lighter one keeps the page in sight. */
+  readonly backdropClass?: string | undefined;
+
   /**
    * Property closeOnEscape
    * @readonly
@@ -107,7 +110,8 @@ export interface DialogOptions<D = unknown> {
    * @readonly
    *
    * @description
-   * CDK focus restoration behavior when the panel closes.
+   * What takes the focus when the panel closes, without moving the page: the element that had it by default, nothing
+   * (`false`), an element or the first match of a selector.
    *
    * @type {boolean | string | HTMLElement | undefined}
    */

@@ -43,11 +43,8 @@ export function seoFormatter(locale: string): SeoFormatter {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
-  const signedDecimal: Intl.NumberFormat = new Intl.NumberFormat(locale, {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-    signDisplay: 'exceptZero',
-  });
+  const amount: Intl.NumberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+  const plurals: Intl.PluralRules = new Intl.PluralRules(locale, { maximumFractionDigits: 1 });
   const shift: Intl.NumberFormat = new Intl.NumberFormat(locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -91,6 +88,10 @@ export function seoFormatter(locale: string): SeoFormatter {
     dateStyle: 'medium',
     timeStyle: 'short',
   });
+  const instantDay: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, {
+    day: 'numeric',
+    month: 'short',
+  });
   const time: Intl.DateTimeFormat = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
   return {
     count: (value: number): string => count.format(value),
@@ -98,7 +99,8 @@ export function seoFormatter(locale: string): SeoFormatter {
     percent: (ratio: number): string => percent.format(ratio),
     signedPercent: (ratio: number): string => signedPercent.format(ratio),
     decimal: (value: number): string => decimal.format(value),
-    signedDecimal: (value: number): string => signedDecimal.format(value),
+    amount: (value: number): string => amount.format(value),
+    singular: (value: number): boolean => plurals.select(value) === 'one',
     duration: (value: number): string => {
       const total: number = Math.max(0, Math.round(value));
       const whole: number = Math.floor(total / 60);
@@ -113,7 +115,9 @@ export function seoFormatter(locale: string): SeoFormatter {
     shift: (value: number): string => shift.format(value),
     day: (isoDay: string): string => day.format(utcDay(isoDay)),
     span: (start: string, end: string): string => span.formatRange(utcDay(start), utcDay(end)),
+    shortSpan: (start: string, end: string): string => day.formatRange(utcDay(start), utcDay(end)),
     dateTime: (iso: string): string => dateTime.format(new Date(iso)),
+    instantDay: (iso: string): string => instantDay.format(new Date(iso)),
     time: (iso: string): string => time.format(new Date(iso)),
   };
 }

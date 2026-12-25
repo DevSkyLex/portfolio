@@ -1,19 +1,22 @@
 @if (consent.bannerVisible()) {
+  <!-- It rises from below the window and never fades: its text keeps its contrast while it moves. A large text scrolls
+       above its buttons rather than outgrow the room that the page keeps for it (`--consent-space`). -->
   <section
     #banner
-    class="fixed inset-x-3 bottom-3 z-40 flex animate-fade-up flex-col gap-4 rounded-xl border border-border bg-surface-raised/80 p-5 text-fg shadow-float backdrop-blur-[18px] backdrop-saturate-160 motion-reduce:animate-none @min-[640px]:inset-x-auto @min-[640px]:right-6 @min-[640px]:bottom-6 @min-[640px]:w-[460px]"
+    class="fixed inset-x-3 bottom-3 z-40 flex max-h-[calc(var(--consent-space)-1.5rem)] flex-col gap-4 rounded-2xl border border-border bg-surface-raised p-6 text-fg shadow-float transition-[translate] duration-(--dur-roll) ease-orbit motion-reduce:transition-none @min-[40rem]:inset-x-auto @min-[40rem]:right-6 @min-[40rem]:bottom-6 @min-[40rem]:w-[28.75rem] starting:translate-y-[calc(100%+24px)]"
     aria-labelledby="consent-title"
     aria-describedby="consent-text"
   >
-    <div class="flex flex-col gap-2">
+    <!-- With room for the ring of the link. -->
+    <div class="-m-1 flex min-h-0 flex-col gap-2 overflow-y-auto p-1">
       <h2
-        class="flex items-center gap-2 font-sans text-[16px]/6 font-semibold text-fg"
+        class="font-sans text-[1rem]/6 font-semibold text-fg"
         id="consent-title"
+        i18n="@@consent.title"
       >
-        <ng-icon class="text-fg-muted" [svg]="cookieIcon" size="18" aria-hidden="true" />
-        <span i18n="@@consent.title">Cookies</span>
+        Cookies
       </h2>
-      <p class="text-[14px]/[22px] text-fg-muted" id="consent-text">
+      <p class="text-[0.875rem]/[1.375rem] text-fg-muted" id="consent-text">
         <span i18n="@@consent.text"
           >Avec votre accord, ce site mesure son audience avec Google Analytics. Rien n’est déposé
           ni envoyé à Google tant que vous n’avez pas choisi.</span
@@ -28,7 +31,7 @@
     </div>
     <!-- Refusing and accepting carry the same weight (D48); customizing stands apart on the left. -->
     <div
-      class="flex flex-wrap items-center justify-between gap-2 @max-[400px]:flex-col @max-[400px]:items-stretch"
+      class="flex flex-none flex-wrap items-center justify-between gap-2 @max-[25rem]:flex-col @max-[25rem]:items-stretch"
     >
       <button
         uiBtn
@@ -40,7 +43,7 @@
       >
         Personnaliser
       </button>
-      <div class="flex gap-2 @max-[400px]:[&>*]:flex-1">
+      <div class="flex flex-wrap gap-2 @max-[25rem]:[&>*]:flex-auto">
         <button
           uiBtn
           variant="secondary"
@@ -70,42 +73,91 @@
   <div uiDialogHeader>
     <h2
       uiDialogTitle
-      class="font-sans text-[18px]/7 font-semibold"
+      class="font-sans text-[1.125rem]/7 font-semibold outline-none"
       i18n="@@consent.preferencesTitle"
     >
       Préférences de cookies
     </h2>
-    <p uiDialogDescription class="text-[14px]/[22px]" i18n="@@consent.preferencesDescription">
-      Le stockage indispensable au site, comme l’enregistrement de ce choix, ne demande pas
-      d’accord. La mesure d’audience reste désactivée tant que vous ne l’activez pas.
+    <p
+      uiDialogDescription
+      class="text-[0.875rem]/[1.375rem]"
+      i18n="@@consent.preferencesDescription"
+    >
+      Les cookies essentiels ne demandent pas d’accord. La mesure d’audience reste désactivée tant
+      que vous ne l’activez pas.
     </p>
   </div>
-  <div class="flex items-start justify-between gap-4 rounded-lg border border-border p-4">
-    <div class="flex min-w-0 flex-col gap-1">
+  <div class="flex flex-col gap-1 rounded-lg border border-border p-4">
+    <div class="flex items-start justify-between gap-4">
       <p
-        class="text-[15px]/[22px] font-medium text-fg"
+        class="min-w-0 text-[0.9375rem]/[1.375rem] font-medium text-fg"
+        aria-hidden="true"
+        i18n="@@consent.essentialLabel"
+      >
+        Cookies essentiels
+      </p>
+      <button
+        uiSwitch
+        aria-label="Cookies essentiels"
+        i18n-aria-label="@@consent.essentialSwitch"
+        aria-describedby="consent-essential-description"
+        [checked]="true"
+        disabled
+      ></button>
+    </div>
+    <!-- Everything that the public site keeps in the browser of a visitor: a new entry belongs in this list. -->
+    <div
+      class="flex flex-col gap-1.5 text-[0.8125rem]/5 text-fg-muted"
+      id="consent-essential-description"
+    >
+      <p i18n="@@consent.essentialDescription">
+        Nécessaires au bon fonctionnement du site, ils sont toujours actifs et ne quittent pas votre
+        appareil.
+      </p>
+      <ul class="flex flex-col gap-0.5">
+        <li i18n="@@consent.essentialTheme">
+          <span class="text-fg">Thème</span>&nbsp;: clair, sombre ou celui de l’appareil
+        </li>
+        <li i18n="@@consent.essentialDisplay">
+          <span class="text-fg">Accessibilité</span>&nbsp;: taille du texte, contraste, animations
+          et autres réglages
+        </li>
+        <li i18n="@@consent.essentialChoice">
+          <span class="text-fg">Choix des cookies</span>&nbsp;: gardé six mois
+        </li>
+        <li i18n="@@consent.essentialPlace">
+          <span class="text-fg">Position dans la page</span>&nbsp;: oubliée à la fermeture de
+          l’onglet
+        </li>
+      </ul>
+    </div>
+  </div>
+  <div class="flex flex-col gap-1 rounded-lg border border-border p-4">
+    <div class="flex items-start justify-between gap-4">
+      <p
+        class="min-w-0 text-[0.9375rem]/[1.375rem] font-medium text-fg"
         aria-hidden="true"
         i18n="@@consent.analyticsLabel"
       >
         Mesure d’audience (Google Analytics)
       </p>
-      <p
-        class="text-[13px]/5 text-fg-muted"
-        id="consent-analytics-description"
-        i18n="@@consent.analyticsDescription"
-      >
-        Statistiques de visite (pages lues, provenance, appareil) pour améliorer le site. Cookies
-        _ga conservés 13 mois au plus ; données transférées à Google LLC.
-      </p>
+      <button
+        uiSwitch
+        aria-label="Mesure d’audience (Google Analytics)"
+        i18n-aria-label="@@consent.analyticsSwitch"
+        aria-describedby="consent-analytics-description"
+        [(checked)]="analytics"
+      ></button>
     </div>
-    <button
-      class="mt-0.5"
-      uiSwitch
-      aria-label="Mesure d’audience (Google Analytics)"
-      i18n-aria-label="@@consent.analyticsSwitch"
-      aria-describedby="consent-analytics-description"
-      [(checked)]="analytics"
-    ></button>
+    <p
+      class="text-[0.8125rem]/5 text-fg-muted"
+      id="consent-analytics-description"
+      i18n="@@consent.analyticsDescription"
+    >
+      Statistiques de visite (pages lues, provenance, appareil, localisation approximative) pour
+      améliorer le site. Cookies _ga conservés 13 mois au plus&nbsp;; données transférées à Google
+      LLC.
+    </p>
   </div>
   <div uiDialogFooter class="flex-wrap">
     <button

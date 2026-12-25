@@ -15,6 +15,9 @@ typed token names and a browser token reader.
 The application stylesheet includes the theme. The TypeScript entry is approved for application-level
 token integration; it exposes no business presentation or mutable state.
 
+A stylesheet import is invisible to the Nx graph, so `apps/web/project.json` declares `design-tokens` as an
+implicit dependency: without it, a changed token would serve a cached build.
+
 ## Provider scope
 
 There are no Angular providers. CSS variables follow document theme scope. `readToken()` reads computed
@@ -23,7 +26,8 @@ browser styles and requires an available rendered element.
 ## Invariants
 
 - Controls use token utilities rather than raw colours or Tailwind palettes.
-- Both themes share one interaction scale (D35); status families are distinct from brand accent (D37).
+- Surfaces, texts, borders, fills, `accent`, `info` and `chart-1` are pure greys in both themes (D59); `architecture:test` checks it.
+- Both themes share one interaction scale (D35); status families are distinct from `accent`, the ink of focus and selection (D37, D59).
 - No feature, HTTP service or visual component is imported.
 - Token meaning changes are reviewed across both themes and catalogue control states.
 

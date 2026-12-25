@@ -23,7 +23,7 @@ import { LegalListComponent } from '@internal/legal-web-feature/lib/ui/component
         <p><legal-inline [nodes]="block.content" /></p>
       }
       @case ('subheading') {
-        <h3 class="pt-2 font-display text-[22px]/[28px] font-semibold tracking-[-0.01em] text-fg">
+        <h3 class="pt-2 font-display text-d3 text-balance text-fg">
           <legal-inline [nodes]="block.content" />
         </h3>
       }
@@ -45,8 +45,13 @@ import { LegalListComponent } from '@internal/legal-web-feature/lib/ui/component
         </blockquote>
       }
       @case ('code') {
+        <!-- In the tab order, so that the arrow keys scroll its long lines (WCAG 2.1.1). -->
         <pre
-          class="overflow-x-auto rounded-xl bg-surface-raised p-5 font-mono text-[13px]/6 text-fg"
+          tabindex="0"
+          role="group"
+          aria-label="Code"
+          i18n-aria-label="@@legal.code.label"
+          class="overflow-x-auto rounded-xl bg-surface-raised p-5 font-mono text-[0.8125rem]/6 text-fg"
         ><code>{{ block.text }}</code></pre>
       }
       @case ('rule') {

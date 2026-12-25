@@ -1,0 +1,1 @@
+ALTER TABLE "content"."timeline_entries" ADD COLUMN "logo" uuid;

@@ -75,14 +75,25 @@ export type LocalizedTextDto = z.infer<typeof LocalizedTextDtoSchema>;
 const AltText = z.string().check(z.trim(), z.maxLength(300));
 
 /**
+ * Constant ProjectCoverImageDtoSchema
+ *
+ * @description
+ * One picture of a project cover: an uploaded media and its localized alternative text.
+ */
+const ProjectCoverImageDtoSchema = z.object({
+  media: z.uuid(),
+  alt: z.object({ fr: AltText, en: z.optional(AltText) }),
+});
+
+/**
  * Constant ProjectCoverDtoSchema
  *
  * @description
- * Cover image of a project: an uploaded media and its localized alternative text.
+ * Cover image of a project, with the optional phone capture shown in front of a landscape cover on a
+ * card of the whole column (home page) and in the header of the article (absent or `null` without one).
  */
-export const ProjectCoverDtoSchema = z.object({
-  media: z.uuid(),
-  alt: z.object({ fr: AltText, en: z.optional(AltText) }),
+export const ProjectCoverDtoSchema = z.extend(ProjectCoverImageDtoSchema, {
+  phone: z.optional(z.nullable(ProjectCoverImageDtoSchema)),
 });
 
 /**
@@ -90,7 +101,7 @@ export const ProjectCoverDtoSchema = z.object({
  * @type ProjectCoverDto
  *
  * @description
- * Project cover referencing an uploaded media.
+ * Project cover referencing an uploaded media, and its phone capture when there is one.
  */
 export type ProjectCoverDto = z.infer<typeof ProjectCoverDtoSchema>;
 
@@ -208,7 +219,7 @@ export const AdminProjectDtoSchema = z.extend(ProjectRevisionRequestSchema, {
   position: z.int(),
   /** Fields to fill in before publishing (`title.en`, `article.en`, `cover.alt.en`…); empty if publishable. */
   missing: z.array(z.string()),
-  /** Media referenced by the cover and the article figures, to display them in the editor. */
+  /** Media referenced by the cover, its phone capture and the article figures, for the editor. */
   media: z.array(MediaDtoSchema),
 });
 
@@ -225,9 +236,11 @@ export type AdminProjectDto = z.infer<typeof AdminProjectDtoSchema>;
  * Constant AdminProjectListSchema
  *
  * @description
- * Validates the administrator project collection and its total item count.
+ * Validates the administrator project collection, its total item count and the version of the list of
+ * publications (also the `ETag`), which projects and articles share.
  */
 export const AdminProjectListSchema = z.object({
+  version: z.int().check(z.minimum(1)),
   member: z.array(AdminProjectDtoSchema),
   totalItems: z.int(),
 });
@@ -253,12 +266,52 @@ export const AdminArticleDtoSchema = z.extend(AdminProjectDtoSchema, {
 });
 export type AdminArticleDto = z.infer<typeof AdminArticleDtoSchema>;
 
-/** All articles, including formerly separate project records. */
+/**
+ * Constant AdminArticleListSchema
+ *
+ * @description
+ * All articles by position, including formerly separate project records, with the list version (also
+ * the `ETag`) a reorder quotes in `If-Match`.
+ */
 export const AdminArticleListSchema = z.object({
+  version: z.int().check(z.minimum(1)),
   member: z.array(AdminArticleDtoSchema),
   totalItems: z.int(),
 });
 export type AdminArticleList = z.infer<typeof AdminArticleListSchema>;
+
+/**
+ * Constant ARTICLE_ORDER_LIMIT
+ *
+ * @description
+ * Largest number of publications one reorder accepts.
+ */
+export const ARTICLE_ORDER_LIMIT: number = 1000;
+
+/**
+ * Constant ArticleOrderRequestSchema
+ *
+ * @description
+ * Body of a reorder: every project and article identifier, drafts included, once each, in the wanted
+ * order.
+ */
+export const ArticleOrderRequestSchema = z.object({
+  ids: z.array(z.string().check(z.minLength(1))).check(
+    z.maxLength(ARTICLE_ORDER_LIMIT),
+    z.refine((ids: readonly string[]): boolean => new Set(ids).size === ids.length, {
+      message: 'Each article may appear only once.',
+    }),
+  ),
+});
+
+/**
+ * Type ArticleOrderRequest
+ * @type ArticleOrderRequest
+ *
+ * @description
+ * Wanted order of the projects and articles.
+ */
+export type ArticleOrderRequest = z.infer<typeof ArticleOrderRequestSchema>;
 
 /**
  * Constant CONTENT_ADMIN_ERROR_CODES
@@ -271,4 +324,7 @@ export const CONTENT_ADMIN_ERROR_CODES = {
   preconditionRequired: 'request.precondition-required',
   incomplete: 'content.project-incomplete',
   notFound: 'content.not-found',
+  published: 'content.article-published',
+  orderInvalid: 'content.article-order-invalid',
+  figureNotVisual: 'content.figure-not-visual',
 } as const;

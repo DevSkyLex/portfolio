@@ -1,6 +1,9 @@
 export {
   ApplicationError,
+  ArticlePublishedError,
   CoverNotImageError,
+  CvNotDocumentError,
+  FigureNotVisualError,
   MediaMissingError,
   MediaNotFoundError,
   MediaTooLargeError,
@@ -24,6 +27,7 @@ export type {
   MediaRepository,
   MediaStorage,
   MediaUploadLimits,
+  ArticleListRepository,
   ProbedVideo,
   ProcessedImage,
   ArticleRepository,
@@ -54,7 +58,16 @@ export {
   GetPublishedContent,
   type PublishedContent,
 } from '@internal/content-application/lib/use-cases/get-published-content/get-published-content.use-case';
-export { ListAdminArticles } from '@internal/content-application/lib/use-cases/list-admin-articles/list-admin-articles.use-case';
+export {
+  ListAdminArticles,
+  type AdminArticlesView,
+} from '@internal/content-application/lib/use-cases/list-admin-articles/list-admin-articles.use-case';
+export {
+  ReorderArticles,
+  type ArticleListChangeResult,
+} from '@internal/content-application/lib/use-cases/reorder-articles/reorder-articles.use-case';
+export { DuplicateArticle } from '@internal/content-application/lib/use-cases/duplicate-article/duplicate-article.use-case';
+export { DeleteArticle } from '@internal/content-application/lib/use-cases/delete-article/delete-article.use-case';
 export { PUBLISHED_LOCALES } from '@internal/content-application/lib/use-cases/published-locales/published-locales';
 export { PublishArticle } from '@internal/content-application/lib/use-cases/publish-article/publish-article.use-case';
 export {
@@ -71,7 +84,10 @@ export {
   type TimelineEntryChangeResult,
 } from '@internal/content-application/lib/use-cases/create-timeline-entry/create-timeline-entry.use-case';
 export { DeleteTimelineEntry } from '@internal/content-application/lib/use-cases/delete-timeline-entry/delete-timeline-entry.use-case';
-export { GetAdminTimelineEntry } from '@internal/content-application/lib/use-cases/get-admin-timeline-entry/get-admin-timeline-entry.use-case';
+export {
+  GetAdminTimelineEntry,
+  type AdminTimelineEntryView,
+} from '@internal/content-application/lib/use-cases/get-admin-timeline-entry/get-admin-timeline-entry.use-case';
 export {
   ListAdminTimeline,
   type AdminTimelineView,
@@ -98,6 +114,28 @@ export {
 export { ReviseFaqEntry } from '@internal/content-application/lib/use-cases/revise-faq-entry/revise-faq-entry.use-case';
 export { GetAdminMaintenance } from '@internal/content-application/lib/use-cases/get-admin-maintenance/get-admin-maintenance.use-case';
 export { ReviseMaintenance } from '@internal/content-application/lib/use-cases/revise-maintenance/revise-maintenance.use-case';
+export type {
+  SiteSettingsRepositories,
+  SiteSettingsRepository,
+  SiteSettingsUnitOfWork,
+  SkillGroupList,
+  SkillGroupRepository,
+  SkillsRepositories,
+  SkillsUnitOfWork,
+} from '@internal/content-application/lib/ports/content/content.ports';
+export {
+  GetAdminSiteSettings,
+  type AdminSiteSettingsView,
+} from '@internal/content-application/lib/use-cases/get-admin-site-settings/get-admin-site-settings.use-case';
+export {
+  ReviseSiteSettings,
+  type SiteSettingsChangeResult,
+} from '@internal/content-application/lib/use-cases/revise-site-settings/revise-site-settings.use-case';
+export { GetAdminSkills } from '@internal/content-application/lib/use-cases/get-admin-skills/get-admin-skills.use-case';
+export {
+  ReviseSkills,
+  type SkillsChangeResult,
+} from '@internal/content-application/lib/use-cases/revise-skills/revise-skills.use-case';
 export type {
   LegalDocumentRepository,
   ProfileRepository,

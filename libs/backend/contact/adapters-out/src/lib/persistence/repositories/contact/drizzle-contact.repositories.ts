@@ -1,17 +1,23 @@
 import {
   type ClaimedNotification,
   type ContactMessageRepository,
+  type ContactReplyRepository,
   type MessagePage,
   type MessageQuery,
   VersionMismatchError,
   type ContactRepositories,
   type ContactUnitOfWork,
+  type MailTemplateRepository,
   type NotificationJobRepository,
   type RateLimit,
   type RateLimiter,
+  type StoredReply,
 } from '@vfortin/contact-application';
 import {
   ContactMessage,
+  ContactReply,
+  MailTemplate,
+  type MailTemplateProps,
   NotificationJob,
   type NotificationJobProps,
 } from '@vfortin/contact-domain';
@@ -24,6 +30,7 @@ import {
   inArray,
   isNull,
   lte,
+  ne,
   or,
   sql,
   type SQL,
@@ -32,9 +39,11 @@ import {
 import { randomUUID } from 'node:crypto';
 import type { ContactDatabase } from '@internal/contact-adapters-out/lib/persistence/database/contact-database';
 import {
+  mailTemplates,
   messages,
   notificationJobs,
   rateLimits,
+  replies,
 } from '@internal/contact-adapters-out/lib/persistence/schema/contact.schema';
 
 /**
@@ -126,7 +135,11 @@ export class DrizzleContactMessageRepository implements ContactMessageRepository
   public async save(message: ContactMessage, expectedVersion: number): Promise<number> {
     const [row] = await this.db
       .update(messages)
-      .set({ status: message.status, version: sql`${messages.version} + 1` })
+      .set({
+        status: message.status,
+        answeredAt: message.snapshot().answeredAt,
+        version: sql`${messages.version} + 1`,
+      })
       .where(and(eq(messages.id, message.id), eq(messages.version, expectedVersion)))
       .returning({ version: messages.version });
     if (row === undefined) {
@@ -169,6 +182,30 @@ export class DrizzleContactMessageRepository implements ContactMessageRepository
     return deleted.length;
   }
   // #endregion
+}
+
+/**
+ * Function toJob
+ *
+ * @description
+ * Rebuilds an outbox job from its row, without the columns of the lease.
+ * @param {typeof notificationJobs.$inferSelect} row - Stored job.
+ * @returns {NotificationJob} Rehydrated job.
+ */
+function toJob(row: typeof notificationJobs.$inferSelect): NotificationJob {
+  return NotificationJob.rehydrate({
+    id: row.id,
+    messageId: row.messageId,
+    kind: row.kind,
+    replyId: row.replyId,
+    mail: row.mail,
+    status: row.status,
+    attempts: row.attempts,
+    nextAttemptAt: row.nextAttemptAt,
+    lastError: row.lastError,
+    sentAt: row.sentAt,
+    providerId: row.providerId,
+  });
 }
 
 /**
@@ -265,16 +302,7 @@ export class DrizzleNotificationJobRepository implements NotificationJobReposito
     );
     return claimed.flatMap((row: typeof notificationJobs.$inferSelect): ClaimedNotification[] => {
       const message: typeof messages.$inferSelect | undefined = byId.get(row.messageId);
-      const job: NotificationJob = NotificationJob.rehydrate({
-        id: row.id,
-        messageId: row.messageId,
-        status: row.status,
-        attempts: row.attempts,
-        nextAttemptAt: row.nextAttemptAt,
-        lastError: row.lastError,
-        sentAt: row.sentAt,
-      });
-      return message ? [{ job, message, lease }] : [];
+      return message ? [{ job: toJob(row), message, lease }] : [];
     });
   }
 
@@ -298,12 +326,230 @@ export class DrizzleNotificationJobRepository implements NotificationJobReposito
         nextAttemptAt: state.nextAttemptAt,
         lastError: state.lastError,
         sentAt: state.sentAt,
+        mail: state.mail,
+        providerId: state.providerId,
         claimedUntil: null,
         claimToken: null,
       })
       .where(and(eq(notificationJobs.id, state.id), eq(notificationJobs.claimToken, lease)))
       .returning({ id: notificationJobs.id });
     return updated.length === 1;
+  }
+
+  /**
+   * Method requeue
+   * @method requeue
+   *
+   * @description
+   * Resets a failed job in one conditional update, so that two requests queue it once.
+   * @param {NotificationJob} job - Requeued job.
+   * @returns {Promise<boolean>} Whether the stored job was still failed.
+   */
+  public async requeue(job: NotificationJob): Promise<boolean> {
+    const state: NotificationJobProps = job.snapshot();
+    const updated: Pick<typeof notificationJobs.$inferSelect, 'id'>[] = await this.db
+      .update(notificationJobs)
+      .set({
+        status: state.status,
+        attempts: state.attempts,
+        nextAttemptAt: state.nextAttemptAt,
+        lastError: state.lastError,
+        claimedUntil: null,
+        claimToken: null,
+      })
+      .where(and(eq(notificationJobs.id, state.id), eq(notificationJobs.status, 'failed')))
+      .returning({ id: notificationJobs.id });
+    return updated.length === 1;
+  }
+
+  /**
+   * Method thread
+   * @method thread
+   *
+   * @description
+   * Reads the keys of the mails sent or queued to the author of a message.
+   * @param {string} messageId - Message of the conversation.
+   * @returns {Promise<string[]>} Acknowledgement first, then the replies in order.
+   */
+  public async thread(messageId: string): Promise<string[]> {
+    const rows: Pick<typeof notificationJobs.$inferSelect, 'id'>[] = await this.db
+      .select({ id: notificationJobs.id })
+      .from(notificationJobs)
+      .leftJoin(replies, eq(replies.id, notificationJobs.replyId))
+      .where(
+        and(
+          eq(notificationJobs.messageId, messageId),
+          ne(notificationJobs.kind, 'notification'),
+          ne(notificationJobs.status, 'failed'),
+        ),
+      )
+      .orderBy(sql`${replies.createdAt} asc nulls first`, asc(notificationJobs.id));
+    return rows.map((row): string => row.id);
+  }
+  // #endregion
+}
+
+/**
+ * Class DrizzleContactReplyRepository
+ * @class DrizzleContactReplyRepository
+ *
+ * @description
+ * Stores the replies and reads each one with its outbox job.
+ */
+export class DrizzleContactReplyRepository implements ContactReplyRepository {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Uses a root database or a transaction.
+   * @param {ContactDatabase} db - Contact database executor.
+   */
+  public constructor(private readonly db: ContactDatabase) {}
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method add
+   * @method add
+   *
+   * @description
+   * Inserts a reply.
+   * @param {ContactReply} reply - Reply to insert.
+   * @returns {Promise<void>} Completion after insertion.
+   */
+  public async add(reply: ContactReply): Promise<void> {
+    await this.db.insert(replies).values(reply.snapshot());
+  }
+
+  /**
+   * Method list
+   * @method list
+   *
+   * @description
+   * Reads the replies of a message with their jobs.
+   * @param {string} messageId - Answered message.
+   * @returns {Promise<StoredReply[]>} Replies, oldest first.
+   */
+  public async list(messageId: string): Promise<StoredReply[]> {
+    const rows: {
+      reply: typeof replies.$inferSelect;
+      job: typeof notificationJobs.$inferSelect;
+    }[] = await this.db
+      .select({ reply: replies, job: notificationJobs })
+      .from(replies)
+      .innerJoin(notificationJobs, eq(notificationJobs.replyId, replies.id))
+      .where(eq(replies.messageId, messageId))
+      .orderBy(asc(replies.createdAt), asc(replies.id));
+    return rows.map(({ reply, job }): StoredReply => ({
+      reply: ContactReply.rehydrate(reply),
+      job: toJob(job),
+    }));
+  }
+  // #endregion
+}
+
+/**
+ * Class DrizzleMailTemplateRepository
+ * @class DrizzleMailTemplateRepository
+ *
+ * @description
+ * Stores the templates of the owner under an optimistic lock.
+ */
+export class DrizzleMailTemplateRepository implements MailTemplateRepository {
+  // #region Constructor
+  /**
+   * Constructor
+   * @constructor
+   *
+   * @description
+   * Uses a root database or a transaction.
+   * @param {ContactDatabase} db - Contact database executor.
+   */
+  public constructor(private readonly db: ContactDatabase) {}
+  // #endregion
+
+  // #region Methods
+  /**
+   * Method list
+   * @method list
+   *
+   * @description
+   * Reads the stored templates.
+   * @returns {Promise<MailTemplate[]>} Stored templates, built-in texts excluded.
+   */
+  public async list(): Promise<MailTemplate[]> {
+    const rows: (typeof mailTemplates.$inferSelect)[] = await this.db.select().from(mailTemplates);
+    return rows.map(({ subjectFr, subjectEn, bodyFr, bodyEn, ...row }): MailTemplate =>
+      MailTemplate.rehydrate({
+        ...row,
+        subject: { fr: subjectFr, en: subjectEn },
+        body: { fr: bodyFr, en: bodyEn },
+      }),
+    );
+  }
+
+  /**
+   * Method save
+   * @method save
+   *
+   * @description
+   * Inserts a template at version 1, or replaces the stored one when its version is the expected one.
+   * @param {MailTemplate} template - Template to write.
+   * @param {number} expectedVersion - Version read before the change, 0 when nothing was stored.
+   * @returns {Promise<number>} Stored version.
+   * @throws {VersionMismatchError} When another save came first.
+   */
+  public async save(template: MailTemplate, expectedVersion: number): Promise<number> {
+    const props: MailTemplateProps = template.snapshot();
+    const values: Omit<typeof mailTemplates.$inferInsert, 'id' | 'kind' | 'version'> = {
+      name: props.name,
+      enabled: props.enabled,
+      subjectFr: props.subject.fr,
+      subjectEn: props.subject.en,
+      bodyFr: props.body.fr,
+      bodyEn: props.body.en,
+      position: props.position,
+      updatedAt: props.updatedAt ?? new Date(),
+    };
+    const [row] =
+      expectedVersion === 0
+        ? await this.db
+            .insert(mailTemplates)
+            .values({ id: props.id, kind: props.kind, ...values })
+            .onConflictDoNothing()
+            .returning({ version: mailTemplates.version })
+        : await this.db
+            .update(mailTemplates)
+            .set({ ...values, version: sql`${mailTemplates.version} + 1` })
+            .where(and(eq(mailTemplates.id, props.id), eq(mailTemplates.version, expectedVersion)))
+            .returning({ version: mailTemplates.version });
+    if (row === undefined) {
+      throw new VersionMismatchError('The template was modified in the meantime; reload it.');
+    }
+    return row.version;
+  }
+
+  /**
+   * Method delete
+   * @method delete
+   *
+   * @description
+   * Deletes a template when its version is the expected one.
+   * @param {string} id - Template identifier.
+   * @param {number} expectedVersion - Version read before the deletion.
+   * @returns {Promise<void>} Completion after deletion.
+   * @throws {VersionMismatchError} When another change came first.
+   */
+  public async delete(id: string, expectedVersion: number): Promise<void> {
+    const deleted: Pick<typeof mailTemplates.$inferSelect, 'id'>[] = await this.db
+      .delete(mailTemplates)
+      .where(and(eq(mailTemplates.id, id), eq(mailTemplates.version, expectedVersion)))
+      .returning({ id: mailTemplates.id });
+    if (deleted.length === 0) {
+      throw new VersionMismatchError('The template was modified in the meantime; reload it.');
+    }
   }
   // #endregion
 }
@@ -344,6 +590,7 @@ export class DrizzleContactUnitOfWork implements ContactUnitOfWork {
       work({
         messages: new DrizzleContactMessageRepository(tx),
         jobs: new DrizzleNotificationJobRepository(tx),
+        replies: new DrizzleContactReplyRepository(tx),
       }),
     );
   }

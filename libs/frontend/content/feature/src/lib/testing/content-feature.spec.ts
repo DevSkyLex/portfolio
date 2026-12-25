@@ -1,6 +1,6 @@
 import { ContentListPageComponent } from '@internal/content-web-feature/lib/ui/pages/content-list-page/content-list-page.component';
 import { LOCALE_ID } from '@angular/core';
-import { DeferBlockState, TestBed, type ComponentFixture } from '@angular/core/testing';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { Title } from '@angular/platform-browser';
 import {
   NavigationEnd,
@@ -228,56 +228,128 @@ function current(root: HTMLElement): string | null | undefined {
 }
 
 describe('ContentSectionsComponent', (): void => {
-  it('shows the featured project then the others, and renders the anchored sections', async (): Promise<void> => {
+  it('shows the featured project then the others, and leaves out the empty sections', async (): Promise<void> => {
     const fixture: ComponentFixture<ContentSectionsComponent> =
       TestBed.createComponent(ContentSectionsComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
     expect(
-      [...root.querySelectorAll('content-project-card h3')].map((h: Element): string =>
-        h.textContent?.trim(),
-      ),
-    ).toEqual(['LIBRARY-TRAILS', 'CRM', 'SOLO']);
+      [...root.querySelectorAll('#projects article h3 a')].map((link: Element): string[] => [
+        link.textContent.trim(),
+        link.getAttribute('href') ?? '',
+      ]),
+    ).toEqual([
+      ['LIBRARY-TRAILS', '/articles/library-trails'],
+      ['CRM', '/articles/crm'],
+      ['SOLO', '/articles/solo'],
+    ]);
+    // The snapshot holds skills and a profile fact, but no journey step and no question.
     expect(
       [...root.querySelectorAll(':scope > * > section')].map((s: Element): string => s.id),
-    ).toEqual(['projects', 'journey', 'skills']);
-    // The about section is gone: the profile facts are no longer rendered on the page.
-    expect(root.querySelector('dl')).toBeNull();
+    ).toEqual(['projects', 'skills', 'about']);
   });
 
-  it('ends with the FAQ section once the snapshot holds a question', async (): Promise<void> => {
-    const faq: { id: string; question: string; answer: string }[] = [
-      { id: 'availability', question: 'Êtes-vous disponible ?', answer: 'Oui.' },
-    ];
+  it('leaves out the projects while none is published', async (): Promise<void> => {
     TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
-      useValue: { fr: { ...snapshot, faq }, en: { ...snapshot, locale: 'en', faq } },
+      useValue: { fr: { ...snapshot, projects: [] } },
+    });
+    const fixture: ComponentFixture<ContentSectionsComponent> =
+      TestBed.createComponent(ContentSectionsComponent);
+    await fixture.whenStable();
+    expect(
+      [...fixture.nativeElement.querySelectorAll(':scope > * > section')].map(
+        (s: Element): string => s.id,
+      ),
+    ).toEqual(['skills', 'about']);
+  });
+
+  it('leaves out the about section while the profile has no fact', async (): Promise<void> => {
+    const profile: object = { ...snapshot.profile, facts: [] };
+    TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+      useValue: { fr: { ...snapshot, profile }, en: { ...snapshot, locale: 'en', profile } },
+    });
+    const fixture: ComponentFixture<ContentSectionsComponent> =
+      TestBed.createComponent(ContentSectionsComponent);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('#about')).toBeNull();
+  });
+
+  it('orders the sections as the navigation does once every one has content', async (): Promise<void> => {
+    const timeline: object[] = [
+      {
+        id: 'job',
+        kind: 'experience',
+        title: 'Développeur',
+        place: 'Ville-Exemple',
+        description: 'Poste.',
+        start: { year: 2023, month: 9 },
+        end: null,
+        techs: [],
+      },
+    ];
+    const faq: object[] = [{ id: 'place', question: 'Où ?', answer: 'À Ville-Exemple.' }];
+    TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+      useValue: {
+        fr: { ...snapshot, timeline, faq },
+        en: { ...snapshot, locale: 'en', timeline, faq },
+      },
+    });
+    const fixture: ComponentFixture<ContentSectionsComponent> =
+      TestBed.createComponent(ContentSectionsComponent);
+    await fixture.whenStable();
+    expect(
+      [...fixture.nativeElement.querySelectorAll(':scope > * > section')].map(
+        (s: Element): string => s.id,
+      ),
+    ).toEqual(['projects', 'skills', 'about', 'journey', 'faq']);
+  });
+
+  it('takes the technologies from the projects while the owner lists none', async (): Promise<void> => {
+    TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+      useValue: { fr: { ...snapshot, skills: [] }, en: { ...snapshot, locale: 'en', skills: [] } },
     });
     const fixture: ComponentFixture<ContentSectionsComponent> =
       TestBed.createComponent(ContentSectionsComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
-    // Until its code loads, the deferred FAQ keeps its anchor in a placeholder.
-    expect(root.querySelector('div#faq')).not.toBeNull();
-    // The FAQ block is the last one: the sections above defer their own visuals.
-    await (await fixture.getDeferBlocks()).at(-1)?.render(DeferBlockState.Complete);
+    expect(root.querySelector('#skills h2')?.textContent.trim()).toBe('Ce que je fais');
     expect(
-      [...root.querySelectorAll(':scope > * > section')].map((s: Element): string => s.id),
-    ).toEqual(['projects', 'journey', 'skills', 'faq']);
-    expect(root.querySelector('#faq h2')?.textContent?.trim()).toBe('Questions fréquentes');
+      [...root.querySelectorAll('#skills content-tech-list li')].map((tech: Element): string =>
+        tech.textContent.trim(),
+      ),
+    ).toEqual(['Angular']);
   });
 
-  it('shows the cover of a project on its card', async (): Promise<void> => {
+  it('proves each kind of work with the first project of the page that uses it', async (): Promise<void> => {
+    const fixture: ComponentFixture<ContentSectionsComponent> =
+      TestBed.createComponent(ContentSectionsComponent);
+    await fixture.whenStable();
+    const links: HTMLAnchorElement[] = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>(
+        '#skills a[href^="/articles/"]',
+      ),
+    ];
+    expect(
+      links.map((link: HTMLAnchorElement): (string | null)[] => [
+        link.textContent.trim(),
+        link.getAttribute('href'),
+      ]),
+    ).toEqual([['Voir LIBRARY-TRAILS', '/articles/library-trails']]);
+  });
+
+  it('shows each cover once, as a picture the title of its project already names', async (): Promise<void> => {
     const fixture: ComponentFixture<ContentSectionsComponent> =
       TestBed.createComponent(ContentSectionsComponent);
     await fixture.whenStable();
     const images: HTMLImageElement[] = [
-      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLImageElement>(
-        'content-project-card img',
-      ),
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLImageElement>('#projects img'),
     ];
     expect(
-      images.map((image: HTMLImageElement): string | null => image.getAttribute('src')),
-    ).toEqual([COVER.src]);
+      images.map((image: HTMLImageElement): (string | null)[] => [
+        image.getAttribute('src'),
+        image.getAttribute('alt'),
+      ]),
+    ).toEqual([[COVER.src, '']]);
   });
 });
 
@@ -293,9 +365,24 @@ describe('ProjectPageComponent', (): void => {
     expect(root.querySelector('#resultat img')?.getAttribute('alt')).toBe(
       'Écran du tableau de bord',
     );
-    expect(root.querySelector('nav a[href="/articles/library-trails"]')).not.toBeNull();
+    expect(
+      [...root.querySelectorAll('content-project-card h3 a')].map((link: Element): string | null =>
+        link.getAttribute('href'),
+      ),
+    ).toEqual(['/articles/library-trails', '/articles/solo']);
     expect(root.querySelector('a[href="/articles?category=projects"]')).not.toBeNull();
     expect(TestBed.inject<Title>(Title).getTitle()).toBe('CRM — Valentin Fortin');
+  });
+
+  it('keeps the punctuation marks of the lead with their word', async (): Promise<void> => {
+    const crm: object = { ...snapshot.projects[1], lead: 'Une vue « Mes tâches », des espaces.' };
+    TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+      useValue: { fr: { ...snapshot, projects: [snapshot.projects[0], crm] } },
+    });
+    const root: HTMLElement = (await renderPage('crm')).nativeElement;
+    expect(root.querySelector('content-article-header h1 + p')?.textContent.trim()).toBe(
+      'Une vue «\u00a0Mes tâches\u00a0», des espaces.',
+    );
   });
 
   it('writes the search metadata of the article and replaces them on the next one', async (): Promise<void> => {
@@ -360,13 +447,9 @@ describe('ProjectPageComponent', (): void => {
     ).toEqual(['true', null, null, null]);
   });
 
-  it('keeps the tint without a cover and shows the cover first otherwise', async (): Promise<void> => {
-    const tinted: HTMLElement = (await renderPage('crm')).nativeElement;
-    const placeholder: Element | null | undefined = tinted
-      .querySelector('[uiScrollProgress]')
-      ?.querySelector(':scope > div');
-    expect(placeholder?.className).toContain('bg-[color-mix(');
-    expect(tinted.querySelector('[uiScrollProgress] img')).toBeNull();
+  it('opens with its cover, first and described, when there is one', async (): Promise<void> => {
+    const plain: HTMLElement = (await renderPage('crm')).nativeElement;
+    expect(plain.querySelector('img[fetchpriority="high"]')).toBeNull();
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -378,15 +461,37 @@ describe('ProjectPageComponent', (): void => {
       ],
     });
     const root: HTMLElement = (await renderPage('library-trails')).nativeElement;
-    const cover: HTMLImageElement | null = root.querySelector('[uiScrollProgress] img');
+    const cover: HTMLImageElement | null = root.querySelector('img[fetchpriority="high"]');
     expect(cover?.getAttribute('src')).toBe(COVER.src);
     expect(cover?.getAttribute('srcset')).toBe(`${COVER.small} 960w, ${COVER.src} 2400w`);
-    expect(cover?.getAttribute('sizes')).toBe('(min-width: 1280px) 1200px, 100vw');
     expect(cover?.getAttribute('alt')).toBe('Accueil de Library Trails');
-    expect(cover?.getAttribute('fetchpriority')).toBe('high');
     expect(cover?.hasAttribute('loading')).toBe(false);
-    expect(cover?.getAttribute('width')).toBe('2400');
-    expect(cover?.getAttribute('height')).toBe('1350');
+  });
+
+  it('shows the phone capture beside the cover in its header, and only there', async (): Promise<void> => {
+    const phone: typeof COVER = {
+      ...COVER,
+      src: '/media/phone.webp',
+      width: 900,
+      height: 1950,
+      alt: 'Accueil sur téléphone',
+    };
+    const projects: object[] = snapshot.projects.map((item: ProjectSnapshotFixture): object => ({
+      ...item,
+      cover: { ...COVER, phone },
+    }));
+    TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+      useValue: { fr: { ...snapshot, projects }, en: { ...snapshot, locale: 'en', projects } },
+    });
+    const root: HTMLElement = (await renderPage('crm')).nativeElement;
+    expect(
+      [...root.querySelectorAll('content-article-cover img')].map((image: Element): string | null =>
+        image.getAttribute('alt'),
+      ),
+    ).toEqual(['Accueil de Library Trails', 'Accueil sur téléphone']);
+    for (const card of root.querySelectorAll('content-project-card')) {
+      expect(card.querySelectorAll('img')).toHaveLength(1);
+    }
   });
 
   it('hides the table of contents of an article without sections', async (): Promise<void> => {
@@ -465,7 +570,32 @@ describe('ProjectPageComponent', (): void => {
       expect(current(fixture.nativeElement)).toBe('/#contexte');
     });
 
-    it('keeps the selected fragment aligned through a resize and releases it after reader scrolling', async (): Promise<void> => {
+    it('marks each of the last sections in turn when the page ends before they reach the reading line', async (): Promise<void> => {
+      const limit: number = 5000 - window.innerHeight;
+      const fixture: ComponentFixture<ProjectPageComponent> = await renderPage('crm');
+      const root: HTMLElement = fixture.nativeElement;
+      // The last two would need 200 and 500 px more.
+      tops = {
+        contexte: 400,
+        'ce-que-j-ai-fait': limit - 100,
+        resultat: limit + 200,
+        'ce-que-je-retiens': limit + 500,
+      };
+      const marks: (string | null | undefined)[] = [];
+      for (const left of [600, 200, 100, 0]) {
+        vi.stubGlobal('scrollY', limit - left);
+        await scroll(fixture);
+        marks.push(current(root));
+      }
+      expect(marks).toEqual([
+        '/#contexte',
+        '/#ce-que-j-ai-fait',
+        '/#resultat',
+        '/#ce-que-je-retiens',
+      ]);
+    });
+
+    it('keeps the selected fragment aligned through a resize and releases it once the reader acts', async (): Promise<void> => {
       const events: Subject<RouterEvent> = new Subject<RouterEvent>();
       vi.spyOn(TestBed.inject<Router>(Router), 'events', 'get').mockReturnValue(
         events.asObservable(),
@@ -509,6 +639,18 @@ describe('ProjectPageComponent', (): void => {
       await nextFrame(fixture);
       expect(scrollTo).toHaveBeenLastCalledWith({ top: 1290, behavior: 'instant' });
 
+      // The browser's own glide to the fragment ends a few pixels away: the reader has not moved on.
+      await nextFrame(fixture);
+      vi.stubGlobal('scrollY', 1292);
+      await scroll(fixture);
+      expect(current(root)).toBe('/#resultat');
+      tops['resultat'] = 1400;
+      resize();
+      await nextFrame(fixture);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1320, behavior: 'instant' });
+
+      // A drag of the scrollbar: the browser sends its pointer event before the scroll.
+      window.dispatchEvent(new Event('pointerdown'));
       vi.stubGlobal('scrollY', 1150);
       await scroll(fixture);
       expect(current(root)).toBe('/#ce-que-j-ai-fait');
@@ -528,11 +670,40 @@ describe('ProjectPageComponent', (): void => {
       await nextFrame(fixture);
       expect(scrollTo).not.toHaveBeenCalled();
 
+      // The page ends before the title reaches the line: its entry is the one that was asked for.
+      tops['resultat'] = 5000 - 300;
+      tops['ce-que-je-retiens'] = 5000 - 100;
+      events.next(new Scroll(navigation, null, 'resultat'));
+      await nextFrame(fixture);
+      expect(scrollTo).toHaveBeenLastCalledWith({
+        top: 5000 - window.innerHeight,
+        behavior: 'instant',
+      });
+      await scroll(fixture);
+      expect(current(root)).toBe('/#resultat');
+      window.dispatchEvent(new Event('wheel'));
+      scrollTo.mockClear();
+      tops = { ...tops, resultat: 1510, 'ce-que-je-retiens': 1600 };
+
       events.next(new Scroll(navigation, [0, 1150], 'resultat'));
       vi.stubGlobal('scrollY', 1150);
       await scroll(fixture);
       expect(scrollTo).not.toHaveBeenCalled();
       expect(current(root)).toBe('/#ce-que-j-ai-fait');
+
+      // The diagrams above are drawn after the way back: the browser follows the text that was there by mistake.
+      const grow = async (height: number, scrollY: number): Promise<void> => {
+        vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(height);
+        vi.stubGlobal('scrollY', scrollY);
+        resize();
+        await nextFrame(fixture);
+      };
+      await grow(9000, 1400);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 1150, behavior: 'instant' });
+      window.dispatchEvent(new Event('wheel'));
+      scrollTo.mockClear();
+      await grow(9500, 1300);
+      expect(scrollTo).not.toHaveBeenCalled();
     });
   });
 });
@@ -590,8 +761,28 @@ describe('public collection previews', (): void => {
       TestBed.createComponent(ContentSectionsComponent);
     await fixture.whenStable();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelectorAll('#projects content-project-card')).toHaveLength(4);
-    expect(root.querySelector('#projects a[href="/articles?category=projects"]')).not.toBeNull();
+    expect(root.querySelectorAll('#projects article')).toHaveLength(4);
+    expect(
+      root.querySelector('#projects a[href="/articles?category=projects"]')?.textContent.trim(),
+    ).toBe('Tous les projets');
+  });
+
+  it('leaves out the link to the projects when the homepage shows them all', async (): Promise<void> => {
+    // An article of another kind is not in the list the link opens.
+    const article: object = {
+      ...snapshot.projects[0],
+      slug: 'notes',
+      taxonomy: { category: { key: 'engineering', label: 'Engineering' }, tags: [] },
+    };
+    TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+      useValue: { fr: { ...snapshot, articles: [article] } },
+    });
+    const fixture: ComponentFixture<ContentSectionsComponent> =
+      TestBed.createComponent(ContentSectionsComponent);
+    await fixture.whenStable();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.querySelectorAll('#projects article')).toHaveLength(3);
+    expect(root.querySelector('#projects a[href="/articles?category=projects"]')).toBeNull();
   });
 });
 
@@ -634,7 +825,17 @@ it('restores search and valid facets from an article list URL', async (): Promis
   const root: HTMLElement | null = harness.routeNativeElement;
   if (!root) throw new Error('Article collection was not rendered');
   expect(root.querySelector<HTMLInputElement>('input[type="search"]')?.value).toBe('ANGULAR');
-  expect(root.querySelectorAll('[data-slot="data-table-filter-chip"]')).toHaveLength(2);
+  expect(
+    [...root.querySelectorAll('fieldset')].map((filter) => [
+      filter.querySelector('legend')?.textContent?.trim(),
+      ...[...filter.querySelectorAll('label:has(:checked)')].map((choice) =>
+        choice.textContent?.trim(),
+      ),
+    ]),
+  ).toEqual([
+    ['Catégorie', 'Engineering'],
+    ['Technologies', 'Angular'],
+  ]);
   expect(root.querySelectorAll('content-project-card')).toHaveLength(1);
   expect(root.querySelector('content-project-card a')?.getAttribute('href')).toBe(
     '/articles/angular-notes',
@@ -667,8 +868,7 @@ it('counts the results and writes each filter change in the URL', async (): Prom
   if (!root) throw new Error('Article collection was not rendered');
   const router: Router = TestBed.inject(Router);
   const status = (): HTMLElement | null => root.querySelector('p[role="status"]');
-  // No result: the count is kept for assistive technologies only.
-  expect(status()?.classList).toContain('sr-only');
+  expect(status()?.textContent?.trim()).toBe('Aucun résultat.');
 
   const search: HTMLInputElement | null = root.querySelector('input[type="search"]');
   if (!search) throw new Error('The search input is missing.');
@@ -684,10 +884,43 @@ it('counts the results and writes each filter change in the URL', async (): Prom
   expect(status()?.textContent?.trim()).toBe('1 article');
 
   await harness.navigateByUrl('/articles?tag=angular', ContentListPageComponent);
-  const chip: HTMLButtonElement | null = root.querySelector(
-    '[data-slot="data-table-filter-chip"] button',
-  );
-  chip?.click();
+  root.querySelector<HTMLInputElement>('input[type="checkbox"]:checked')?.click();
   await harness.fixture.whenStable();
   expect(router.url).toBe('/articles');
+});
+
+it('lists the technologies that the most articles use first', async (): Promise<void> => {
+  TestBed.configureTestingModule({
+    providers: [provideRouter(CONTENT_ROUTES, withComponentInputBinding())],
+  });
+  TestBed.overrideProvider(CONTENT_SNAPSHOTS, {
+    useValue: {
+      fr: {
+        ...snapshot,
+        projects: [],
+        articles: [['vue', 'docker'], ['docker'], ['angular', 'veille']].map(
+          (tags: string[], index: number) => ({
+            ...snapshot.projects[0],
+            slug: `notes-${index}`,
+            techs: [],
+            taxonomy: {
+              category: { key: 'notes', label: 'Notes' },
+              tags: tags.map((key: string) => ({ key, label: key })),
+            },
+          }),
+        ),
+      },
+    },
+  });
+  const harness: RouterTestingHarness = await RouterTestingHarness.create();
+  await harness.navigateByUrl('/articles', ContentListPageComponent);
+  const filter: HTMLFieldSetElement | null | undefined =
+    harness.routeNativeElement?.querySelector('fieldset:last-of-type');
+  // A subject of the owner's own stands among the technologies.
+  expect(filter?.querySelector('legend')?.textContent?.trim()).toBe('Technologies et sujets');
+  expect(
+    [...(filter?.querySelectorAll('label') ?? [])].map((choice) =>
+      choice.textContent?.replace(/\s+/g, ' ').trim(),
+    ),
+  ).toEqual(['Docker 2', 'Angular 1', 'veille 1', 'Vue.js 1']);
 });

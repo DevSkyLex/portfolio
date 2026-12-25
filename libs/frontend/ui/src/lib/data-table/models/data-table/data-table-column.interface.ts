@@ -43,15 +43,6 @@ export interface DataTableColumn<T> {
    *
    * @type {boolean | undefined}
    */
-  /**
-   * Property icon
-   * @readonly
-   *
-   * @description
-   * ng-icons SVG shown before the heading text (decorative, the text stays the accessible name).
-   */
-  readonly icon?: string;
-
   readonly headerHidden?: boolean;
 
   /**
@@ -120,6 +111,18 @@ export interface DataTableColumn<T> {
    * @type {boolean | undefined}
    */
   readonly hideable?: boolean;
+
+  /**
+   * Property hiddenByDefault
+   * @readonly
+   *
+   * @description
+   * Leaves a hideable column out of the table until it is checked in the "Colonnes" menu; read while
+   * `DataTableState.hidden` is `null`.
+   *
+   * @type {boolean | undefined}
+   */
+  readonly hiddenByDefault?: boolean;
 
   /**
    * Property align

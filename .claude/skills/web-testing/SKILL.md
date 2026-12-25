@@ -11,7 +11,7 @@ Codex counterpart: `.codex/references/web-testing.md`; change one, change both. 
 
 ```bash
 npx nx test content-web-ui                    # one project, once (no watch outside a TTY)
-npx nx test content-web-ui -- planet-math     # Vitest file filter
+npx nx test content-web-ui -- project-cover     # Vitest file filter
 npx nx affected -t test                       # what the change touches
 npx nx test web                               # the app (@angular/build:unit-test)
 ```
@@ -37,12 +37,11 @@ in specs.
 | page / section           | orchestration of the store and children                                     | store provided with a mock                                                   |
 | guard / interceptor      | allow or redirect `UrlTree`, header added only where expected               | `TestBed.runInInjectionContext`                                              |
 | directive                | host behaviour                                                              | a host component                                                             |
-| canvas maths             | pure geometry (`planet-math`, `scene-maths`)                                | plain import                                                                 |
 
-Exemplars: `libs/frontend/content/ui/src/lib/testing/content-ui.spec.ts`,
+Exemplars: `libs/frontend/content/ui/src/lib/project-cover/testing/project-cover.component.spec.ts`,
 `libs/frontend/contact/data-access/src/lib/testing/contact-data-access.spec.ts`,
 `libs/frontend/identity/data-access/src/lib/testing/identity-data-access.spec.ts`,
-`libs/frontend/content/ui/src/lib/planet/utils/planet-math/testing/planet-math.utils.spec.ts`.
+`libs/frontend/content/ui/src/lib/tech/utils/technology-rows/testing/technology-rows.utils.spec.ts`.
 
 ## Rules
 

@@ -41,6 +41,11 @@ export const ADMIN_PROTECTED_ROUTES: Routes = [
           import('@vfortin/content-web-feature-admin').then((m) => m.ADMIN_CONTENT_ROUTES),
       },
       {
+        path: 'skills',
+        loadChildren: () =>
+          import('@vfortin/content-web-feature-admin').then((m) => m.ADMIN_SKILLS_ROUTES),
+      },
+      {
         path: 'experiences',
         loadChildren: () =>
           import('@vfortin/content-web-feature-admin').then((m) => m.ADMIN_EXPERIENCE_ROUTES),
@@ -54,6 +59,11 @@ export const ADMIN_PROTECTED_ROUTES: Routes = [
         path: 'faq',
         loadChildren: () =>
           import('@vfortin/content-web-feature-admin').then((m) => m.ADMIN_FAQ_ROUTES),
+      },
+      {
+        path: 'site',
+        loadChildren: () =>
+          import('@vfortin/content-web-feature-admin').then((m) => m.ADMIN_SITE_ROUTES),
       },
       {
         path: 'information',
@@ -75,9 +85,23 @@ export const ADMIN_PROTECTED_ROUTES: Routes = [
         loadChildren: () =>
           import('@vfortin/contact-web-feature-admin').then((m) => m.ADMIN_CONTACT_ROUTES),
       },
+      {
+        path: 'mails',
+        loadChildren: () =>
+          import('@vfortin/contact-web-feature-admin').then((m) => m.ADMIN_MAIL_ROUTES),
+      },
       // The identity route tree is a static constant whose page is lazy; the shell already imports
       // the identity feature statically for the guard and the login.
       { path: 'security', children: IDENTITY_SECURITY_ROUTES },
+      // Last: any other address stays in the administration instead of reaching the pages of the site.
+      {
+        path: '**',
+        title: $localize`:@@admin.notFound.routeTitle:Page introuvable — Administration`,
+        loadComponent: () =>
+          import('@internal/web-shell/lib/admin/pages/admin-not-found-page/admin-not-found-page.component').then(
+            (m) => m.AdminNotFoundPageComponent,
+          ),
+      },
     ],
   },
 ];

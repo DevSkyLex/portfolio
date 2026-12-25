@@ -6,14 +6,13 @@ import { cva, type VariantProps } from 'class-variance-authority';
  * @description
  * Compact badge on four axes. `variant` is the colour family: the neutral `default` (with its legacy
  * alias `outline`), `secondary` (always the sunk fill), the D37 statuses `info`, `success`, `warning`,
- * `danger`, and the brand `accent`. `appearance` is the treatment: `outline` (default: no fill, a
+ * `danger`, and `accent`, the ink. `appearance` is the treatment: `outline` (default: no fill, a
  * hairline, a muted label, the colour on the dot and a leading icon only), `ghost` (the same without
  * hairline), `soft` (an 8 % tint with the family's ink as text, the D37 guarantee of 4.5:1) and `solid`
  * (the family's fill with `on-fill` text). `shape` is the D43 `xs` radius or a `pill`; `size` is `sm`
  * (20 px, 12 px text, the admin lists of D36) or `md` (24 px, 13 px). A badge led by a dot or an icon
  * takes a smaller start padding, which balances the glyph's own inset with the space after the label.
- * Accent text on its tint stays under 4.5:1 in the light theme, so a soft accent badge keeps the `fg`
- * label and puts the accent on its dot and icon.
+ * `info` and `accent` have no hue (D59).
  */
 export const badgeVariants = cva(
   [

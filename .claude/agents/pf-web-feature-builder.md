@@ -78,7 +78,7 @@ technical capabilities are `scope:platform` (`libs/frontend/http`, `libs/fronten
    A lighter consumer gets a secondary entry point next to it plus a `tsconfig.base.json` path, as
    `@vfortin/content-web-data-access/server` (Zod snapshot validation kept out of the browser, D10),
    `@vfortin/identity-web-data-access/http` (interceptor without the session store, D18) and
-   `@vfortin/contact-web-data-access/links` (contact links without the stores).
+   `@vfortin/contact-web-data-access/summary` (the unread count without the inbox, D38).
 3. Routes: the feature exports one constant route tree (`CONTENT_ROUTES` in
    `libs/frontend/content/feature/src/lib/content.routes.ts`, `LEGAL_ROUTES`); the shell mounts it in
    `libs/frontend/shell/src/lib/app.routes.ts` and declares render modes in
@@ -115,7 +115,7 @@ npx nx build web
 ```
 
 `npx nx test <project>` runs the whole project once (no watch outside a TTY); narrow it with a
-Vitest filter after `--`: `npx nx test content-web-ui -- planet-math`. A filter that matches nothing runs
+Vitest filter after `--`: `npx nx test content-web-ui -- project-cover`. A filter that matches nothing runs
 0 files: read the executed count. (Abridged from the `web-testing` skill: change one, change both.)
 
 ## Output

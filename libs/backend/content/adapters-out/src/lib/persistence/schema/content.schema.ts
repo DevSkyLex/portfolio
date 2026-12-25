@@ -6,6 +6,9 @@ import type {
   ProfileLinkKind,
   ProjectPeriodProps,
   PublicationKind,
+  SiteAvailability,
+  SiteCv,
+  SiteSettingsDraft,
   ArticleSeoProps,
 } from '@vfortin/content-domain';
 import {
@@ -69,13 +72,13 @@ export interface ArticleColumn {
 }
 
 /**
- * Interface CoverColumn
- * @interface CoverColumn
+ * Interface CoverImageColumn
+ * @interface CoverImageColumn
  *
  * @description
- * JSON representation of a project cover; the media reference is also read by the purge query.
+ * JSON representation of one picture of a cover; the purge query also reads its media reference.
  */
-export interface CoverColumn {
+export interface CoverImageColumn {
   // #region Properties
   /**
    * Property media
@@ -94,6 +97,26 @@ export interface CoverColumn {
    * Alternative text per language.
    */
   readonly alt: { readonly fr: string; readonly en?: string };
+  // #endregion
+}
+
+/**
+ * Interface CoverColumn
+ * @interface CoverColumn
+ *
+ * @description
+ * JSON representation of a project cover with its optional phone capture.
+ */
+export interface CoverColumn extends CoverImageColumn {
+  // #region Properties
+  /**
+   * Property phone
+   * @readonly
+   *
+   * @description
+   * Phone capture; absent when there is none and in the rows written before it existed.
+   */
+  readonly phone?: CoverImageColumn;
   // #endregion
 }
 
@@ -174,6 +197,19 @@ export const projects = contentSchema.table('projects', {
 });
 
 /**
+ * Constant articleList
+ *
+ * @description
+ * Singleton row `id = 1` holding the version of the list of publications (D62): creations, copies,
+ * deletions and moves bump it, and a reorder quotes it in `If-Match`. Updating the row also serializes
+ * those writes. A missing row reads as version 1, so the migration writes none.
+ */
+export const articleList = contentSchema.table('article_list', {
+  id: integer('id').primaryKey(),
+  version: integer('version').notNull().default(1),
+});
+
+/**
  * Constant media
  *
  * @description
@@ -183,7 +219,7 @@ export const projects = contentSchema.table('projects', {
 export const media = contentSchema.table('media', {
   id: uuid('id').primaryKey(),
   // `image` or `video` (D57); rows uploaded before videos are images.
-  kind: text('kind', { enum: ['image', 'video'] })
+  kind: text('kind', { enum: ['image', 'video', 'document'] })
     .notNull()
     .default('image'),
   width: integer('width').notNull(),
@@ -200,7 +236,8 @@ export const media = contentSchema.table('media', {
  *
  * @description
  * Drizzle table storing education and experience entries with month-precision dates, their order
- * within their kind (`position`, from 0) and the optimistic-lock version of their content.
+ * within their kind (`position`, from 0), the media identifier of their logo and the optimistic-lock
+ * version of their content.
  */
 export const timelineEntries = contentSchema.table('timeline_entries', {
   id: text('id').primaryKey(),
@@ -213,6 +250,8 @@ export const timelineEntries = contentSchema.table('timeline_entries', {
   endYear: integer('end_year'),
   endMonth: integer('end_month'),
   techs: jsonb('techs').$type<string[]>().notNull(),
+  // Media shown for the company or the school; the purge reads this column as a reference (D40).
+  logo: uuid('logo'),
   position: integer('position').notNull().default(0),
   version: integer('version').notNull().default(1),
 });
@@ -273,6 +312,28 @@ export const maintenance = contentSchema.table('maintenance', {
 });
 
 /**
+ * Constant siteSettings
+ *
+ * @description
+ * Singleton row `id = 1` holding the settings of the public site (D61) and their optimistic-lock
+ * version: sections in the order of the page, replaced texts by key, technologies of the hero, image of
+ * the social cards, CV documents and availability. It belongs to the content revision. A missing row reads as the
+ * default settings at version 1, so the migration writes none.
+ */
+export const siteSettings = contentSchema.table('site_settings', {
+  id: integer('id').primaryKey(),
+  sections: jsonb('sections').$type<SiteSettingsDraft['sections']>().notNull(),
+  copy: jsonb('copy').$type<SiteSettingsDraft['copy']>().notNull(),
+  heroTechs: jsonb('hero_techs').$type<readonly string[]>().notNull(),
+  // Media of the social cards; the purge reads this column as a reference (D40).
+  socialImage: uuid('social_image'),
+  // CV document per language (D62), read by the purge as a reference too.
+  cv: jsonb('cv').$type<SiteCv>().notNull().default({ fr: null, en: null }),
+  availability: jsonb('availability').$type<SiteAvailability>(),
+  version: integer('version').notNull().default(1),
+});
+
+/**
  * Constant skillGroups
  *
  * @description
@@ -284,6 +345,19 @@ export const skillGroups = contentSchema.table('skill_groups', {
   techs: jsonb('techs').$type<{ key: string; language: string | null }[]>().notNull(),
   usage: jsonb('usage').$type<Text>().notNull(),
   position: integer('position').notNull(),
+});
+
+/**
+ * Constant skillList
+ *
+ * @description
+ * Singleton row `id = 1` holding the version of the skill groups, which are edited as one document:
+ * replacing them quotes it in `If-Match` and bumps it. A missing row reads as version 1, so the
+ * migration writes none.
+ */
+export const skillList = contentSchema.table('skill_list', {
+  id: integer('id').primaryKey(),
+  version: integer('version').notNull().default(1),
 });
 
 /**
@@ -380,10 +454,15 @@ export const contentRevision = contentSchema.table('content_revision', {
 export interface FrozenContentRows {
   readonly projects: (typeof projects.$inferSelect)[];
   readonly profile: (typeof profile.$inferSelect)[];
-  readonly timeline: (typeof timelineEntries.$inferSelect)[];
+  /** `logo` is absent from a batch frozen before the logos existed. */
+  readonly timeline: (Omit<typeof timelineEntries.$inferSelect, 'logo'> & {
+    readonly logo?: string | null;
+  })[];
   readonly skills: (typeof skillGroups.$inferSelect)[];
   /** Absent from a batch frozen before the FAQ existed: the snapshot then reads the live rows. */
   readonly faq?: (typeof faqEntries.$inferSelect)[];
+  /** Absent from a batch frozen before the site settings existed; empty without a stored row. */
+  readonly settings?: (typeof siteSettings.$inferSelect)[];
   readonly legal: (Omit<typeof legalDocuments.$inferSelect, 'updatedAt'> & { updatedAt: string })[];
   readonly media: (Omit<typeof media.$inferSelect, 'createdAt' | 'unlinkedAt'> & {
     createdAt: string;
@@ -454,10 +533,13 @@ export const contentTables = {
   projects,
   timelineEntries,
   timelineLists,
+  articleList,
   faqEntries,
   faqList,
   maintenance,
+  siteSettings,
   skillGroups,
+  skillList,
   profile,
   legalDocuments,
   contentRevision,

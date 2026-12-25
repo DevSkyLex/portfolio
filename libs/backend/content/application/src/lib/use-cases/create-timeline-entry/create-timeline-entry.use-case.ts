@@ -7,16 +7,18 @@ import {
 import type {
   Clock,
   IdGenerator,
+  MediaRecord,
   TimelineRepositories,
   TimelineUnitOfWork,
 } from '@internal/content-application/lib/ports/content/content.ports';
+import { assertTimelineLogo } from '@internal/content-application/lib/use-cases/timeline-media/timeline-media';
 
 /**
  * Interface TimelineEntryChangeResult
  * @interface TimelineEntryChangeResult
  *
  * @description
- * Entry written by a command, its new version and the public content revision.
+ * Entry written by a command, its media, its new version and the public content revision.
  */
 export interface TimelineEntryChangeResult {
   // #region Properties
@@ -28,6 +30,15 @@ export interface TimelineEntryChangeResult {
    * Entry after the write.
    */
   readonly entry: TimelineEntry;
+
+  /**
+   * Property media
+   * @readonly
+   *
+   * @description
+   * Stored media of the entry's logo: none or one.
+   */
+  readonly media: readonly MediaRecord[];
 
   /**
    * Property version
@@ -54,7 +65,8 @@ export interface TimelineEntryChangeResult {
  * @class CreateTimelineEntry
  *
  * @description
- * Adds an entry at the end of its kind and advances the content revision in the same unit of work.
+ * Adds an entry at the end of its kind, takes its logo out of the purge grace period (D40) and
+ * advances the content revision in the same unit of work.
  */
 export class CreateTimelineEntry {
   // #region Constructor
@@ -84,10 +96,12 @@ export class CreateTimelineEntry {
    * @description
    * Validates the draft first (nothing is locked for an invalid one), then bumps the list version,
    * which locks the kind's list so that two creations never take the same position, and inserts the
-   * entry after the last one.
+   * entry after the last one. The logo must be a stored image.
    *
    * @param {TimelineKind} kind - Kind of the new entry.
    * @param {TimelineEntryDraft} draft - Content of the new entry.
+   * @throws {MediaNotFoundError} When the logo is not a stored media.
+   * @throws {CoverNotImageError} When the logo is a video.
    * @returns {Promise<TimelineEntryChangeResult>} Created entry, version 1 and queued revision.
    */
   public async execute(
@@ -100,6 +114,7 @@ export class CreateTimelineEntry {
         entries,
         lists,
         buildRequests,
+        media,
       }: TimelineRepositories): Promise<TimelineEntryChangeResult> => {
         await lists.bump(kind, null);
         const position: number = (await entries.listByKind(kind)).length;
@@ -107,9 +122,15 @@ export class CreateTimelineEntry {
           { id: this.ids.next(), kind, position },
           revision,
         );
+        await assertTimelineLogo(media, entry);
         await entries.insert(entry);
+        const mediaIds: string[] = entry.mediaIds();
+        if (mediaIds.length > 0) {
+          await media.relink(mediaIds);
+        }
         return {
           entry,
+          media: await media.existing(mediaIds),
           version: entry.version,
           revision: await buildRequests.request(this.clock.now()),
         };

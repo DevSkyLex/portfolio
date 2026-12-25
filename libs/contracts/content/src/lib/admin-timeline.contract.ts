@@ -1,4 +1,5 @@
 import { z } from 'zod/mini';
+import { MediaDtoSchema } from '@internal/content-contracts/lib/media.contract';
 
 /**
  * Constant TIMELINE_ENTRY_LIMITS
@@ -107,6 +108,8 @@ const TimelineEntryFields = z.object({
   techs: z
     .array(z.string().check(z.regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)))
     .check(z.maxLength(TIMELINE_ENTRY_LIMITS.techs)),
+  /** Uploaded image showing the company or the school; absent or `null` without one. */
+  logo: z.optional(z.nullable(z.uuid())),
 });
 
 /**
@@ -147,6 +150,9 @@ export const AdminTimelineEntryDtoSchema = z.extend(TimelineEntryFields, {
   kind: TimelineKindSchema,
   position: z.int().check(z.nonnegative()),
   version: z.int().check(z.minimum(1)),
+  logo: z.nullable(z.uuid()),
+  /** Media referenced by the logo, to display it in the editor: none or one. */
+  media: z.array(MediaDtoSchema),
 });
 
 /**

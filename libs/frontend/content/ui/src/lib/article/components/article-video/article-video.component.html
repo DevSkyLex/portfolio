@@ -1,0 +1,199 @@
+<!-- Until the scripts run, the browser shows its own controls, and the element is their stop of the keyboard. The muted property is
+     bound: the attribute alone does not mute a video created by script. -->
+<video
+  #media
+  class="block h-auto w-full focus-visible:-outline-offset-3 in-[:fullscreen]:size-full in-[:fullscreen]:object-contain"
+  [class.cursor-none]="playing() && idle()"
+  [class.outline-none]="ready()"
+  [width]="video().width"
+  [height]="video().height"
+  [attr.aria-label]="video().label || null"
+  [attr.controls]="ready() ? null : ''"
+  [attr.tabindex]="ready() ? -1 : null"
+  [muted]="muted()"
+  loop
+  playsinline
+  preload="metadata"
+  (play)="onPlay()"
+  (pause)="onPause()"
+  (playing)="stalled.set(false)"
+  (canplay)="stalled.set(false)"
+  (waiting)="stalled.set(true)"
+  (timeupdate)="measure()"
+  (seeked)="measure()"
+  (progress)="measure()"
+  (loadedmetadata)="onMetadata()"
+  (volumechange)="onVolume()"
+  (error)="failed.set(true)"
+>
+  <!-- In a child: hydration writes the address again, which on the video itself would load it a second time and stop it. The
+       #t fragment paints a frame of the recording. -->
+  <source [src]="video().src + previewFragment" (error)="failed.set(true)" />
+</video>
+
+@if (failed()) {
+  <div
+    class="absolute inset-0 flex flex-col items-start justify-end gap-4 bg-surface-raised p-6 @max-[30rem]:p-4"
+  >
+    <p class="text-body text-fg" role="status" i18n="@@article.video.failed">
+      La vidéo ne se charge pas.
+    </p>
+    <a uiBtn variant="secondary" size="sm" [href]="video().src" i18n="@@article.video.file"
+      >Ouvrir le fichier</a
+    >
+  </div>
+} @else if (ready()) {
+  @if (stalled()) {
+    <span
+      class="pointer-events-none absolute inset-0 grid place-items-center text-fg opacity-100 transition-opacity delay-300 duration-(--dur-pop) starting:opacity-0 print:hidden"
+    >
+      <ui-spinner size="lg" />
+    </span>
+  }
+  @if (!started()) {
+    <!-- A key of the first screen: it goes down under the press, and its light comes from under it. -->
+    <button
+      type="button"
+      class="group/key absolute top-1/2 left-1/2 h-22 w-21 -translate-1/2 cursor-pointer rounded-[1.375rem] bg-border-control px-1 pt-0.5 pb-3 shadow-[0_1.5rem_3rem_-0.75rem_var(--surface-sunk)] transition-[padding,box-shadow] duration-(--dur-pop) ease-orbit group-hover/player:shadow-[0_1rem_4rem_color-mix(in_srgb,var(--brand)_55%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent active:pt-2.5 active:pb-1 motion-reduce:transition-none @max-[30rem]:h-18 @max-[30rem]:w-17 print:hidden forced-colors:border"
+      aria-label="Lire la vidéo"
+      i18n-aria-label="@@article.video.start"
+      (click)="toggle()"
+    >
+      <span
+        class="flex size-full items-center justify-center rounded-[1.125rem] bg-surface-raised text-brand inset-shadow-2xs inset-shadow-fg/20"
+      >
+        <ng-icon class="ms-0.5 [&_svg]:fill-current" size="1.75rem" [svg]="icons.play" />
+      </span>
+    </button>
+  } @else {
+    <div
+      class="transition-opacity duration-(--dur-roll) ease-orbit motion-reduce:transition-none print:hidden"
+      [class]="playing() && idle() ? 'pointer-events-none opacity-0' : ''"
+      data-testid="video-controls"
+    >
+      <span
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-t from-surface-sunk/90 to-transparent"
+      ></span>
+      <div
+        #bar
+        class="absolute inset-x-0 bottom-0 flex items-center gap-x-1 px-3 pb-2.5 @max-[30rem]:flex-wrap @max-[30rem]:gap-x-0 @max-[30rem]:px-2 @max-[30rem]:pb-1.5 forced-colors:bg-[Canvas] forced-colors:pt-1"
+      >
+        <button
+          #play
+          uiBtn
+          type="button"
+          variant="ghost"
+          class="size-10 px-0 text-fg @max-[30rem]:size-[min(2.5rem,15cqw)]"
+          [attr.aria-label]="playing() ? labels.pause : labels.play"
+          (click)="toggle()"
+        >
+          <ng-icon
+            class="[&_svg]:fill-current"
+            size="1.125rem"
+            [svg]="playing() ? icons.pause : icons.play"
+          />
+        </button>
+        <div
+          class="group/line relative mx-2 h-10 min-w-0 flex-1 @max-[30rem]:order-first @max-[30rem]:-mb-1.5 @max-[30rem]:h-8 @max-[30rem]:basis-[calc(100%-1rem)]"
+          #line
+        >
+          <!-- The input takes the keys, the pointer and the name; it reaches half a thumb past each end of the line drawn. -->
+          <input
+            type="range"
+            [class]="slider.input"
+            min="0"
+            step="0.1"
+            [max]="duration()"
+            [value]="time()"
+            [attr.aria-label]="labels.position"
+            [attr.aria-valuetext]="position()"
+            (input)="seek($event)"
+            (pointermove)="point($event)"
+            (pointerleave)="pointed.set(null)"
+          />
+          <span [class]="slider.track">
+            <span
+              class="absolute inset-0 origin-left bg-fg/30"
+              [style.scale]="buffered() + ' 1'"
+            ></span>
+            <span
+              class="absolute inset-0 origin-left bg-brand forced-colors:bg-[Highlight]"
+              [style.scale]="played() + ' 1'"
+            ></span>
+          </span>
+          <span [class]="slider.thumb" [style.left.%]="played() * 100"></span>
+          @if (pointed(); as at) {
+            <span
+              class="pointer-events-none absolute bottom-full -translate-x-1/2 rounded-xs bg-surface-raised px-1.5 text-xs/5 text-fg tabular-nums"
+              aria-hidden="true"
+              [style.left.%]="at.place * 100"
+              >{{ at.text }}</span
+            >
+          }
+        </div>
+        <!-- The line above says it to a screen reader. -->
+        <span
+          class="px-1.5 text-data whitespace-nowrap text-fg tabular-nums @max-[30rem]:me-auto"
+          aria-hidden="true"
+          >{{ clock() }}
+          <span class="text-fg-muted @max-[19rem]:hidden">/ {{ length() }}</span></span
+        >
+        @if (audible()) {
+          <button
+            uiBtn
+            type="button"
+            variant="ghost"
+            class="size-10 px-0 text-fg @max-[30rem]:size-[min(2.5rem,15cqw)]"
+            [attr.aria-label]="muted() ? labels.unmute : labels.mute"
+            (click)="toggleSound()"
+          >
+            <ng-icon
+              size="1.125rem"
+              [svg]="!level() ? icons.muted : level() < 50 ? icons.low : icons.sound"
+            />
+          </button>
+          @if (adjustable()) {
+            <div
+              class="group/line relative ms-1 me-2 h-10 w-16 @max-[30rem]:w-auto @max-[30rem]:max-w-12 @max-[30rem]:grow @max-[30rem]:basis-[10cqw]"
+            >
+              <input
+                #volumeSlider
+                type="range"
+                [class]="slider.input"
+                min="0"
+                max="100"
+                step="5"
+                [value]="level()"
+                [attr.aria-label]="labels.volume"
+                (input)="setVolume($event)"
+              />
+              <span [class]="slider.track">
+                <span
+                  class="absolute inset-0 origin-left bg-fg forced-colors:bg-[Highlight]"
+                  [style.scale]="level() / 100 + ' 1'"
+                ></span>
+              </span>
+              <span [class]="slider.thumb" [style.left.%]="level()"></span>
+            </div>
+          }
+        }
+        @if (expandable()) {
+          <button
+            uiBtn
+            type="button"
+            variant="ghost"
+            class="size-10 px-0 text-fg @max-[30rem]:size-[min(2.5rem,15cqw)]"
+            [attr.aria-label]="full() ? labels.reduce : labels.expand"
+            (click)="toggleFull()"
+          >
+            <ng-icon size="1.125rem" [svg]="full() ? icons.reduce : icons.expand" />
+          </button>
+        }
+      </div>
+    </div>
+  }
+}
+<!-- The edge: a hairline that is clear on a dark page and dark on a light one, and the light of the tiles beside the pointer. -->
+<span
+  class="pointer-events-none absolute inset-0 rounded-[inherit] border-border inset-ring inset-ring-fg/15 after:absolute after:inset-0 after:edge-light after:rounded-[inherit] in-data-[contrast=more]:border in-[:fullscreen]:hidden forced-colors:border light:inset-ring-surface/15"
+></span>

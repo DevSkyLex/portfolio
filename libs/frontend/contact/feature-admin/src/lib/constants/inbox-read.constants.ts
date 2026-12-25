@@ -9,3 +9,14 @@
  * @type {number}
  */
 export const INBOX_READ_DELAY_MS = 1000 as const;
+
+/**
+ * Constant REPLIES_READ_DELAY_MS
+ *
+ * @description
+ * Time a message stays on screen before its replies are asked for, in milliseconds. A key held down passes over a
+ * page of messages in a second, more requests than the API takes from one address (20 per second).
+ *
+ * @type {number}
+ */
+export const REPLIES_READ_DELAY_MS = 150 as const;

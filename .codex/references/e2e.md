@@ -13,8 +13,8 @@ Rule: [e2e](../rules/e2e.md). The authoritative runner contract is
 - `npx nx e2e web-e2e` builds web through its task dependency. Its projects are `chromium`, `firefox`,
   `webkit` and `Mobile Chrome`. No service runs in this suite: administration stays on login and
   contact validation is client-side.
-- Set `E2E_PORT` to an available dedicated port (default 4200; integer 1–65535) and `CI=true` to
-  reject server reuse. Never stop an unrelated developer server. `BASE_URL` explicitly selects an
+- Set `E2E_PORT` to an available dedicated port (default 4200; integer 1–65534) whose next one is free too
+  (the customised owner of `owner-*.spec.ts`, D61), and `CI=true` to reject server reuse. Never stop an unrelated developer server. `BASE_URL` explicitly selects an
   existing endpoint and disables the local preview server.
 - `npx nx run web-e2e:e2e-stack` builds and runs a disposable Compose project, seeds content and
   creates an ephemeral administrator. It exercises credential/TOTP login, refresh, editor navigation,
@@ -33,8 +33,8 @@ CI runs both built-site and isolated-stack acceptance with the same Nx targets.
 
 ## Writing specs
 
-- Locate by role and accessible name, then section ids (`#projects`, `#journey`, `#skills`, `#contact`);
-  never by class. Check French at `/`, English at `/en/`, document language and titles.
+- Locate by role and accessible name, then section ids (`#projects`, `#skills`, `#about`, `#journey`, `#faq`,
+  `#contact`); never by class. Check French at `/`, English at `/en/`, document language and titles.
 - Keep Axe WCAG 2 A/AA checks, failing serious/critical violations without excluding real controls.
 - Interact with the contact section after it is visible and hydrated. Public startup probes block the
   snapshot chunk and verify transferred state avoids its browser request; blocking the main bundle

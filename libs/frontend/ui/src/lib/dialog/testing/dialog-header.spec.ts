@@ -76,17 +76,15 @@ describe('DialogHeaderDirective', () => {
     for (const name of [
       '-mx-(--dialog-inset)',
       '-mt-(--dialog-inset)',
-      'min-h-13',
-      'border-b',
-      'border-border',
       'px-[max(--spacing(4),var(--dialog-inset))]',
+      'pt-[max(--spacing(4),var(--dialog-inset))]',
       'pr-14',
       'text-left',
     ]) {
       expect(header?.classList).toContain(name);
     }
-    // The bar keeps the panel's own surface: no fill of its own.
-    expect(header?.className).not.toMatch(/\bbg-/);
+    // The bar keeps the panel's own surface: no fill and no line of its own.
+    expect(header?.className).not.toMatch(/\b(bg|border)-/);
     expect(header?.classList).not.toContain('pr-8');
 
     const title: Element | null | undefined = header?.querySelector('[data-slot="dialog-title"]');
@@ -97,8 +95,6 @@ describe('DialogHeaderDirective', () => {
     const close: HTMLElement | null | undefined = panel?.querySelector(
       ':scope > [data-slot="dialog-close"]',
     );
-    expect(close?.className).toContain(
-      '[:has([data-slot=dialog-header][data-variant=bar])>&]:top-2',
-    );
+    expect(close?.classList).toContain('top-4.5');
   });
 });

@@ -27,9 +27,6 @@ import { RenderIdService } from '@internal/ui/lib/render-id/render-id.service';
 /** Scale of the bars: each row to 100 % (`share`) or every row against the largest total. */
 export type StackedBarsScale = 'share' | 'absolute';
 
-/** Height of the bars: a thin 8 px rule, or a tall 32 px bar printing each part's share. */
-export type StackedBarsSize = 'thin' | 'tall';
-
 /** A part as drawn. */
 interface Part {
   readonly flat: number;
@@ -37,7 +34,6 @@ interface Part {
   readonly segment: StackedBarSegment;
   readonly width: number;
   readonly share: string;
-  readonly printed: boolean;
   readonly classes: string;
 }
 
@@ -47,9 +43,6 @@ interface Bar {
   readonly parts: readonly Part[];
 }
 
-/** Widest part printing its share inside a tall bar, in percent of the track. */
-const PRINT_MIN: number = 14;
-
 /**
  * Component StackedBarsComponent
  * @class StackedBarsComponent
@@ -58,8 +51,7 @@ const PRINT_MIN: number = 14;
  * Wholes split into named parts, in the legend's fixed order and tones: a 2 px surface gap between the
  * parts, 4 px rounded ends, the name and formatted total above each bar, a legend of names, and a
  * readout under the bars naming the hovered or focused part with its amount and share (arrows walk the
- * parts on the focused group). `tall` prints each share inside its part when it fits, for one whole
- * read at a glance; `absolute` compares totals across rows. The values stay in a table view.
+ * parts on the focused group). `absolute` compares totals across rows. The values stay in a table view.
  */
 @Component({
   selector: 'ui-stacked-bars',
@@ -75,7 +67,7 @@ const PRINT_MIN: number = 14;
     } @else {
       @if (legend().length > 1) {
         <ul
-          class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px]/4 text-fg-muted"
+          class="mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]/5 text-fg-muted"
           data-slot="chart-legend"
         >
           @for (entry of swatches(); track entry.key) {
@@ -87,7 +79,7 @@ const PRINT_MIN: number = 14;
         </ul>
       }
       <div
-        class="flex flex-col gap-3 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+        class="flex flex-col gap-5 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
         tabindex="0"
         role="group"
         [attr.aria-label]="label()"
@@ -98,37 +90,28 @@ const PRINT_MIN: number = 14;
         (keydown)="keyPressed($event)"
       >
         @for (bar of bars(); track bar.row.key) {
-          <div class="flex flex-col gap-1.5">
-            @if (bars().length > 1 || size() === 'thin') {
-              <div
-                class="flex items-baseline justify-between gap-4 text-[13px]/5"
-                aria-hidden="true"
-              >
-                <span class="min-w-0 truncate text-fg" [title]="bar.row.label">{{
-                  bar.row.label
-                }}</span>
-                <span class="shrink-0 text-fg-muted tabular-nums">{{ bar.row.display }}</span>
-              </div>
-            }
-            <span [class]="trackClasses()" aria-hidden="true">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-baseline justify-between gap-4 text-sm/5" aria-hidden="true">
+              <span class="min-w-0 truncate text-fg" [title]="bar.row.label">{{
+                bar.row.label
+              }}</span>
+              <span class="shrink-0 text-fg-muted tabular-nums">{{ bar.row.display }}</span>
+            </div>
+            <span class="flex h-2 gap-0.5" data-slot="stacked-bars-track" aria-hidden="true">
               @for (part of bar.parts; track part.entry.key) {
                 @if (part.width > 0) {
                   <span
                     [class]="part.classes"
                     [style.width.%]="part.width"
                     (pointerenter)="pointerEntered(part.flat)"
-                  >
-                    @if (part.printed) {
-                      {{ part.share }}
-                    }
-                  </span>
+                  ></span>
                 }
               }
             </span>
           </div>
         }
       </div>
-      <p class="mt-3 min-h-4 text-[12px]/4 text-fg-muted" aria-live="polite">
+      <p class="mt-4 min-h-5 text-[0.8125rem]/5 text-fg-muted" aria-live="polite">
         @if (activePart(); as current) {
           <span class="font-medium text-fg tabular-nums">{{ current.segment.display }}</span>
           {{ current.entry.label }} · {{ current.share }}
@@ -204,9 +187,6 @@ export class StackedBarsComponent {
   /** Scale of the bars. */
   public readonly scale: InputSignal<StackedBarsScale> = input<StackedBarsScale>('share');
 
-  /** Height of the bars. */
-  public readonly size: InputSignal<StackedBarsSize> = input<StackedBarsSize>('thin');
-
   /** Dims the bars while newer values load, without moving them. */
   public readonly stale: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
     false,
@@ -252,16 +232,11 @@ export class StackedBarsComponent {
     ),
   );
 
-  protected readonly trackClasses: Signal<string> = computed<string>((): string =>
-    cn('flex gap-0.5', this.size() === 'tall' ? 'h-8' : 'h-2'),
-  );
-
   protected readonly bars: Signal<readonly Bar[]> = computed<readonly Bar[]>((): readonly Bar[] => {
     const rows: readonly StackedBarRow[] = this.rows();
     const totals: number[] = rows.map((row: StackedBarRow): number => this.total(row));
     const largest: number = Math.max(0, ...totals);
     const active: number | null = this.active();
-    const tall: boolean = this.size() === 'tall';
     let flat: number = 0;
     return rows.map((row: StackedBarRow, index: number): Bar => {
       const total: number = totals[index] ?? 0;
@@ -280,9 +255,8 @@ export class StackedBarsComponent {
           segment,
           width,
           share: this.percent.format(total > 0 ? value / total : 0),
-          printed: tall && width >= PRINT_MIN,
           classes: cn(
-            'flex min-w-0.5 items-center justify-center overflow-hidden rounded-xs text-[12px]/4 font-medium whitespace-nowrap text-on-fill tabular-nums transition-opacity duration-(--dur-pop) motion-reduce:transition-none',
+            'min-w-0.5 rounded-xs transition-opacity duration-(--dur-pop) motion-reduce:transition-none',
             CHART_TONE_FILLS[entry.tone],
             active !== null && active !== own && 'opacity-40',
           ),

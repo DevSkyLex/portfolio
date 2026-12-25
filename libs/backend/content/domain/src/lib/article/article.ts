@@ -2,6 +2,7 @@ import { DomainError, InvalidValueError } from '@internal/content-domain/lib/err
 import {
   type Locale,
   LocalizedText,
+  type LocalizedTextProps,
 } from '@internal/content-domain/lib/values/localized-text/localized-text';
 import { Slug } from '@internal/content-domain/lib/values/slug/slug';
 import type { ArticleDocument } from '@internal/content-domain/lib/values/article-document/article-document';
@@ -72,14 +73,14 @@ export interface LocalizedArticleBody {
 }
 
 /**
- * Interface ArticleCover
- * @interface ArticleCover
+ * Interface ArticleCoverImage
+ * @interface ArticleCoverImage
  *
  * @description
- * Cover image shown at the top of the article and on the home cards (D40): an uploaded media and its
- * alternative text, which a draft may still lack in either language.
+ * One picture of a cover: an uploaded media and its alternative text, which a draft may still lack in
+ * either language.
  */
-export interface ArticleCover {
+export interface ArticleCoverImage {
   // #region Properties
   /**
    * Property media
@@ -98,6 +99,28 @@ export interface ArticleCover {
    * Alternative text per language; blank or absent text is reported by `missingFor`.
    */
   readonly alt: { readonly fr: string; readonly en?: string | undefined };
+  // #endregion
+}
+
+/**
+ * Interface ArticleCover
+ * @interface ArticleCover
+ *
+ * @description
+ * Cover image shown at the top of the article and on the home cards (D40), with the optional phone
+ * capture shown in front of a landscape cover on a card of the whole column (home page) and in the header
+ * of the article.
+ */
+export interface ArticleCover extends ArticleCoverImage {
+  // #region Properties
+  /**
+   * Property phone
+   * @readonly
+   *
+   * @description
+   * Phone capture, absent or `null` when there is none.
+   */
+  readonly phone?: ArticleCoverImage | null | undefined;
   // #endregion
 }
 
@@ -308,6 +331,22 @@ export type ArticleRevision = Pick<
 };
 
 /**
+ * Constant ARTICLE_TITLE_LIMIT
+ *
+ * @description
+ * Longest title of a publication per language; mirrors the text limit of the contract (D10).
+ */
+export const ARTICLE_TITLE_LIMIT: number = 4000;
+
+/**
+ * Constant COPY_SUFFIX
+ *
+ * @description
+ * Text that ends the title of a copy, per language.
+ */
+const COPY_SUFFIX: Readonly<Record<Locale, string>> = { fr: ' (copie)', en: ' (copy)' };
+
+/**
  * Constant TECH_KEY
  *
  * @description
@@ -380,11 +419,61 @@ export class Article {
   }
 
   /**
+   * Method compare
+   * @static
+   *
+   * @description
+   * Display order: position, then identifier for equal positions.
+   *
+   * @param {Article} a - First publication.
+   * @param {Article} b - Second publication.
+   * @returns {number} Sort order.
+   */
+  public static compare(a: Article, b: Article): number {
+    return a.position - b.position || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  }
+
+  /**
+   * Method reorder
+   * @static
+   *
+   * @description
+   * Applies a new order. `ids` must be a permutation of every publication, projects and articles,
+   * drafts included, so that a client with a stale list cannot drop one.
+   *
+   * @param {readonly Article[]} articles - Every stored publication.
+   * @param {readonly string[]} ids - Every identifier, in the wanted order.
+   * @throws {DomainError} `content.article-order-invalid` when `ids` is not a permutation.
+   * @returns {Article[]} Publications whose position changed.
+   */
+  public static reorder(articles: readonly Article[], ids: readonly string[]): Article[] {
+    const byId: Map<string, Article> = new Map(
+      articles.map((article: Article): [string, Article] => [article.id, article]),
+    );
+    const ordered: Article[] = [...new Set(ids)].flatMap((id: string): Article[] => {
+      const article: Article | undefined = byId.get(id);
+      return article === undefined ? [] : [article];
+    });
+    if (ids.length !== articles.length || ordered.length !== articles.length) {
+      throw new DomainError(
+        'content.article-order-invalid',
+        'The order must list every project and article exactly once.',
+        ['ids'],
+      );
+    }
+    return ordered.filter((article: Article, position: number): boolean => {
+      if (article.position === position) return false;
+      article.moveTo(position);
+      return true;
+    });
+  }
+
+  /**
    * Method rehydrate
    * @method rehydrate
    *
    * @description
-   * Rebuilds persisted state and rejects invalid positions, versions, HTTPS URL strings containing no whitespace, duplicate tech keys or a cover without media.
+   * Rebuilds persisted state and rejects invalid positions, versions, HTTPS URL strings containing no whitespace, duplicate tech keys or a cover or phone capture without media.
    * The returned aggregate copies the technology list to avoid retaining its mutable input array.
    *
    * @param {ArticleProps} props - Persisted project state.
@@ -425,6 +514,9 @@ export class Article {
     }
     if (props.cover !== null && props.cover.media.trim() === '') {
       throw new InvalidValueError('cover', 'a media identifier is expected');
+    }
+    if (props.cover?.phone != null && props.cover.phone.media.trim() === '') {
+      throw new InvalidValueError('cover.phone', 'a media identifier is expected');
     }
     return new Article({ ...props, kind, taxonomy, techs: [...props.techs] });
   }
@@ -535,9 +627,10 @@ export class Article {
    * @description
    * Lists, per supplied locale, the paths still to fill in before publication: the short fields
    * (`title.en`…), `article.<locale>` when that document is absent or empty,
-   * `article.<locale>.figures` when one of its figures lacks alternative text and
-   * `cover.alt.<locale>` when a cover lacks it. The search texts are optional and never listed; the
-   * period has no text and is always set (D46).
+   * `article.<locale>.figures` when one of its figures lacks alternative text,
+   * `article.<locale>.diagrams` when one of its architecture diagrams is broken or lacks a description and
+   * `cover.alt.<locale>` or `cover.phone.alt.<locale>` when a cover or its phone capture lacks it.
+   * The search texts are optional and never listed; the period has no text and is always set (D46).
    *
    * @param {readonly Locale[]} locales - Locales required by the publishing site.
    * @returns {string[]} Missing field paths, empty when all required content is present.
@@ -577,9 +670,16 @@ export class Article {
       if (document !== undefined && document.figuresMissingAlt().length > 0) {
         missing.push(`article.${locale}.figures`);
       }
+      if (document?.hasIncompleteDiagram()) {
+        missing.push(`article.${locale}.diagrams`);
+      }
       const cover: ArticleCover | null = this.props.cover;
       if (cover !== null && (cover.alt[locale] ?? '').trim() === '') {
         missing.push(`cover.alt.${locale}`);
+      }
+      const phone: ArticleCoverImage | null = cover?.phone ?? null;
+      if (phone !== null && (phone.alt[locale] ?? '').trim() === '') {
+        missing.push(`cover.phone.alt.${locale}`);
       }
     }
     return missing;
@@ -590,12 +690,22 @@ export class Article {
    * @method coverMedia
    *
    * @description
-   * Media shown as the cover, which must be an image (D57).
+   * Media shown as the cover and its phone capture, which must be images (D57), by field path
+   * (`cover`, `cover.phone`).
    *
-   * @returns {string | null} Cover media identifier, or `null` without a cover.
+   * @returns {ReadonlyMap<string, string>} Media identifiers, empty without a cover.
    */
-  public coverMedia(): string | null {
-    return this.props.cover?.media ?? null;
+  public coverMedia(): ReadonlyMap<string, string> {
+    const { cover } = this.props;
+    const media: Map<string, string> = new Map<string, string>();
+    if (cover === null) {
+      return media;
+    }
+    media.set('cover', cover.media);
+    if (cover.phone != null) {
+      media.set('cover.phone', cover.phone.media);
+    }
+    return media;
   }
 
   /**
@@ -603,16 +713,16 @@ export class Article {
    * @method mediaIds
    *
    * @description
-   * Lists the media the project references, without duplicates: the cover first, then the figures of
-   * the French and English documents.
+   * Lists the media the project references, without duplicates: the cover first, then its phone capture
+   * and the figures of the French and English documents.
    *
    * @returns {string[]} Referenced media identifiers.
    */
   public mediaIds(): string[] {
-    const { article, cover } = this.props;
+    const { article } = this.props;
     return [
       ...new Set([
-        ...(cover === null ? [] : [cover.media]),
+        ...this.coverMedia().values(),
         ...article.fr.mediaIds(),
         ...(article.en?.mediaIds() ?? []),
       ]),
@@ -685,6 +795,62 @@ export class Article {
       }
     }
     this.props = next.props;
+  }
+
+  /**
+   * Method copyTitle
+   * @method copyTitle
+   *
+   * @description
+   * Title of a copy: this one followed by « (copie) » and " (copy)", cut so that the whole stays within
+   * `ARTICLE_TITLE_LIMIT`. A missing English title stays missing.
+   *
+   * @returns {LocalizedText} Title of the copy.
+   */
+  public copyTitle(): LocalizedText {
+    const { fr, en }: LocalizedTextProps = this.props.title.toProps();
+    const copied = (title: string, locale: Locale): string =>
+      title
+        .slice(0, ARTICLE_TITLE_LIMIT - COPY_SUFFIX[locale].length)
+        // The cut may fall in the middle of a surrogate pair.
+        .replace(/[\uD800-\uDBFF]$/, '')
+        .trimEnd() + COPY_SUFFIX[locale];
+    return LocalizedText.of(
+      'title',
+      en === undefined ? { fr: copied(fr, 'fr') } : { fr: copied(fr, 'fr'), en: copied(en, 'en') },
+    );
+  }
+
+  /**
+   * Method duplicate
+   * @method duplicate
+   *
+   * @description
+   * Starts a draft of the same collection with the same content, cover, taxonomy, technologies and
+   * search texts, under the title of a copy; it is not featured.
+   *
+   * @param {Pick<ArticleProps, 'id' | 'slug' | 'position'>} identity - Identifier, slug and position of the copy.
+   * @returns {Article} New draft at version 1.
+   */
+  public duplicate(identity: Pick<ArticleProps, 'id' | 'slug' | 'position'>): Article {
+    return Article.create(
+      { ...identity, kind: this.kind },
+      { ...this.props, title: this.copyTitle(), featured: false },
+    );
+  }
+
+  /**
+   * Method moveTo
+   * @method moveTo
+   *
+   * @description
+   * Sets the display position; the version does not change, so an open editor is not invalidated.
+   *
+   * @param {number} position - New position, from 0.
+   * @returns {void} Completes after replacing the position.
+   */
+  public moveTo(position: number): void {
+    this.props = Article.rehydrate({ ...this.props, position }).props;
   }
 
   /**

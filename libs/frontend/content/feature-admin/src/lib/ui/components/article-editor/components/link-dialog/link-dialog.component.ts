@@ -16,7 +16,7 @@ import {
   DialogTitleDirective,
   FieldComponent,
   InputDirective,
-  KbdHintComponent,
+  KbdDirective,
 } from '@vfortin/ui';
 import type { LinkDialogData } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/link-dialog-data.interface';
 import type { LinkDialogResult } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/link-dialog-result.type';
@@ -42,7 +42,7 @@ import { isArticleHref } from '@internal/content-web-feature-admin/lib/ui/compon
     FieldComponent,
     FormField,
     InputDirective,
-    KbdHintComponent,
+    KbdDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
@@ -79,7 +79,7 @@ export class LinkDialogComponent {
    * @readonly
    *
    * @description
-   * Key cap of Escape in the footer hint, as the admin's keyboard names it.
+   * Key cap of Escape in the cancelling button, as the admin's keyboard names it.
    *
    * @type {string}
    */

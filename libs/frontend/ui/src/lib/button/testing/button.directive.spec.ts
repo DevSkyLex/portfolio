@@ -22,37 +22,37 @@ describe('ButtonDirective', () => {
     const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
     await fixture.whenStable();
     const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
-    expect(button.className).toContain('hover:border-border-hover');
+    expect(button.className).toContain('hover:bg-surface-hover');
     expect(button.className).toContain('h-9');
     expect(button.className).toContain('w-full');
     expect(button.getAttribute('data-slot')).toBe('button');
   });
 
-  it('takes the radius of its height and keeps the narrow ghost padding off the xs size', () => {
+  it('is fully rounded at every size, a ghost one narrower from the small size up', () => {
     const classes = (
       size: 'xs' | 'sm' | 'lg',
       variant: 'ghost' | 'primary' = 'primary',
     ): string[] => buttonVariants({ size, variant }).split(' ');
-    expect(classes('sm')).toEqual(expect.arrayContaining(['h-9', 'rounded-md']));
-    expect(classes('xs')).toEqual(expect.arrayContaining(['h-7', 'rounded-sm', 'px-2.5']));
-    expect(classes('lg')).toEqual(expect.arrayContaining(['h-14', 'rounded-lg']));
-    expect(classes('xs', 'ghost')).not.toContain('px-3');
+    expect(classes('sm')).toEqual(expect.arrayContaining(['h-9', 'rounded-full']));
+    expect(classes('xs')).toEqual(expect.arrayContaining(['h-7', 'rounded-full', 'px-3']));
+    expect(classes('lg')).toEqual(expect.arrayContaining(['h-12', 'rounded-full']));
+    expect(classes('xs', 'ghost').filter((name) => name === 'px-3')).toHaveLength(1);
     expect(classes('sm', 'ghost')).toContain('px-3');
   });
 
-  it('offers square icon sizes on the small-control radius', () => {
+  it('offers round icon sizes', () => {
     expect(buttonVariants({ size: 'icon-xs', variant: 'ghost' }).split(' ')).toEqual(
-      expect.arrayContaining(['size-7', 'rounded-sm', 'px-0']),
+      expect.arrayContaining(['size-7', 'rounded-full', 'px-0']),
     );
     expect(buttonVariants({ size: 'icon-sm', variant: 'ghost' }).split(' ')).toEqual(
-      expect.arrayContaining(['size-8', 'rounded-sm', 'px-0']),
+      expect.arrayContaining(['size-8', 'rounded-full', 'px-0']),
     );
     expect(buttonVariants({ size: 'icon-sm', variant: 'ghost' })).not.toContain('px-3');
   });
 
   it('keeps the medium weight when a caller resizes the text, and a quiet disabled fill', () => {
     const classes: string[] = buttonVariants({ size: 'xs', variant: 'primary' }).split(' ');
-    expect(classes).toEqual(expect.arrayContaining(['font-medium', 'text-[13px]']));
+    expect(classes).toEqual(expect.arrayContaining(['font-medium', 'text-[0.8125rem]']));
     expect(classes).toEqual(
       expect.arrayContaining(['disabled:bg-fill-disabled', 'aria-disabled:bg-fill-disabled']),
     );
@@ -130,6 +130,17 @@ describe('ButtonDirective', () => {
       button.dispatchEvent(new MouseEvent('pointerdown', { clientX: 40, clientY: 30 }));
       expect(animate).not.toHaveBeenCalled();
       expect(button.style.getPropertyValue('--rx')).toBe('');
+    });
+
+    it('stays still on an aria-disabled button, which looks like a disabled one', async () => {
+      const { button, animate } = await render();
+      button.setAttribute('aria-disabled', 'true');
+      button.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      expect(animate).not.toHaveBeenCalled();
+      for (const look of ['pointer-events-none', 'opacity-50']) {
+        expect(button.classList).toContain(`disabled:${look}`);
+        expect(button.classList).toContain(`aria-disabled:${look}`);
+      }
     });
 
     it('runs when motion is allowed', async () => {

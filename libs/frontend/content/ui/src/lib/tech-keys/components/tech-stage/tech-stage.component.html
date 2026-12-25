@@ -1,0 +1,67 @@
+<div
+  #room
+  class="room relative isolate flex flex-col @max-[48rem]/stage:min-h-(--room)"
+  [class.cursor-pointer]="over()"
+>
+  <!-- The room: a dark screen set in the page of the light theme. -->
+  <div
+    class="walls pointer-events-none absolute inset-0 -z-1 overflow-clip bg-surface light:inset-x-3 light:rounded-[28px] light:@max-[48rem]/stage:inset-x-2 light:@max-[48rem]/stage:rounded-[24px]"
+    aria-hidden="true"
+  >
+    <!-- Flat gradients: the audits of contrast ignore a mask, and would read a plain colour behind the words. -->
+    <div class="lights absolute bottom-0 print:hidden">
+      <i
+        class="absolute h-215 w-[max(1500px,116cqw)] -translate-1/2 bg-[image:linear-gradient(var(--tint),var(--tint))] mask-[radial-gradient(closest-side,var(--falloff))] opacity-80 [--tint:color-mix(in_srgb,var(--light)_80%,var(--surface))] @max-[48rem]/stage:h-225 @max-[48rem]/stage:w-[250cqw]"
+      ></i>
+      <i
+        class="absolute h-82.5 w-[max(760px,58cqw)] -translate-1/2 bg-[image:linear-gradient(var(--light),var(--light))] mask-[radial-gradient(closest-side,var(--falloff))] opacity-62 @max-[48rem]/stage:h-105 @max-[48rem]/stage:w-[150cqw]"
+      ></i>
+    </div>
+  </div>
+
+  <div
+    #words
+    class="z-1 wrap flex min-h-(--room) flex-col items-start justify-center pt-2 pb-6 @max-[75rem]/stage:pb-18 @max-[62.5rem]/stage:justify-start @max-[62.5rem]/stage:pt-14 @max-[62.5rem]/stage:pb-8 @max-[48rem]/stage:relative @max-[48rem]/stage:min-h-0 @max-[48rem]/stage:pt-7 @max-[48rem]/stage:pb-0"
+  >
+    <ng-content />
+  </div>
+
+  <!-- The list beside it names the technologies: the pad is a drawing. -->
+  <div
+    #view
+    class="view pointer-events-none absolute inset-0 overflow-clip @max-[48rem]/stage:relative @max-[48rem]/stage:mt-1 @max-[48rem]/stage:shrink-0 @max-[48rem]/stage:grow @max-[48rem]/stage:basis-78 print:hidden light:inset-x-3 light:rounded-[28px] light:@max-[48rem]/stage:inset-x-0 light:@max-[48rem]/stage:mx-2 light:@max-[48rem]/stage:rounded-b-[24px]"
+    aria-hidden="true"
+  >
+    <div class="pad absolute inset-0 opacity-0" [class.opacity-100]="drawn()">
+      <i
+        class="pool absolute bottom-0 h-208 w-400 -translate-x-1/2 translate-y-1/2 opacity-(--power)"
+        [style.left.px]="place().foot"
+        [style.scale]="place().unit / 210"
+      ></i>
+      <canvas #canvas class="absolute block"></canvas>
+    </div>
+    <!-- The logos the pad prints, already in the page: their catalogue is too heavy for a first screen. -->
+    <div #logos hidden>
+      @for (key of keys(); track $index) {
+        @if (key.tech; as tech) {
+          <content-tech-icon [attr.data-tech]="tech" [tech]="tech" />
+        }
+      }
+    </div>
+  </div>
+
+  <!--
+    On the axis of the window, over the pad, and in sight when the room is taller than the window. Not in a very low
+    one, a phone on its side, where it would cover the words.
+  -->
+  <div
+    class="pointer-events-none absolute inset-0 z-1 flex flex-col items-center justify-end pb-3 *:pointer-events-auto print:hidden [@media(min-height:620px)]:*:sticky [@media(min-height:620px)]:*:bottom-3"
+  >
+    <ng-content select="[contentTechStageFoot]" />
+  </div>
+
+  <div
+    class="edge pointer-events-none absolute inset-x-0 bottom-0 h-px print:hidden light:hidden"
+    aria-hidden="true"
+  ></div>
+</div>

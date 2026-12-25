@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   type DestroyRef,
+  type OnDestroy,
   computed,
   inject,
   signal,
@@ -23,7 +24,8 @@ import { DIALOG_PANEL } from '@internal/ui/lib/dialog/tokens/dialog-panel/dialog
  *
  * @description
  * Styles the CDK modal container, provides its close control and tracks title and description
- * relationships for assistive technology.
+ * relationships for assistive technology. Closing gives the focus back without moving the page, which CDK would scroll
+ * to the element: Safari leaves the focus on the section around a pressed button, sometimes far above it.
  */
 @Component({
   selector: 'ui-dialog-container',
@@ -50,7 +52,7 @@ import { DIALOG_PANEL } from '@internal/ui/lib/dialog/tokens/dialog-panel/dialog
     '[attr.aria-describedby]': 'describedBy()',
   },
 })
-export class DialogContainerComponent extends CdkDialogContainer {
+export class DialogContainerComponent extends CdkDialogContainer implements OnDestroy {
   // #region Properties
   /**
    * Property panel
@@ -62,6 +64,17 @@ export class DialogContainerComponent extends CdkDialogContainer {
    * @type {DialogPanel}
    */
   protected readonly panel: DialogPanel = inject<DialogPanel>(DIALOG_PANEL);
+
+  /**
+   * Property previous
+   * @readonly
+   *
+   * @description
+   * Element that has the focus when the panel opens.
+   *
+   * @type {Element | null}
+   */
+  private readonly previous: Element | null = this._document.activeElement;
 
   /**
    * Property icons
@@ -79,15 +92,14 @@ export class DialogContainerComponent extends CdkDialogContainer {
    * @readonly
    *
    * @description
-   * Ghost button variant positioned in the panel's upper-right corner; above a header bar
-   * (`uiDialogHeader variant="bar"`, `min-h-13`) it moves to `top-2`, the centre of the bar's first
-   * line.
+   * Ghost button in the panel's upper-right corner, centred on the first line of the title; its icon ends
+   * where the content of the panel ends. On a touch screen it grows to 40 px around the same centre.
    *
    * @type {string}
    */
   protected readonly closeClasses: string = cn(
     buttonVariants({ variant: 'ghost', size: 'sm' }),
-    'absolute top-3 right-3 w-9 px-0 [:has([data-slot=dialog-header][data-variant=bar])>&]:top-2',
+    'absolute top-4.5 right-3.5 w-9 px-0 pointer-coarse:top-4 pointer-coarse:right-3 pointer-coarse:size-10',
   );
 
   /**
@@ -153,6 +165,33 @@ export class DialogContainerComponent extends CdkDialogContainer {
   );
   // #endregion
 
+  // #region Lifecycle
+  /**
+   * Method ngOnDestroy
+   * @method ngOnDestroy
+   *
+   * @description
+   * Gives the focus back, unless something else has taken it meanwhile.
+   */
+  public override ngOnDestroy(): void {
+    super.ngOnDestroy();
+    const active: Element | null = this._document.activeElement;
+    const { restoreFocus }: DialogPanel = this.panel;
+    if (
+      restoreFocus === false ||
+      (active && active !== this._document.body && !this._elementRef.nativeElement.contains(active))
+    )
+      return;
+    const target: Element | null =
+      typeof restoreFocus === 'string'
+        ? this._document.querySelector(restoreFocus)
+        : restoreFocus === true
+          ? this.previous
+          : restoreFocus;
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+  }
+  // #endregion
+
   // #region Methods
   /**
    * Method registerTitle
@@ -195,7 +234,7 @@ export class DialogContainerComponent extends CdkDialogContainer {
    * @method dismiss
    *
    * @description
-   * Closes the dialog with mouse-origin focus restoration after the built-in close button is used.
+   * Closes the dialog after the built-in close button is used.
    *
    * @returns {void} Completes after requesting closure of the dialog.
    */

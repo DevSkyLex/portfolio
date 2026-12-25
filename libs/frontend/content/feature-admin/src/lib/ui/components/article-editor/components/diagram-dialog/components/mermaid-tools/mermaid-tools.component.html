@@ -1,0 +1,35 @@
+@let target = box();
+<p id="diagram-colours" class="min-w-0 text-sm/5 text-fg-muted">
+  @if (target) {
+    <ng-container i18n="@@admin.article.diagram.colour.of"
+      >Couleur de «&nbsp;<span class="font-medium text-fg">{{ target.name }}</span
+      >&nbsp;»</ng-container
+    >
+  } @else {
+    <ng-container i18n="@@admin.article.diagram.colour.none"
+      >Couleur d’une boîte&nbsp;: placez le curseur sur son nom</ng-container
+    >
+  }
+</p>
+<!-- The press of a button leaves the focus, and the keyboard of a phone, to the code. -->
+<div
+  class="-ms-2.5 flex flex-wrap gap-0.5"
+  role="group"
+  aria-labelledby="diagram-colours"
+  (mousedown)="$event.preventDefault()"
+>
+  @for (item of colours; track item.colour) {
+    <button
+      uiToggle
+      size="sm"
+      class="h-7 gap-1.5 rounded-full px-2.5 text-[0.8125rem] pointer-coarse:h-10 pointer-coarse:px-3.5 pointer-coarse:text-sm"
+      type="button"
+      [disabled]="!target"
+      [pressed]="target?.colour === item.colour"
+      (click)="paint(item.colour)"
+    >
+      <span class="size-2 shrink-0 rounded-full" aria-hidden="true" [class]="item.dot"></span>
+      {{ item.label }}
+    </button>
+  }
+</div>

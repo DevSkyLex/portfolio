@@ -9,8 +9,8 @@ import { getReadyUrl, workspaceRoot } from '@nx/devkit';
  * Optional dedicated preview port. Validate before constructing either the URL or server command.
  */
 const localPort: string = process.env['E2E_PORT'] ?? '4200';
-if (!/^[1-9]\d{0,4}$/.test(localPort) || Number(localPort) > 65_535) {
-  throw new Error('E2E_PORT must be an integer between 1 and 65535.');
+if (!/^[1-9]\d{0,4}$/.test(localPort) || Number(localPort) > 65_534) {
+  throw new Error('E2E_PORT must be an integer between 1 and 65534.');
 }
 
 /**
@@ -20,6 +20,14 @@ if (!/^[1-9]\d{0,4}$/.test(localPort) || Number(localPort) > 65_535) {
  * Shared readiness URL for the dedicated built-site server and browser context.
  */
 const localURL: string = getReadyUrl(`http://localhost:${localPort}`);
+
+/**
+ * Constant customisedURL
+ *
+ * @description
+ * The same built site whose owner changed every setting (D61), on the next port: `CUSTOMISED_URL` of the specs.
+ */
+const customisedURL: string = getReadyUrl(`http://localhost:${Number(localPort) + 1}`);
 
 /**
  * Constant baseURL
@@ -41,21 +49,19 @@ const storedRefusal: {
   origins: { origin: string; localStorage: { name: string; value: string }[] }[];
 } = {
   cookies: [],
-  origins: [
-    {
-      origin: new URL(baseURL).origin,
-      localStorage: [
-        {
-          name: 'cookie-consent',
-          value: JSON.stringify({
-            version: 1,
-            analytics: false,
-            decidedAt: new Date().toISOString(),
-          }),
-        },
-      ],
-    },
-  ],
+  origins: [baseURL, customisedURL].map((url: string) => ({
+    origin: new URL(url).origin,
+    localStorage: [
+      {
+        name: 'cookie-consent',
+        value: JSON.stringify({
+          version: 1,
+          analytics: false,
+          decidedAt: new Date().toISOString(),
+        }),
+      },
+    ],
+  })),
 };
 
 // Specs: src/*.spec.ts, one file per area; helpers in src/support (docs/workspace/testing.md).
@@ -77,18 +83,21 @@ export default defineConfig({
   // With BASE_URL (Compose stack, deployed preview) nothing is served locally.
   webServer: process.env['BASE_URL']
     ? []
-    : {
-        // Built SSR site (both languages), as in production but for its placeholder GA4
-        // measurement id (`web:build:e2e`, D48); an isolated content fixture replaces the content service.
-        // The admin stays on the login page and contact is tested client-side.
-        // web-e2e:e2e depends on web:e2e-site (apps/web-e2e/project.json).
-        command: `node apps/web-e2e/support/preview/serve-ssr.mjs dist/apps/web-e2e-site ${localPort}`,
-        url: localURL,
+    : // Built SSR site (both languages), as in production but for its placeholder GA4
+      // measurement id (`web:build:e2e`, D48); an isolated content fixture replaces the content service.
+      // The admin stays on the login page and contact is tested client-side.
+      // web-e2e:e2e depends on web:e2e-site (apps/web-e2e/project.json).
+      [
+        { url: localURL, options: localPort },
+        { url: customisedURL, options: `${Number(localPort) + 1} customised` },
+      ].map(({ url, options }: { url: string; options: string }) => ({
+        command: `node apps/web-e2e/support/preview/serve-ssr.mjs dist/apps/web-e2e-site ${options}`,
+        url,
         // A stale local server must not answer for CI.
         reuseExistingServer: !process.env['CI'],
         timeout: 30_000,
         cwd: workspaceRoot,
-      },
+      })),
   projects: [
     {
       name: 'chromium',

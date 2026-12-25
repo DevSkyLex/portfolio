@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -29,9 +30,12 @@ import {
   DropdownMenuSeparatorDirective,
   DropdownMenuTriggerDirective,
   EMPTY_IMPORTS,
-  SORTABLE_IMPORTS,
+  KeyComponent,
   SkeletonDirective,
+  SORTABLE_IMPORTS,
+  TileDirective,
   TooltipDirective,
+  bindPunctuation,
   type SortableMove,
 } from '@vfortin/ui';
 
@@ -40,7 +44,8 @@ import {
  * @class FaqListDataviewComponent
  *
  * @description
- * Questions of the FAQ in their public order: each row shows its question (the link to its editor)
+ * Questions of the FAQ in their public order, in one frame as the admin's tables: each row, at least
+ * 72 px high, shows its question (the link to its editor, which covers the row) on three lines at most
  * and the start of its answer, a grip that reorders the rows by dragging or with its arrow keys
  * (`uiSortableList`, kept focused after a keyboard move), and a row menu « Modifier », « Supprimer ».
  * Without questions, an empty state offers the creation. It renders and reports intents only; the
@@ -55,10 +60,12 @@ import {
     DropdownMenuSeparatorDirective,
     DropdownMenuTriggerDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     RouterLink,
     SORTABLE_IMPORTS,
     SkeletonDirective,
+    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -98,7 +105,8 @@ export class FaqListDataviewComponent {
    * @readonly
    *
    * @description
-   * Whether a write is running: the grips and « Supprimer » are disabled.
+   * Whether a write is running: the rows do not move and « Supprimer » is disabled. The grips only say so
+   * (`aria-disabled`), since a disabled button would drop the focus of a keyboard reorder.
    *
    * @type {InputSignalWithTransform<boolean, unknown>}
    */
@@ -130,6 +138,17 @@ export class FaqListDataviewComponent {
   public readonly deleteRequested: OutputEmitterRef<AdminFaqEntry> = output<AdminFaqEntry>();
 
   /**
+   * Property bind
+   * @readonly
+   *
+   * @description
+   * Keeps the French punctuation with its word: a wrapped title never starts a line with its question mark.
+   *
+   * @type {typeof bindPunctuation}
+   */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
+  /**
    * Property icons
    * @readonly
    *
@@ -149,6 +168,17 @@ export class FaqListDataviewComponent {
     more: lucideEllipsis,
     remove: lucideTrash2,
   } as const;
+
+  /**
+   * Property skeletonWidths
+   * @readonly
+   *
+   * @description
+   * Width of the placeholder in each loading row.
+   *
+   * @type {readonly string[]}
+   */
+  protected readonly skeletonWidths: readonly string[] = ['w-2/5', 'w-1/2', 'w-1/3'];
 
   /**
    * Property host
@@ -206,15 +236,33 @@ export class FaqListDataviewComponent {
   protected move(move: SortableMove): void {
     const entry: AdminFaqEntry | undefined = this.entries()[move.previousIndex];
     this.moved.emit(move);
-    if (!move.keyboard || !entry) return;
+    if (move.keyboard && entry) this.focusHandle(entry);
+  }
+
+  /**
+   * Method focusHandle
+   * @method focusHandle
+   *
+   * @description
+   * Focuses the grip of a question once the list is rendered: moving its row in the page drops the
+   * focus. The user's own move of the focus to another control stays.
+   *
+   * @param {AdminFaqEntry} entry - Question of the row.
+   */
+  public focusHandle(entry: AdminFaqEntry): void {
+    // A refusal may come after the page is left: the hook refuses a destroyed view with an error.
+    if (this.injector.get<DestroyRef>(DestroyRef).destroyed) return;
     afterNextRender(
       {
-        read: (): void =>
+        read: (): void => {
+          const { activeElement, body }: Document = this.host.ownerDocument;
+          if (activeElement && activeElement !== body) return;
           [...this.host.querySelectorAll<HTMLButtonElement>('button[data-entry-handle]')]
             .find(
               (button: HTMLButtonElement): boolean => button.dataset['entryHandle'] === entry.id,
             )
-            ?.focus(),
+            ?.focus();
+        },
       },
       { injector: this.injector },
     );
@@ -232,7 +280,7 @@ export class FaqListDataviewComponent {
    * @returns {string} Label naming the question in French.
    */
   protected actionsLabel(entry: AdminFaqEntry): string {
-    return $localize`:@@admin.faq.row.actions:Actions pour « ${entry.question.fr}:question: »`;
+    return $localize`:@@admin.faq.row.actions:Actions pour «\u00a0${entry.question.fr}:question:\u00a0»`;
   }
 
   /**
@@ -247,7 +295,7 @@ export class FaqListDataviewComponent {
    * @returns {string} Label naming the question in French.
    */
   protected moveLabel(entry: AdminFaqEntry): string {
-    return $localize`:@@admin.faq.row.move:Déplacer « ${entry.question.fr}:question: »`;
+    return $localize`:@@admin.faq.row.move:Déplacer «\u00a0${entry.question.fr}:question:\u00a0»`;
   }
   // #endregion
 }

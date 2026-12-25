@@ -3,6 +3,8 @@ import {
   type Signal,
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -32,7 +34,8 @@ import {
  *
  * @description
  * Renders the newest visible toast entries in a labelled region. Normal notices use polite status
- * announcements, errors use assertive alerts, and hover or focus pauses their countdowns.
+ * announcements, errors use assertive alerts, and hover or focus pauses their countdowns. The region
+ * is a manual popover, so that a toast shows above an open dialog or sheet.
  */
 @Component({
   selector: 'ui-toaster',
@@ -41,12 +44,13 @@ import {
   templateUrl: './toaster.component.html',
   host: {
     role: 'region',
+    popover: 'manual',
     '[attr.aria-label]': 'label()',
     '[class]': 'classes()',
     'data-slot': 'toaster',
     '(pointerenter)': 'toasts.pause()',
     '(pointerleave)': 'toasts.resume()',
-    '(focusin)': 'toasts.pause()',
+    '(focusin)': 'onFocusIn()',
     '(focusout)': 'onFocusOut($event)',
   },
 })
@@ -209,6 +213,39 @@ export class ToasterComponent {
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(toasterVariants({ position: this.position() }), this.class()),
   );
+
+  /**
+   * Property host
+   * @readonly
+   *
+   * @description
+   * Region element, raised each time its toasts change.
+   *
+   * @type {HTMLElement}
+   */
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * Property focused
+   *
+   * @description
+   * Whether a toast holds the focus, which pauses the countdowns.
+   *
+   * @type {boolean}
+   */
+  private focused: boolean = false;
+  // #endregion
+
+  // #region Constructor
+  /** Raises the region after each change of the visible toasts, and notices a focus that left with its toast. */
+  public constructor() {
+    afterRenderEffect({
+      write: (): void => {
+        this.raise(this.visible().length > 0);
+        this.release();
+      },
+    });
+  }
   // #endregion
 
   // #region Methods
@@ -229,6 +266,20 @@ export class ToasterComponent {
   }
 
   /**
+   * Method onFocusIn
+   * @method onFocusIn
+   *
+   * @description
+   * Pauses the countdowns while a toast holds the focus.
+   *
+   * @returns {void}
+   */
+  protected onFocusIn(): void {
+    this.focused = true;
+    this.toasts.pause();
+  }
+
+  /**
    * Method onFocusOut
    * @method onFocusOut
    *
@@ -242,7 +293,48 @@ export class ToasterComponent {
     const host: EventTarget | null = event.currentTarget;
     const next: EventTarget | null = event.relatedTarget;
     if (!(host instanceof Node && next instanceof Node && host.contains(next))) {
+      this.focused = false;
       this.toasts.resume();
+    }
+  }
+
+  /**
+   * Method release
+   * @method release
+   *
+   * @description
+   * Resumes the countdowns once the toast that held the focus has left: Firefox and Safari send no `focusout` for a
+   * removed element, and the next toasts would never leave.
+   *
+   * @returns {void}
+   */
+  private release(): void {
+    if (this.focused && !this.host.contains(this.host.ownerDocument.activeElement)) {
+      this.focused = false;
+      this.toasts.resume();
+    }
+  }
+
+  /**
+   * Method raise
+   * @method raise
+   *
+   * @description
+   * Puts the region on top of the top layer of the browser, where the CDK draws the dialogs and the
+   * sheets and which no `z-index` reaches. It leaves the layer first: a region that stayed there
+   * would be under a sheet opened since. Without popovers the CDK has no top layer either, and the
+   * `z-index` of the region is enough.
+   *
+   * @param {boolean} shown - Whether the region holds a toast.
+   * @returns {void}
+   */
+  private raise(shown: boolean): void {
+    if (!('togglePopover' in this.host)) {
+      return;
+    }
+    this.host.togglePopover(false);
+    if (shown) {
+      this.host.togglePopover(true);
     }
   }
   // #endregion

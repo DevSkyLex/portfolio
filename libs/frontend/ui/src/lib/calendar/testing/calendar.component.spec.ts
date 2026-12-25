@@ -224,6 +224,8 @@ describe('CalendarComponent', () => {
     expect(selected?.parentElement?.getAttribute('aria-selected')).toBe('true');
     expect(selected?.getAttribute('aria-label')).toBe('lundi 2 novembre 2026');
     expect(day('2026-11-03')?.tabIndex).toBe(-1);
+    // 36 px high, 40 px on a touch screen.
+    expect(selected?.classList).toContain('pointer-coarse:after:-inset-0.75');
   });
 
   it('moves the focus with the APG date grid keys and stays within the bounds', async () => {
@@ -503,6 +505,8 @@ describe('CalendarComponent in range mode', () => {
     );
     await fixture.whenStable();
     expect(document.activeElement).toBe(day('2026-11-17'));
+    // Firefox does not give `:focus-visible` to a day focused by the arrows after a click.
+    expect(document.activeElement?.classList).toContain('focus:outline-fg/12');
     expect(selected()).toHaveLength(8);
     expect(selected().at(-1)).toBe('2026-11-17');
   });

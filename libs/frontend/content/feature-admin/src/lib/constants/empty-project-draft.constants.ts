@@ -21,7 +21,7 @@ export const EMPTY_PROJECT_DRAFT: ProjectFormValues = {
   siteUrl: '',
   featured: false,
   article: { fr: emptyArticleDocument(), en: emptyArticleDocument() },
-  cover: { media: '', alt: { fr: '', en: '' } },
+  cover: { media: '', alt: { fr: '', en: '' }, phone: { media: '', alt: { fr: '', en: '' } } },
   seo: {
     title: { fr: '', en: '' },
     description: { fr: '', en: '' },

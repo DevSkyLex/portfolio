@@ -1,6 +1,17 @@
 import { Article, ArticleSeo, Slug } from '@vfortin/content-domain';
 import { eq } from 'drizzle-orm';
-import { PUBLISHED_LOCALES, VersionMismatchError } from '@vfortin/content-application';
+import {
+  type ArticleChangeResult,
+  type ArticleListChangeResult,
+  DeleteArticle,
+  DuplicateArticle,
+  GetPublishedContent,
+  ListAdminArticles,
+  PUBLISHED_LOCALES,
+  ReorderArticles,
+  UnpublishArticle,
+  VersionMismatchError,
+} from '@vfortin/content-application';
 import { fileURLToPath } from 'node:url';
 import { seedContent } from '@internal/content-adapters-out/lib/seed/content.seed';
 import {
@@ -9,14 +20,19 @@ import {
   openContentDatabase,
 } from '@internal/content-adapters-out/lib/persistence/database/content-database';
 import {
+  articleList,
+  contentRevision,
   projects as projectRows,
   siteBuildRequests,
 } from '@internal/content-adapters-out/lib/persistence/schema/content.schema';
 import {
   DrizzleContentUnitOfWork,
+  DrizzleArticleListRepository,
   DrizzleArticleRepository,
   DrizzleSiteBuildRequestRepository,
 } from '@internal/content-adapters-out/lib/persistence/repositories/content-admin/drizzle-content-admin.repositories';
+import { DrizzleContentSnapshotReader } from '@internal/content-adapters-out/lib/persistence/repositories/content/drizzle-content.repositories';
+import { DrizzleMediaRepository } from '@internal/content-adapters-out/lib/persistence/repositories/media/drizzle-media.repository';
 
 /**
  * Constant MIGRATIONS
@@ -171,5 +187,112 @@ describe('Content administration (Postgres via PGlite)', (): void => {
       'dispatched',
     ]);
     expect(await requests.claimLatest(retry, lease)).toBeNull();
+  });
+});
+
+describe('Article order, copy and deletion (Postgres via PGlite)', (): void => {
+  let handle: ContentDatabaseHandle;
+  let unitOfWork: DrizzleContentUnitOfWork;
+  let lists: DrizzleArticleListRepository;
+  const clock: { now: () => Date } = { now: (): Date => now };
+
+  /** Identifiers of every stored publication, in display order. */
+  const order = async (): Promise<string[]> =>
+    (
+      await new ListAdminArticles(
+        new DrizzleArticleRepository(handle.db),
+        lists,
+        new DrizzleMediaRepository(handle.db),
+      ).execute()
+    ).articles.map(({ article }): string => article.id);
+
+  /** Public content revision. */
+  const revision = async (): Promise<number | undefined> =>
+    (await handle.db.select().from(contentRevision))[0]?.revision;
+
+  beforeEach(async (): Promise<void> => {
+    handle = await openContentDatabase('pglite:memory');
+    await migrateContentDatabase(handle, MIGRATIONS);
+    await seedContent(handle.db);
+    unitOfWork = new DrizzleContentUnitOfWork(handle.db);
+    lists = new DrizzleArticleListRepository(handle.db);
+  });
+
+  afterEach(async (): Promise<void> => {
+    await handle.close();
+  });
+
+  it('publishes a new order, leaves the article versions and refuses the version already used', async (): Promise<void> => {
+    const seeded: string[] = await order();
+    const wanted: string[] = [...seeded].reverse();
+    const reorder: ReorderArticles = new ReorderArticles(unitOfWork, clock);
+    const result: ArticleListChangeResult = await reorder.execute(1, wanted);
+    expect(result).toMatchObject({ version: 2, revision: 2 });
+    expect(await order()).toEqual(wanted);
+    expect(
+      (
+        await new GetPublishedContent(new DrizzleContentSnapshotReader(handle.db)).execute()
+      ).articles.map((article: Article): string => article.id),
+    ).toEqual(wanted);
+    expect(
+      (await handle.db.select().from(projectRows)).every(({ version }): boolean => version === 1),
+    ).toBe(true);
+    await expect(reorder.execute(1, seeded)).rejects.toBeInstanceOf(VersionMismatchError);
+  });
+
+  it('rolls back the version bump of an incomplete order', async (): Promise<void> => {
+    await expect(
+      new ReorderArticles(unitOfWork, clock).execute(1, ['project-library-trails']),
+    ).rejects.toMatchObject({ code: 'content.article-order-invalid' });
+    expect(await lists.version()).toBe(1);
+    expect(await revision()).toBe(1);
+  });
+
+  it('copies then deletes a draft, bumping the list and never the public revision', async (): Promise<void> => {
+    const seeded: string[] = await order();
+    const copy: ArticleChangeResult = await new DuplicateArticle(unitOfWork, {
+      next: (): string => 'copy',
+    }).execute('project-library-trails');
+    expect(copy).toMatchObject({ version: 1, revision: null });
+    expect(await order()).toEqual([...seeded, 'copy']);
+    expect(await lists.version()).toBe(2);
+    const repository: DrizzleArticleRepository = new DrizzleArticleRepository(handle.db);
+    const source: Article | null = await repository.get('project-library-trails');
+    const stored: Article | null = await repository.get('copy');
+    expect(stored?.slug.value).toBe('parcours-de-lecture-copie');
+    expect(stored?.snapshot()).toMatchObject({ status: 'draft', featured: false });
+    expect(stored?.snapshot().article.fr.toProps()).toEqual(
+      source?.snapshot().article.fr.toProps(),
+    );
+
+    const remove: DeleteArticle = new DeleteArticle(unitOfWork, clock);
+    await expect(remove.execute('copy', 2)).rejects.toBeInstanceOf(VersionMismatchError);
+    expect(await lists.version()).toBe(2);
+    await expect(remove.execute('copy', 1)).resolves.toEqual({ version: 3 });
+    expect(await order()).toEqual(seeded);
+    expect(await revision()).toBe(1);
+  });
+
+  it('keeps a published article until it is unpublished', async (): Promise<void> => {
+    const remove: DeleteArticle = new DeleteArticle(unitOfWork, clock);
+    await expect(remove.execute('project-library-trails', 1)).rejects.toMatchObject({
+      code: 'content.article-published',
+    });
+    await new UnpublishArticle(unitOfWork, clock).execute('project-library-trails', 1);
+    await remove.execute('project-library-trails', 2);
+    expect(await order()).not.toContain('project-library-trails');
+  });
+
+  it('creates a missing list row when bumping from version 1', async (): Promise<void> => {
+    await handle.db.delete(articleList);
+    expect(await lists.version()).toBe(1);
+    await expect(lists.bump(1)).resolves.toBe(2);
+    await expect(lists.bump(1)).rejects.toBeInstanceOf(VersionMismatchError);
+    await handle.db.delete(articleList);
+    await expect(lists.bump(null)).resolves.toBe(2);
+    await expect(lists.bump(4)).rejects.toBeInstanceOf(VersionMismatchError);
+    // Replaying the seed moves the version too: an order read before it fails.
+    await seedContent(handle.db);
+    expect(await lists.version()).toBe(3);
   });
 });

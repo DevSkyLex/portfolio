@@ -262,6 +262,20 @@ describe('auditArticleSeo', (): void => {
     expect(audit.pages.en).toMatchObject({ keywords: [], keywordsSource: 'none' });
   });
 
+  it('reports a missing phone capture text as a cover finding', (): void => {
+    const audit: ArticleSeoAudit = auditArticleSeo(
+      project({
+        cover: {
+          media: MEDIA[0],
+          alt: { fr: 'Écran', en: 'Screen' },
+          phone: { media: MEDIA[1], alt: { fr: 'Mobile' } },
+        },
+        status: 'draft',
+      }),
+    );
+    expect(audit.issues).toEqual([{ code: 'cover-alt-missing', severity: 'error', locale: 'en' }]);
+  });
+
   it('reports a missing cover text and the untranslated English fields', (): void => {
     const audit: ArticleSeoAudit = auditArticleSeo(
       project({

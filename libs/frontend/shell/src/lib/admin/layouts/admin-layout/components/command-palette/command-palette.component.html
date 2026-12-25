@@ -2,7 +2,7 @@
   <ui-command class="rounded-none border-0 bg-transparent focus-within:outline-transparent">
     <ui-command-input
       class="min-h-13"
-      placeholder="Rechercher une page, un article ou une action…"
+      placeholder="Rechercher une page, un article…"
       i18n-placeholder="@@admin.shell.palette.placeholder"
     />
     <div uiCommandList class="max-h-[min(32rem,60dvh)]">
@@ -10,9 +10,7 @@
       <div uiCommandEmpty class="px-0 py-0">
         <div uiEmpty layout="inline" class="px-2.5">
           <div uiEmptyHeader>
-            <div uiEmptyMedia variant="icon">
-              <ng-icon [svg]="icons.search" size="16" />
-            </div>
+            <div uiEmptyMedia><ui-key size="lg" [icon]="icons.search" /></div>
             <p uiEmptyTitle i18n="@@admin.shell.palette.empty">Aucun résultat</p>
             <p uiEmptyDescription i18n="@@admin.shell.palette.emptyHint">
               Cherchez une section, le titre d’un article ou une action, comme «&nbsp;Voir le
@@ -38,6 +36,7 @@
             <div
               uiCommandItem
               class="gap-2.5"
+              [value]="project.label"
               [keywords]="project.keywords"
               (selected)="choosePage(project.path)"
             >
@@ -47,7 +46,15 @@
                 size="16"
                 aria-hidden="true"
               />
-              {{ project.label }}
+              <!-- The trailing space keeps the title apart from the status in the option's name. -->
+              <span class="min-w-0 truncate">{{ project.label }} </span>
+              @if (project.status === 'draft') {
+                <span
+                  class="ml-auto shrink-0 text-[12px]/4 text-fg-faint"
+                  i18n="@@admin.shell.palette.draft"
+                  >Brouillon</span
+                >
+              }
             </div>
           }
         </ui-command-group>
@@ -69,7 +76,11 @@
     </div>
   </ui-command>
   <!-- Keyboard hints only: hidden on the narrow, touch-first screens. -->
-  <div uiDialogFooter variant="bar" class="gap-x-3 px-3 max-sm:hidden">
+  <div
+    uiDialogFooter
+    variant="bar"
+    class="min-h-13 gap-x-3 border-t border-border px-3 pb-0 before:hidden max-sm:hidden"
+  >
     <ui-kbd-hint
       [keys]="['↑', '↓']"
       label="Naviguer"

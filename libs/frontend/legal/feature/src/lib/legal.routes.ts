@@ -5,7 +5,8 @@ import type { Routes } from '@angular/router';
  *
  * @description
  * Lazy route definitions for the privacy policy and legal notice; the shared paths are rendered
- * under both localized site prefixes during prerendering.
+ * under both localized site prefixes during prerendering. None has a title: the router would write it
+ * after the page is activated, over the one that the page writes (`describePage`).
  *
  * @type {Routes}
  */
@@ -16,7 +17,6 @@ export const LEGAL_ROUTES: Routes = [
       import('@internal/legal-web-feature/lib/ui/pages/legal-notice-page/legal-notice-page.component').then(
         (m) => m.LegalNoticePageComponent,
       ),
-    title: $localize`:@@route.legalNotice:Mentions légales — Valentin Fortin`,
   },
   {
     path: 'privacy',
@@ -24,6 +24,5 @@ export const LEGAL_ROUTES: Routes = [
       import('@internal/legal-web-feature/lib/ui/pages/privacy-page/privacy-page.component').then(
         (m) => m.PrivacyPageComponent,
       ),
-    title: $localize`:@@route.privacy:Politique de confidentialité — Valentin Fortin`,
   },
 ];

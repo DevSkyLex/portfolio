@@ -15,6 +15,7 @@ import {
   profile,
   timelineEntries,
   faqEntries,
+  siteSettings,
   skillGroups,
   legalDocuments,
   media,
@@ -59,6 +60,7 @@ export class DrizzlePublicationRepository implements PublicationRepository {
         timeline: await tx.select().from(timelineEntries),
         skills: await tx.select().from(skillGroups),
         faq: await tx.select().from(faqEntries),
+        settings: await tx.select().from(siteSettings),
         legal: (await tx.select().from(legalDocuments)).map((row) => ({
           ...row,
           updatedAt: row.updatedAt.toISOString(),

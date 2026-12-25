@@ -53,3 +53,20 @@ export {
   ADMIN_INFORMATION_ROUTES,
   ADMIN_LEGAL_ROUTES,
 } from '@internal/content-web-feature-admin/lib/admin-site-texts.routes';
+
+/**
+ * Export ADMIN_SITE_ROUTES
+ *
+ * @description
+ * « Site » administration route (texts, sections, search and sharing, CV), mounted by the shell under
+ * `/admin/site`.
+ */
+export { ADMIN_SITE_ROUTES } from '@internal/content-web-feature-admin/lib/admin-site.routes';
+
+/**
+ * Export ADMIN_SKILLS_ROUTES
+ *
+ * @description
+ * « Ce que je fais » administration route, mounted by the shell under `/admin/skills`.
+ */
+export { ADMIN_SKILLS_ROUTES } from '@internal/content-web-feature-admin/lib/admin-skills.routes';

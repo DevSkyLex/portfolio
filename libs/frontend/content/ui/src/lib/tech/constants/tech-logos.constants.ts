@@ -5,7 +5,20 @@ import {
   bootstrapSlack,
   bootstrapWindows,
 } from '@ng-icons/bootstrap-icons';
-import { lucideShare2 } from '@ng-icons/lucide';
+import {
+  lucideBlocks,
+  lucideCodeXml,
+  lucideDatabase,
+  lucideDroplets,
+  lucideKeyRound,
+  lucideShare2,
+  lucideWaypoints,
+} from '@ng-icons/lucide';
+import {
+  matfPhpunitUncolored,
+  matfPlaywrightUncolored,
+  matfTwigUncolored,
+} from '@ng-icons/material-file-icons/uncolored';
 import {
   simpleAlgolia,
   simpleAlpinedotjs,
@@ -275,8 +288,9 @@ import { techLogo } from '@internal/content-web-ui/lib/tech/utils/tech-logo/tech
  * Constant TECH_LOGOS
  *
  * @description
- * Logo SVG of each catalogue key that has one: Simple Icons first, Bootstrap Icons for brands Simple
- * Icons no longer carries (AWS, Azure, OpenAI, Slack, Windows), a Lucide symbol for CI/CD. Imported only
+ * Logo SVG of each catalogue key: Simple Icons first, Bootstrap Icons for brands Simple Icons no longer
+ * carries (AWS, Azure, OpenAI, Slack, Windows), Material File Icons for Playwright, PHPUnit and Twig, a
+ * Lucide symbol for what no pack draws (SQL, OAuth, API Platform, Riverpod, BLoC, CI/CD). Imported only
  * by the deferred `TechLogoComponent`: about 160 kB gzip that stays out of the initial bundle (D53).
  *
  * @type {Readonly<Record<string, string>>}
@@ -306,6 +320,7 @@ export const TECH_LOGOS: Readonly<Record<string, string>> = {
   sass: techLogo(simpleSass),
   less: techLogo(simpleLess),
   bash: techLogo(simpleGnubash),
+  sql: lucideDatabase,
   graphql: techLogo(simpleGraphql),
   webassembly: techLogo(simpleWebassembly),
   markdown: techLogo(simpleMarkdown),
@@ -358,6 +373,8 @@ export const TECH_LOGOS: Readonly<Record<string, string>> = {
   quasar: techLogo(simpleQuasar),
   // Mobile and desktop
   flutter: techLogo(simpleFlutter),
+  riverpod: lucideDroplets,
+  bloc: lucideBlocks,
   'react-native': techLogo(simpleReact),
   expo: techLogo(simpleExpo),
   android: techLogo(simpleAndroid),
@@ -387,7 +404,9 @@ export const TECH_LOGOS: Readonly<Record<string, string>> = {
   symfony: techLogo(simpleSymfony),
   laravel: techLogo(simpleLaravel),
   codeigniter: techLogo(simpleCodeigniter),
+  'api-platform': lucideWaypoints,
   doctrine: techLogo(simpleDoctrine),
+  twig: techLogo(matfTwigUncolored),
   composer: techLogo(simpleComposer),
   spring: techLogo(simpleSpring),
   'spring-boot': techLogo(simpleSpringboot),
@@ -410,6 +429,7 @@ export const TECH_LOGOS: Readonly<Record<string, string>> = {
   auth0: techLogo(simpleAuth0),
   keycloak: techLogo(simpleKeycloak),
   jwt: techLogo(simpleJsonwebtokens),
+  oauth: lucideKeyRound,
   openapi: techLogo(simpleOpenapiinitiative),
   swagger: techLogo(simpleSwagger),
   postman: techLogo(simplePostman),
@@ -524,11 +544,13 @@ export const TECH_LOGOS: Readonly<Record<string, string>> = {
   jest: techLogo(simpleJest),
   vitest: techLogo(simpleVitest),
   cypress: techLogo(simpleCypress),
+  playwright: techLogo(matfPlaywrightUncolored),
   puppeteer: techLogo(simplePuppeteer),
   selenium: techLogo(simpleSelenium),
   'testing-library': techLogo(simpleTestinglibrary),
   jasmine: techLogo(simpleJasmine),
   pytest: techLogo(simplePytest),
+  phpunit: techLogo(matfPhpunitUncolored),
   gradle: techLogo(simpleGradle),
   maven: techLogo(simpleApachemaven),
   poetry: techLogo(simplePoetry),
@@ -566,3 +588,6 @@ export const TECH_LOGOS: Readonly<Record<string, string>> = {
   brevo: techLogo(simpleBrevo),
   mailchimp: techLogo(simpleMailchimp),
 };
+
+/** Symbol of a technology that the owner typed and that the catalogue does not know. */
+export const UNKNOWN_TECH_LOGO: string = lucideCodeXml;

@@ -59,14 +59,36 @@ describe('DumbbellChartComponent', (): void => {
     ]);
     // Ceiling 100 from the values (four steps of 25).
     const first: HTMLElement[] = [
-      ...(rows[0]?.querySelectorAll<HTMLElement>('.ring-surface') ?? []),
+      ...(rows[0]?.querySelectorAll<HTMLElement>('.ring-surface-raised') ?? []),
     ];
     expect(first.map((dot: HTMLElement) => dot.style.left)).toEqual(['40%', '90%']);
     expect(first[0]?.className).toContain('bg-chart-1');
     expect(first[1]?.className).toContain('bg-chart-2');
     expect(rows[0]?.querySelector<HTMLElement>('.bg-border-strong')?.style.width).toBe('50%');
     expect(rows[1]?.querySelector('.bg-border-strong')).toBeNull();
-    expect(rows[1]?.querySelectorAll('.ring-surface')).toHaveLength(1);
+    expect(rows[1]?.querySelectorAll('.ring-surface-raised')).toHaveLength(1);
+  });
+
+  it('gives the name its own line in a narrow chart, the axis keeping the columns of the rows', async (): Promise<void> => {
+    const { host } = await setup();
+    expect(host.classList).toContain('@container');
+    const row: HTMLElement | null = host.querySelector<HTMLElement>('ul[aria-label] > li');
+    const axis: HTMLElement | null = host.querySelector<HTMLElement>(
+      ':scope > div[aria-hidden="true"]',
+    );
+    for (const grid of [row, axis]) {
+      expect([...(grid?.classList ?? [])]).toEqual(
+        expect.arrayContaining([
+          'grid-cols-[minmax(0,1fr)_6rem]',
+          '@md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_6rem]',
+        ]),
+      );
+    }
+    expect([...(row?.querySelector('[title]')?.classList ?? [])]).toEqual(
+      expect.arrayContaining(['col-span-full', '@md:col-span-1']),
+    );
+    // The axis has no name to print: its first cell only exists beside the names.
+    expect([...(axis?.firstElementChild?.classList ?? [])]).toEqual(['hidden', '@md:block']);
   });
 
   it('takes a fixed top, a tick format and tones, and dims a stale render', async (): Promise<void> => {
@@ -79,14 +101,14 @@ describe('DumbbellChartComponent', (): void => {
     await fixture.whenStable();
     expect(host.hasAttribute('data-stale')).toBe(true);
     expect(host.textContent).toContain('200 pts');
-    const dots: HTMLElement[] = [...host.querySelectorAll<HTMLElement>('li .ring-surface')];
+    const dots: HTMLElement[] = [...host.querySelectorAll<HTMLElement>('li .ring-surface-raised')];
     expect(dots[0]?.style.left).toBe('20%');
     expect(dots[0]?.className).toContain('bg-chart-3');
     expect(dots[1]?.className).toContain('bg-fg-faint');
     fixture.componentRef.setInput('rows', [{ key: 'x', label: 'x', start: null, end: null }]);
     fixture.componentRef.setInput('max', null);
     await fixture.whenStable();
-    expect(host.querySelectorAll('li .ring-surface')).toHaveLength(0);
+    expect(host.querySelectorAll('li .ring-surface-raised')).toHaveLength(0);
   });
 
   it('splits two measures too close to tell apart and keeps apart ones on the rule', async (): Promise<void> => {
@@ -102,12 +124,12 @@ describe('DumbbellChartComponent', (): void => {
     ]);
     await fixture.whenStable();
     const rows: HTMLElement[] = [...host.querySelectorAll<HTMLElement>('ul[aria-label] > li')];
-    const close: string[] = [...(rows[0]?.querySelectorAll('.ring-surface') ?? [])].map(
+    const close: string[] = [...(rows[0]?.querySelectorAll('.ring-surface-raised') ?? [])].map(
       (dot: Element) => dot.className,
     );
     expect(close[0]).toContain('-mt-1.5');
     expect(close[1]).toContain('mt-1.5');
-    const apart: string[] = [...(rows[1]?.querySelectorAll('.ring-surface') ?? [])].map(
+    const apart: string[] = [...(rows[1]?.querySelectorAll('.ring-surface-raised') ?? [])].map(
       (dot: Element) => dot.className,
     );
     expect(apart.some((name: string) => /(^|\s)-?mt-1\.5(\s|$)/.test(name))).toBe(false);
@@ -124,7 +146,7 @@ describe('DumbbellChartComponent', (): void => {
     await fixture.whenStable();
     const note: HTMLElement | null = (fixture.nativeElement as HTMLElement).querySelector('p');
     expect(note?.textContent?.trim()).toBe('Aucune donnée à afficher.');
-    expect(note?.className).toContain('bg-surface-raised');
+    expect(note?.className).toContain('bg-surface-hover');
     expect(note?.className).toContain('h-24');
     expect(
       (fixture.nativeElement as HTMLElement).querySelector('table, ul, [role="group"]'),

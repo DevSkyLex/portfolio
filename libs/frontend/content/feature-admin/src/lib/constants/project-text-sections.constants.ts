@@ -23,8 +23,7 @@ const fieldsOf: (keys: readonly ProjectShortFieldKey[]) => readonly ProjectShort
  *
  * @description
  * Sections of short fields at the top of the project form: the texts of the card and of the article
- * opening, then the project facts, two by two. The first description explains the language
- * selector joined to each field.
+ * opening, then the project facts, three to a row.
  *
  * @type {readonly ProjectTextSection[]}
  */
@@ -32,7 +31,7 @@ export const PROJECT_TEXT_SECTIONS: readonly ProjectTextSection[] = [
   {
     key: 'presentation',
     title: $localize`:@@admin.project.section.presentation:Présentation`,
-    description: $localize`:@@admin.project.section.presentationHint:Le titre et le résumé forment la carte de l’accueil ; le chapô ouvre l’article. Le sélecteur accolé à chaque champ change sa langue.`,
+    description: $localize`:@@admin.project.section.presentationNote:Le titre et le résumé forment la carte de l’accueil\u00a0; le chapô ouvre l’article.`,
     fields: fieldsOf(['title', 'summary', 'lead']),
     columns: false,
   },

@@ -38,7 +38,7 @@ export type AdminProject = {
   readonly cover: ProjectCover | null;
   /** Custom search texts; an absent one falls back on the title or the summary. */
   readonly seo: ProjectSeo;
-  /** Media referenced by the cover and the figures, to display them in the editor. */
+  /** Media referenced by the cover, its phone capture and the figures, to display them in the editor. */
   readonly media: readonly AdminMedia[];
   readonly missing: string[];
 };

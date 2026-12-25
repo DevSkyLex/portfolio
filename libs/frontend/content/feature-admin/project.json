@@ -26,6 +26,27 @@
       "options": {
         "command": "tsc -p libs/frontend/content/feature-admin/tsconfig.spec.json --noEmit"
       }
+    },
+    "test": {
+      "inputs": [
+        "default",
+        "^production",
+        {
+          "fileset": "{projectRoot}/tsconfig.spec.json",
+          "dependencies": true
+        },
+        {
+          "externalDependencies": ["vitest"]
+        },
+        {
+          "env": "CI"
+        },
+        {
+          "dependentTasksOutputFiles": "**/*.js",
+          "transitive": true
+        },
+        "{workspaceRoot}/apps/web/src/locale/messages.en.xlf"
+      ]
     }
   }
 }

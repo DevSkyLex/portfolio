@@ -5,8 +5,8 @@ import type { LegalDocumentTexts } from '@internal/content-web-feature-admin/lib
  * Constant LEGAL_DOCUMENT_TEXTS
  *
  * @description
- * Copy of each legal document, in tab order; `path` is the French public address, the English page
- * being under `/en`.
+ * Copy of each legal document, in tab order; `path` is the public address without its language, which
+ * the form adds (`/fr`, `/en`).
  */
 export const LEGAL_DOCUMENT_TEXTS: Readonly<Record<LegalDocumentKind, LegalDocumentTexts>> = {
   notice: {

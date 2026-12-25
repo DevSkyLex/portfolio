@@ -38,6 +38,7 @@ export function openDialogPanel<R, D, C>(
     class: setup.panelClass,
     slot: setup.slot,
     closeLabel: setup.showClose === false ? null : (setup.closeLabel ?? defaultCloseLabel),
+    restoreFocus: setup.restoreFocus ?? true,
   };
   const ref: DialogRef<R, C> = dialog.open<R, D, C>(content, {
     ...(setup.id ? { id: setup.id } : {}),
@@ -46,12 +47,13 @@ export function openDialogPanel<R, D, C>(
     ariaModal: true,
     ariaLabel: setup.ariaLabel ?? null,
     autoFocus: setup.autoFocus ?? 'first-tabbable',
-    restoreFocus: setup.restoreFocus ?? true,
+    // The container gives it back itself, without moving the page.
+    restoreFocus: false,
     ...(setup.injector ? { injector: setup.injector } : {}),
     ...(setup.positionStrategy ? { positionStrategy: setup.positionStrategy } : {}),
     width: setup.width ?? '',
     height: setup.height ?? '',
-    backdropClass: ['bg-scrim'],
+    backdropClass: (setup.backdropClass ?? 'bg-scrim').split(' '),
     // Escape and backdrop clicks are handled below, each one on its own.
     disableClose: true,
     container: {

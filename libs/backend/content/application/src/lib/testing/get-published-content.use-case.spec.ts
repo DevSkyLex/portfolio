@@ -10,6 +10,7 @@ import {
   ProjectPeriod,
   type ArticleProps,
   ArticleSeo,
+  SiteSettings,
   type SkillGroup,
   Slug,
   TimelineEntry,
@@ -91,6 +92,7 @@ function project(
  * @param {number | null} end - Ending calendar year, or `null` for an ongoing entry.
  * @param {number} position - Position within its kind.
  * @param {TimelineKind} kind - Kind of the entry.
+ * @param {string | null} logo - Media identifier of its logo.
  * @returns {TimelineEntry} Validated domain timeline entry.
  */
 function entry(
@@ -99,6 +101,7 @@ function entry(
   end: number | null,
   position: number = 0,
   kind: TimelineKind = 'education',
+  logo: string | null = null,
 ): TimelineEntry {
   return TimelineEntry.rehydrate({
     id,
@@ -108,6 +111,7 @@ function entry(
     description: t('d'),
     period: Period.of({ year: start, month: 9 }, end === null ? null : { year: end, month: 6 }),
     techs: [],
+    logo,
     position,
     version: 1,
   });
@@ -129,6 +133,14 @@ class InMemoryContentRepository implements ContentRepository, ContentSnapshotRea
    * Maintenance setting returned by `loadMaintenance`.
    */
   public maintenance: MaintenanceMode = MaintenanceMode.initial();
+
+  /**
+   * Property settings
+   *
+   * @description
+   * Site settings of the revision.
+   */
+  public settings: SiteSettings = SiteSettings.initial();
 
   /**
    * Property revision
@@ -317,6 +329,11 @@ class InMemoryContentRepository implements ContentRepository, ContentSnapshotRea
     return Promise.resolve(this.maintenance);
   }
 
+  /** Returns the site settings held by the fake. */
+  public loadSiteSettings(): Promise<SiteSettings> {
+    return Promise.resolve(this.settings);
+  }
+
   /**
    * Method read
    * @method read
@@ -374,6 +391,44 @@ describe('GetPublishedContent', (): void => {
     const content: PublishedContent = await new GetPublishedContent(repository).execute();
     expect(repository.mediaRequests).toEqual([['cover', 'shot']]);
     expect([...content.media.keys()]).toEqual(['cover', 'shot']);
+  });
+
+  it('loads the logos of the timeline with the media of the projects, each once', async (): Promise<void> => {
+    const repository: InMemoryContentRepository = new InMemoryContentRepository(
+      [project('crm', 0, 'published', 'cover')],
+      [
+        entry('bts', 2021, 2023, 0, 'education', 'logo'),
+        entry('master', 2023, 2025, 1, 'education', 'cover'),
+        entry('poste', 2025, null, 0, 'experience'),
+      ],
+      [],
+      [mediaRecord('cover'), mediaRecord('logo'), mediaRecord('hidden')],
+    );
+    const content: PublishedContent = await new GetPublishedContent(repository).execute();
+    expect(repository.mediaRequests).toEqual([['cover', 'logo']]);
+    expect([...content.media.keys()]).toEqual(['cover', 'logo']);
+  });
+
+  it('reads the site settings with their revision and loads their social image', async (): Promise<void> => {
+    const repository: InMemoryContentRepository = new InMemoryContentRepository(
+      [project('crm', 0, 'published', 'cover')],
+      [],
+      [],
+      [mediaRecord('cover'), mediaRecord('card')],
+    );
+    repository.settings = SiteSettings.rehydrate({
+      ...SiteSettings.initial().snapshot(),
+      socialImage: 'card',
+      version: 2,
+    });
+    const useCase: GetPublishedContent = new GetPublishedContent(repository);
+    const content: PublishedContent = await useCase.execute();
+    expect(repository.mediaRequests).toEqual([['cover', 'card']]);
+    expect(content.settings.version).toBe(2);
+    repository.settings = SiteSettings.initial();
+    expect((await useCase.execute()).settings.version).toBe(2);
+    repository.revision++;
+    expect((await useCase.execute()).settings.version).toBe(1);
   });
 
   it('orders the timeline by kind then date, whatever the position, and skills by position', async (): Promise<void> => {

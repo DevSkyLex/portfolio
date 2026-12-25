@@ -25,7 +25,17 @@ describe('Kbd', () => {
       group.querySelectorAll<HTMLElement>('kbd[data-slot="kbd"]');
     expect(Array.from(keys).map((key) => key.textContent)).toEqual(['Ctrl', 'K']);
     expect(group.textContent).toBe('Ctrl+K');
-    expect(keys[1]?.className).toContain('px-2');
-    expect(keys[1]?.className).not.toContain('px-1.5');
+    expect(keys[1]?.classList).toContain('px-2');
+    expect(keys[1]?.classList).not.toContain('px-1');
+  });
+
+  it('draws a flat cap: a quiet ground and sans text, no edge', async () => {
+    const fixture: ComponentFixture<HostComponent> = TestBed.createComponent(HostComponent);
+    await fixture.whenStable();
+    const cap: HTMLElement = fixture.nativeElement.querySelector('[data-slot="kbd"]');
+    expect(cap.classList).toContain('bg-surface-hover');
+    expect(cap.classList).toContain('font-sans');
+    expect(cap.classList).toContain('text-[11px]/3');
+    expect(cap.className).not.toMatch(/\bborder/);
   });
 });

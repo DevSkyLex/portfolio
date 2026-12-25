@@ -88,6 +88,7 @@ export async function runtimeSitemap(origin: string, upstream: string): Promise<
   for (const snapshot of snapshots) {
     const addresses: Set<string> = new Set([
       ...fixedPaths,
+      ...(snapshot.faq.length > 0 ? ['/faq'] : []),
       ...snapshot.projects.map(
         (project): string => `/articles/${encodeURIComponent(project.slug)}`,
       ),

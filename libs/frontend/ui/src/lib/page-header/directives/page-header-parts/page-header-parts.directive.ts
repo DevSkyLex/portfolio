@@ -6,8 +6,8 @@ import { cn } from '@internal/ui/lib/class-names/class-names.utils';
  * @class PageHeaderTitleDirective
  *
  * @description
- * The page's heading inside `ui-page-header`, usually its one `h1`; a count or a badge may follow
- * the text on the same baseline.
+ * The page's heading inside `ui-page-header`, usually its one `h1`, on one line. A count may follow the
+ * text in a `span`; anything else about the page belongs to `uiPageHeaderMeta`.
  */
 @Directive({
   selector: '[uiPageHeaderTitle]',
@@ -31,13 +31,14 @@ export class PageHeaderTitleDirective {
    * @readonly
    *
    * @description
-   * 20 px semibold title that wraps long words instead of overflowing.
+   * 22 px title in the display type of the public site, 18 px on a narrow page, ending in an ellipsis when it is longer
+   * than the bar has room for. Its 26 px line leaves the height of the meta under it. The count after it is quiet.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'flex min-w-0 flex-wrap items-baseline gap-x-2 text-[20px]/7 font-semibold tracking-[-0.01em] wrap-break-word text-fg',
+      'max-w-full shrink-0 truncate font-display text-d3 leading-6.5 text-fg @max-[640px]:text-lg/6 [&>span]:ms-2 [&>span]:font-normal [&>span]:text-fg-muted',
       this.class(),
     ),
   );
@@ -49,7 +50,8 @@ export class PageHeaderTitleDirective {
  * @class PageHeaderMetaDirective
  *
  * @description
- * Line under the title: a short description or details such as a status badge, a version, a slug.
+ * One short line beside the title (a status badge, a date, a version), under it on a narrow page. It
+ * truncates before the title does, so it never carries what the page cannot do without.
  */
 @Directive({
   selector: '[uiPageHeaderMeta]',
@@ -73,17 +75,14 @@ export class PageHeaderMetaDirective {
    * @readonly
    *
    * @description
-   * Muted 13 px line whose items wrap. A line led by an icon keeps one row, so that its text wraps
-   * beside the icon rather than leaving it alone, and the icon aligns with the first text line.
+   * Muted 14 px line. Its items flow as text, so that the whole line ends in one ellipsis: each takes
+   * the 20 px line box (`align-top`), which puts a badge and a text on the same centre line, and a 6 px
+   * start margin stands for the spaces Angular drops between them.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
-    cn(
-      'flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]/5 text-fg-muted',
-      'has-[>ng-icon:first-child]:flex-nowrap has-[>ng-icon:first-child]:items-start [&>ng-icon:first-child]:mt-0.5',
-      this.class(),
-    ),
+    cn('min-w-0 truncate text-sm/5 text-fg-muted [&>*]:align-top [&>*+*]:ms-1.5', this.class()),
   );
   // #endregion
 }
@@ -93,8 +92,8 @@ export class PageHeaderMetaDirective {
  * @class PageHeaderActionsDirective
  *
  * @description
- * Group of the page's actions (buttons, menus, sheet triggers), on the right of the title or under
- * it once the band is narrow. Content actions belong here rather than in the navigation bar.
+ * Group of the page's actions (buttons, menus, sheet triggers) at the end of the row, in the `sm` size, the primary one
+ * last.
  */
 @Directive({
   selector: '[uiPageHeaderActions]',
@@ -118,53 +117,13 @@ export class PageHeaderActionsDirective {
    * @readonly
    *
    * @description
-   * Wrapping row of actions, its first line level with the title's.
-   *
-   * @type {Signal<string>}
-   */
-  protected readonly classes: Signal<string> = computed<string>((): string =>
-    cn('flex min-h-7 flex-wrap items-center gap-1.5', this.class()),
-  );
-  // #endregion
-}
-
-/**
- * Directive PageHeaderTabsDirective
- * @class PageHeaderTabsDirective
- *
- * @description
- * Holds the page's `uiTabsList` under the title row, aligned with the title. The list drops its own
- * hairline so that the selected underline rests on the band's.
- */
-@Directive({
-  selector: '[uiPageHeaderTabs]',
-  host: { '[class]': 'classes()', 'data-slot': 'page-header-tabs' },
-})
-export class PageHeaderTabsDirective {
-  // #region Properties
-  /**
-   * Property class
-   * @readonly
-   *
-   * @description
-   * Additional classes merged with the tabs row.
-   *
-   * @type {InputSignal<string>}
-   */
-  public readonly class: InputSignal<string> = input<string>('');
-
-  /**
-   * Property classes
-   * @readonly
-   *
-   * @description
-   * Inset row of tabs without a second hairline.
+   * End-aligned row of actions that keeps its size and only wraps when wider than the page.
    *
    * @type {Signal<string>}
    */
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'flex min-w-0 px-[max(2rem,calc((100%_-_96rem)/2_+_2rem))] @max-[640px]:px-4 [&_[data-slot=tabs-list]]:border-b-0',
+      'ms-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden',
       this.class(),
     ),
   );

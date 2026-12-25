@@ -14,7 +14,6 @@ import {
   signal,
   untracked,
   viewChild,
-  viewChildren,
   type InputSignal,
   type TemplateRef,
   type InputSignalWithTransform,
@@ -34,20 +33,8 @@ import {
   type ValidationError,
 } from '@angular/forms/signals';
 import { NgIcon } from '@ng-icons/core';
+import { lucideCircleAlert, lucideTriangleAlert, lucideX } from '@ng-icons/lucide';
 import {
-  lucideCircleAlert,
-  lucideCircleCheck,
-  lucideCopy,
-  lucideImage,
-  lucideImageOff,
-  lucideImagePlus,
-  lucidePlus,
-  lucideTrash2,
-  lucideTriangleAlert,
-  lucideX,
-} from '@ng-icons/lucide';
-import {
-  ADMIN_MEDIA_LIMITS,
   type PublicationTaxonomyDraft,
   type AdminMedia,
   type ArticleDocumentDraft,
@@ -63,48 +50,57 @@ import {
 import {
   AlertDirective,
   AlertTitleDirective,
-  BadgeDirective,
   ButtonDirective,
   CheckboxComponent,
   ComboboxComponent,
   ComboboxItemTemplateDirective,
   ConfirmDialogService,
-  type ComboboxEntry,
-  EMPTY_IMPORTS,
   FieldComponent,
   FieldErrorDirective,
   FieldSetDirective,
+  firstError,
+  focusError,
   InputDirective,
-  KbdDirective,
-  ModifierKeyService,
+  localeFieldStates,
+  LocaleSwitchComponent,
+  localizedFieldName,
   PeriodPickerComponent,
+  refusedSave,
+  SaveBarComponent,
   SelectComponent,
   SelectOptionComponent,
+  SETTINGS_SECTION,
   TagsInputComponent,
+  TileDirective,
   ToastService,
+  type ComboboxEntry,
+  type ContentLocale,
+  type LocaleFieldReading,
+  type LocaleFieldState,
   type PeriodBound,
 } from '@vfortin/ui';
 import { TechIconComponent } from '@vfortin/content-web-ui';
 import { EMPTY_PROJECT_DRAFT } from '@internal/content-web-feature-admin/lib/constants/empty-project-draft.constants';
 import { INCOMPLETE_ERROR } from '@internal/content-web-feature-admin/lib/constants/incomplete-error.constants';
+import { PROJECT_EDITOR_TILE } from '@internal/content-web-feature-admin/lib/constants/project-editor-layout.constants';
 import { PROJECT_FORM_MESSAGES } from '@internal/content-web-feature-admin/lib/constants/project-form-messages.constants';
 import { PROJECT_SEO_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-seo-limits.constants';
 import { PROJECT_PERIOD_LIMITS } from '@internal/content-web-feature-admin/lib/constants/project-period-limits.constants';
 import { PROJECT_SHORT_FIELDS } from '@internal/content-web-feature-admin/lib/constants/project-short-fields.constants';
 import { PROJECT_TEXT_SECTIONS } from '@internal/content-web-feature-admin/lib/constants/project-text-sections.constants';
 import { SEO_PREVIEW_SITE } from '@internal/content-web-feature-admin/lib/constants/seo-preview-site.constants';
-import type { ContentLocale } from '@internal/content-web-feature-admin/lib/models/content-locale/content-locale.type';
-import type { LocaleFieldState } from '@internal/content-web-feature-admin/lib/models/locale-field-state/locale-field-state.type';
 import type { ProjectShortFieldKey } from '@internal/content-web-feature-admin/lib/models/project-short-field/project-short-field-key.type';
 import type { ProjectTextSection } from '@internal/content-web-feature-admin/lib/models/project-text-section/project-text-section.interface';
+import type { SectionLink } from '@internal/content-web-feature-admin/lib/models/section-link/section-link.interface';
 import type { SeoGeneratedTag } from '@internal/content-web-feature-admin/lib/models/seo-generated-tag/seo-generated-tag.interface';
 import type { SeoPreview } from '@internal/content-web-feature-admin/lib/models/seo-preview/seo-preview.interface';
 import type { SocialPreview } from '@internal/content-web-feature-admin/lib/models/social-preview/social-preview.interface';
 import { ArticleEditorComponent } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/article-editor.component';
 import type { ArticleImageUpload } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/article-image-upload.type';
-import { LocaleSwitchComponent } from '@internal/content-web-feature-admin/lib/ui/components/locale-switch/locale-switch.component';
 import { SeoGeneratedTagsComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-generated-tags/seo-generated-tags.component';
 import { SocialPreviewComponent } from '@internal/content-web-feature-admin/lib/ui/components/social-preview/social-preview.component';
+import { ImageSlotComponent } from '@internal/content-web-feature-admin/lib/ui/components/image-slot/image-slot.component';
+import type { ProjectCoverImageFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-cover-image-form-values.interface';
 import type { ProjectFormValues } from '@internal/content-web-feature-admin/lib/ui/forms/project-form/models/project-form-values.model';
 import { exceedsArticleLimits } from '@internal/content-web-feature-admin/lib/utils/article-limits/article-limits.utils';
 import { imageFileError } from '@internal/content-web-feature-admin/lib/utils/image-file/image-file.utils';
@@ -128,10 +124,25 @@ const ARTICLE_TAG_LIMIT: number = 24;
  *
  * @description
  * Bilingual fields of the form by path, each showing one language at a time: the short fields, the
- * article, the search texts and keywords, and the cover's alternative text.
+ * article, the search texts and keywords, and the alternative texts of the cover and its phone
+ * capture.
  */
 type LocalizedField =
-  ProjectShortFieldKey | 'article' | 'seo.title' | 'seo.description' | 'seo.keywords' | 'cover.alt';
+  | ProjectShortFieldKey
+  | 'article'
+  | 'seo.title'
+  | 'seo.description'
+  | 'seo.keywords'
+  | 'cover.alt'
+  | 'cover.phone.alt';
+
+/**
+ * Type CoverImage
+ *
+ * @description
+ * Pictures of the cover block: the cover itself and the phone capture shown in front of it.
+ */
+type CoverImage = 'cover' | 'phone';
 
 /**
  * Constant LOCALIZED_FIELDS
@@ -148,6 +159,7 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
   'seo.description',
   'seo.keywords',
   'cover.alt',
+  'cover.phone.alt',
 ];
 
 /**
@@ -155,20 +167,20 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
  * @class ProjectFormComponent
  *
  * @description
- * Bilingual project editor: the presentation and information sections, the case-study article
- * edited in the WYSIWYG editor (D40), and the search texts and keywords with their counters, search
- * result and link card previews and the list of the tags the public page will emit (D42); a sticky
- * save bar closes the form. Each bilingual field shows one language at a time, switched by its
- * language toggle, which marks a language still to complete or in error (the owner's choice over
- * page-level language tabs): joined to the end of a one-line control, in a strip under a textarea,
- * at the end of each article editor's toolbar (both editors stay alive, one shown); the previews
- * follow their own toggle. The settings shared by both languages (cover, period, site,
- * technologies, home-page feature) are the `settings` template, which the page renders in its
- * properties panel: they stay fields of this Signal Form, so the save bar and Ctrl/Cmd+S submit
- * them. The period (D46), French short fields and the French article are required, a figure needs
- * its alternative text once the article is touched and, for a published project (`complete`), both
- * languages must stay complete as the API requires; valid values leave through `submitted`, the
- * page saves them.
+ * Bilingual project editor: the presentation and information sections, the category and the tags, the
+ * case-study article edited in the WYSIWYG editor (D40), and the search texts and keywords with their
+ * counters, search result and link card previews and the list of the tags the public page will emit
+ * (D42). `sections` lists them for the in-page links of the page header; a `ui-save-bar` closes
+ * the form. Each bilingual field shows one language at a time, switched by the language toggle at the
+ * end of its label row, which marks a language still to complete or in error (the owner's choice over
+ * page-level language tabs); the row of the article title holds the one of the editor, where both
+ * documents stay alive and one shows, and the previews follow their own toggle. The settings shared by
+ * both languages (cover and its phone capture, period, site, home-page feature) are the `settings`
+ * template, which the page renders in its properties panel: they stay fields of this Signal Form, so
+ * the save bar and Ctrl/Cmd+S submit them. The period (D46), French short fields and the French
+ * article are required and, for a published project (`complete`), a figure needs its alternative text
+ * and both languages must stay complete as the API requires; a draft may be saved without them. Valid
+ * values leave through `submitted`, the page saves them.
  */
 @Component({
   selector: 'content-project-form',
@@ -176,33 +188,46 @@ const LOCALIZED_FIELDS: readonly LocalizedField[] = [
     AlertDirective,
     AlertTitleDirective,
     ArticleEditorComponent,
-    BadgeDirective,
     ButtonDirective,
     CheckboxComponent,
     ComboboxComponent,
     ComboboxItemTemplateDirective,
-    EMPTY_IMPORTS,
     FieldComponent,
     FieldErrorDirective,
     FieldSetDirective,
     FormField,
     InputDirective,
-    KbdDirective,
     LocaleSwitchComponent,
     NgIcon,
     PeriodPickerComponent,
+    ImageSlotComponent,
+    SaveBarComponent,
     SelectComponent,
     SelectOptionComponent,
     SeoGeneratedTagsComponent,
     SocialPreviewComponent,
     TagsInputComponent,
     TechIconComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './project-form.component.html',
 })
 export class ProjectFormComponent {
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+  /** Classes of the tiles of the form and of its shared settings. */
+  protected readonly tile: typeof PROJECT_EDITOR_TILE = PROJECT_EDITOR_TILE;
+
+  /**
+   * Property noticeTile
+   * @readonly
+   *
+   * @description
+   * Classes of the notice above the sections, which every form of the administration shares.
+   *
+   * @type {typeof SETTINGS_SECTION}
+   */
+  protected readonly noticeTile: typeof SETTINGS_SECTION = SETTINGS_SECTION;
   protected readonly editingTag: WritableSignal<number | null> = signal<number | null>(null);
   private readonly taxonomyLocale: ContentLocale = inject<string>(LOCALE_ID).startsWith('en')
     ? 'en'
@@ -242,6 +267,21 @@ export class ProjectFormComponent {
   public readonly values: InputSignal<ProjectFormValues> = input.required<ProjectFormValues>();
 
   /**
+   * Property creating
+   * @readonly
+   *
+   * @description
+   * Whether the form edits a project that does not exist yet: its save bar stays, even without a
+   * change.
+   *
+   * @type {InputSignalWithTransform<boolean, unknown>}
+   */
+  public readonly creating: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
+    false,
+    { transform: booleanAttribute },
+  );
+
+  /**
    * Property pending
    * @readonly
    *
@@ -278,7 +318,7 @@ export class ProjectFormComponent {
    * @readonly
    *
    * @description
-   * Image upload supplied by the page, used by the article editors and the cover.
+   * Image upload supplied by the page, used by the article editors, the cover and its phone capture.
    *
    * @type {InputSignal<ArticleImageUpload | null>}
    */
@@ -291,7 +331,8 @@ export class ProjectFormComponent {
    * @readonly
    *
    * @description
-   * Media known to the page (referenced by the project or uploaded since), by id, to display the cover.
+   * Media known to the page (referenced by the project or uploaded since), by id, to display the cover
+   * and its phone capture.
    *
    * @type {InputSignal<ReadonlyMap<string, AdminMedia>>}
    */
@@ -352,6 +393,34 @@ export class ProjectFormComponent {
   public readonly cancelled: OutputEmitterRef<void> = output<void>();
 
   /**
+   * Property settingsLeft
+   * @readonly
+   *
+   * @description
+   * Emits before the focus goes from the shared settings, open in a sheet, to an error of the form
+   * behind it: the page closes the sheet.
+   *
+   * @type {OutputEmitterRef<void>}
+   */
+  public readonly settingsLeft: OutputEmitterRef<void> = output<void>();
+
+  /**
+   * Property isProject
+   * @readonly
+   *
+   * @description
+   * Whether the site shows the publication among its projects: its category decides (D58).
+   *
+   * @type {Signal<boolean>}
+   */
+  protected readonly isProject: Signal<boolean> = computed<boolean>((): boolean => {
+    const category: PublicationTaxonomyDraft['category'] = this.taxonomyValues().category;
+    return (
+      (category.key || publicationCategoryKey(category.label.fr)) === PROJECT_ARTICLE_CATEGORY.key
+    );
+  });
+
+  /**
    * Property textSections
    * @readonly
    *
@@ -360,13 +429,49 @@ export class ProjectFormComponent {
    *
    * @type {readonly ProjectTextSection[]}
    */
-  protected readonly textSections: Signal<readonly ProjectTextSection[]> = computed(() => {
-    const category: PublicationTaxonomyDraft['category'] = this.taxonomyValues().category;
-    return (category.key || publicationCategoryKey(category.label.fr)) ===
-      PROJECT_ARTICLE_CATEGORY.key
+  protected readonly textSections: Signal<readonly ProjectTextSection[]> = computed(() =>
+    this.isProject()
       ? PROJECT_TEXT_SECTIONS
-      : PROJECT_TEXT_SECTIONS.filter((section) => section.key !== 'details');
-  });
+      : PROJECT_TEXT_SECTIONS.filter((section) => section.key !== 'details'),
+  );
+
+  /**
+   * Property titles
+   * @readonly
+   *
+   * @description
+   * Headings of the sections after the short fields, shared with their entries in `sections`.
+   */
+  protected readonly titles: {
+    readonly taxonomy: string;
+    readonly article: string;
+    readonly seo: string;
+  } = {
+    taxonomy: $localize`:@@admin.article.taxonomy.title:Catégorie et tags`,
+    article: $localize`:@@admin.project.form.article:Article`,
+    seo: $localize`:@@admin.project.form.seoSection:Référencement`,
+  } as const;
+
+  /**
+   * Property sections
+   * @readonly
+   *
+   * @description
+   * Sections of the form in page order, with the ids of their headings, for the page's section links.
+   *
+   * @type {Signal<readonly SectionLink[]>}
+   */
+  public readonly sections: Signal<readonly SectionLink[]> = computed<readonly SectionLink[]>(
+    (): readonly SectionLink[] => [
+      ...this.textSections().map(({ key, title }: ProjectTextSection): SectionLink => ({
+        id: `edit-section-${key}`,
+        title,
+      })),
+      { id: 'edit-section-taxonomy', title: this.titles.taxonomy },
+      { id: 'edit-section-article', title: this.titles.article },
+      { id: 'edit-section-seo', title: this.titles.seo },
+    ],
+  );
 
   /**
    * Property seoLimits
@@ -406,27 +511,53 @@ export class ProjectFormComponent {
    * @readonly
    *
    * @description
-   * Labels of the search and cover fields, shared by each field, its language toggle and the
+   * Labels of the search fields, shared by each field, its language toggle and the
    * accessible name of its control.
    */
   protected readonly labels: {
     readonly seoTitle: string;
     readonly seoDescription: string;
     readonly keywords: string;
-    readonly coverAlt: string;
   } = {
     seoTitle: $localize`:@@admin.project.form.seoTitle:Titre de recherche`,
     seoDescription: $localize`:@@admin.project.form.seoDescription:Description de recherche`,
     keywords: $localize`:@@admin.project.form.keywords:Mots clés`,
-    coverAlt: $localize`:@@admin.project.form.coverAlt:Texte alternatif`,
   } as const;
+
+  /**
+   * Property settingsFields
+   * @readonly
+   *
+   * @description
+   * Fields of `settings` where the page renders them, `undefined` while its sheet is closed.
+   *
+   * @type {Signal<ElementRef<HTMLElement> | undefined>}
+   */
+  private readonly settingsFields: Signal<ElementRef<HTMLElement> | undefined> = viewChild<
+    unknown,
+    ElementRef<HTMLElement>
+  >('settingsFields', { read: ElementRef });
+
+  /**
+   * Property alert
+   * @readonly
+   *
+   * @description
+   * Alert holding `summary`, which stands for an error without a field on the page.
+   *
+   * @type {Signal<ElementRef<HTMLElement> | undefined>}
+   */
+  private readonly alert: Signal<ElementRef<HTMLElement> | undefined> = viewChild<
+    unknown,
+    ElementRef<HTMLElement>
+  >('alert', { read: ElementRef });
 
   /**
    * Property settings
    * @readonly
    *
    * @description
-   * Fields shared by both languages (cover, period, site, technologies, home-page feature), rendered
+   * Fields shared by both languages (cover, phone capture, period, site, home-page feature), rendered
    * by the page in its properties panel or sheet while bound to this form.
    *
    * @type {Signal<TemplateRef<unknown>>}
@@ -467,6 +598,7 @@ export class ProjectFormComponent {
       'seo.description': 'fr',
       'seo.keywords': 'fr',
       'cover.alt': 'fr',
+      'cover.phone.alt': 'fr',
     });
 
   /**
@@ -481,56 +613,32 @@ export class ProjectFormComponent {
   protected readonly previewLocale: WritableSignal<ContentLocale> = signal<ContentLocale>('fr');
 
   /**
-   * Property accept
+   * Property uploading
    * @readonly
    *
    * @description
-   * Types offered by the cover picker, from the upload limits.
+   * Whether the cover and its phone capture are being uploaded.
    *
-   * @type {string}
+   * @type {WritableSignal<Readonly<Record<CoverImage, boolean>>>}
    */
-  protected readonly accept: string = ADMIN_MEDIA_LIMITS.types.join(',');
-
-  /**
-   * Property coverUploading
-   * @readonly
-   *
-   * @description
-   * Whether a cover image is being uploaded.
-   *
-   * @type {WritableSignal<boolean>}
-   */
-  protected readonly coverUploading: WritableSignal<boolean> = signal<boolean>(false);
+  protected readonly uploading: WritableSignal<Readonly<Record<CoverImage, boolean>>> = signal<
+    Readonly<Record<CoverImage, boolean>>
+  >({ cover: false, phone: false });
 
   /**
    * Property icons
    * @readonly
    *
    * @description
-   * Lucide icons of the validation summary, the cover and its empty or unavailable box, the English
-   * copy, the search text counters and the save bar.
+   * Lucide icons of the errors, the tags and the search text counters.
    */
   protected readonly icons: {
     readonly alert: typeof lucideCircleAlert;
-    readonly copy: typeof lucideCopy;
-    readonly cover: typeof lucideImage;
-    readonly coverMissing: typeof lucideImageOff;
-    readonly image: typeof lucideImagePlus;
-    readonly addTag: typeof lucidePlus;
     readonly removeTag: typeof lucideX;
-    readonly remove: typeof lucideTrash2;
-    readonly saved: typeof lucideCircleCheck;
     readonly warning: typeof lucideTriangleAlert;
   } = {
     alert: lucideCircleAlert,
-    copy: lucideCopy,
-    cover: lucideImage,
-    coverMissing: lucideImageOff,
-    image: lucideImagePlus,
-    addTag: lucidePlus,
     removeTag: lucideX,
-    remove: lucideTrash2,
-    saved: lucideCircleCheck,
     warning: lucideTriangleAlert,
   } as const;
 
@@ -551,7 +659,7 @@ export class ProjectFormComponent {
    * @readonly
    *
    * @description
-   * Reports a refused or failed cover upload.
+   * Reports a refused or failed upload of the cover or its phone capture.
    *
    * @type {ToastService}
    */
@@ -569,50 +677,15 @@ export class ProjectFormComponent {
   private readonly origin: string = inject<string>(SITE_ORIGIN);
 
   /**
-   * Property modifier
-   * @readonly
-   *
-   * @description
-   * Platform modifier of the save shortcut cap, « Ctrl S » or « ⌘ S » (D36).
-   *
-   * @type {ModifierKeyService}
-   */
-  protected readonly modifier: ModifierKeyService = inject<ModifierKeyService>(ModifierKeyService);
-
-  /**
    * Property injector
    * @readonly
    *
    * @description
-   * Injector of the render hook that moves the focus after a discard.
+   * Injector of the render hooks that move the focus: in the tags, and to the first error.
    *
    * @type {Injector}
    */
   private readonly injector: Injector = inject<Injector>(Injector);
-
-  /**
-   * Property status
-   * @readonly
-   *
-   * @description
-   * Save status of the save bar, focused after a discard.
-   *
-   * @type {Signal<ElementRef<HTMLElement> | undefined>}
-   */
-  private readonly status: Signal<ElementRef<HTMLElement> | undefined> =
-    viewChild<ElementRef<HTMLElement>>('status');
-
-  /**
-   * Property articlePanes
-   * @readonly
-   *
-   * @description
-   * French then English article editor with its error, one of them hidden.
-   *
-   * @type {Signal<readonly ElementRef<HTMLElement>[]>}
-   */
-  private readonly articlePanes: Signal<readonly ElementRef<HTMLElement>[]> =
-    viewChildren<ElementRef<HTMLElement>>('articlePane');
 
   /**
    * Property model
@@ -628,6 +701,22 @@ export class ProjectFormComponent {
   );
 
   /**
+   * Property missing
+   * @readonly
+   *
+   * @description
+   * Paths of the localized fields still to complete in each language, following the edits.
+   *
+   * @type {Signal<Readonly<Record<ContentLocale, ReadonlySet<string>>>>}
+   */
+  private readonly missing: Signal<Readonly<Record<ContentLocale, ReadonlySet<string>>>> = computed<
+    Readonly<Record<ContentLocale, ReadonlySet<string>>>
+  >((): Readonly<Record<ContentLocale, ReadonlySet<string>>> => ({
+    fr: new Set<string>(incompleteFields(this.model(), 'fr')),
+    en: new Set<string>(incompleteFields(this.model(), 'en')),
+  }));
+
+  /**
    * Property gaps
    * @readonly
    *
@@ -639,10 +728,7 @@ export class ProjectFormComponent {
   private readonly gaps: Signal<ReadonlySet<string>> = computed<ReadonlySet<string>>(
     (): ReadonlySet<string> =>
       this.complete()
-        ? new Set<string>([
-            ...incompleteFields(this.model(), 'fr'),
-            ...incompleteFields(this.model(), 'en'),
-          ])
+        ? new Set<string>([...this.missing().fr, ...this.missing().en])
         : new Set<string>(),
   );
 
@@ -677,29 +763,26 @@ export class ProjectFormComponent {
       }
       for (const locale of ['fr', 'en'] as const) {
         disabled(path.article[locale], (): boolean => this.pending());
-        validate(
-          path.article[locale],
-          ({ value, state }): { kind: string; message: string } | null => {
-            const document: ArticleDocumentDraft = value();
-            if (locale === 'fr' && isArticleEmpty(document))
-              return {
-                kind: 'required',
-                message: $localize`:@@admin.project.form.frenchArticleRequired:L’article français est obligatoire.`,
-              };
-            if (exceedsArticleLimits(document))
-              return {
-                kind: 'maxLength',
-                message: $localize`:@@admin.project.form.articleTooLong:L’article dépasse 100 000 caractères, 5 000 blocs ou 40 images.`,
-              };
-            if ((state.touched() || this.complete()) && figuresMissingAlt(document) > 0)
-              return {
-                kind: 'figureAlt',
-                message: $localize`:@@admin.project.form.figureAlt:Chaque image ou vidéo de l’article doit avoir un texte alternatif.`,
-              };
-            if (this.gaps().has(`article.${locale}`)) return INCOMPLETE_ERROR;
-            return this.serverError(`article.${locale}`, document);
-          },
-        );
+        validate(path.article[locale], ({ value }): { kind: string; message: string } | null => {
+          const document: ArticleDocumentDraft = value();
+          if (locale === 'fr' && isArticleEmpty(document))
+            return {
+              kind: 'required',
+              message: $localize`:@@admin.project.form.frenchArticleRequired:L’article français est obligatoire.`,
+            };
+          if (exceedsArticleLimits(document))
+            return {
+              kind: 'maxLength',
+              message: $localize`:@@admin.project.form.articleTooLong:L’article dépasse 100 000 caractères, 5 000 blocs ou 40 images.`,
+            };
+          if (this.complete() && figuresMissingAlt(document) > 0)
+            return {
+              kind: 'figureAlt',
+              message: $localize`:@@admin.project.form.figureAlt:Chaque image ou vidéo de l’article doit avoir un texte alternatif.`,
+            };
+          if (this.gaps().has(`article.${locale}`)) return INCOMPLETE_ERROR;
+          return this.serverError(`article.${locale}`, document);
+        });
         for (const kind of ['title', 'description'] as const) {
           validate(
             path.seo[kind][locale],
@@ -718,12 +801,17 @@ export class ProjectFormComponent {
           ({ value }): { kind: string; message: string } | null =>
             keywordsError(value()) ?? this.serverError(`seo.keywords.${locale}`, value()),
         );
-        validate(path.cover.alt[locale], ({ value }): { kind: string; message: string } | null => {
-          if (value().trim().length > 300)
-            return { kind: 'maxLength', message: PROJECT_FORM_MESSAGES.maxChars(300) };
-          if (this.gaps().has(`cover.alt.${locale}`)) return INCOMPLETE_ERROR;
-          return this.serverError(`cover.alt.${locale}`, value());
-        });
+        for (const [field, alt] of [
+          ['cover.alt', path.cover.alt],
+          ['cover.phone.alt', path.cover.phone.alt],
+        ] as const) {
+          validate(alt[locale], ({ value }): { kind: string; message: string } | null => {
+            if (value().trim().length > 300)
+              return { kind: 'maxLength', message: PROJECT_FORM_MESSAGES.maxChars(300) };
+            if (this.gaps().has(`${field}.${locale}`)) return INCOMPLETE_ERROR;
+            return this.serverError(`${field}.${locale}`, value());
+          });
+        }
       }
       for (const locale of ['fr', 'en'] as const) {
         validate(
@@ -780,8 +868,11 @@ export class ProjectFormComponent {
       validate(path.cover.media, ({ value }): { kind: string; message: string } | null =>
         this.serverError('cover.media', value()),
       );
+      validate(path.cover.phone.media, ({ value }): { kind: string; message: string } | null =>
+        this.serverError('cover.phone.media', value()),
+      );
       required(path.period, {
-        message: $localize`:@@admin.project.form.periodRequired:Choisissez le début, puis la fin ou « En cours ».`,
+        message: $localize`:@@admin.project.form.periodRequired:Choisissez le début, puis la fin ou «\u00a0En cours\u00a0».`,
       });
       // The picker keeps the end after the start; the API's start and end errors land here.
       validate(path.period, ({ value }): { kind: string; message: string } | null =>
@@ -829,6 +920,19 @@ export class ProjectFormComponent {
   );
 
   /**
+   * Property phoneMedia
+   * @readonly
+   *
+   * @description
+   * Media of the phone capture, empty without one.
+   *
+   * @type {Signal<string>}
+   */
+  protected readonly phoneMedia: Signal<string> = computed<string>((): string =>
+    this.projectForm.cover.phone.media().value(),
+  );
+
+  /**
    * Property tagLimit
    * @readonly
    *
@@ -865,16 +969,16 @@ export class ProjectFormComponent {
   };
 
   /**
-   * Property coverSrc
+   * Property refused
    * @readonly
    *
    * @description
-   * URL of the cover image, `null` without cover or when its media is unknown to the page.
+   * Whether a save met errors that are not all corrected yet.
    *
-   * @type {Signal<string | null>}
+   * @type {WritableSignal<boolean>}
    */
-  protected readonly coverSrc: Signal<string | null> = computed<string | null>(
-    (): string | null => this.media().get(this.coverMedia())?.src ?? null,
+  private readonly refused: WritableSignal<boolean> = refusedSave((): boolean =>
+    this.projectForm().invalid(),
   );
 
   /**
@@ -882,18 +986,14 @@ export class ProjectFormComponent {
    * @readonly
    *
    * @description
-   * Validation message above the fields once the form is touched: missing French texts first, then the
-   * completeness of a published project, then the first article error, then a pointer to the
-   * properties panel when a shared setting is wrong, then a generic message; `null` while valid or
-   * untouched.
+   * Message above the fields once a save was refused, until the errors are corrected: missing French
+   * texts first, then the completeness of a published project, then the first article error, then a
+   * pointer to the properties panel when a shared setting is wrong, then a generic message.
    *
    * @type {Signal<string | null>}
    */
   protected readonly summary: Signal<string | null> = computed<string | null>((): string | null => {
-    const state: FieldState<ProjectFormValues, string | number> = this.projectForm();
-    if (!state.touched()) {
-      return null;
-    }
+    if (!this.refused()) return null;
     const frenchErrors: ValidationError.WithFieldTree[] = [
       ...PROJECT_SHORT_FIELDS.flatMap((field): ValidationError.WithFieldTree[] =>
         this.projectForm[field.key].fr().errors(),
@@ -908,7 +1008,7 @@ export class ProjectFormComponent {
       return $localize`:@@admin.project.form.summary.frenchRequired:Les textes français marqués d’une erreur sont obligatoires.`;
     }
     if (this.gaps().size > 0) {
-      return $localize`:@@admin.project.form.summary.incomplete:Un article publié doit rester complet en français et en anglais : complétez les champs signalés ou dépubliez-le.`;
+      return $localize`:@@admin.project.form.summary.incomplete:Un article publié doit rester complet en français et en anglais\u00a0: complétez les champs signalés ou dépubliez-le.`;
     }
     const first: string | undefined =
       frenchErrors[0]?.message ?? this.projectForm.article.en().errors()[0]?.message;
@@ -917,14 +1017,10 @@ export class ProjectFormComponent {
     if (
       this.projectForm.siteUrl().invalid() ||
       this.projectForm.period().invalid() ||
-      this.projectForm.cover.media().invalid() ||
-      this.projectForm.cover.alt.fr().invalid() ||
-      this.projectForm.cover.alt.en().invalid()
+      this.projectForm.cover().invalid()
     )
       return $localize`:@@admin.project.form.summary.properties:Corrigez les champs signalés dans le panneau Propriétés.`;
-    return state.invalid()
-      ? $localize`:@@admin.project.form.summary.invalid:Corrigez les champs signalés avant d’enregistrer.`
-      : null;
+    return $localize`:@@admin.project.form.summary.invalid:Corrigez les champs signalés avant d’enregistrer.`;
   });
 
   /**
@@ -1023,25 +1119,6 @@ export class ProjectFormComponent {
       this.tagKeys().join(', ') ||
       $localize`:@@admin.project.form.keywordsPlaceholder:Ajoutez des mots clés`,
   );
-
-  /**
-   * Property missing
-   * @readonly
-   *
-   * @description
-   * Paths of the localized fields still to complete or in error, per language, behind the « À
-   * compléter » state of the language selectors: the API's completeness rule applied to the current
-   * values (`incompleteFields`, a draft's English included), plus every field of that language whose
-   * validation fails.
-   *
-   * @type {Signal<Readonly<Record<ContentLocale, ReadonlySet<string>>>>}
-   */
-  private readonly missing: Signal<Readonly<Record<ContentLocale, ReadonlySet<string>>>> = computed<
-    Readonly<Record<ContentLocale, ReadonlySet<string>>>
-  >((): Readonly<Record<ContentLocale, ReadonlySet<string>>> => ({
-    fr: this.missingPaths('fr'),
-    en: this.missingPaths('en'),
-  }));
   // #endregion
 
   // #region Constructor
@@ -1058,6 +1135,7 @@ export class ProjectFormComponent {
       const values: ProjectFormValues = this.values();
       untracked((): void => {
         this.projectForm().reset(structuredClone(values));
+        this.refused.set(false);
         this.editingTag.set(null);
         this.sentValues.set(null);
       });
@@ -1190,7 +1268,6 @@ export class ProjectFormComponent {
     }
     const state: FieldState<ProjectFormValues, string | number> = this.projectForm();
     if (state.invalid()) {
-      state.markAsTouched();
       this.revealErrors();
       return;
     }
@@ -1210,15 +1287,15 @@ export class ProjectFormComponent {
    *
    * @description
    * Discards the unsaved changes once confirmed in the leave guard's words, while no accepted write is
-   * pending: the form returns to its last `values` at once, `cancelled` lets the page reload the
-   * project, and the focus moves to the save status, since the discard button is then disabled.
+   * pending: the form returns to its last `values` at once and `cancelled` lets the page reload the
+   * project. The save bar then leaves and hands its focus to the form.
    *
    * @returns {Promise<void>} Completion after the confirmation.
    */
   protected async discard(): Promise<void> {
     if (this.pending() || !this.dirty()) return;
     const accepted: boolean = await this.confirmations.confirm({
-      title: $localize`:@@admin.project.form.discard.confirmTitle:Abandonner les modifications ?`,
+      title: $localize`:@@admin.project.form.discard.confirmTitle:Abandonner les modifications\u00a0?`,
       description: $localize`:@@admin.project.unsaved.lost:Les modifications de cet article seront perdues.`,
       confirmLabel: $localize`:@@admin.project.form.discard:Abandonner`,
       cancelLabel: $localize`:@@admin.project.unsaved.keepEditing:Continuer la modification`,
@@ -1226,14 +1303,9 @@ export class ProjectFormComponent {
     });
     if (!accepted || this.pending()) return;
     this.projectForm().reset(structuredClone(this.values()));
+    this.refused.set(false);
     this.editingTag.set(null);
     this.cancelled.emit();
-    afterNextRender(
-      { read: (): void => this.status()?.nativeElement.focus() },
-      {
-        injector: this.injector,
-      },
-    );
   }
 
   /**
@@ -1266,7 +1338,7 @@ export class ProjectFormComponent {
     if (
       !isArticleEmpty(english.value()) &&
       !(await this.confirmations.confirm({
-        title: $localize`:@@admin.project.form.copyFrench.confirmTitle:Remplacer l’article anglais ?`,
+        title: $localize`:@@admin.project.form.copyFrench.confirmTitle:Remplacer l’article anglais\u00a0?`,
         description: $localize`:@@admin.project.form.copyFrench.confirmDescription:Il sera remplacé par une copie de l’article français, à traduire ensuite.`,
         confirmLabel: $localize`:@@admin.project.form.replace:Remplacer`,
         tone: 'danger',
@@ -1279,52 +1351,73 @@ export class ProjectFormComponent {
   }
 
   /**
-   * Method pickCover
+   * Method mediaSrc
    *
    * @description
-   * Uploads the image chosen as cover, then makes it the cover; a refused file or a failed upload is
-   * toasted and the cover is kept.
+   * URL of a media, `null` when it is empty or unknown to the page.
    *
-   * @param {HTMLInputElement} picker - File input of the cover button.
+   * @param {string} id - Media identifier.
+   *
+   * @returns {string | null} The URL, or `null`.
+   */
+  protected mediaSrc(id: string): string | null {
+    return this.media().get(id)?.src ?? null;
+  }
+
+  /**
+   * Method pickImage
+   *
+   * @description
+   * Uploads the image chosen as cover or phone capture, then puts it in its place; a refused file or
+   * a failed upload is toasted and the current picture is kept. A phone capture whose cover was
+   * removed meanwhile is dropped.
+   *
+   * @param {CoverImage} image - Picture chosen.
+   * @param {File} file - Chosen file.
    *
    * @returns {Promise<void>} Completion after the upload.
    */
-  protected async pickCover(picker: HTMLInputElement): Promise<void> {
-    const file: File | undefined = picker.files?.[0];
-    picker.value = '';
+  protected async pickImage(image: CoverImage, file: File): Promise<void> {
     const upload: ArticleImageUpload | null = this.upload();
-    if (!file || !upload || this.pending()) return;
+    if (!upload || this.pending()) return;
     const refusal: string | null = imageFileError(file);
     if (refusal) {
       this.toasts.error(refusal);
       return;
     }
-    this.coverUploading.set(true);
+    this.uploading.update((uploading) => ({ ...uploading, [image]: true }));
     try {
       const media: AdminMedia = await upload(file);
-      const cover: FieldState<string, string | number> = this.projectForm.cover.media();
-      cover.value.set(media.id);
-      cover.markAsDirty();
+      if (image === 'phone' && this.coverMedia() === '') return;
+      const field: FieldState<string, string | number> = (
+        image === 'cover' ? this.projectForm.cover : this.projectForm.cover.phone
+      ).media();
+      field.value.set(media.id);
+      field.markAsDirty();
     } catch (error) {
       this.toasts.error(
         $localize`:@@admin.project.form.coverUploadFailed:L’image n’a pas été envoyée.`,
         error instanceof Error && error.message ? { description: error.message } : {},
       );
     } finally {
-      this.coverUploading.set(false);
+      this.uploading.update((uploading) => ({ ...uploading, [image]: false }));
     }
   }
 
   /**
-   * Method removeCover
+   * Method removeImage
    *
    * @description
-   * Removes the cover and its alternative texts; the project shows its tinted placeholder again.
+   * Removes the phone capture and its alternative texts, or the cover with both: a project without
+   * cover has no phone capture.
+   *
+   * @param {CoverImage} image - Picture removed.
    */
-  protected removeCover(): void {
-    const cover: FieldState<ProjectFormValues['cover'], string | number> = this.projectForm.cover();
-    cover.value.set({ media: '', alt: { fr: '', en: '' } });
-    cover.markAsDirty();
+  protected removeImage(image: CoverImage): void {
+    const blank = (): ProjectCoverImageFormValues => ({ media: '', alt: { fr: '', en: '' } });
+    if (image === 'cover') this.projectForm.cover().value.set({ ...blank(), phone: blank() });
+    else this.projectForm.cover.phone().value.set(blank());
+    (image === 'cover' ? this.projectForm.cover : this.projectForm.cover.phone)().markAsDirty();
   }
 
   /**
@@ -1355,19 +1448,21 @@ export class ProjectFormComponent {
   }
 
   /**
-   * Method coverError
+   * Method imageError
    *
    * @description
-   * First visible message of a cover alternative text, or of the cover media for `media`.
+   * First visible message of an alternative text of the cover or its phone capture, or of its media
+   * for `media`.
    *
-   * @param {ContentLocale | 'media'} key - Cover field inspected.
+   * @param {CoverImage} image - Picture inspected.
+   * @param {ContentLocale | 'media'} key - Field inspected.
    *
    * @returns {string | null} The message, or `null`.
    */
-  protected coverError(key: ContentLocale | 'media'): string | null {
-    return this.visibleError(
-      key === 'media' ? this.projectForm.cover.media() : this.projectForm.cover.alt[key](),
-    );
+  protected imageError(image: CoverImage, key: ContentLocale | 'media'): string | null {
+    const { media, alt } =
+      image === 'cover' ? this.projectForm.cover : this.projectForm.cover.phone;
+    return this.visibleError(key === 'media' ? media() : alt[key]());
   }
 
   /**
@@ -1477,8 +1572,7 @@ export class ProjectFormComponent {
    * @method localizedName
    *
    * @description
-   * Accessible name of one language's control of a bilingual field: its label and the language it
-   * shows (« Titre en anglais »), the toggle joined to it naming the language visually.
+   * Accessible name of one language's control of a bilingual field (`localizedFieldName`).
    *
    * @param {string} label - Label of the field.
    * @param {ContentLocale} locale - Language of the control.
@@ -1486,9 +1580,7 @@ export class ProjectFormComponent {
    * @returns {string} The name.
    */
   protected localizedName(label: string, locale: ContentLocale): string {
-    return locale === 'fr'
-      ? $localize`:@@admin.project.form.inFrench:${label}:field: en français`
-      : $localize`:@@admin.project.form.inEnglish:${label}:field: en anglais`;
+    return localizedFieldName(label, locale);
   }
 
   /**
@@ -1512,16 +1604,14 @@ export class ProjectFormComponent {
    * Method visibleError
    *
    * @description
-   * First message of a field once it is touched or the last submission returned field errors.
+   * First message of a field once it is touched.
    *
    * @param {FieldState<unknown, string | number>} state - Field inspected.
    *
    * @returns {string | null} The message, or `null`.
    */
   private visibleError(state: FieldState<unknown, string | number>): string | null {
-    return state.touched() || this.serverErrors().length > 0
-      ? (state.errors()[0]?.message ?? null)
-      : null;
+    return state.touched() ? (state.errors()[0]?.message ?? null) : null;
   }
 
   /**
@@ -1543,58 +1633,65 @@ export class ProjectFormComponent {
   }
 
   /**
-   * Method showArticle
-   * @method showArticle
-   *
-   * @description
-   * Shows the article in a language from the toggle at the end of an editor's toolbar. That toolbar is
-   * hidden with its editor, so a focus inside it moves to the toggle of the editor shown.
-   *
-   * @param {ContentLocale} locale - Language.
-   */
-  protected showArticle(locale: ContentLocale): void {
-    const panes: HTMLElement[] = this.articlePanes().map(
-      (pane: ElementRef<HTMLElement>): HTMLElement => pane.nativeElement,
-    );
-    const focused: boolean = panes.some((pane: HTMLElement): boolean =>
-      pane.contains(pane.ownerDocument.activeElement),
-    );
-    this.show('article', locale);
-    if (!focused) return;
-    afterNextRender(
-      {
-        write: (): void =>
-          panes[this.locales.indexOf(locale)]
-            ?.querySelector<HTMLElement>('[articleToolbarEnd] [aria-pressed="true"]')
-            ?.focus(),
-      },
-      { injector: this.injector },
-    );
-  }
-
-  /**
    * Method localeStates
    * @method localeStates
    *
    * @description
-   * State of each language of a field for its selector: a shown error, else a path still to complete
-   * or invalid (`missing`, an article's figures without alternative text counting for the article),
-   * else filled. An empty search text or keyword list is optional, so filled while valid.
+   * State of each language of a field for its toggle (`localeFieldStates`). What is missing follows the
+   * API's completeness rule applied to the current values (`incompleteFields`): a draft's English
+   * counts, and so does a figure of the article without alternative text. The search texts and the
+   * keywords are optional: they only miss a translation once one language is written.
    *
    * @param {LocalizedField} key - Field.
    *
    * @returns {Readonly<Record<ContentLocale, LocaleFieldState>>} States.
    */
   protected localeStates(key: LocalizedField): Readonly<Record<ContentLocale, LocaleFieldState>> {
-    const state = (locale: ContentLocale): LocaleFieldState => {
-      if (this.visibleError(this.fieldOf(key, locale))) return 'error';
-      const paths: ReadonlySet<string> = this.missing()[locale];
-      return paths.has(`${key}.${locale}`) ||
-        (key === 'article' && paths.has(`article.${locale}.figures`))
-        ? 'empty'
-        : 'filled';
-    };
-    return { fr: state('fr'), en: state('en') };
+    const optional: boolean =
+      key === 'seo.title' || key === 'seo.description' || key === 'seo.keywords';
+    return localeFieldStates(
+      (locale: ContentLocale): LocaleFieldReading => ({
+        error: this.visibleError(this.fieldOf(key, locale)) !== null,
+        empty: optional ? this.isBlank(key, locale) : this.isMissing(key, locale),
+      }),
+      !optional,
+    );
+  }
+
+  /**
+   * Method isMissing
+   * @method isMissing
+   *
+   * @description
+   * Whether one language of a required field is still to complete.
+   *
+   * @param {LocalizedField} key - Field.
+   * @param {ContentLocale} locale - Language.
+   *
+   * @returns {boolean} Whether `incompleteFields` lists the field or the figures of the article.
+   */
+  private isMissing(key: LocalizedField, locale: ContentLocale): boolean {
+    const paths: ReadonlySet<string> = this.missing()[locale];
+    return paths.has(`${key}.${locale}`) || paths.has(`${key}.${locale}.figures`);
+  }
+
+  /**
+   * Method isBlank
+   * @method isBlank
+   *
+   * @description
+   * Whether one language of a search text or of the keywords is empty.
+   *
+   * @param {LocalizedField} key - Field.
+   * @param {ContentLocale} locale - Language.
+   *
+   * @returns {boolean} Whether nothing is written.
+   */
+  private isBlank(key: LocalizedField, locale: ContentLocale): boolean {
+    const value: unknown = this.fieldOf(key, locale).value();
+    return typeof value === 'string'
+      ? value.trim() === ''
+      : Array.isArray(value) && value.length === 0;
   }
 
   /**
@@ -1624,6 +1721,8 @@ export class ProjectFormComponent {
         return this.projectForm.seo.keywords[locale]();
       case 'cover.alt':
         return this.projectForm.cover.alt[locale]();
+      case 'cover.phone.alt':
+        return this.projectForm.cover.phone.alt[locale]();
       case 'title':
       case 'summary':
       case 'lead':
@@ -1635,36 +1734,16 @@ export class ProjectFormComponent {
   }
 
   /**
-   * Method missingPaths
-   *
-   * @description
-   * Paths of one language's localized fields that are incomplete or invalid.
-   *
-   * @param {ContentLocale} locale - Language inspected.
-   *
-   * @returns {Set<string>} Field paths such as `title.en`, `article.en` or `cover.alt.en`.
-   */
-  private missingPaths(locale: ContentLocale): Set<string> {
-    const paths: Set<string> = new Set<string>(incompleteFields(this.model(), locale));
-    for (const field of PROJECT_SHORT_FIELDS) {
-      if (this.projectForm[field.key][locale]().invalid()) paths.add(`${field.key}.${locale}`);
-    }
-    if (this.projectForm.article[locale]().invalid() && !paths.has(`article.${locale}.figures`))
-      paths.add(`article.${locale}`);
-    if (this.projectForm.cover.alt[locale]().invalid()) paths.add(`cover.alt.${locale}`);
-    for (const kind of ['title', 'description', 'keywords'] as const)
-      if (this.projectForm.seo[kind][locale]().invalid()) paths.add(`seo.${kind}.${locale}`);
-    return paths;
-  }
-
-  /**
    * Method revealErrors
    *
    * @description
-   * After a refused submission or write, switches each bilingual field whose shown language is valid
-   * to its other language when that one holds an error, so that no error stays hidden.
+   * After a refused submission or write, shows every error, switches each bilingual field whose shown
+   * language is valid to its other language when that one holds an error, so that no error stays
+   * hidden, then focuses the first one.
    */
   private revealErrors(): void {
+    this.projectForm().markAsTouched();
+    this.refused.set(this.projectForm().invalid());
     const shown: Record<LocalizedField, ContentLocale> = { ...this.shown() };
     for (const key of LOCALIZED_FIELDS) {
       const current: ContentLocale = shown[key];
@@ -1673,6 +1752,54 @@ export class ProjectFormComponent {
         shown[key] = other;
     }
     this.shown.set(shown);
+    this.focusFirstError();
+  }
+
+  /**
+   * Method focusFirstError
+   *
+   * @description
+   * Focuses the first field in error once rendered: in the sheet of the shared settings when it is open
+   * and holds one, else in the form, else in the settings beside it. An error without a field on the
+   * page (settings in a closed sheet, a missing image) focuses the alert that names it.
+   */
+  private focusFirstError(): void {
+    afterNextRender(
+      {
+        read: (): void => {
+          const settings: HTMLElement | undefined = this.settingsFields()?.nativeElement;
+          const inSheet: boolean = !!settings?.closest('[aria-modal="true"]');
+          const target: HTMLElement | null =
+            (inSheet ? firstError(settings) : null) ??
+            firstError(this.host.nativeElement) ??
+            firstError(settings) ??
+            this.alert()?.nativeElement ??
+            null;
+          if (!target) return;
+          if (inSheet && !settings?.contains(target)) this.settingsLeft.emit();
+          focusError(target, this.figureAtFault(target));
+        },
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Method figureAtFault
+   *
+   * @description
+   * Badge of the first image without alternative text, when that is the error of the article: its
+   * message is under a body that may be much taller than the window.
+   *
+   * @param {HTMLElement} target - Control in error.
+   *
+   * @returns {HTMLElement | null} Badge, or `null` for any other error.
+   */
+  private figureAtFault(target: HTMLElement): HTMLElement | null {
+    const missing: boolean = this.projectForm.article[this.shown().article]()
+      .errors()
+      .some((error: { readonly kind: string }): boolean => error.kind === 'figureAlt');
+    return missing ? target.querySelector<HTMLElement>('[data-slot="missing-alt"]') : null;
   }
 
   /**

@@ -2,14 +2,18 @@ import {
   type WritableSignal,
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
+  DestroyRef,
   ElementRef,
   Injector,
   LOCALE_ID,
   afterNextRender,
+  computed,
   inject,
   input,
   signal,
   type InputSignal,
+  type Signal,
 } from '@angular/core';
 import {
   ContactFormStore,
@@ -19,23 +23,25 @@ import {
 } from '@vfortin/contact-web-data-access';
 import {
   ButtonDirective,
-  DecoComponent,
+  ProfileIconComponent,
   RevealDirective,
-  SECTION_FX_CONTENT,
-  SectionFxDirective,
   SectionHeadingComponent,
+  TextRevealDirective,
+  TileDirective,
 } from '@vfortin/ui';
 import { NgIcon } from '@ng-icons/core';
-import { lucideCheck } from '@ng-icons/lucide';
-import { CONTACT_DECO } from '@internal/contact-web-feature/lib/ui/sections/contact-section/constants/contact-deco.constants';
-import {
-  CONTACT_LINK_CLASS,
-  CONTACT_REVEAL_CLASS,
-} from '@internal/contact-web-feature/lib/ui/sections/contact-section/constants/contact-section-classes.constants';
+import { lucideCheck, lucideCopy } from '@ng-icons/lucide';
 import { ContactFormComponent } from '@internal/contact-web-feature/lib/ui/forms/contact-form/contact-form.component';
+import type { ContactCv } from '@internal/contact-web-feature/lib/ui/sections/contact-section/models/contact-cv.interface';
 import type { ContactLink } from '@internal/contact-web-feature/lib/ui/sections/contact-section/models/contact-link.interface';
-import { ContactLinkIconComponent } from '@internal/contact-web-feature/lib/ui/sections/contact-section/components/contact-link-icon/contact-link-icon.component';
+import type { ContactTexts } from '@internal/contact-web-feature/lib/ui/sections/contact-section/models/contact-texts.interface';
 import type { ContactFormValues } from '@internal/contact-web-feature/lib/ui/forms/contact-form/models/contact-form-values.model';
+
+/** Time the outcome of a copy stays on screen. */
+const COPY_FEEDBACK_MS: number = 2500;
+
+/** Characters of an introduction that still reads as the second line of the title, in the same size. */
+const LARGE_INTRO: number = 70;
 
 /**
  * Component ContactSectionComponent
@@ -43,20 +49,21 @@ import type { ContactFormValues } from '@internal/contact-web-feature/lib/ui/for
  *
  * @description
  * Home contact section: contact details beside the contact form. A sent message replaces the form
- * with a confirmation, which can bring back a blank form; failures stay in toasts. It owns a scoped store, so pending, success and failure state is isolated to this
- * section instance; the shell defers and hydrates it on viewport (D16, D22).
+ * with a confirmation, which can bring back a blank form; failures stay in toasts. It owns a scoped
+ * store, so pending, success and failure state is isolated to this section instance; the shell defers
+ * and hydrates it on viewport (D16, D22).
  */
 @Component({
   selector: 'contact-section',
   imports: [
     ButtonDirective,
-    ContactLinkIconComponent,
     ContactFormComponent,
-    DecoComponent,
     NgIcon,
+    ProfileIconComponent,
     RevealDirective,
-    SectionFxDirective,
     SectionHeadingComponent,
+    TextRevealDirective,
+    TileDirective,
   ],
   templateUrl: './contact-section.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,6 +82,70 @@ export class ContactSectionComponent {
    * @type {InputSignal<readonly ContactLink[]>}
    */
   public readonly links: InputSignal<readonly ContactLink[]> = input<readonly ContactLink[]>([]);
+
+  /** Texts of the owner, `null` when they gave none. */
+  public readonly texts: InputSignal<ContactTexts | null> = input<ContactTexts | null>(null);
+
+  /** CV of the owner, `null` without one. */
+  public readonly cv: InputSignal<ContactCv | null> = input<ContactCv | null>(null);
+
+  /** Line that says when the owner is available, `null` without one. */
+  public readonly availability: InputSignal<string | null> = input<string | null>(null);
+
+  /** Title of the site, which the one of the owner replaces. */
+  protected readonly title: string = $localize`:@@section.contact:Contact`;
+
+  /** Text under the title: the introduction of the owner, or the one of the site. */
+  protected readonly lead: Signal<string> = computed<string>(
+    (): string =>
+      this.texts()?.intro ??
+      $localize`:@@contact.lead: Pour un poste, une mission ou une question. `,
+  );
+
+  /** Whether that text is short enough for the size of the title; a longer one is a paragraph. */
+  protected readonly large: Signal<boolean> = computed<boolean>(
+    (): boolean => (this.texts()?.intro?.length ?? 0) <= LARGE_INTRO,
+  );
+
+  /** Title of the confirmation of the site, which the one of the owner replaces. */
+  protected readonly sentTitle: string = $localize`:@@contact.sent.title: Message envoyé `;
+
+  /** Whether the owner wrote the title or the text under it: the two keep one size. */
+  protected readonly written: Signal<boolean> = computed<boolean>(
+    (): boolean => !!this.texts()?.title || !!this.texts()?.intro,
+  );
+
+  /** Classes of the column of these texts, which measures them: a long word breaks rather than widen it. */
+  protected readonly ownerColumn: string =
+    '@container w-full wrap-anywhere [--title:var(--text-d1)] @max-[48rem]:[--title:var(--text-d1-sm)]';
+
+  /**
+   * Classes of the title. It shrinks where the column has no room for « professionnellement » (9 em, and up to 9.4 on
+   * Linux, which rounds the width of each letter); a longer word is cut, with a hyphen where the reader made the letters
+   * larger or wider (D60).
+   */
+  protected readonly ownerTitle: string =
+    '[&>h2]:text-[length:min(var(--title),max(1.75rem,100cqw/9.4))]/[1.2] in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
+
+  /** The same for the text of that size under it. */
+  protected readonly ownerLead: string =
+    'text-[length:min(var(--title),max(1.75rem,100cqw/9.4))]/[1.2]! in-[[data-text],[data-spacing],[data-font]]:hyphens-auto';
+
+  /** E-mail link, with the address itself as its text. */
+  protected readonly email: Signal<ContactLink | null> = computed<ContactLink | null>(
+    (): ContactLink | null => {
+      const link: ContactLink | undefined = this.links().find(
+        (item: ContactLink): boolean => item.kind === 'email',
+      );
+      return link ? { ...link, label: link.href.replace(/^mailto:/, '') } : null;
+    },
+  );
+
+  /** Every other link, as a button with its icon. */
+  protected readonly profiles: Signal<readonly ContactLink[]> = computed<readonly ContactLink[]>(
+    (): readonly ContactLink[] =>
+      this.links().filter((item: ContactLink): boolean => item.kind !== 'email'),
+  );
 
   /**
    * Property store
@@ -97,6 +168,8 @@ export class ContactSectionComponent {
    * @type {ElementRef<HTMLElement>}
    */
   private readonly host: ElementRef<HTMLElement> = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  private readonly document: Document = inject<Document>(DOCUMENT);
 
   /**
    * Property injector
@@ -121,17 +194,6 @@ export class ContactSectionComponent {
   private readonly locale: ContactRequest['locale'] = inject<string>(LOCALE_ID).startsWith('en')
     ? 'en'
     : 'fr';
-
-  /**
-   * Property deco
-   * @readonly
-   *
-   * @description
-   * Decorative glyphs displayed around the section content.
-   *
-   * @type {typeof CONTACT_DECO}
-   */
-  protected readonly deco: typeof CONTACT_DECO = CONTACT_DECO;
 
   /**
    * Property sent
@@ -160,16 +222,31 @@ export class ContactSectionComponent {
    */
   protected readonly formHeight: WritableSignal<number | null> = signal<number | null>(null);
 
-  /**
-   * Property icons
-   * @readonly
-   *
-   * @description
-   * Icon of the confirmation panel.
-   *
-   * @type {{ readonly sent: typeof lucideCheck }}
-   */
-  protected readonly icons: { readonly sent: typeof lucideCheck } = { sent: lucideCheck } as const;
+  /** Icons of the copy button, before and after the copy. */
+  protected readonly icons: {
+    readonly copy: typeof lucideCopy;
+    readonly sent: typeof lucideCheck;
+  } = { copy: lucideCopy, sent: lucideCheck } as const;
+
+  /** Outcome of the last copy of the address, `null` once its message is gone. */
+  private readonly copyOutcome: WritableSignal<'copied' | 'failed' | null> = signal<
+    'copied' | 'failed' | null
+  >(null);
+
+  protected readonly copied: Signal<boolean> = computed<boolean>(
+    (): boolean => this.copyOutcome() === 'copied',
+  );
+
+  /** Message shown and announced after a copy. */
+  protected readonly copyStatus: Signal<string> = computed<string>((): string => {
+    const outcome: 'copied' | 'failed' | null = this.copyOutcome();
+    if (outcome === null) return '';
+    return outcome === 'copied'
+      ? $localize`:@@contact.copied:Adresse copiée`
+      : $localize`:@@contact.copyFailed:La copie a échoué`;
+  });
+
+  private copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   /**
    * Property generation
@@ -182,39 +259,6 @@ export class ContactSectionComponent {
    * @type {WritableSignal<number>}
    */
   protected readonly generation: WritableSignal<number> = signal<number>(0);
-
-  /**
-   * Property reveal
-   * @readonly
-   *
-   * @description
-   * Entrance transition classes of the two columns.
-   *
-   * @type {string}
-   */
-  protected readonly reveal: string = CONTACT_REVEAL_CLASS;
-
-  /**
-   * Property link
-   * @readonly
-   *
-   * @description
-   * Classes of the contact and profile links.
-   *
-   * @type {string}
-   */
-  protected readonly link: string = CONTACT_LINK_CLASS;
-
-  /**
-   * Property sectionFx
-   * @readonly
-   *
-   * @description
-   * Shared section effect configuration consumed by the template directive.
-   *
-   * @type {typeof SECTION_FX_CONTENT}
-   */
-  protected readonly sectionFx: typeof SECTION_FX_CONTENT = SECTION_FX_CONTENT;
 
   /**
    * Property serverErrors
@@ -231,7 +275,27 @@ export class ContactSectionComponent {
 
   // #endregion
 
+  // #region Constructor
+  public constructor() {
+    inject<DestroyRef>(DestroyRef).onDestroy((): void => clearTimeout(this.copyTimer));
+  }
+  // #endregion
+
   // #region Methods
+  /** Copies the address; the message says whether the browser allowed it, then leaves. */
+  protected async copy(address: string): Promise<void> {
+    let outcome: 'copied' | 'failed' = 'failed';
+    try {
+      await this.document.defaultView?.navigator.clipboard.writeText(address);
+      outcome = 'copied';
+    } catch {
+      // Refused by the browser (permission, insecure context): reported as a failure.
+    }
+    this.copyOutcome.set(outcome);
+    clearTimeout(this.copyTimer);
+    this.copyTimer = setTimeout((): void => this.copyOutcome.set(null), COPY_FEEDBACK_MS);
+  }
+
   /**
    * Method send
    * @method send
@@ -254,7 +318,7 @@ export class ContactSectionComponent {
     this.sent.set({ name, email: this.store.sentTo() ?? values.email });
     this.store.reset();
     this.serverErrors.set([]);
-    this.focus('#contact-sent-title');
+    this.focus('#contact-sent-title', true);
   }
 
   /**
@@ -267,7 +331,7 @@ export class ContactSectionComponent {
   protected again(): void {
     this.sent.set(null);
     this.generation.update((n: number): number => n + 1);
-    this.focus('#contact-name');
+    this.focus('#contact-subject');
   }
 
   /**
@@ -278,11 +342,19 @@ export class ContactSectionComponent {
    * Schedules focus on the first matching section element after Angular renders the current state.
    *
    * @param {string} selector - CSS selector for the target within the section host.
+   * @param {boolean} clear - Whether its scroll margin places it, rather than the browser: Firefox leaves behind the header
+   * an element of which a part still shows.
    */
-  private focus(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
+  private focus(selector: string, clear: boolean = false): void {
+    afterNextRender(
+      (): void => {
+        const target: HTMLElement | null =
+          this.host.nativeElement.querySelector<HTMLElement>(selector);
+        target?.focus({ preventScroll: clear });
+        if (clear) target?.scrollIntoView({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
   // #endregion
 }

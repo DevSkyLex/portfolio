@@ -16,11 +16,15 @@ Codex counterpart: `.codex/references/design-fidelity.md`; change one, change bo
   `Article` and its wrappers (case studies), `MentionsLegales` / `Confidentialite` (legal pages and their
   mobile wrappers), `ContactForm`, `Champs` (field sizes), `Parcours` (journey animation). Shared files:
   `orbite.css`, `v2.css`, `orbite-fx.js`, `v2-fx.js`, `v2-scenes.js`.
+- **The public home, article and list pages left this mockup with D59** (`docs/architecture/decisions.md`):
+  a difference with its `Main`, `Mobile`, `Article` and `Parcours` boards is no defect. Judge those pages on
+  D59, the tokens and the plain-page constraints below.
 - Design system **Orbite**: https://claude.ai/artifact/MPXDavNF22pazDTiSsLMEK. Its token values are
   transcribed in `libs/frontend/design-tokens/src/theme.css`, which is what the code uses.
 - Plain-page constraints agreed on the mockup: one hierarchy, factual copy, no eyebrow labels, numbering,
   slogan titles, repeated contact calls or bracket placeholders; at most one motion accent per section;
-  equal visual gaps between sections; radii from the D43 scale (8 px for buttons, selects and fields, 12 px for cards).
+  the section gaps of D59 (`pt-section`: 192 px, 128 px on a phone); pills for buttons, and radii from the D43 scale
+  (8 px for selects and fields, 12 px for cards, 20 px for the tiles of the site).
 
 ## Serve both pages
 
@@ -71,6 +75,6 @@ radius, padding, gap, opacity and the box size; pass `properties` per pair to fo
   compare boxes only for fixed-size elements (buttons, fields, cards).
 - Colours: compare after resolving tokens; a mockup value missing from `theme.css` is a token request
   for pf-web-ui-catalogue-builder, not a raw value in a template.
-- Canvas scenes (ASCII planet, journey) are judged on captures and motion behaviour, not styles.
+- A project tile is 16:9 at every width (D59): compare its ratio, not its height.
 - Route each correction: template classes → the component's builder; catalogue variant or token →
   pf-web-ui-catalogue-builder.

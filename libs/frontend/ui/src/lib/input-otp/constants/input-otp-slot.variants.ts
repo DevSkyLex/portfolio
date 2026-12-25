@@ -12,14 +12,14 @@ import { cva, type VariantProps } from 'class-variance-authority';
  */
 export const inputOtpSlotVariants = cva(
   [
-    'relative flex min-w-0 flex-1 items-center justify-center border-y border-e border-border-field font-medium text-fg',
+    'relative flex min-w-0 flex-1 items-center justify-center border-y border-e border-border-field bg-surface-field font-medium text-fg',
     'first:rounded-s-md first:border-s last:rounded-e-md',
     'transition-[border-color,outline-color] duration-150 motion-reduce:transition-none',
     'outline-2 outline-offset-0 outline-transparent',
   ],
   {
     variants: {
-      size: { sm: 'h-9 text-sm', md: 'h-11 text-[17px]', lg: 'h-14 text-xl' },
+      size: { sm: 'h-9 text-sm', md: 'h-10 text-base', lg: 'h-11 text-[17px]' },
       active: { true: 'z-10 outline-accent/55', false: '' },
       invalid: { true: 'border-danger', false: '' },
     },

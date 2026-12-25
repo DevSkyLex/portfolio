@@ -26,6 +26,13 @@ const DOC: { type: 'doc'; content: { type: 'paragraph' }[] } = {
   content: [{ type: 'paragraph' }],
 };
 
+/** Links of the profile: an e-mail and two networks, whose names come from their kind. */
+const LINKS: readonly object[] = [
+  { kind: 'email', url: 'mailto:morgan@example.com', label: null },
+  { kind: 'github', url: 'https://github.com/morgan', label: null },
+  { kind: 'linkedin', url: 'https://www.linkedin.com/in/morgan', label: null },
+];
+
 /**
  * Function snapshot
  *
@@ -34,10 +41,14 @@ const DOC: { type: 'doc'; content: { type: 'paragraph' }[] } = {
  *
  * @param {{ enabled: boolean; message: string } | undefined} maintenance - Maintenance state, absent
  * for a snapshot written before the maintenance mode.
+ * @param {readonly object[]} links - Links of the profile.
  *
  * @returns {Record<string, unknown>} Raw snapshot.
  */
-function snapshot(maintenance?: { enabled: boolean; message: string }): Record<string, unknown> {
+function snapshot(
+  maintenance?: { enabled: boolean; message: string },
+  links: readonly object[] = LINKS,
+): Record<string, unknown> {
   return {
     locale: 'fr',
     revision: 1,
@@ -46,7 +57,7 @@ function snapshot(maintenance?: { enabled: boolean; message: string }): Record<s
       aboutStatement: 'Phrase.',
       aboutLead: 'Lead.',
       facts: [],
-      links: [{ kind: 'email', url: 'mailto:morgan@example.com', label: null }],
+      links,
     },
     projects: [],
     timeline: [],
@@ -118,15 +129,37 @@ describe('maintenance mode', (): void => {
     expect(TestBed.inject<Title>(Title).getTitle()).toBe('Site en maintenance — Valentin Fortin');
   });
 
-  it('shows the owner message, the site mark and the public e-mail', async (): Promise<void> => {
+  it('shows the owner message, the name of the site, the address and the networks', async (): Promise<void> => {
     setup(snapshot({ enabled: true, message: 'Retour à 14 h.' }));
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/');
     const page: HTMLElement | null = harness.routeNativeElement;
     expect(page?.querySelector('main p')?.textContent?.trim()).toBe('Retour à 14 h.');
-    expect(page?.querySelector('app-site-logo')).not.toBeNull();
-    expect(page?.querySelector('a[href="mailto:morgan@example.com"]')?.textContent?.trim()).toBe(
-      'morgan@example.com',
-    );
+    expect(page?.querySelector('header app-site-logo')).not.toBeNull();
+    expect(page?.querySelector('header')?.textContent?.trim()).toBe('Valentin Fortin');
+    const links = (): (string | null | undefined)[][] =>
+      [...(harness.routeNativeElement?.querySelectorAll('main a') ?? [])].map(
+        (link: Element): (string | null | undefined)[] => [
+          link.getAttribute('href'),
+          link.textContent?.trim(),
+        ],
+      );
+    expect(links()).toEqual([
+      ['mailto:morgan@example.com', 'morgan@example.com'],
+      ['https://github.com/morgan', 'GitHub'],
+      ['mailto:morgan@example.com', 'E-mail'],
+      ['https://www.linkedin.com/in/morgan', 'LinkedIn'],
+    ]);
+  });
+
+  it('leaves the keys out without a network, and the address out without one', async (): Promise<void> => {
+    for (const links of [LINKS.slice(0, 1), []]) {
+      TestBed.resetTestingModule();
+      setup(snapshot({ enabled: true, message: '' }, links));
+      const harness: RouterTestingHarness = await RouterTestingHarness.create('/');
+      const page: HTMLElement | null = harness.routeNativeElement;
+      expect(page?.querySelector('app-link-keys')).toBeNull();
+      expect(page?.querySelectorAll('main a').length).toBe(links.length);
+    }
   });
 
   it('falls back on the default line without a message', async (): Promise<void> => {

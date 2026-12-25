@@ -54,6 +54,8 @@ function setup(
         { path: '', component: BlankPageComponent },
         { path: 'projects/:slug', component: BlankPageComponent },
         { path: 'admin', component: BlankPageComponent },
+        { path: 'fr/admin/articles/:id/preview', component: BlankPageComponent },
+        { path: 'en/admin/articles', component: BlankPageComponent },
       ]),
       { provide: APP_BASE_HREF, useValue: '/' },
       // The page views read the browser location: the real history, not TestBed's mock.
@@ -115,6 +117,7 @@ function pageViews(): unknown[] {
 describe('GoogleAnalyticsService', (): void => {
   beforeEach((): void => {
     delete testWindow().dataLayer;
+    delete testWindow()['ga-disable-G-TEST1234'];
     for (const script of tagScripts()) script.remove();
     history.replaceState(null, '', '/');
     document.title = 'Valentin Fortin';
@@ -180,8 +183,14 @@ describe('GoogleAnalyticsService', (): void => {
     TestBed.tick();
     await router.navigateByUrl('/projects/library-trails#context');
     TestBed.tick();
-    await router.navigateByUrl('/admin');
-    TestBed.tick();
+    for (const page of [
+      '/admin',
+      '/fr/admin/articles/library-trails/preview',
+      '/en/admin/articles',
+    ]) {
+      await router.navigateByUrl(page);
+      TestBed.tick();
+    }
     expect(pageViews()).toEqual([
       { page_location: 'http://localhost:3000/', page_title: 'Valentin Fortin' },
       {
@@ -189,6 +198,24 @@ describe('GoogleAnalyticsService', (): void => {
         page_title: 'Library Trails — Valentin Fortin',
       },
     ]);
+  });
+
+  it('silences the loaded tag under the administration only', async (): Promise<void> => {
+    const analytics: GoogleAnalyticsService = setup();
+    const router: Router = TestBed.inject(Router);
+    await router.navigateByUrl('/');
+    analytics.enable();
+    expect(testWindow()['ga-disable-G-TEST1234']).toBeUndefined();
+    for (const page of [
+      '/admin',
+      '/fr/admin/articles/library-trails/preview',
+      '/en/admin/articles',
+    ]) {
+      await router.navigateByUrl(page);
+      expect(testWindow()['ga-disable-G-TEST1234']).toBe(true);
+      await router.navigateByUrl('/projects/library-trails');
+      expect(testWindow()['ga-disable-G-TEST1234']).toBeUndefined();
+    }
   });
 
   it('withdraws: denies the storage, stops the collection and deletes the _ga cookies', async (): Promise<void> => {

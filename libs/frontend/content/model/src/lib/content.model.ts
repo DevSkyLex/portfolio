@@ -34,7 +34,7 @@ export interface Profile {
    * @readonly
    *
    * @description
-   * Main profile statement split into words for the about section's reading effect.
+   * Main statement of the about section, its first sentence in full ink.
    *
    * @type {string}
    */
@@ -56,7 +56,8 @@ export interface Profile {
    * @readonly
    *
    * @description
-   * Label and value pairs shown as profile facts.
+   * Label and value pairs shown as profile facts; the about section exists only when there is one, since
+   * its texts are mandatory.
    *
    * @type {readonly { readonly label: string; readonly value: string }[]}
    */
@@ -143,9 +144,12 @@ export type LegalDocumentKind = 'notice' | 'privacy';
  * @type LegalBlock
  *
  * @description
- * Block of a legal document (D40). Mermaid source is represented as code on legal pages.
+ * Block of a legal document (D40). The source of a diagram is represented as code on legal pages.
  */
-export type LegalBlock = Exclude<ArticleBlock, { readonly kind: 'figure' | 'video' | 'diagram' }>;
+export type LegalBlock = Exclude<
+  ArticleBlock,
+  { readonly kind: 'figure' | 'video' | 'diagram' | 'architecture' }
+>;
 
 /**
  * Interface LegalSection
@@ -531,6 +535,89 @@ export interface ArticleCode {
 export type ArticleFlowBlock = ArticleParagraph | ArticleList;
 
 /**
+ * Interface ArchitectureBox
+ * @interface ArchitectureBox
+ *
+ * @description
+ * Place and size of an element of an architecture diagram, in CSS pixels at the default text size, from
+ * the top left corner of the drawing.
+ */
+export interface ArchitectureBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Interface ArchitectureGroup
+ * @interface ArchitectureGroup
+ *
+ * @description
+ * Frame around the elements of a server, a network or a service. `icon` is a generic name or a
+ * technology key, unchecked: one that the site does not know shows no drawing.
+ */
+export interface ArchitectureGroup extends ArchitectureBox {
+  readonly label: string;
+  readonly icon: string | null;
+}
+
+/**
+ * Interface ArchitectureNode
+ * @interface ArchitectureNode
+ *
+ * @description
+ * Card of an architecture diagram: a name, a short note and an icon (see `ArchitectureGroup`).
+ */
+export interface ArchitectureNode extends ArchitectureBox {
+  readonly label: string;
+  readonly note: string | null;
+  readonly icon: string | null;
+  readonly shape: 'card' | 'store' | 'person';
+}
+
+/**
+ * Interface ArchitectureLink
+ * @interface ArchitectureLink
+ *
+ * @description
+ * Route between two elements, in horizontal and vertical segments. An arrow of `ends: 'to'` stands at
+ * the last point; `from` and `to` name the two elements for the text alternative.
+ */
+export interface ArchitectureLink {
+  readonly points: readonly (readonly [number, number])[];
+  readonly label: {
+    readonly text: string;
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+  } | null;
+  readonly style: 'solid' | 'dashed';
+  readonly ends: 'to' | 'both' | 'none';
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * Interface ArticleArchitecture
+ * @interface ArticleArchitecture
+ *
+ * @description
+ * Architecture diagram laid out by the content service (D40): the page only places its elements.
+ * `description` is empty only while the diagram is written.
+ */
+export interface ArticleArchitecture {
+  readonly kind: 'architecture';
+  readonly source: string;
+  readonly description: string;
+  readonly width: number;
+  readonly height: number;
+  readonly groups: readonly ArchitectureGroup[];
+  readonly nodes: readonly ArchitectureNode[];
+  readonly links: readonly ArchitectureLink[];
+}
+
+/**
  * Type ArticleBlock
  * @type ArticleBlock
  *
@@ -545,6 +632,7 @@ export type ArticleBlock =
   | { readonly kind: 'blockquote'; readonly blocks: readonly ArticleFlowBlock[] }
   | ArticleCode
   | { readonly kind: 'diagram'; readonly source: string }
+  | ArticleArchitecture
   | { readonly kind: 'rule' }
   | { readonly kind: 'figure'; readonly image: ProjectImage; readonly caption: string }
   | { readonly kind: 'video'; readonly video: ProjectVideo; readonly caption: string };
@@ -687,7 +775,7 @@ export interface ProjectSummary {
    * @readonly
    *
    * @description
-   * Localized period text retained for the project card.
+   * Localized period text shown on the case study.
    *
    * @type {string}
    */
@@ -723,11 +811,23 @@ export interface ProjectSummary {
    * @readonly
    *
    * @description
-   * Uploaded cover image, or `null` when the card and the article keep their tinted placeholder.
+   * Uploaded cover image, or `null` when the tile shows the lead instead.
    *
    * @type {ProjectImage | null}
    */
   readonly cover: ProjectImage | null;
+
+  /**
+   * Property phone
+   * @readonly
+   *
+   * @description
+   * Phone capture shown in front of a landscape cover on a card of the whole column (home page) and in the
+   * header of the article, or `null` without one; only a project with a cover has it.
+   *
+   * @type {ProjectImage | null | undefined}
+   */
+  readonly phone?: ProjectImage | null;
   // #endregion
 }
 
@@ -967,7 +1067,7 @@ export interface TimelineStep {
    * @readonly
    *
    * @description
-   * Decimal year used to place the step on the timeline axis.
+   * Decimal year used to order the steps and to group those that overlap.
    *
    * @type {number}
    */
@@ -994,6 +1094,17 @@ export interface TimelineStep {
    * @type {readonly string[]}
    */
   readonly techs: readonly string[];
+
+  /**
+   * Property logo
+   * @readonly
+   *
+   * @description
+   * Logo of the company or the school, decorative beside `place`, or `null` without one.
+   *
+   * @type {ProjectImage | null}
+   */
+  readonly logo: ProjectImage | null;
   // #endregion
 }
 
@@ -1080,7 +1191,7 @@ export interface FaqEntry {
  * @interface SkillColumn
  *
  * @description
- * Localized group of technologies displayed as one skills column.
+ * Localized group of technologies displayed as one column of the skills section.
  */
 export interface SkillColumn {
   // #region Properties
@@ -1089,7 +1200,7 @@ export interface SkillColumn {
    * @readonly
    *
    * @description
-   * Stable identifier used to track the skills column.
+   * Stable identifier used to track the column.
    *
    * @type {string}
    */
@@ -1127,6 +1238,228 @@ export interface SkillColumn {
    * @type {string}
    */
   readonly usage: string;
+  // #endregion
+}
+
+/**
+ * Type SiteSectionKey
+ * @type SiteSectionKey
+ *
+ * @description
+ * Sections of the home page.
+ */
+export type SiteSectionKey = 'projects' | 'skills' | 'about' | 'journey' | 'faq' | 'contact';
+
+/**
+ * Type SiteCopyKey
+ * @type SiteCopyKey
+ *
+ * @description
+ * Texts of the public site that the owner can replace, as `SITE_COPY_LIMITS` of the contract names them.
+ */
+export type SiteCopyKey =
+  | 'hero.titleFirst'
+  | 'hero.titleSecond'
+  | 'hero.hello'
+  | 'hero.subtitle'
+  | 'hero.projects'
+  | 'hero.contact'
+  | 'timeline.today'
+  | 'contact.send'
+  | 'contact.sentTitle'
+  | 'contact.subjectJob'
+  | 'contact.subjectProject'
+  | 'contact.subjectOther'
+  | 'articles.title'
+  | 'notFound.title'
+  | 'notFound.text'
+  | 'maintenance.title'
+  | `seo.${'home' | 'articles' | 'faq' | 'notice' | 'privacy'}.${'title' | 'description'}`;
+
+/**
+ * Interface SiteSection
+ * @interface SiteSection
+ *
+ * @description
+ * One section of the home page in the selected locale; a `null` text leaves the text of the site.
+ */
+export interface SiteSection {
+  // #region Properties
+  /**
+   * Property key
+   * @readonly
+   *
+   * @description
+   * Section.
+   *
+   * @type {SiteSectionKey}
+   */
+  readonly key: SiteSectionKey;
+
+  /**
+   * Property visible
+   * @readonly
+   *
+   * @description
+   * Whether the owner shows the section.
+   *
+   * @type {boolean}
+   */
+  readonly visible: boolean;
+
+  /**
+   * Property title
+   * @readonly
+   *
+   * @description
+   * Heading of the section.
+   *
+   * @type {string | null}
+   */
+  readonly title: string | null;
+
+  /**
+   * Property menu
+   * @readonly
+   *
+   * @description
+   * Name of the section in the menu.
+   *
+   * @type {string | null}
+   */
+  readonly menu: string | null;
+
+  /**
+   * Property intro
+   * @readonly
+   *
+   * @description
+   * Line under the heading.
+   *
+   * @type {string | null}
+   */
+  readonly intro: string | null;
+
+  /**
+   * Property link
+   * @readonly
+   *
+   * @description
+   * Text of the link to the whole list, on the projects and the FAQ only.
+   *
+   * @type {string | null}
+   */
+  readonly link: string | null;
+  // #endregion
+}
+
+/**
+ * Interface SiteCv
+ * @interface SiteCv
+ *
+ * @description
+ * PDF of the owner's CV in the selected locale (D62).
+ */
+export interface SiteCv {
+  // #region Properties
+  /**
+   * Property url
+   * @readonly
+   *
+   * @description
+   * Same-origin URL of the PDF (`/media/<uuid>.pdf`).
+   *
+   * @type {string}
+   */
+  readonly url: string;
+
+  /**
+   * Property bytes
+   * @readonly
+   *
+   * @description
+   * Size of the file in bytes, announced next to the link.
+   *
+   * @type {number}
+   */
+  readonly bytes: number;
+  // #endregion
+}
+
+/**
+ * Interface SiteSettings
+ * @interface SiteSettings
+ *
+ * @description
+ * Owner's settings of the public site in the selected locale.
+ */
+export interface SiteSettings {
+  // #region Properties
+  /**
+   * Property sections
+   * @readonly
+   *
+   * @description
+   * The six sections in the order of the page, the contact section last.
+   *
+   * @type {readonly SiteSection[]}
+   */
+  readonly sections: readonly SiteSection[];
+
+  /**
+   * Property copy
+   * @readonly
+   *
+   * @description
+   * Texts that replace those of the site; an absent one keeps the text of the site.
+   *
+   * @type {Readonly<Partial<Record<SiteCopyKey, string>>>}
+   */
+  readonly copy: Readonly<Partial<Record<SiteCopyKey, string>>>;
+
+  /**
+   * Property heroTechs
+   * @readonly
+   *
+   * @description
+   * Technology keys of the hero, empty for an automatic choice.
+   *
+   * @type {readonly string[]}
+   */
+  readonly heroTechs: readonly string[];
+
+  /**
+   * Property socialImage
+   * @readonly
+   *
+   * @description
+   * Image of the social cards of the fixed pages, or `null` for the default one.
+   *
+   * @type {ProjectImage | null}
+   */
+  readonly socialImage: ProjectImage | null;
+
+  /**
+   * Property cv
+   * @readonly
+   *
+   * @description
+   * CV of the locale, the French one when English has none, or `null` without any.
+   *
+   * @type {SiteCv | null}
+   */
+  readonly cv: SiteCv | null;
+
+  /**
+   * Property availability
+   * @readonly
+   *
+   * @description
+   * Availability line, or `null` without one or past its last day.
+   *
+   * @type {string | null}
+   */
+  readonly availability: string | null;
   // #endregion
 }
 
@@ -1240,6 +1573,17 @@ export interface SiteContent {
    * @type {SiteMaintenance}
    */
   readonly maintenance: SiteMaintenance;
+
+  /**
+   * Property site
+   * @readonly
+   *
+   * @description
+   * Owner's settings of the public site for the selected locale.
+   *
+   * @type {SiteSettings}
+   */
+  readonly site: SiteSettings;
   // #endregion
 }
 

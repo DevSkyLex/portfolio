@@ -36,7 +36,7 @@ function localized(value: BilingualText): TimelineEntryRequest['title'] {
  * Function emptyTimelineEntryDraft
  *
  * @description
- * Draft of a new entry: no text, no month chosen, not ongoing, no technology.
+ * Draft of a new entry: no text, no month chosen, not ongoing, no technology, no logo.
  *
  * @returns {TimelineEntryDraft} Empty draft.
  */
@@ -51,6 +51,7 @@ export function emptyTimelineEntryDraft(): TimelineEntryDraft {
     endMonth: null,
     endYear: null,
     techs: [],
+    logo: '',
   };
 }
 
@@ -75,6 +76,7 @@ export function toTimelineEntryDraft(entry: AdminTimelineEntry): TimelineEntryDr
     endMonth: entry.end?.month ?? null,
     endYear: entry.end?.year ?? null,
     techs: [...entry.techs],
+    logo: entry.logo ?? '',
   };
 }
 
@@ -83,7 +85,7 @@ export function toTimelineEntryDraft(entry: AdminTimelineEntry): TimelineEntryDr
  *
  * @description
  * Request of a validated draft: trimmed texts, the end `null` while « En cours » is checked, trimmed
- * technology keys. A month the form left unchosen is sent as 0, which the API refuses (400).
+ * technology keys, `null` without logo. A month the form left unchosen is sent as 0, which the API refuses (400).
  *
  * @param {TimelineEntryDraft} draft - Form values.
  *
@@ -97,5 +99,6 @@ export function toTimelineEntryRequest(draft: TimelineEntryDraft): TimelineEntry
     start: { year: draft.startYear ?? 0, month: draft.startMonth ?? 0 },
     end: draft.ongoing ? null : { year: draft.endYear ?? 0, month: draft.endMonth ?? 0 },
     techs: draft.techs.map((tech: string): string => tech.trim()).filter(Boolean),
+    logo: draft.logo === '' ? null : draft.logo,
   };
 }

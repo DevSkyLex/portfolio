@@ -148,7 +148,7 @@ describe('BadgeDirective', () => {
     expect(neutralSolid).toEqual(expect.arrayContaining(['bg-fill', 'text-on-fill']));
   });
 
-  it('keeps the fg label on a soft accent badge, its tint being too light for accent text', async () => {
+  it('writes a soft accent badge in the ink, on a tint of it', async () => {
     const { set } = await axes();
     const accent: string[] = await set({ variant: 'accent', appearance: 'soft' });
     expect(accent).toEqual(expect.arrayContaining(['bg-accent/8', 'text-fg', 'before:bg-accent']));

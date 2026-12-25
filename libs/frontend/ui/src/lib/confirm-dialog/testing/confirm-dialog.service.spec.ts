@@ -5,6 +5,21 @@ import { ConfirmDialogService } from '@internal/ui/lib/confirm-dialog/confirm-di
 const flush = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve));
 
 /**
+ * Function named
+ *
+ * @description
+ * Name of a button: its text without the keycap hidden from assistive technology.
+ *
+ * @param {Element | null} button - Button to name.
+ * @returns {string | undefined} Trimmed name.
+ */
+function named(button: Element | null): string | undefined {
+  const copy: Element | undefined = button?.cloneNode(true) as Element | undefined;
+  copy?.querySelectorAll('[aria-hidden="true"]').forEach((part: Element): void => part.remove());
+  return copy?.textContent?.trim();
+}
+
+/**
  * Function open
  *
  * @description
@@ -23,7 +38,7 @@ async function open(options: Parameters<ConfirmDialogService['confirm']>[0]): Pr
   await flush();
   const dialog: Element | null = document.querySelector('[data-slot="alert-dialog-content"]');
   const button = (label: string): HTMLButtonElement | undefined =>
-    [...(dialog?.querySelectorAll('button') ?? [])].find((b) => b.textContent?.trim() === label);
+    [...(dialog?.querySelectorAll('button') ?? [])].find((b) => named(b) === label);
   return { answer, dialog, button };
 }
 
@@ -37,29 +52,33 @@ describe('ConfirmDialogService', () => {
     });
     expect(dialog?.getAttribute('role')).toBe('alertdialog');
     expect(dialog?.textContent).toContain('Cette action ne peut pas être annulée.');
-    expect(document.activeElement?.textContent?.trim()).toBe('Annuler');
+    expect(named(document.activeElement)).toBe('Annuler');
     expect(button('Supprimer')?.className).toContain('bg-danger');
     const footer: Element | null | undefined = dialog?.querySelector(
       '[data-slot="alert-dialog-footer"]',
     );
-    expect(footer?.getAttribute('data-variant')).toBe('bar');
-    expect(footer?.classList).toContain('border-t');
-    expect(footer?.querySelector('[data-slot="kbd-hint"] .sr-only')?.textContent).toBe(
-      'Échap : Annuler',
-    );
+    expect(footer?.getAttribute('data-variant')).toBe('actions');
+    // « Annuler » is written once: its key stands inside the button, not on a touch screen.
+    expect(footer?.querySelector('[data-slot="kbd-hint"]')).toBeNull();
+    expect(footer?.textContent?.match(/Annuler/g)).toHaveLength(1);
+    const key: Element | null | undefined = button('Annuler')?.querySelector('kbd');
+    expect(key?.textContent).toBe('Échap');
+    expect(key?.getAttribute('aria-hidden')).toBe('true');
+    expect(key?.classList).toContain('pointer-coarse:hidden');
+    expect(button('Annuler')?.getAttribute('aria-keyshortcuts')).toBe('Escape');
     const header: Element | null | undefined = dialog?.querySelector(
       ':scope > [data-slot="confirm-dialog"] > [data-slot="alert-dialog-header"]',
     );
-    expect(header?.getAttribute('data-variant')).toBe('bar');
-    expect(header?.textContent?.trim()).toBe('Supprimer ce message ?');
+    expect(header?.querySelector('h2')?.textContent).toBe('Supprimer ce message ?');
     expect(dialog?.getAttribute('aria-describedby')).toBe(
       dialog?.querySelector('[data-slot="alert-dialog-description"]')?.id,
     );
-    expect(dialog?.classList).toContain('gap-0');
-    // The small catalogue width, and the h-8 buttons on the small-control radius (D43).
-    expect(dialog?.classList).toContain('max-w-xl');
-    expect(button('Supprimer')?.classList).toContain('rounded-sm');
-    expect(button('Annuler')?.classList).toContain('rounded-sm');
+    // Pill buttons (D59), 40 px high on a touch screen.
+    expect(dialog?.classList).toContain('max-w-lg');
+    expect(button('Supprimer')?.classList).toContain('rounded-full');
+    expect(button('Annuler')?.classList).toContain('rounded-full');
+    expect(button('Supprimer')?.classList).toContain('pointer-coarse:h-10');
+    expect(button('Annuler')?.classList).toContain('pointer-coarse:h-10');
     expect(dialog?.classList).toContain('[--dialog-inset:--spacing(6)]');
     expect(dialog?.classList).not.toContain('sm:[--dialog-inset:--spacing(8)]');
     button('Supprimer')?.click();
@@ -73,16 +92,8 @@ describe('ConfirmDialogService', () => {
       cancelLabel: 'Garder',
     });
     expect(dialog?.querySelector('[data-slot="alert-dialog-description"]')).toBeNull();
-    // The bars touch without a body: only the header's hairline remains.
-    const footer: Element | null | undefined = dialog?.querySelector(
-      '[data-slot="alert-dialog-footer"]',
-    );
-    expect(footer?.classList).toContain('border-t-0');
-    expect(footer?.classList).not.toContain('border-t');
     expect(button('Dépublier')?.className).toContain('bg-fill');
-    expect(dialog?.querySelector('[data-slot="kbd-hint"] .sr-only')?.textContent).toBe(
-      'Échap : Garder',
-    );
+    expect(button('Garder')?.querySelector('kbd')?.textContent).toBe('Échap');
     button('Garder')?.click();
     await expect(answer).resolves.toBe(false);
   });

@@ -139,6 +139,16 @@ export interface TimelineEntryProps {
   readonly techs: readonly string[];
 
   /**
+   * Property logo
+   * @readonly
+   *
+   * @description
+   * Media identifier of the image showing the company or the school, or `null` without one. `place`
+   * names it, so it has no alternative text of its own.
+   */
+  readonly logo: string | null;
+
+  /**
    * Property position
    * @readonly
    *
@@ -168,7 +178,7 @@ export interface TimelineEntryProps {
  */
 export type TimelineEntryRevision = Pick<
   TimelineEntryProps,
-  'title' | 'place' | 'description' | 'period' | 'techs'
+  'title' | 'place' | 'description' | 'period' | 'techs' | 'logo'
 >;
 
 /**
@@ -234,6 +244,15 @@ export interface TimelineEntryDraft {
    * Technology keys.
    */
   readonly techs: readonly string[];
+
+  /**
+   * Property logo
+   * @readonly
+   *
+   * @description
+   * Media identifier of the logo; absent or `null` without one.
+   */
+  readonly logo?: string | null | undefined;
   // #endregion
 }
 
@@ -279,7 +298,12 @@ export class TimelineEntry {
       place: TimelineEntry.text('place', draft.place),
       description: TimelineEntry.text('description', draft.description),
     };
-    return { ...texts, period: TimelineEntry.period(draft.start, draft.end), techs: draft.techs };
+    return {
+      ...texts,
+      period: TimelineEntry.period(draft.start, draft.end),
+      techs: draft.techs,
+      logo: draft.logo ?? null,
+    };
   }
 
   /**
@@ -309,8 +333,8 @@ export class TimelineEntry {
    * @method rehydrate
    *
    * @description
-   * Rebuilds persisted state, rejecting a negative position, a version below 1 and malformed or
-   * repeated technology keys; stored rows written before the admin may lack English, which falls back
+   * Rebuilds persisted state, rejecting a negative position, a version below 1, malformed or
+   * repeated technology keys and a blank logo identifier; stored rows written before the admin may lack English, which falls back
    * on French in the snapshot.
    *
    * @param {TimelineEntryProps} props - Persisted entry state.
@@ -345,6 +369,9 @@ export class TimelineEntry {
     }
     if (new Set(props.techs).size !== props.techs.length) {
       throw new InvalidValueError('techs', 'a tech appears twice');
+    }
+    if (props.logo !== null && props.logo.trim() === '') {
+      throw new InvalidValueError('logo', 'a media identifier is expected');
     }
     return new TimelineEntry({ ...props, techs: [...props.techs] });
   }
@@ -501,6 +528,19 @@ export class TimelineEntry {
   }
 
   /**
+   * Method logo
+   * @method logo
+   *
+   * @description
+   * Returns the media identifier of the logo.
+   *
+   * @returns {string | null} Media identifier, or `null` without a logo.
+   */
+  public get logo(): string | null {
+    return this.props.logo;
+  }
+
+  /**
    * Method position
    * @method position
    *
@@ -545,6 +585,19 @@ export class TimelineEntry {
   }
 
   /**
+   * Method mediaIds
+   * @method mediaIds
+   *
+   * @description
+   * Lists the media the entry references, its logo only, as `Article.mediaIds` does for a publication.
+   *
+   * @returns {string[]} Media identifiers: none or one.
+   */
+  public mediaIds(): string[] {
+    return this.props.logo === null ? [] : [this.props.logo];
+  }
+
+  /**
    * Method revise
    * @method revise
    *
@@ -564,6 +617,7 @@ export class TimelineEntry {
       description: revision.description,
       period: revision.period,
       techs: revision.techs,
+      logo: revision.logo,
     });
     next.assertComplete();
     this.props = next.props;

@@ -16,19 +16,20 @@ import { cva, type VariantProps } from 'class-variance-authority';
  * Every layout centres its content horizontally: the owner's exception to the left-aligned text of
  * the admin (D36 empty state revision, D37).
  *
- * `appearance` `dashed` frames it (owner review): a dashed `border-hover` outline on a surface a
- * little lighter than the page, with generous room, for an empty list inside a settings section.
+ * `appearance` `dashed` frames it (owner review): a dashed `border` hairline, as quiet in the light
+ * theme as in the dark one, on a surface a little apart from the page, with generous room, for an
+ * empty list inside a settings section.
  */
 export const emptyVariants = cva('flex min-w-0 flex-col items-center text-center', {
   variants: {
     layout: {
-      fill: 'min-h-72 flex-1 justify-center px-6 py-10 @max-[640px]:px-4',
+      fill: 'min-h-72 flex-1 justify-center px-6 py-10 @max-[40rem]:px-4',
       inline: 'py-8',
       panel: 'h-full min-h-0 flex-1 justify-center p-4',
     },
     appearance: {
       plain: '',
-      dashed: 'rounded-xl border border-dashed border-border-hover bg-surface-raised/50 px-6 py-10',
+      dashed: 'rounded-xl border border-dashed border-border bg-surface-raised/50 px-6 py-10',
     },
   },
   defaultVariants: { layout: 'inline', appearance: 'plain' },

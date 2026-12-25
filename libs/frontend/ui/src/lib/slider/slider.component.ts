@@ -292,9 +292,9 @@ export class SliderComponent implements FormValueControl<number> {
     cn(
       'absolute top-1/2 block size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border border-fg bg-surface rtl:translate-x-1/2',
       'transition-[border-color,outline-color,scale] duration-(--dur-pop) ease-orbit motion-reduce:transition-none',
-      'outline-2 outline-offset-0 outline-transparent focus-visible:border-accent focus-visible:outline-accent/12',
+      'outline-2 outline-offset-0 outline-transparent focus-visible:outline-accent/55',
       !this.disabled() && 'hover:scale-110',
-      this.invalid() && 'border-danger focus-visible:border-danger focus-visible:outline-danger/12',
+      this.invalid() && 'border-danger focus-visible:border-danger focus-visible:outline-danger/65',
     ),
   );
 

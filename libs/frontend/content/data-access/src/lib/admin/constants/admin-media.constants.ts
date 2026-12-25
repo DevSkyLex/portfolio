@@ -4,7 +4,7 @@ import { API_PREFIX } from '@vfortin/web-http';
  * Constant ADMIN_MEDIA_ENDPOINT
  *
  * @description
- * Same-origin administrator endpoint receiving one image upload per request (D40).
+ * Same-origin administrator endpoint receiving one file per request (D40).
  *
  * @type {string}
  */
@@ -24,10 +24,14 @@ export const ADMIN_MEDIA_LIMITS: {
   readonly types: readonly string[];
   readonly videoBytes: number;
   readonly videoTypes: readonly string[];
+  readonly documentBytes: number;
+  readonly documentTypes: readonly string[];
 } = {
   field: 'file',
   bytes: 10 * 1024 * 1024,
   types: ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/gif'],
   videoBytes: 50 * 1024 * 1024,
   videoTypes: ['video/mp4'],
+  documentBytes: 5 * 1024 * 1024,
+  documentTypes: ['application/pdf'],
 } as const;

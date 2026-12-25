@@ -1,5 +1,14 @@
-import type { MediaRecord } from '@vfortin/content-application';
-import { ArticleDocument, type Article } from '@vfortin/content-domain';
+import {
+  DeleteTimelineEntry,
+  type MediaRecord,
+  ReviseTimelineEntry,
+} from '@vfortin/content-application';
+import {
+  ArticleDocument,
+  type Article,
+  TimelineEntry,
+  type TimelineEntryDraft,
+} from '@vfortin/content-domain';
 import { fileURLToPath } from 'node:url';
 import { seedContent } from '@internal/content-adapters-out/lib/seed/content.seed';
 import {
@@ -13,6 +22,10 @@ import {
 } from '@internal/content-adapters-out/lib/persistence/repositories/content-admin/drizzle-content-admin.repositories';
 import { DrizzleContentRepository } from '@internal/content-adapters-out/lib/persistence/repositories/content/drizzle-content.repositories';
 import { DrizzleMediaRepository } from '@internal/content-adapters-out/lib/persistence/repositories/media/drizzle-media.repository';
+import {
+  DrizzleTimelineEntryRepository,
+  DrizzleTimelineUnitOfWork,
+} from '@internal/content-adapters-out/lib/persistence/repositories/timeline/drizzle-timeline.repositories';
 
 /**
  * Constant MIGRATIONS
@@ -181,5 +194,84 @@ describe('DrizzleMediaRepository (Postgres via PGlite)', (): void => {
       await projects.save(project, 2);
     });
     await expect(repository.stale(LIMIT)).resolves.toEqual([]);
+  });
+
+  it('never purges a media used only as the phone capture of a cover', async (): Promise<void> => {
+    const uow: DrizzleContentUnitOfWork = new DrizzleContentUnitOfWork(handle.db);
+    const cover: NonNullable<ReturnType<Article['snapshot']>['cover']> = {
+      media: IDS[0],
+      alt: { fr: 'Accueil', en: 'Home' },
+    };
+    const save = (version: number, next: typeof cover): Promise<void> =>
+      uow.run(async ({ projects }): Promise<void> => {
+        const project: Article | null = await projects.get('project-library-trails');
+        if (!project) throw new Error('project missing');
+        project.revise({ ...project.snapshot(), cover: next }, ['fr', 'en']);
+        await projects.save(project, version);
+      });
+    const phone: typeof cover = { media: IDS[3], alt: { fr: 'Mobile', en: 'Phone' } };
+    await save(1, { ...cover, phone });
+    const saved: Article | null = await new DrizzleArticleRepository(handle.db).get(
+      'project-library-trails',
+    );
+    expect(saved?.snapshot().cover).toEqual({ ...cover, phone });
+    expect(
+      (await repository.stale(LIMIT)).map((row: MediaRecord): string => row.id).sort(),
+    ).toEqual([IDS[1], IDS[2]].sort());
+    await expect(repository.delete(IDS[3], LIMIT)).resolves.toBe(false);
+    await expect(repository.existing([IDS[3]])).resolves.toHaveLength(1);
+
+    // A change of visibility rewrites the row and keeps the capture.
+    await uow.run(async ({ projects }): Promise<void> => {
+      const project: Article | null = await projects.get('project-library-trails');
+      if (!project) throw new Error('project missing');
+      project.unpublish();
+      await projects.save(project, 2);
+      project.publish(['fr', 'en']);
+      await projects.save(project, 3);
+      expect((await projects.get(project.id))?.snapshot().cover).toEqual({ ...cover, phone });
+    });
+    await expect(repository.delete(IDS[3], LIMIT)).resolves.toBe(false);
+
+    // Removed from the cover, it is purged like any other unreferenced media.
+    await save(4, cover);
+    await expect(repository.delete(IDS[3], LIMIT)).resolves.toBe(true);
+    await expect(repository.delete(IDS[0], LIMIT)).resolves.toBe(false);
+  });
+
+  it('never purges the logo of a timeline entry, even unlinked by another reference', async (): Promise<void> => {
+    const draft: TimelineEntryDraft = {
+      title: { fr: 'Titre', en: 'Title' },
+      place: { fr: 'Lieu', en: 'Place' },
+      description: { fr: 'Texte', en: 'Text' },
+      start: { year: 2024, month: 1 },
+      end: null,
+      techs: [],
+    };
+    const clock: { now: () => Date } = { now: (): Date => OLD };
+    const timeline: DrizzleTimelineUnitOfWork = new DrizzleTimelineUnitOfWork(handle.db);
+    const entries: DrizzleTimelineEntryRepository = new DrizzleTimelineEntryRepository(handle.db);
+    const revise: ReviseTimelineEntry = new ReviseTimelineEntry(timeline, clock);
+    // Written without the use case, so the row keeps its `unlinked_at`: only the reference counts.
+    const first: TimelineEntry | null = await entries.get('paper-lantern-studio');
+    if (first === null) throw new Error('entry missing');
+    first.revise(TimelineEntry.revisionOf({ ...draft, logo: IDS[0] }));
+    await entries.save(first, 1);
+    expect((await entries.get('paper-lantern-studio'))?.logo).toBe(IDS[0]);
+    expect(
+      (await repository.stale(LIMIT)).map((row: MediaRecord): string => row.id).sort(),
+    ).toEqual([IDS[1], IDS[2], IDS[3]].sort());
+    await expect(repository.delete(IDS[0], LIMIT)).resolves.toBe(false);
+
+    // A second entry takes the same logo then drops it: the row is unlinked, yet still referenced.
+    await revise.execute('experience', 'open-reading-collective', 1, { ...draft, logo: IDS[0] });
+    expect((await repository.existing([IDS[0]]))[0]?.unlinkedAt).toBeNull();
+    await revise.execute('experience', 'open-reading-collective', 2, draft);
+    expect((await repository.existing([IDS[0]]))[0]?.unlinkedAt).toEqual(OLD);
+    await expect(repository.delete(IDS[0], LIMIT)).resolves.toBe(false);
+
+    // Its last reference deleted, it is purged like any other unreferenced media.
+    await new DeleteTimelineEntry(timeline, clock).execute('experience', 'paper-lantern-studio', 2);
+    await expect(repository.delete(IDS[0], LIMIT)).resolves.toBe(true);
   });
 });

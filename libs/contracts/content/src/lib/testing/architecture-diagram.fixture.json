@@ -1,0 +1,112 @@
+{
+  "ok": true,
+  "diagram": {
+    "type": "architecture",
+    "source": "direction: right\ndescription: The browser reaches the services through Nginx.\nvisitor: Browser {icon: browser; shape: person}\nvps: VPS {\n  icon: server\n  nginx: Nginx {icon: nginx; note: CSP, cache}\n  api: Content {icon: nestjs; note: NestJS}\n  db: PostgreSQL {icon: postgresql; shape: store}\n}\nvisitor -> vps.nginx: HTTPS\nvps.nginx -> vps.api: /api\nvps.api <-> vps.db: SQL {style: dashed}",
+    "description": "The browser reaches the services through Nginx.",
+    "width": 981,
+    "height": 120,
+    "groups": [
+      {
+        "label": "VPS",
+        "icon": "server",
+        "x": 279,
+        "y": 2,
+        "width": 700,
+        "height": 116
+      }
+    ],
+    "nodes": [
+      {
+        "label": "Browser",
+        "note": null,
+        "icon": "browser",
+        "shape": "person",
+        "x": 2,
+        "y": 46,
+        "width": 144,
+        "height": 56
+      },
+      {
+        "label": "Nginx",
+        "note": "CSP, cache",
+        "icon": "nginx",
+        "shape": "card",
+        "x": 295,
+        "y": 46,
+        "width": 144,
+        "height": 56
+      },
+      {
+        "label": "Content",
+        "note": "NestJS",
+        "icon": "nestjs",
+        "shape": "card",
+        "x": 561,
+        "y": 46,
+        "width": 144,
+        "height": 56
+      },
+      {
+        "label": "PostgreSQL",
+        "note": null,
+        "icon": "postgresql",
+        "shape": "store",
+        "x": 819,
+        "y": 46,
+        "width": 144,
+        "height": 56
+      }
+    ],
+    "links": [
+      {
+        "points": [
+          [146, 74],
+          [295, 74]
+        ],
+        "label": {
+          "text": "HTTPS",
+          "x": 186,
+          "y": 79,
+          "width": 48
+        },
+        "style": "solid",
+        "ends": "to",
+        "from": "Browser",
+        "to": "Nginx"
+      },
+      {
+        "points": [
+          [439, 74],
+          [561, 74]
+        ],
+        "label": {
+          "text": "/api",
+          "x": 479,
+          "y": 79,
+          "width": 42
+        },
+        "style": "solid",
+        "ends": "to",
+        "from": "Nginx",
+        "to": "Content"
+      },
+      {
+        "points": [
+          [705, 74],
+          [819, 74]
+        ],
+        "label": {
+          "text": "SQL",
+          "x": 745,
+          "y": 79,
+          "width": 34
+        },
+        "style": "dashed",
+        "ends": "both",
+        "from": "Content",
+        "to": "PostgreSQL"
+      }
+    ]
+  }
+}

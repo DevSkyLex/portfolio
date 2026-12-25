@@ -46,6 +46,21 @@ test('redirects localized project addresses to the canonical article collection 
   }
 });
 
+test('comes back to the same place after a reload', async ({
+  page,
+}: {
+  page: Page;
+}): Promise<void> => {
+  await page.goto('/fr/');
+  await expect(page.locator('html')).toHaveAttribute('data-app', '');
+  await page.evaluate((): void => window.scrollTo({ top: 2400, behavior: 'instant' }));
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-app', '');
+  await expect
+    .poll((): Promise<number> => page.evaluate((): number => Math.round(window.scrollY)))
+    .toBeCloseTo(2400, -2);
+});
+
 test.describe('mobile menu', (): void => {
   test.use({ viewport: { width: 390, height: 844 } });
 
@@ -116,4 +131,23 @@ test.describe('keyboard', (): void => {
     await skip.press('Enter');
     await expect(page).toHaveURL(/#content$/);
   });
+
+  // The pages are served under a `<base>`: a bare `#content` would open the home page from all the others.
+  for (const path of [
+    '/fr/articles/library-trails',
+    '/fr/articles?tag=angular',
+    '/en/legal-notice',
+  ])
+    test(`the skip link stays on ${path}`, async ({ page }: { page: Page }): Promise<void> => {
+      await page.goto(path);
+      await page.locator('html[data-app]').waitFor({ state: 'attached' });
+      const heading: string = await page.getByRole('heading', { level: 1 }).innerText();
+      const skip: Locator = page.getByRole('link', { name: /Aller au contenu|Skip to content/ });
+      await skip.focus();
+      await skip.press('Enter');
+      await expect(page).toHaveURL((url: URL): boolean => `${url.pathname}${url.search}` === path);
+      await expect(page).toHaveURL(/#content$/);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+      await expect(page.locator('main#content')).toBeFocused();
+    });
 });

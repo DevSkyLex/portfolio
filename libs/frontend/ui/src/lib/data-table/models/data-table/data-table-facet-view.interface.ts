@@ -32,17 +32,6 @@ export interface DataTableFacetView {
   readonly label: string;
 
   /**
-   * Property icon
-   * @readonly
-   *
-   * @description
-   * ng-icons glyph of the facet button, when the facet declares one.
-   *
-   * @type {string | undefined}
-   */
-  readonly icon?: string;
-
-  /**
    * Property options
    * @readonly
    *

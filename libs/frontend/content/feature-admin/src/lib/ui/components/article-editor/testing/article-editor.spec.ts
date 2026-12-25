@@ -22,7 +22,7 @@ import {
  * @description
  * Media answered by the fake upload.
  */
-const MEDIA: AdminMedia = { ...GOLDEN_MEDIA, kind: 'image', width: 1600, height: 900 };
+const MEDIA: AdminMedia = { ...GOLDEN_MEDIA, kind: 'image', width: 1600, height: 900, bytes: 1000 };
 
 /**
  * Constant DOCUMENT
@@ -152,19 +152,35 @@ const figures = (editor: Editor): JSONContent[] =>
   (editor.getJSON().content ?? []).filter((node: JSONContent): boolean => node.type === 'figure');
 
 /**
+ * Function labelOf
+ *
+ * @description
+ * Visible text of a button without its key cap, which is hidden from assistive technologies.
+ *
+ * @param {HTMLButtonElement} button - Button read.
+ *
+ * @returns {string} Label.
+ */
+function labelOf(button: HTMLButtonElement): string {
+  const copy: HTMLElement = button.cloneNode(true) as HTMLElement;
+  copy.querySelectorAll('kbd').forEach((cap: Element): void => cap.remove());
+  return copy.textContent?.trim() ?? '';
+}
+
+/**
  * Function dialogButton
  *
  * @description
  * Button of the open dialog, which the CDK renders outside the host.
  *
- * @param {string} label - Visible text.
+ * @param {string} label - Label, without the key cap.
  *
  * @returns {HTMLButtonElement} The button.
  */
 function dialogButton(label: string): HTMLButtonElement {
   const found: HTMLButtonElement | undefined = [
     ...document.querySelectorAll<HTMLButtonElement>('[data-slot="dialog-content"] button'),
-  ].find((button: HTMLButtonElement): boolean => button.textContent?.trim() === label);
+  ].find((button: HTMLButtonElement): boolean => labelOf(button) === label);
   if (!found) throw new Error(`${label} missing`);
   return found;
 }
@@ -188,19 +204,27 @@ function fill(id: string, value: string): void {
 }
 
 /**
- * Function footerHints
+ * Function expectEscapeInCancel
  *
  * @description
- * Spoken keyboard hints of the open dialog's footer bar.
+ * Checks that the footer bar of the open dialog says Escape once, inside its « Annuler » button: a key
+ * cap for the eye only, away from a touch screen, beside the shortcut the button declares.
  *
- * @returns {(string | undefined)[]} One sentence per hint.
+ * @returns {void}
  */
-function footerHints(): (string | undefined)[] {
-  return [
+function expectEscapeInCancel(): void {
+  const caps: HTMLElement[] = [
     ...document.querySelectorAll<HTMLElement>(
-      '[data-slot="dialog-content"] [data-slot="dialog-footer"][data-variant="bar"] [data-slot="kbd-hint"] .sr-only',
+      '[data-slot="dialog-content"] [data-slot="dialog-footer"][data-variant="bar"] kbd',
     ),
-  ].map((hint: HTMLElement): string | undefined => hint.textContent ?? undefined);
+  ];
+  expect(caps.map((cap: HTMLElement): string | undefined => cap.textContent?.trim())).toEqual([
+    'Échap',
+  ]);
+  expect(caps[0]?.getAttribute('aria-hidden')).toBe('true');
+  expect(caps[0]?.classList).toContain('pointer-coarse:hidden');
+  expect(caps[0]?.closest('button')).toBe(dialogButton('Annuler'));
+  expect(dialogButton('Annuler').getAttribute('aria-keyshortcuts')).toBe('Escape');
 }
 
 /**
@@ -288,13 +312,13 @@ describe('ArticleEditorComponent', (): void => {
     expect(host.article().dirty()).toBe(false);
   });
 
-  it('squares the toolbar top corners while it is stuck under the page bar', async (): Promise<void> => {
+  it('squares the toolbar top corners while it is stuck under the page header', async (): Promise<void> => {
     const { root, settle } = await mount();
     const bar: HTMLElement | null = root.querySelector('[role="toolbar"]');
     const sentinel: Element | null | undefined = bar?.previousElementSibling;
-    expect(bar?.className).toContain('rounded-t-lg');
+    expect(bar?.className).toContain('rounded-t-xl');
     expect(bar?.className).toContain('data-stuck:rounded-t-none');
-    // At rest the sentinel sits below the page bar (jsdom lays nothing out: its position is stubbed).
+    // At rest the sentinel sits below the page header (jsdom lays nothing out: its position is stubbed).
     const top: { value: number } = { value: 200 };
     vi.spyOn(sentinel as Element, 'getBoundingClientRect').mockImplementation(
       (): DOMRect => new DOMRect(0, top.value, 100, 1),
@@ -302,12 +326,13 @@ describe('ArticleEditorComponent', (): void => {
     window.dispatchEvent(new Event('scroll'));
     await settle();
     expect(bar?.hasAttribute('data-stuck')).toBe(false);
-    // Scrolled past the 48 px page bar: the sentinel above the toolbar has left the viewport.
-    top.value = -120;
+    // Under the 96 px of the page header and its row, where the toolbar sticks.
+    expect(bar?.className).toContain('sticky top-24');
+    top.value = 95;
     window.dispatchEvent(new Event('scroll'));
     await settle();
     expect(bar?.hasAttribute('data-stuck')).toBe(true);
-    top.value = 300;
+    top.value = 97;
     window.dispatchEvent(new Event('scroll'));
     await settle();
     expect(bar?.hasAttribute('data-stuck')).toBe(false);
@@ -352,6 +377,10 @@ describe('ArticleEditorComponent', (): void => {
     expect(figure?.querySelector('img')?.getAttribute('src')).toBe(MEDIA.src);
     expect(figure?.hasAttribute('data-missing-alt')).toBe(true);
     expect(figure?.textContent).toContain('Texte alternatif manquant');
+    // The badge sits on the picture: it needs a surface of its own to be read.
+    expect(figure?.querySelector('[data-slot="missing-alt"]')?.classList).toContain(
+      'bg-surface-float',
+    );
     expect(host.model().doc.content.at(-1)?.type).toBe('figure');
   });
 
@@ -409,9 +438,9 @@ describe('ArticleEditorComponent', (): void => {
     expect(toasts.toasts().map((toast): [string, string] => [toast.type, toast.message])).toEqual([
       [
         'error',
-        '« logo.svg » n’est ni une image ni une vidéo acceptée : JPEG, PNG, WebP, AVIF, GIF ou MP4.',
+        '«\u00a0logo.svg\u00a0» n’est ni une image ni une vidéo acceptée\u00a0: JPEG, PNG, WebP, AVIF, GIF ou MP4.',
       ],
-      ['error', '« big.png » dépasse 10 Mo.'],
+      ['error', '«\u00a0big.png\u00a0» dépasse 10 Mo.'],
       ['error', 'Le fichier n’a pas été envoyé.'],
     ]);
     expect(toasts.toasts()[2]?.description).toBe('L’image dépasse 10 Mo.');
@@ -456,12 +485,7 @@ describe('ArticleEditorComponent', (): void => {
     toolbarButton(root, 'Texte alternatif et légende').click();
     await settle();
     // Enter adds a line in the alternative text, so the bar recalls Escape only.
-    expect(footerHints()).toEqual(['Échap : Annuler']);
-    expect(
-      document
-        .querySelector('[data-slot="dialog-content"] form > [data-slot="dialog-header"]')
-        ?.getAttribute('data-variant'),
-    ).toBe('bar');
+    expectEscapeInCancel();
     fill('figure-alt', '  Écran du calendrier  ');
     fill('figure-caption', 'Le calendrier.');
     submitDialog();
@@ -533,19 +557,14 @@ describe('ArticleEditorComponent', (): void => {
     expect(document.querySelector<HTMLInputElement>('#link-href')?.value).toBe(
       'https://example.com',
     );
-    // A short form dialog: its buttons say how to validate, the hint only names Escape.
-    expect(footerHints()).toEqual(['Échap : Annuler']);
-    expect(
-      document
-        .querySelector('[data-slot="dialog-content"] form > [data-slot="dialog-header"]')
-        ?.getAttribute('data-variant'),
-    ).toBe('bar');
+    // A short form dialog: its buttons say how to validate, the key cap only names Escape.
+    expectEscapeInCancel();
     expect(
       [
         ...document.querySelectorAll<HTMLButtonElement>(
           '[data-slot="dialog-content"] [data-variant="bar"] button',
         ),
-      ].map((button: HTMLButtonElement): string | undefined => button.textContent?.trim()),
+      ].map(labelOf),
     ).toEqual(['Retirer le lien', 'Annuler', 'Appliquer']);
     dialogButton('Retirer le lien').click();
     await settle();
@@ -674,10 +693,10 @@ describe('ArticleEditorComponent', (): void => {
     bold.click();
     await settle();
     expect(bold.getAttribute('aria-pressed')).toBe('true');
-    // A pressed toggle, the current block type included, takes the accent ink.
-    expect(bold.classList).toContain('aria-pressed:text-accent');
+    // A pressed toggle, the current block type included, takes the current hue, which the pointer does not give.
+    expect(bold.classList).toContain('aria-pressed:text-brand');
     expect(toolbarButton(root, 'Paragraphe').getAttribute('aria-pressed')).toBe('true');
-    expect(toolbarButton(root, 'Paragraphe').classList).toContain('aria-pressed:text-accent');
+    expect(toolbarButton(root, 'Paragraphe').classList).toContain('aria-pressed:text-brand');
     for (const label of ['Italique', 'Code']) toolbarButton(root, label).click();
     await settle();
     expect(JSON.stringify(editor.getJSON())).toContain('"type":"code"');
@@ -748,7 +767,7 @@ describe('ArticleEditorComponent', (): void => {
       .run();
     await settle();
     // Plain text: named so, and never guessed.
-    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code : Texte brut');
+    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code\u00a0: Texte brut');
     expect(picker()?.textContent?.trim()).toBe('Texte brut');
     expect(picker()?.closest('[role="toolbar"]')).not.toBeNull();
     expect(highlighted()).toEqual([]);
@@ -777,6 +796,7 @@ describe('ArticleEditorComponent', (): void => {
       'Dockerfile',
       'Nginx',
       'Mermaid',
+      'Architecture',
     ]);
     expect(items()[0]?.getAttribute('aria-checked')).toBe('true');
     items()[1]?.click();
@@ -787,7 +807,7 @@ describe('ArticleEditorComponent', (): void => {
         (node: JSONContent): boolean => node.type === 'codeBlock',
       )?.attrs,
     ).toEqual({ language: 'typescript' });
-    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code : TypeScript');
+    expect(picker()?.getAttribute('aria-label')).toBe('Langage du bloc de code\u00a0: TypeScript');
     expect(highlighted()).toEqual(
       expect.arrayContaining([
         'hljs-keyword:const',
@@ -803,12 +823,18 @@ describe('ArticleEditorComponent', (): void => {
     expect(surface).toContain('.hljs-built\\_in)]:text-aurora-blue');
     expect(surface).toContain(':is(.hljs-comment,.hljs-quote)]:italic');
 
+    // The box names its language above the code, as the public page does; plain text has no name.
+    const named = (): string | null | undefined =>
+      root.querySelector('pre')?.getAttribute('data-language');
+    expect(named()).toBe('TypeScript');
     await choose('Mermaid');
     expect(block()?.attrs).toEqual({ language: 'mermaid' });
+    expect(named()).toBe('Mermaid');
     expect(highlighted()).toEqual([]);
     await choose('Texte brut');
     expect(block()?.attrs).toEqual({ language: null });
     expect(highlighted()).toEqual([]);
+    expect(named()).toBeNull();
     await choose('HTML');
     expect(block()?.attrs).toEqual({ language: 'html' });
 
@@ -832,15 +858,16 @@ describe('ArticleEditorComponent', (): void => {
       .run();
     await settle();
     expect(root.querySelectorAll('pre [class*="hljs-"]')).toHaveLength(0);
+    expect(root.querySelector('pre[data-language]')).toBeNull();
     const picker: HTMLButtonElement | null = root.querySelector<HTMLButtonElement>(
       'button[aria-label^="Langage du bloc de code"]',
     );
     expect(picker?.textContent?.trim()).toBe('Texte brut');
-    // One more stop of the toolbar's arrow keys: End reaches it, the last enabled control (the marks
-    // are disabled in a code block).
+    // It stands for the marks, which do nothing in a code: Home reaches it, the block kinds being disabled there.
+    expect(root.querySelector('button[aria-label="Gras"]')).toBeNull();
     toolbarButton(root, 'Annuler la modification').focus();
     document.activeElement?.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }),
+      new KeyboardEvent('keydown', { key: 'Home', bubbles: true, cancelable: true }),
     );
     await settle();
     expect(document.activeElement).toBe(picker);

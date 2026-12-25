@@ -10,8 +10,9 @@ import { seoDescription } from '@internal/content-web-data-access/lib/utils/seo-
  * Function projectPageSeo
  *
  * @description
- * Head metadata of a case study (D42): the administrator's search title or `<title> — Valentin Fortin`,
- * the search description or the summary cut near 160 characters, the administrator's keywords or,
+ * Head metadata of a case study (D42): the administrator's search title or `<title> — Valentin Fortin`
+ * (the name alone in the preview of an article without a title yet), the search description or the
+ * summary cut near 160 characters, the administrator's keywords or,
  * without any, the article's tag keys, the cover as share image and a schema.org
  * `CreativeWork` carrying the keywords joined with commas. The snapshot carries no publication date,
  * so none is written.
@@ -28,7 +29,9 @@ export function projectPageSeo(
   origin: string,
 ): PageSeo {
   const path: string = `/articles/${encodeURIComponent(project.slug)}`;
-  const title: string = project.seo.title ?? `${project.title} — ${SITE_IDENTITY.name}`;
+  const title: string =
+    project.seo.title ??
+    (project.title ? `${project.title} — ${SITE_IDENTITY.name}` : SITE_IDENTITY.name);
   const description: string = project.seo.description ?? seoDescription(project.summary);
   const keywords: readonly string[] =
     project.seo.keywords.length > 0

@@ -1,9 +1,15 @@
 import { type Provider, inject } from '@angular/core';
-import { SiteContentService } from '@vfortin/content-web-data-access';
+import {
+  PageSeoService,
+  SiteContentService,
+  SiteCopyService,
+} from '@vfortin/content-web-data-access';
 import {
   COOKIE_PREFERENCES,
   LEGAL_DOCUMENTS,
   type LegalDocumentSource,
+  PAGE_METADATA,
+  type PageMetadata,
 } from '@vfortin/legal-web-feature';
 import { ConsentService } from '@internal/web-shell/lib/consent/consent.service';
 
@@ -44,4 +50,38 @@ export function provideLegalDocuments(): Provider {
  */
 export function provideCookiePreferences(): Provider {
   return { provide: COOKIE_PREFERENCES, useExisting: ConsentService };
+}
+
+/**
+ * Function provideLegalMetadata
+ *
+ * @description
+ * Binds the search metadata of the legal pages to the service that writes those of the content pages (D42). The title
+ * and the description that the owner wrote for a document replace those of its page (D61): the legal context reads no
+ * settings, as it reads no snapshot.
+ *
+ * @returns {Provider} `PAGE_METADATA` provider.
+ */
+export function provideLegalMetadata(): Provider {
+  return {
+    provide: PAGE_METADATA,
+    useFactory: (): PageMetadata => {
+      const seo: PageSeoService = inject<PageSeoService>(PageSeoService);
+      const copy: SiteCopyService = inject<SiteCopyService>(SiteCopyService);
+      return {
+        website: ({
+          kind,
+          title,
+          description,
+          path,
+        }: Parameters<PageMetadata['website']>[0]): void =>
+          seo.website({
+            title: copy.text(`seo.${kind}.title`) ?? title,
+            description: copy.text(`seo.${kind}.description`) ?? description,
+            path,
+          }),
+        clear: (): void => seo.clear(),
+      };
+    },
+  };
 }

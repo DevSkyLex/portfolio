@@ -1,10 +1,10 @@
 /**
- * Constant ESCAPE_KEYS
+ * Constant ESCAPE_KEY
  *
  * @description
- * Key cap of the « Annuler » hint in the security dialog footers, localized like the catalogue's
- * confirmation dialog (`Échap` in French, `Esc` in English).
+ * Key cap inside the « Annuler » button of the security dialogs, localized like the one of the
+ * catalogue's confirmation dialog (`Échap` in French, `Esc` in English).
  *
- * @type {readonly string[]}
+ * @type {string}
  */
-export const ESCAPE_KEYS: readonly string[] = [$localize`:@@admin.security.escapeKey:Échap`];
+export const ESCAPE_KEY: string = $localize`:@@admin.security.escapeKey:Échap`;

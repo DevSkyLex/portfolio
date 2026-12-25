@@ -1,13 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  afterRenderEffect,
   booleanAttribute,
   computed,
   inject,
   input,
   signal,
   viewChild,
-  type ElementRef,
   type InputSignal,
   type InputSignalWithTransform,
   type Signal,
@@ -32,10 +35,26 @@ interface Slot {
   readonly classes: string;
 }
 
-/** Anchor of the hover bubble, in pixels from the frame. */
+/** Named column under the grid. */
+interface AxisLabel {
+  readonly index: number;
+  readonly label: string;
+  /** Grid area from its column to the end of the grid. */
+  readonly area: string;
+  /** Left out for want of room between its neighbours. */
+  readonly skipped: boolean;
+}
+
+/** Smallest space between two column labels, in pixels. */
+const LABEL_GAP: number = 8;
+
+/** Box the hover bubble is centred in, in pixels from the frame. */
 interface Bubble {
-  readonly x: number;
-  readonly y: number;
+  readonly left: number;
+  readonly width: number;
+  readonly top: number;
+  /** In the right half of the frame: a bubble wider than its box then grows to the left. */
+  readonly reversed: boolean;
 }
 
 /** A row of the grid as drawn. */
@@ -50,11 +69,13 @@ interface Line {
  * @class HeatmapComponent
  *
  * @description
- * A grid of magnitudes (a calendar of days by weekday): one hue from faint to full in four steps
- * relative to the largest cell (CHART_HEAT_STEPS), a measured zero on the hover surface and a slot
- * outside the window left empty, a "less / more" scale legend, and a bubble above the hovered or
- * focused cell that names it (arrows move it on the focused grid, a live region announces it). The values stay in a table
- * view.
+ * A grid of magnitudes (a calendar of days by weekday): thin cells in one grey, in four steps spread
+ * between the smallest and the largest value (CHART_HEAT_STEPS) so that days close to each other still
+ * read apart, a measured zero and a slot outside the window on the empty surface, a "less / more" scale
+ * legend, and a bubble above the hovered or focused cell that names it (arrows move it on the focused
+ * grid, a live region announces it). The bubble and the column labels never leave the grid's width, and
+ * a narrow grid names one label in two, three or more rather than printing them over each other. The
+ * values stay in a table view.
  */
 @Component({
   selector: 'ui-heatmap',
@@ -71,7 +92,7 @@ interface Line {
       <!-- The positioning box of the bubble: the cells' offsets are measured from it. -->
       <div #frame class="relative">
         <div
-          class="grid gap-1 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+          [class]="gridClasses()"
           tabindex="0"
           role="group"
           [attr.aria-label]="label()"
@@ -84,7 +105,7 @@ interface Line {
         >
           @for (line of lines(); track line.row.key) {
             <span
-              class="flex items-center pe-2 text-[11px]/4 whitespace-nowrap text-fg-faint"
+              class="flex items-center pe-2 text-xs/4 whitespace-nowrap text-fg-faint"
               aria-hidden="true"
               >{{ line.row.label }}</span
             >
@@ -99,28 +120,45 @@ interface Line {
               ></span>
             }
           }
-          <span aria-hidden="true"></span>
-          @for (column of columns(); track $index) {
+          <!--
+            A label starts on its column; without room for that before the end of the grid, it loses its
+            auto margin and ends there.
+          -->
+          @for (column of axisLabels(); track column.index) {
             <span
-              class="min-w-0 overflow-visible pt-1 text-[11px]/4 whitespace-nowrap text-fg-faint"
+              class="pointer-events-none flex min-w-0 flex-row-reverse pt-1 text-xs/4 whitespace-nowrap text-fg-faint"
+              data-slot="heatmap-column-label"
               aria-hidden="true"
-              >{{ column }}</span
+              [class.invisible]="column.skipped"
+              [style.grid-area]="column.area"
             >
+              <span class="me-auto shrink-0">{{ column.label }}</span>
+            </span>
           }
         </div>
 
-        <!-- Above the active cell, centred on it; the live region announces it. -->
+        <!--
+          Above the active cell, centred on it; the live region announces it. The outer box is centred
+          on the cell and stops at the nearest side of the frame. A bubble wider than it loses its auto
+          margins and starts from that side, so it never leaves the frame.
+        -->
         @if (activeCell(); as cell) {
           @if (bubble(); as at) {
             <span
-              data-slot="heatmap-tooltip"
-              class="pointer-events-none absolute z-10 block w-max max-w-xs -translate-x-1/2 -translate-y-[calc(100%+6px)] rounded-sm border border-border bg-surface-float px-2 py-1 text-[12px]/4 whitespace-nowrap text-fg-muted shadow-float"
-              aria-hidden="true"
-              [style.left.px]="at.x"
-              [style.top.px]="at.y"
+              class="pointer-events-none absolute z-10 flex -translate-y-[calc(100%+6px)]"
+              [class.flex-row-reverse]="at.reversed"
+              [style.left.px]="at.left"
+              [style.top.px]="at.top"
+              [style.width.px]="at.width"
             >
-              <span class="font-medium text-fg tabular-nums">{{ cell.display }}</span>
-              {{ cell.label }}
+              <span
+                data-slot="heatmap-tooltip"
+                class="mx-auto max-w-xs shrink-0 rounded-md border border-border-control bg-surface-float px-2.5 py-1.5 text-[0.8125rem]/5 whitespace-nowrap text-fg-muted shadow-float"
+                aria-hidden="true"
+              >
+                <span class="font-medium text-fg tabular-nums">{{ cell.display }}</span>
+                {{ cell.label }}
+              </span>
             </span>
           }
         }
@@ -132,7 +170,7 @@ interface Line {
             {{ cell.display }} {{ cell.label }}
           }
         </p>
-        <span class="flex items-center gap-1.5 text-[11px]/4 text-fg-faint" aria-hidden="true">
+        <span class="flex items-center gap-1.5 text-xs/4 text-fg-faint" aria-hidden="true">
           {{ lessLabel() }}
           @for (step of steps; track step) {
             <span [class]="step"></span>
@@ -210,7 +248,7 @@ export class HeatmapComponent {
       ),
   );
 
-  protected readonly emptyClasses: string = cn(CHART_EMPTY_CLASSES, 'h-52');
+  protected readonly emptyClasses: string = cn(CHART_EMPTY_CLASSES, 'h-40');
 
   /** Extra host classes. */
   public readonly class: InputSignal<string> = input<string>('');
@@ -236,20 +274,23 @@ export class HeatmapComponent {
   );
 
   /**
-   * Label gutter as wide as its labels, then equal columns sharing the full width; the 28 px row
+   * Label gutter as wide as its labels, then equal columns sharing the full width; the 16 px row
    * height stays fixed, so a short window draws wide cells rather than oversized squares.
    */
   protected readonly template: Signal<string> = computed<string>(
     (): string => `max-content repeat(${this.width()}, minmax(0, 1fr))`,
   );
 
-  private readonly max: Signal<number> = computed<number>((): number =>
-    Math.max(
-      0,
-      ...this.rows().flatMap((row: HeatmapRow): number[] =>
-        row.cells.map((cell: HeatmapCell | null): number => cell?.value ?? 0),
-      ),
-    ),
+  /** Smallest and largest measured values above zero, the ends of the ramp. */
+  private readonly bounds: Signal<{ readonly min: number; readonly max: number }> = computed(
+    (): { min: number; max: number } => {
+      const values: number[] = this.rows().flatMap((row: HeatmapRow): number[] =>
+        row.cells
+          .map((cell: HeatmapCell | null): number => cell?.value ?? 0)
+          .filter((value: number): boolean => value > 0),
+      );
+      return { min: Math.min(...values), max: Math.max(...values) };
+    },
   );
 
   protected readonly lines: Signal<readonly Line[]> = computed<readonly Line[]>(
@@ -265,15 +306,43 @@ export class HeatmapComponent {
             column,
             cell,
             classes: cn(
-              // Square once the columns are narrower than 28 px (a year of weeks), 28 px tall otherwise.
-              'aspect-square max-h-7 w-full min-w-0 rounded-2xs',
+              // Square between 12 and 20 px, the height it keeps when its column is narrower or wider.
+              'aspect-square max-h-5 min-h-3 w-full min-w-0 self-center rounded-2xs',
               cell === null ? CHART_EMPTY_FILL : this.step(cell.value),
               // Raised above the following cells, which would otherwise paint over its ring.
-              current && 'relative z-1 ring-2 ring-fg ring-offset-1 ring-offset-surface',
+              current && 'relative z-1 ring-2 ring-fg ring-offset-1 ring-offset-surface-raised',
             ),
           };
         }),
       }));
+    },
+  );
+
+  /** A year of weeks draws closer on a phone, where the gaps would take most of the width. */
+  protected readonly gridClasses: Signal<string> = computed<string>((): string =>
+    cn(
+      'grid gap-0.75 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
+      this.width() > 26 && '@max-[640px]:gap-x-px',
+    ),
+  );
+
+  /** One named column in how many keeps its label, for want of room (`measureLabels`). */
+  private readonly labelStride: WritableSignal<number> = signal<number>(1);
+
+  /** Named columns, on the row under the cells; the label gutter is the first column of the grid. */
+  protected readonly axisLabels: Signal<readonly AxisLabel[]> = computed<readonly AxisLabel[]>(
+    (): readonly AxisLabel[] => {
+      const row: number = this.rows().length + 1;
+      const stride: number = this.labelStride();
+      return this.columns()
+        .flatMap((label: string, index: number): { index: number; label: string }[] =>
+          label === '' ? [] : [{ index, label }],
+        )
+        .map((column: { index: number; label: string }, rank: number): AxisLabel => ({
+          ...column,
+          area: `${row} / ${column.index + 2} / auto / -1`,
+          skipped: rank % stride !== 0,
+        }));
     },
   );
 
@@ -297,8 +366,8 @@ export class HeatmapComponent {
     viewChild<ElementRef<HTMLElement>>('frame');
 
   /**
-   * Anchor of the bubble in the frame: the top centre of the active cell, measured when the cell
-   * becomes active; the bubble is centred on it, 6 px above.
+   * Box of the bubble in the frame, measured when the cell becomes active: centred on the cell, as wide
+   * as the nearest side of the frame allows, 6 px above the cell.
    */
   protected readonly bubble: Signal<Bubble | null> = computed<Bubble | null>((): Bubble | null => {
     const active: { row: number; column: number } | null = this.active();
@@ -308,8 +377,36 @@ export class HeatmapComponent {
       `[data-row="${active.row}"][data-column="${active.column}"]`,
     );
     if (!cell) return null;
-    return { x: cell.offsetLeft + cell.offsetWidth / 2, y: cell.offsetTop };
+    const center: number = cell.offsetLeft + cell.offsetWidth / 2;
+    const room: number = Math.min(center, frame.clientWidth - center);
+    return {
+      left: center - room,
+      width: room * 2,
+      top: cell.offsetTop,
+      reversed: center > frame.clientWidth / 2,
+    };
   });
+
+  private readonly host: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  // #endregion
+
+  // #region Constructor
+  /** Thins the column labels out after each change of the columns or of the chart's width. */
+  public constructor() {
+    afterRenderEffect({
+      read: (): void => {
+        this.columns();
+        this.measureLabels();
+      },
+    });
+    const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
+    afterNextRender((): void => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer: ResizeObserver = new ResizeObserver((): void => this.measureLabels());
+      observer.observe(this.host);
+      destroyRef.onDestroy((): void => observer.disconnect());
+    });
+  }
   // #endregion
 
   // #region Methods
@@ -381,15 +478,46 @@ export class HeatmapComponent {
     });
   }
 
-  /** Ramp step of a value relative to the largest cell; zero takes the hover surface. */
-  private step(value: number): string {
-    const max: number = this.max();
-    if (value <= 0 || max <= 0) return CHART_EMPTY_FILL;
-    const index: number = Math.min(
-      CHART_HEAT_STEPS.length - 1,
-      Math.ceil((value / max) * CHART_HEAT_STEPS.length) - 1,
+  /**
+   * Method measureLabels
+   *
+   * @description
+   * Finds the smallest stride at which no kept label touches the next one, each label ending at the
+   * edge of the grid at the latest. Skipped labels stay in the grid, so that they can be measured again.
+   *
+   * @returns {void}
+   */
+  private measureLabels(): void {
+    const frame: HTMLElement | undefined = this.frame()?.nativeElement;
+    if (!frame || frame.clientWidth === 0) return;
+    const labels: { start: number; end: number }[] = Array.from(
+      frame.querySelectorAll<HTMLElement>('[data-slot="heatmap-column-label"]'),
+      (label: HTMLElement): { start: number; end: number } => {
+        const width: number = label.firstElementChild?.getBoundingClientRect().width ?? 0;
+        const start: number = Math.min(label.offsetLeft, frame.clientWidth - width);
+        return { start, end: start + width };
+      },
     );
-    return CHART_HEAT_STEPS[index] ?? 'bg-chart-1';
+    let stride: number = 1;
+    while (
+      stride < labels.length &&
+      labels.some((label: { end: number }, rank: number): boolean => {
+        const next: { start: number } | undefined = labels[rank + stride];
+        return rank % stride === 0 && !!next && label.end + LABEL_GAP > next.start;
+      })
+    )
+      stride++;
+    this.labelStride.set(stride);
+  }
+
+  /** Ramp step of a value between the bounds, the strongest when all are equal; zero stays empty. */
+  private step(value: number): string {
+    if (value <= 0) return CHART_EMPTY_FILL;
+    const { min, max } = this.bounds();
+    const last: number = CHART_HEAT_STEPS.length - 1;
+    const index: number =
+      max > min ? Math.min(last, Math.floor(((value - min) / (max - min)) * (last + 1))) : last;
+    return CHART_HEAT_STEPS[index] ?? CHART_EMPTY_FILL;
   }
   // #endregion
 }

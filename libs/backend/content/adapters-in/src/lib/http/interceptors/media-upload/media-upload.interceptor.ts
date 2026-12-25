@@ -34,12 +34,22 @@ export const MEDIA_MAX_BYTES: number = MEDIA_UPLOAD_LIMITS.bytes;
 export const MEDIA_VIDEO_MAX_BYTES: number = MEDIA_UPLOAD_LIMITS.videoBytes;
 
 /**
+ * Constant MEDIA_DOCUMENT_MAX_BYTES
+ *
+ * @description
+ * Largest accepted PDF document (`MEDIA_UPLOAD_LIMITS.documentBytes`, D62), for the composition.
+ *
+ * @type {number}
+ */
+export const MEDIA_DOCUMENT_MAX_BYTES: number = MEDIA_UPLOAD_LIMITS.documentBytes;
+
+/**
  * Class MediaUploadInterceptor
  * @class MediaUploadInterceptor
  *
  * @description
  * Reads the multipart upload into memory with Multer (D40): one part, the file field only, at most
- * `MEDIA_UPLOAD_LIMITS.videoBytes` (images are held to their own limit by the use case). Multer stops
+ * `MEDIA_UPLOAD_LIMITS.videoBytes` (images and documents are held to their own limit by the use case). Multer stops
  * reading at the first limit; its errors become the media
  * problems (`content.media-too-large`, `content.media-missing`). Guards run before interceptors, so
  * `@AdminOnly` rejects an anonymous upload before a byte of it is parsed.
@@ -86,7 +96,7 @@ export class MediaUploadInterceptor implements NestInterceptor {
       }
       if (error instanceof BadRequestException) {
         throw new MediaMissingError(
-          `Send one image or MP4 video in the "file" field (${error.message}).`,
+          `Send one image, MP4 video or PDF document in the "file" field (${error.message}).`,
         );
       }
       throw error;

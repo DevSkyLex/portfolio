@@ -36,6 +36,8 @@ describe('ContactMessage', (): void => {
   it.each([
     ['name', { name: ' ' }],
     ['email', { email: 'camille@' }],
+    ['email', { email: 'a@exemple.fr,b@exemple.fr' }],
+    ['email', { email: 'Camille<camille@exemple.fr>' }],
     ['body', { body: 'Trop court.' }],
     ['body', { body: 'x'.repeat(2001) }],
     ['company', { company: 'x'.repeat(121) }],
@@ -43,6 +45,37 @@ describe('ContactMessage', (): void => {
   ])('rejects an invalid %s field', (field, override): void => {
     expect((): ContactMessage => ContactMessage.receive({ ...valid, ...override })).toThrow(
       expect.objectContaining({ details: [field] }),
+    );
+  });
+
+  it('keeps the name and the company on one line, since both reach mail headers', (): void => {
+    const message: ContactMessageProps = ContactMessage.receive({
+      ...valid,
+      name: 'Camille\r\nBcc: autre@exemple.fr',
+      company: 'Atelier\u0000\tNord',
+    }).snapshot();
+    expect(message.name).toBe('Camille Bcc: autre@exemple.fr');
+    expect(message.company).toBe('Atelier Nord');
+  });
+
+  it('is answered without moving its deletion date, and stays archived', (): void => {
+    const now: Date = new Date('2026-11-05T10:00:00Z');
+    const received: ContactMessage = ContactMessage.receive(valid);
+    expect(received.answer(now).snapshot()).toEqual({
+      ...received.snapshot(),
+      status: 'read',
+      answeredAt: now,
+    });
+    expect(received.archive().answer(now).status).toBe('archived');
+  });
+
+  it('is not answered when the stored address could name another recipient', (): void => {
+    const stored: ContactMessage = ContactMessage.rehydrate({
+      ...ContactMessage.receive(valid).snapshot(),
+      email: 'a@exemple.fr,b@exemple.fr',
+    });
+    expect((): ContactMessage => stored.answer(new Date())).toThrow(
+      expect.objectContaining({ details: ['email'] }),
     );
   });
 

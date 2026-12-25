@@ -1,6 +1,4 @@
 import {
-  type InputSignalWithTransform,
-  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   LOCALE_ID,
@@ -14,34 +12,30 @@ import { NgTemplateOutlet } from '@angular/common';
 import { NgIcon } from '@ng-icons/core';
 import type { WebVitalsData } from '@vfortin/content-web-data-access/admin';
 import {
-  EMPTY_IMPORTS,
-  DataTableEmptyDirective,
   DataTableCellDirective,
   DataTableComponent,
   DataTableEmptyCellComponent,
+  DataTableEmptyDirective,
   DumbbellChartComponent,
+  EMPTY_IMPORTS,
+  KeyComponent,
   StackedBarsComponent,
+  TileDirective,
   TooltipDirective,
   type ChartLegendEntry,
   type DataTableColumn,
   type DumbbellRow,
   type StackedBarRow,
 } from '@vfortin/ui';
-import {
-  lucideFileText,
-  lucideGauge,
-  lucideMonitorSmartphone,
-  lucideMousePointerClick,
-  lucideMove,
-  lucideTimer,
-} from '@ng-icons/lucide';
+import { lucideGauge } from '@ng-icons/lucide';
 import {
   SEO_SOURCE_ERROR_LABELS,
   SEO_STRATEGY_LABELS,
   SEO_VITAL_CATEGORY_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
-import { SeoKpiTileComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-kpi-tile/seo-kpi-tile.component';
+import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
 import { SEO_VITAL_ICONS } from '@internal/content-web-feature-admin/lib/constants/seo-status-icons.constants';
 import type { SeoStatusIcon } from '@internal/content-web-feature-admin/lib/models/seo-status-icon/seo-status-icon.interface';
@@ -137,7 +131,7 @@ function pathOf(url: string): string {
  * @class SeoWebVitalsPanelComponent
  *
  * @description
- * Core Web Vitals tab of the « Tableau de bord » (D47, D51), full width: a strip of figure cells
+ * Core Web Vitals tab of the « Tableau de bord » (D47, D51): one card of figures
  * (measures, failed measures, median lab score per strategy); the share of measures in each category
  * per metric as status-toned stacked bars, named by their legend; each page's mobile and desktop lab
  * scores as a dumbbell on the 0–100 scale; then one table row per key URL and strategy: the field
@@ -154,19 +148,24 @@ function pathOf(url: string): string {
     DataTableEmptyDirective,
     DumbbellChartComponent,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     NgTemplateOutlet,
-    SeoKpiTileComponent,
+    SeoFigureListComponent,
     SeoSectionHeaderComponent,
     StackedBarsComponent,
+    TileDirective,
     TooltipDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './seo-web-vitals-panel.component.html',
 })
 export class SeoWebVitalsPanelComponent {
   // #region Properties
+  /** Classes of a tile, of its title and of its table. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
+
   /**
    * Property icons
    * @readonly
@@ -251,19 +250,6 @@ export class SeoWebVitalsPanelComponent {
     },
     { key: 'poor', label: SEO_VITAL_CATEGORY_LABELS.poor, tone: 'danger' },
   ];
-
-  /**
-   * Property strip
-   * @readonly
-   *
-   * @description
-   * Whether the strip of key figure cards shows above the charts (on by default, D36 cards
-   * revision).
-   */
-  public readonly strip: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    true,
-    { transform: booleanAttribute },
-  );
 
   /**
    * Property figures
@@ -369,50 +355,44 @@ export class SeoWebVitalsPanelComponent {
     {
       id: 'page',
       header: $localize`:@@admin.dashboard.searchConsole.page:Page`,
-      icon: lucideFileText,
       cell: (row: VitalsRow): string => row.path,
       sortable: true,
-      width: 240,
+      width: 192,
       minWidth: 160,
       maxWidth: 1200,
     },
     {
       id: 'strategy',
-      width: 104,
+      width: 96,
       header: $localize`:@@admin.dashboard.vitals.strategy:Appareil`,
-      icon: lucideMonitorSmartphone,
       cell: (row: VitalsRow): string => row.strategy,
       sortable: true,
     },
     {
       id: 'lcp',
-      width: 136,
+      width: 100,
       header: 'LCP',
-      icon: lucideTimer,
       sortValue: (row: VitalsRow): number | null => this.p75(row, 'lcp'),
       sortable: true,
     },
     {
       id: 'inp',
-      width: 136,
+      width: 100,
       header: 'INP',
-      icon: lucideMousePointerClick,
       sortValue: (row: VitalsRow): number | null => this.p75(row, 'inp'),
       sortable: true,
     },
     {
       id: 'cls',
-      width: 136,
+      width: 100,
       header: 'CLS',
-      icon: lucideMove,
       sortValue: (row: VitalsRow): number | null => this.p75(row, 'cls'),
       sortable: true,
     },
     {
       id: 'score',
-      width: 136,
+      width: 124,
       header: $localize`:@@admin.dashboard.vitals.score:Score labo`,
-      icon: lucideGauge,
       sortValue: (row: VitalsRow): number | null => row.scoreValue,
       sortable: true,
     },

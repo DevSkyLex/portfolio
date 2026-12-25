@@ -1,6 +1,4 @@
 import {
-  type InputSignalWithTransform,
-  booleanAttribute,
   ChangeDetectionStrategy,
   Component,
   LOCALE_ID,
@@ -12,22 +10,18 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
-import { flagFr, flagGb } from '@ng-icons/flag-icons';
-import {
-  lucideCircleCheck,
-  lucideFolder,
-  lucideLanguages,
-  lucideMessageSquareWarning,
-  lucideTriangleAlert,
-} from '@ng-icons/lucide';
+import { lucideCircleCheck, lucideTriangleAlert } from '@ng-icons/lucide';
 import type { SeoAudit, SeoAuditIssue } from '@vfortin/content-web-data-access/admin';
 import {
   BarListComponent,
+  CONTENT_LOCALE_LABELS,
   DataTableCellDirective,
   DataTableComponent,
   DataTableEmptyDirective,
   EMPTY_IMPORTS,
+  KeyComponent,
   StackedBarsComponent,
+  TileDirective,
   type BarListItem,
   type ChartLegendEntry,
   type DataTableColumn,
@@ -38,11 +32,11 @@ import {
   SEO_AUDIT_CODE_LABELS,
   SEO_SEVERITY_LABELS,
 } from '@internal/content-web-feature-admin/lib/constants/seo-dashboard-labels.constants';
+import { DASHBOARD_TILE } from '@internal/content-web-feature-admin/lib/constants/dashboard-tile.constants';
 import type { SeoFormatter } from '@internal/content-web-feature-admin/lib/models/seo-formatter/seo-formatter.interface';
-import { SeoKpiTileComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-kpi-tile/seo-kpi-tile.component';
+import { SeoFigureListComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-figure-list/seo-figure-list.component';
 import { SeoSectionHeaderComponent } from '@internal/content-web-feature-admin/lib/ui/components/seo-section-header/seo-section-header.component';
 import { SEO_SEVERITY_ICONS } from '@internal/content-web-feature-admin/lib/constants/seo-status-icons.constants';
-import { CONTENT_LOCALE_LABELS } from '@internal/content-web-feature-admin/lib/constants/content-locale-labels.constants';
 import type { SeoStatusIcon } from '@internal/content-web-feature-admin/lib/models/seo-status-icon/seo-status-icon.interface';
 import { seoAuditMessage } from '@internal/content-web-feature-admin/lib/utils/seo-audit-message/seo-audit-message.utils';
 import type { SeoFigure } from '@internal/content-web-feature-admin/lib/models/seo-figure/seo-figure.interface';
@@ -71,17 +65,8 @@ interface IssueRow {
   readonly severityLabel: string;
   readonly status: SeoStatusIcon;
   readonly locale: string;
-  readonly localeFlag: string | null;
   readonly message: string;
 }
-
-/**
- * Constant LOCALE_FLAGS
- *
- * @description
- * Flag of each content language, the ones of the per-field language toggles (`flag-icons`).
- */
-const LOCALE_FLAGS: Readonly<Record<'fr' | 'en', string>> = { fr: flagFr, en: flagGb };
 
 /**
  * Constant SEVERITY_RANK
@@ -98,13 +83,12 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = { error: 0, warning: 1
  * @class SeoAuditPanelComponent
  *
  * @description
- * Internal SEO audit tab of the « Tableau de bord » (D47, D51), full width: a strip of figure cells
- * (findings per severity, published projects and drafts, the next sitemap's URLs); when there are
- * findings, each project's findings split by severity as stacked bars on one scale and the findings
- * counted by kind as ranked bars; then a full-width table with one row per finding,
- * the most serious first, with its severity (icon, its word as a tooltip and hidden text), its project (a link to the
- * project editor), its language and the French message built from its code and measured length;
- * search and a severity facet narrow it.
+ * Internal SEO audit tab of the « Tableau de bord » (D47, D51): one card of figures (findings per
+ * severity, published articles and drafts, the next sitemap's URLs); when there are findings, each
+ * article's findings split by severity as stacked bars on one scale and the findings counted by kind;
+ * then a table with one row per finding, the most serious first, with its severity (icon and word), its
+ * article (a link to its editor), its language and the French message built from its code and measured
+ * length; search and a severity facet narrow it.
  */
 @Component({
   selector: 'content-seo-audit-panel',
@@ -114,18 +98,23 @@ const SEVERITY_RANK: Readonly<Record<Severity, number>> = { error: 0, warning: 1
     DataTableComponent,
     DataTableEmptyDirective,
     EMPTY_IMPORTS,
+    KeyComponent,
     NgIcon,
     RouterLink,
-    SeoKpiTileComponent,
+    SeoFigureListComponent,
     SeoSectionHeaderComponent,
     StackedBarsComponent,
+    TileDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'flex flex-col gap-4' },
+  host: { class: 'flex flex-col gap-5' },
   templateUrl: './seo-audit-panel.component.html',
 })
 export class SeoAuditPanelComponent {
   // #region Properties
+  /** Classes of a tile, of its title and of its table. */
+  protected readonly tile: typeof DASHBOARD_TILE = DASHBOARD_TILE;
+
   /**
    * Property audit
    * @readonly
@@ -161,19 +150,6 @@ export class SeoAuditPanelComponent {
   } as const;
 
   /**
-   * Property strip
-   * @readonly
-   *
-   * @description
-   * Whether the strip of key figure cards shows above the charts (on by default, D36 cards
-   * revision).
-   */
-  public readonly strip: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
-    true,
-    { transform: booleanAttribute },
-  );
-
-  /**
    * Property totals
    * @readonly
    *
@@ -206,9 +182,7 @@ export class SeoAuditPanelComponent {
             severity: issue.severity,
             severityLabel: SEO_SEVERITY_LABELS[issue.severity],
             status: SEO_SEVERITY_ICONS[issue.severity],
-            // Named and flagged like the per-field language toggles.
             locale: issue.locale ? CONTENT_LOCALE_LABELS[issue.locale] : '',
-            localeFlag: issue.locale ? LOCALE_FLAGS[issue.locale] : null,
             message: seoAuditMessage(issue),
           })),
         )
@@ -304,37 +278,33 @@ export class SeoAuditPanelComponent {
   protected readonly columns: readonly DataTableColumn<IssueRow>[] = [
     {
       id: 'gravite',
-      width: 150,
+      width: 148,
       maxWidth: 200,
       header: $localize`:@@admin.dashboard.audit.severity:Gravité`,
-      icon: lucideTriangleAlert,
       sortValue: (row: IssueRow): number => SEVERITY_RANK[row.severity],
       sortable: true,
       searchable: false,
     },
     {
       id: 'projet',
-      width: 176,
+      width: 136,
       header: $localize`:@@admin.dashboard.audit.project:Article`,
-      icon: lucideFolder,
       cell: (row: IssueRow): string => row.project,
       sortable: true,
     },
     {
       id: 'langue',
-      width: 120,
+      width: 100,
       maxWidth: 180,
       header: $localize`:@@admin.dashboard.audit.locale:Langue`,
-      icon: lucideLanguages,
       cell: (row: IssueRow): string => row.locale,
       sortable: true,
     },
     {
       id: 'probleme',
       header: $localize`:@@admin.dashboard.audit.message:Problème`,
-      icon: lucideMessageSquareWarning,
       cell: (row: IssueRow): string => row.message,
-      width: 400,
+      width: 360,
       minWidth: 200,
       maxWidth: 1200,
     },

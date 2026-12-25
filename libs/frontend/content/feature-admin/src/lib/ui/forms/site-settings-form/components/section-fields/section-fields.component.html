@@ -1,0 +1,76 @@
+@let fields = section();
+@let key = fields.key().value();
+@let site = texts();
+<content-bilingual-field
+  label="Titre"
+  i18n-label="@@admin.site.section.title"
+  [controlId]="rowId() + '-title'"
+  [texts]="fields.title"
+  [limit]="limits.title"
+  [placeholders]="site.title"
+/>
+<content-bilingual-field
+  [label]="menuLabel()"
+  [controlId]="rowId() + '-menu'"
+  [texts]="fields.menu"
+  [limit]="limits.menu"
+  [placeholders]="site.menu"
+/>
+<content-bilingual-field
+  multiline
+  label="Introduction, sous le titre"
+  i18n-label="@@admin.site.section.intro"
+  [controlId]="rowId() + '-intro'"
+  [texts]="fields.intro"
+  [limit]="limits.intro"
+  [placeholders]="site.intro"
+/>
+@if (site.link) {
+  <content-bilingual-field
+    label="Texte du lien"
+    i18n-label="@@admin.site.section.link"
+    [controlId]="rowId() + '-link'"
+    [texts]="fields.link"
+    [limit]="limits.link"
+    [placeholders]="site.link"
+  />
+}
+@if (key === 'journey') {
+  <content-bilingual-field
+    label="Fin d’un poste en cours"
+    i18n-label="@@admin.site.section.today"
+    [controlId]="rowId() + '-today'"
+    [texts]="today()"
+    [limit]="todayLimit"
+    [placeholders]="todayText"
+  />
+}
+<!-- The words read after the visible ones say which section, for a list of links. -->
+@if (content(); as address) {
+  <a
+    uiBtn
+    variant="ghost"
+    size="sm"
+    class="-ms-3 self-start pointer-coarse:h-10"
+    data-slot="section-content"
+    [routerLink]="address"
+  >
+    <ng-container i18n="@@admin.site.section.content">Modifier son contenu</ng-container>
+    <span class="sr-only" i18n="@@admin.site.section.contentOf">&nbsp;: {{ name() }}</span>
+    <ng-icon [svg]="icons.open" size="16" strokeWidth="2.25" aria-hidden="true" />
+  </a>
+} @else {
+  <button
+    uiBtn
+    variant="ghost"
+    size="sm"
+    class="-ms-3 self-start pointer-coarse:h-10"
+    type="button"
+    data-slot="section-content"
+    (click)="contentRequested.emit()"
+  >
+    <ng-container i18n="@@admin.site.section.content">Modifier son contenu</ng-container>
+    <span class="sr-only" i18n="@@admin.site.section.contentOf">&nbsp;: {{ name() }}</span>
+    <ng-icon [svg]="icons.open" size="16" strokeWidth="2.25" aria-hidden="true" />
+  </button>
+}

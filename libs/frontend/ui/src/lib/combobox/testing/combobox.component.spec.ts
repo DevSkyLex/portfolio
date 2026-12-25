@@ -279,10 +279,32 @@ describe('ComboboxComponent with entries', () => {
     expect(nth(rows(), 0).querySelector('[data-slot="row-label"]')?.textContent).toBe('Tech 0');
     expect(nth(rows(), 0).className).toContain('h-8');
     const viewport: HTMLElement | null = document.querySelector('[data-slot="combobox-viewport"]');
+    // The part that scrolls is the list itself: the field drives it, it needs no focus of its own.
+    expect(viewport?.getAttribute('role')).toBe('listbox');
+    expect(viewport?.id).toBe(field.getAttribute('aria-controls'));
     // 300 rows of 32 px, capped below the panel limit (the browser may normalize the calc()).
     expect(viewport?.style.height).toContain('9600px');
     expect(viewport?.style.height).toContain('min(20rem, 50dvh)');
     expect(nth(rows(), 1).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('gives the rows of a small list the height of a finger on a touch screen', async () => {
+    vi.stubGlobal('matchMedia', (query: string): { readonly matches: boolean } => ({
+      matches: query === '(pointer: coarse)',
+    }));
+    try {
+      const fixture: ComponentFixture<VirtualHostComponent> =
+        TestBed.createComponent(VirtualHostComponent);
+      await fixture.whenStable();
+      key(fixture.nativeElement.querySelector('#tech'), 'ArrowDown', { altKey: true });
+      await fixture.whenStable();
+      expect(nth(rows(), 0).className).toContain('pointer-coarse:h-10');
+      expect(
+        document.querySelector<HTMLElement>('[data-slot="combobox-viewport"]')?.style.height,
+      ).toContain('12000px');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('searches every entry, labels and keywords alike, and chooses with the keyboard', async () => {

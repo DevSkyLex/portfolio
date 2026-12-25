@@ -37,7 +37,8 @@ interface Line {
 const CLOSE_SPAN: number = 3;
 
 /** A measure's dot on the track, ringed with the surface so it stands off the rule and the grid. */
-const MARK: string = 'absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-surface';
+const MARK: string =
+  'absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-surface-raised';
 
 /** A tick of the shared axis. */
 interface Tick {
@@ -56,6 +57,8 @@ interface Tick {
  * them, a shared axis with a dashed grid, both values printed at the end of each row in a fixed
  * column, each after its tone's dot (so no value hides behind a hover and the axis lines up), and a
  * legend naming the two series. A `max` fixes the scale (100 for a score); otherwise it follows `chartTicks`.
+ * Below 448 px of width each item's name takes a line of its own, so that the track keeps the room its
+ * axis labels need.
  */
 @Component({
   selector: 'ui-dumbbell-chart',
@@ -70,7 +73,7 @@ interface Tick {
       <p [class]="emptyClasses">{{ emptyLabel() }}</p>
     } @else {
       <ul
-        class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px]/4 text-fg-muted"
+        class="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[0.8125rem]/5 text-fg-muted"
         data-slot="chart-legend"
       >
         <li class="flex items-center gap-1.5">
@@ -85,15 +88,17 @@ interface Tick {
       <ul class="flex flex-col" [attr.aria-label]="label()">
         @for (line of lines(); track line.row.key) {
           <li
-            class="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_5.5rem] items-center gap-x-4 py-2 text-[13px]/5"
+            class="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-x-4 py-2.5 text-sm/5 @md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_6rem]"
           >
-            <span class="min-w-0 truncate text-fg" [title]="line.row.label">{{
-              line.row.label
-            }}</span>
+            <span
+              class="col-span-full min-w-0 truncate text-fg @md:col-span-1"
+              [title]="line.row.label"
+              >{{ line.row.label }}</span
+            >
             <span class="relative h-5" aria-hidden="true">
               @for (tick of ticks(); track tick.value) {
                 <span
-                  class="absolute inset-y-0 border-s border-dashed border-border"
+                  class="absolute inset-y-0 border-s border-dashed border-border-control"
                   [style.left.%]="tick.left"
                 ></span>
               }
@@ -118,7 +123,9 @@ interface Tick {
                 ></span>
               }
             </span>
-            <span class="flex justify-end gap-3 text-[12px]/4 font-medium text-fg tabular-nums">
+            <span
+              class="flex justify-end gap-3 text-[0.8125rem]/5 font-medium text-fg tabular-nums"
+            >
               <span class="flex items-center gap-1.5">
                 <span [class]="startValueDot()" aria-hidden="true"></span>
                 <span class="sr-only">{{ startLabel() }}</span>
@@ -133,12 +140,15 @@ interface Tick {
           </li>
         }
       </ul>
-      <div class="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_5.5rem] gap-x-4" aria-hidden="true">
-        <span></span>
+      <div
+        class="grid grid-cols-[minmax(0,1fr)_6rem] gap-x-4 @md:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_6rem]"
+        aria-hidden="true"
+      >
+        <span class="hidden @md:block"></span>
         <span class="relative mt-1 h-4">
           @for (tick of ticks(); track tick.value) {
             <span
-              class="absolute top-0 -translate-x-1/2 text-[11px]/4 whitespace-nowrap text-fg-faint tabular-nums"
+              class="absolute top-0 -translate-x-1/2 text-xs/4 whitespace-nowrap text-fg-faint tabular-nums"
               [style.left.%]="tick.left"
               >{{ tick.label }}</span
             >
@@ -288,7 +298,7 @@ export class DumbbellChartComponent {
 
   protected readonly classes: Signal<string> = computed<string>((): string =>
     cn(
-      'block min-w-0 transition-opacity duration-(--dur-pop) data-stale:opacity-50 motion-reduce:transition-none',
+      '@container block min-w-0 transition-opacity duration-(--dur-pop) data-stale:opacity-50 motion-reduce:transition-none',
       this.class(),
     ),
   );

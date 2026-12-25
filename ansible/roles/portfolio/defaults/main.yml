@@ -11,6 +11,9 @@ portfolio_trusted_proxies: "{{ lookup('ansible.builtin.env', 'TRUSTED_PROXIES') 
 portfolio_log_level: "{{ lookup('ansible.builtin.env', 'LOG_LEVEL') | default('info', true) }}"
 portfolio_contact_mail_from: "{{ lookup('ansible.builtin.env', 'CONTACT_MAIL_FROM') | default('Portfolio <noreply@send.' ~ domain ~ '>', true) }}"
 portfolio_contact_notify_to: "{{ lookup('ansible.builtin.env', 'CONTACT_NOTIFY_TO') | default('contact@' ~ domain, true) }}"
+# smtp (Brevo) or resend (D63). Reply address: empty uses the notification mailbox.
+portfolio_contact_mail_transport: "{{ lookup('ansible.builtin.env', 'CONTACT_MAIL_TRANSPORT') | default('smtp', true) }}"
+portfolio_contact_reply_to: "{{ lookup('ansible.builtin.env', 'CONTACT_REPLY_TO') }}"
 portfolio_web_memory_limit: "{{ lookup('ansible.builtin.env', 'WEB_MEMORY_LIMIT') | default('128M', true) }}"
 portfolio_web_cpu_limit: "{{ lookup('ansible.builtin.env', 'WEB_CPU_LIMIT') | default('1.0', true) }}"
 portfolio_ssr_memory_limit: "{{ lookup('ansible.builtin.env', 'SSR_MEMORY_LIMIT') | default('512M', true) }}"

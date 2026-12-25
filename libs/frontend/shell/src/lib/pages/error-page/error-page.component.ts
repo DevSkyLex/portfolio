@@ -1,5 +1,4 @@
 import type { ErrorCopy } from '@internal/web-shell/lib/pages/error-page/models/error-copy/error-copy.interface';
-import type { CodeGrid } from '@internal/web-shell/lib/pages/error-page/models/code-grid/code-grid.interface';
 
 import {
   type InputSignal,
@@ -17,85 +16,80 @@ import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { NgIcon } from '@ng-icons/core';
 import { lucideArrowLeft, lucideMail, lucideRotateCw } from '@ng-icons/lucide';
-import { type DecoGlyph, ButtonDirective, DecoComponent } from '@vfortin/ui';
-import { CODE_CELL_CLASSES } from '@internal/web-shell/lib/pages/error-page/constants/code-cell-classes.constants';
+import { SiteCopyService, SiteLinksService } from '@vfortin/content-web-data-access';
+import { ButtonDirective, bindPunctuation } from '@vfortin/ui';
+import { ErrorKeysComponent } from '@internal/web-shell/lib/pages/error-page/components/error-keys/error-keys.component';
 import { ERROR_COPY } from '@internal/web-shell/lib/pages/error-page/constants/error-copy.constants';
-import { ERROR_DECO_GLYPHS } from '@internal/web-shell/lib/pages/error-page/constants/error-deco-glyphs.constants';
 import {
   ERROR_CODES,
   type ErrorCode,
 } from '@internal/web-shell/lib/pages/error-page/models/error-code.model';
-import { codeCells } from '@internal/web-shell/lib/pages/error-page/utils/code-cells/code-cells.utils';
 
 /**
  * Component ErrorPageComponent
  * @class ErrorPageComponent
  *
  * @description
- * Renders a localized prerendered error page with a bitmap code, aurora reveal, retry action for
- * transient failures, and the shell's minimal footer layout.
+ * Says what went wrong in the page's language and offers the way out: retry for transient failures,
+ * the home page, the e-mail of the profile when the content could be read. The code stands beside the words, on three keys of the first screen. It starts where the home page does; the shell keeps its footer at the bottom.
+ * The owner may write the title and the text of the 404 (D61).
  */
 @Component({
   selector: 'app-error-page',
-  imports: [ButtonDirective, DecoComponent, NgIcon, RouterLink],
+  imports: [ButtonDirective, ErrorKeysComponent, NgIcon, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'relative flex flex-1 items-center overflow-hidden py-24 @max-[768px]:py-12' },
+  host: { class: 'block pt-28 pb-22 @max-[48rem]:pt-18 @max-[48rem]:pb-18' },
   template: `
-    <ui-deco [glyphs]="deco" />
+    <!-- The longest word of an owner's title stays whole: beside the keys, which leave it room, and on a phone. -->
     <div
-      class="relative wrap grid grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-center gap-24 @max-[1024px]:grid-cols-1 @max-[1024px]:gap-12"
+      class="wrap grid grid-cols-[minmax(0,1fr)] items-center gap-x-16 gap-y-14"
+      [class]="
+        owned()
+          ? '@min-[62.5rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,38cqw)] @min-[80rem]:grid-cols-[minmax(min-content,1fr)_minmax(0,500px)]'
+          : '@min-[62.5rem]:grid-cols-[minmax(0,1fr)_minmax(0,38cqw)] @min-[80rem]:grid-cols-[minmax(0,1fr)_500px]'
+      "
     >
-      <div
-        class="grid grid-cols-[repeat(var(--cols),var(--cell))] gap-(--gap) justify-self-end [--cell:24px] [--gap:6px] @max-[1024px]:justify-self-start @max-[1024px]:[--cell:16px] @max-[1024px]:[--gap:5px] @max-[768px]:[--cell:12px] @max-[768px]:[--gap:4px]"
-        [style.--cols]="grid().columns"
-        aria-hidden="true"
-      >
-        @for (cell of grid().cells; track $index) {
-          <span
-            class="relative size-(--cell) before:absolute"
-            [class]="cells[cell.state]"
-            [style.--t]="cell.tint"
-            [style.--k]="cell.rank"
-          ></span>
-        }
-      </div>
-      <div class="order-first @max-[1024px]:order-none">
-        <h1 class="mb-4 font-display text-d1 text-fg @max-[768px]:text-d1-sm">
-          <span class="sr-only" i18n="@@error.label">Erreur {{ known() }} : </span
-          >{{ copy().title }}
-        </h1>
-        <p class="max-w-[460px] text-[20px]/8 text-pretty text-fg-muted @max-[768px]:text-[18px]/7">
-          {{ copy().text }}
-        </p>
-        <div
-          class="mt-12 flex flex-wrap gap-3 @max-[768px]:w-full @max-[768px]:flex-col @max-[768px]:items-stretch"
+      <div>
+        <h1
+          class="font-display text-hero text-balance text-fg @max-[48rem]:text-hero-sm"
+          [class]="
+            owned()
+              ? 'wrap-break-word @max-[48rem]:text-[length:min(var(--text-hero-sm),(100cqw-48px)/9.3)]/[1.15] @min-[62.5rem]:max-w-[60cqw]'
+              : ''
+          "
         >
+          <span class="sr-only" i18n="@@error.label">Erreur {{ known() }}&nbsp;: </span
+          >{{ bind(copy().title) }}
+        </h1>
+        <p
+          class="mt-7 max-w-[34em] text-lead text-balance text-fg-muted @max-[48rem]:mt-5 @max-[48rem]:text-lead-sm"
+          [class.wrap-anywhere]="owned()"
+        >
+          {{ bind(copy().text) }}
+        </p>
+        <div class="mt-10 flex flex-wrap gap-3 @max-[48rem]:mt-8 @max-[48rem]:flex-col">
           @if (copy().retry) {
-            <button class="px-6 @max-[768px]:w-full" uiBtn type="button" (click)="retry()">
-              <ng-icon [svg]="icons.retry" size="16" strokeWidth="1.5" aria-hidden="true" />
+            <button uiBtn size="lg" type="button" (click)="retry()">
+              <ng-icon [svg]="icons.retry" size="18" strokeWidth="1.75" aria-hidden="true" />
               <ng-container i18n="@@error.retry">Réessayer</ng-container>
             </button>
           }
-          <a
-            class="px-6 @max-[768px]:w-full"
-            uiBtn
-            [variant]="copy().retry ? 'secondary' : 'primary'"
-            routerLink="/"
-          >
-            <ng-icon [svg]="icons.home" size="16" strokeWidth="1.5" aria-hidden="true" />
-            <ng-container i18n="@@error.home">Retour à l'accueil</ng-container>
+          <a uiBtn size="lg" [variant]="copy().retry ? 'secondary' : 'primary'" routerLink="/">
+            <ng-icon [svg]="icons.home" size="18" strokeWidth="1.75" aria-hidden="true" />
+            <ng-container i18n="@@error.backHome">Retour à l’accueil</ng-container>
           </a>
-          <a
-            class="px-6 @max-[768px]:w-full"
-            uiBtn
-            variant="secondary"
-            href="mailto:contact@valentin-fortin.pro"
-          >
-            <ng-icon [svg]="icons.mail" size="16" strokeWidth="1.5" aria-hidden="true" />
-            <ng-container i18n="@@error.contact">Me contacter</ng-container>
-          </a>
+          @if (links.email(); as email) {
+            <a uiBtn variant="secondary" size="lg" [href]="email.href">
+              <ng-icon [svg]="icons.mail" size="18" strokeWidth="1.75" aria-hidden="true" />
+              <ng-container i18n="@@error.contact">Me contacter</ng-container>
+            </a>
+          }
         </div>
       </div>
+      <app-error-keys
+        class="mx-auto w-full max-w-75 @min-[48rem]:mx-0 @min-[48rem]:max-w-105 @min-[62.5rem]:max-w-none"
+        [code]="known()"
+      />
     </div>
   `,
 })
@@ -135,6 +129,31 @@ export class ErrorPageComponent {
   private readonly title: Title = inject<Title>(Title);
 
   /**
+   * Property links
+   * @readonly
+   *
+   * @description
+   * Public links of the profile, whose e-mail is the way to write to the owner; empty when the content is unavailable.
+   *
+   * @type {SiteLinksService}
+   */
+  protected readonly links: SiteLinksService = inject<SiteLinksService>(SiteLinksService);
+
+  /**
+   * Property site
+   * @readonly
+   *
+   * @description
+   * Texts of the owner, none when the content is unavailable.
+   *
+   * @type {SiteCopyService}
+   */
+  private readonly site: SiteCopyService = inject<SiteCopyService>(SiteCopyService);
+
+  /** Keeps a mark of the owner's texts with its word; those of the site already do. */
+  protected readonly bind: typeof bindPunctuation = bindPunctuation;
+
+  /**
    * Property icons
    * @readonly
    *
@@ -148,28 +167,6 @@ export class ErrorPageComponent {
     home: typeof lucideArrowLeft;
     mail: typeof lucideMail;
   } = { retry: lucideRotateCw, home: lucideArrowLeft, mail: lucideMail };
-
-  /**
-   * Property deco
-   * @readonly
-   *
-   * @description
-   * Decorative glyphs displayed around the error content.
-   *
-   * @type {readonly DecoGlyph[]}
-   */
-  protected readonly deco: readonly DecoGlyph[] = ERROR_DECO_GLYPHS;
-
-  /**
-   * Property cells
-   * @readonly
-   *
-   * @description
-   * Cell-state classes applied to the error-code bitmap.
-   *
-   * @type {typeof CODE_CELL_CLASSES}
-   */
-  protected readonly cells: typeof CODE_CELL_CLASSES = CODE_CELL_CLASSES;
 
   /**
    * Property known
@@ -189,22 +186,35 @@ export class ErrorPageComponent {
    * @readonly
    *
    * @description
-   * Localized content and retry metadata associated with the resolved error code.
+   * Localized content and retry metadata associated with the resolved error code; a text of the owner replaces the one
+   * of the 404.
    *
    * @type {Signal<ErrorCopy>}
    */
-  protected readonly copy: Signal<ErrorCopy> = computed<ErrorCopy>(() => ERROR_COPY[this.known()]);
+  protected readonly copy: Signal<ErrorCopy> = computed<ErrorCopy>((): ErrorCopy => {
+    const copy: ErrorCopy = ERROR_COPY[this.known()];
+    if (!this.owned()) return copy;
+    return {
+      ...copy,
+      title: this.site.text('notFound.title') ?? copy.title,
+      text: this.site.text('notFound.text') ?? copy.text,
+    };
+  });
 
   /**
-   * Property grid
+   * Property owned
    * @readonly
    *
    * @description
-   * Row-major bitmap grid generated for the resolved error code.
+   * Whether the page shows a text of the owner, in which a word may be wider than its column.
    *
-   * @type {Signal<CodeGrid>}
+   * @type {Signal<boolean>}
    */
-  protected readonly grid: Signal<CodeGrid> = computed<CodeGrid>(() => codeCells(this.known()));
+  protected readonly owned: Signal<boolean> = computed<boolean>(
+    (): boolean =>
+      this.known() === '404' &&
+      (this.site.text('notFound.title') ?? this.site.text('notFound.text')) !== null,
+  );
   // #endregion
 
   // #region Constructor

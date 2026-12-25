@@ -7,9 +7,10 @@ import {
   type Renderer2,
 } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
-import type { ProjectArticle, SiteLocale } from '@vfortin/content-web-model';
+import type { ProjectArticle, ProjectImage, SiteLocale } from '@vfortin/content-web-model';
 import type { PageSeoMetaTag } from '@internal/content-web-data-access/lib/models/page-seo/page-seo-meta-tag.interface';
 import type { PageSeo } from '@internal/content-web-data-access/lib/models/page-seo/page-seo.interface';
+import { SiteCopyService } from '@internal/content-web-data-access/lib/services/site-copy/site-copy.service';
 import { SITE_ORIGIN } from '@internal/content-web-data-access/lib/tokens/site-origin/site-origin.token';
 import { jsonLdText } from '@internal/content-web-data-access/lib/utils/json-ld/json-ld.utils';
 import {
@@ -113,6 +114,17 @@ export class PageSeoService {
   private readonly origin: string = inject<string>(SITE_ORIGIN);
 
   /**
+   * Property copy
+   * @readonly
+   *
+   * @description
+   * Settings of the site, which hold the owner's social image.
+   *
+   * @type {SiteCopyService}
+   */
+  private readonly copy: SiteCopyService = inject<SiteCopyService>(SiteCopyService);
+
+  /**
    * Property siteDescription
    *
    * @description
@@ -129,7 +141,9 @@ export class PageSeoService {
    * @method setSiteDescription
    *
    * @description
-   * Writes the site-wide meta description and keeps it as the value `clear` restores.
+   * Writes the site-wide meta description and keeps it as the value `clear` restores. A page rendered on
+   * the server with its own metadata keeps its description: the site layout starts before that page does,
+   * and would otherwise show the site description in its place until the page is hydrated.
    *
    * @param {string} description - Localized site description.
    *
@@ -137,6 +151,7 @@ export class PageSeoService {
    */
   public setSiteDescription(description: string): void {
     this.siteDescription = description;
+    if (this.document.head.querySelector(`[${OWNED}]`)) return;
     this.meta.updateTag({ name: 'description', content: description });
   }
 
@@ -145,7 +160,9 @@ export class PageSeoService {
    * @method website
    *
    * @description
-   * Writes the metadata of a page of type `website` (the home page), without an image or JSON-LD.
+   * Writes the metadata of a page of type `website` (home, articles, questions, legal pages), without
+   * JSON-LD, its share image being the owner's social image. Reads a signal: called from an effect, it
+   * runs again once the settings are read.
    *
    * @param {{ title: string; description: string; path: string }} page - Texts and locale-independent path.
    *
@@ -157,10 +174,12 @@ export class PageSeoService {
     readonly path: string;
   }): void {
     this.apply(
-      pageSeo(
-        { ...page, type: 'website', image: null, structuredData: null },
-        this.locale,
-        this.origin,
+      this.withSocialImage(
+        pageSeo(
+          { ...page, type: 'website', image: null, structuredData: null },
+          this.locale,
+          this.origin,
+        ),
       ),
     );
   }
@@ -170,14 +189,15 @@ export class PageSeoService {
    * @method project
    *
    * @description
-   * Writes the metadata of a case study, replacing those of the previous project.
+   * Writes the metadata of a case study, replacing those of the previous project. Its share image is its
+   * cover, or the owner's social image without one. Reads a signal, as `website`.
    *
    * @param {ProjectArticle} project - Case study in the active locale.
    *
    * @returns {void}
    */
   public project(project: ProjectArticle): void {
-    this.apply(projectPageSeo(project, this.locale, this.origin));
+    this.apply(this.withSocialImage(projectPageSeo(project, this.locale, this.origin)));
   }
 
   /**
@@ -186,7 +206,7 @@ export class PageSeoService {
    *
    * @description
    * Removes the canonical, alternate, keywords, social and JSON-LD tags and restores the site
-   * description; the next route sets its own title.
+   * description; the next page writes its own title.
    *
    * @returns {void}
    */
@@ -196,6 +216,33 @@ export class PageSeoService {
     if (this.siteDescription !== null) {
       this.meta.updateTag({ name: 'description', content: this.siteDescription });
     }
+  }
+
+  /**
+   * Method withSocialImage
+   * @method withSocialImage
+   *
+   * @description
+   * Gives the owner's social image to a page without an image of its own. The settings hold no
+   * alternative text for it: the title of the page names it. The JSON-LD of a case study leaves it out,
+   * since it is no picture of that work.
+   *
+   * @param {PageSeo} page - Metadata of the page.
+   *
+   * @returns {PageSeo} The same metadata, with the social image where there was none.
+   */
+  private withSocialImage(page: PageSeo): PageSeo {
+    const image: ProjectImage | null = this.copy.settings().socialImage;
+    if (image === null || page.image !== null) return page;
+    return {
+      ...page,
+      image: {
+        url: `${this.origin}${image.src}`,
+        width: image.width,
+        height: image.height,
+        alt: page.title,
+      },
+    };
   }
 
   /**

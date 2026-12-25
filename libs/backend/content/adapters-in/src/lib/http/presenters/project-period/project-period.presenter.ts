@@ -50,9 +50,9 @@ const SINCE: Readonly<Record<ContentLocale, string>> = { fr: 'Depuis', en: 'Sinc
  * Constant DASH
  *
  * @description
- * Separator of the two bounds: an em dash between spaces, as the labels written before D46.
+ * Separator of the two bounds: an en dash between spaces, the typographic mark of a range.
  */
-const DASH: string = ' — ';
+const DASH: string = ' – ';
 
 /**
  * Function boundLabel
@@ -76,9 +76,9 @@ function boundLabel(bound: ProjectPeriodBound, locale: ContentLocale): string {
  * @description
  * Public label of a project period in a snapshot locale (D46), the `periodLabel` of the snapshot:
  * « Depuis juillet 2026 » / « Since July 2026 » while ongoing, « 2023 » or « Mars 2023 » for one year
- * or month, « Mars — avril 2023 » when both months are in one year, else both bounds
- * (« 2023 — 2026 », « Septembre 2023 — juin 2026 »); the first letter is capitalized. In one year, a
- * whole-year bound beside a month reads as January or December (« Septembre — décembre 2023 »).
+ * or month, « Mars – avril 2023 » when both months are in one year, else both bounds
+ * (« 2023 – 2026 », « Septembre 2023 – juin 2026 »); the first letter is capitalized. In one year, a
+ * whole-year bound beside a month reads as January or December (« Septembre – décembre 2023 »).
  *
  * @param {ProjectPeriod} period - Period of the project.
  * @param {ContentLocale} locale - Snapshot locale.

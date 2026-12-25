@@ -208,7 +208,7 @@ export class SelectOptionComponent<T = unknown> implements Highlightable, Select
     cn(
       menuOptionVariants({ size: this.select.size(), cascade: false }),
       OPTION_MOTION,
-      this.select.size() === 'lg' && 'text-[17px]/6',
+      this.select.size() === 'lg' && 'text-[1.0625rem]/6',
       this.class(),
     ),
   );

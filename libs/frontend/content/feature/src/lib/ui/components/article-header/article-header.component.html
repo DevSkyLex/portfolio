@@ -1,0 +1,19 @@
+<header
+  class="wrap pt-2 pb-14 @min-[40rem]/page:pt-6 @min-[40rem]/page:pb-18 @min-[64rem]/page:pb-22"
+>
+  <content-back-link
+    class="mb-1 @min-[40rem]/page:mb-3"
+    link="/articles"
+    [queryParams]="backQueryParams()"
+    [label]="backLabel()"
+  />
+  <content-article-panel
+    i18n-visitLabel="@@project.visit"
+    visitLabel="Voir le site"
+    i18n-techsLabel="@@section.techs"
+    techsLabel="Technologies"
+    [article]="article()"
+    [lead]="lead()"
+    [facts]="facts()"
+  />
+</header>

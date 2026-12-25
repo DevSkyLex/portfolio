@@ -148,6 +148,27 @@
       "when": 1795285118524,
       "tag": "0020_default_article_taxonomy",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798023678349,
+      "tag": "0021_timeline_logo",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798135922410,
+      "tag": "0022_site_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798137891782,
+      "tag": "0023_flippant_wilson_fisk",
+      "breakpoints": true
     }
   ]
 }

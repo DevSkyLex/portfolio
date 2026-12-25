@@ -94,6 +94,27 @@ test('requires the Brevo SMTP login and key without whitespace', () => {
   assert.deepEqual(validateProductionSecrets({ ...valid, BREVO_SMTP_KEY: 'test:/?@+#%' }), []);
 });
 
+test('requires the credential of the chosen mail transport only', () => {
+  const resend = {
+    ...valid,
+    CONTACT_MAIL_TRANSPORT: 'resend',
+    BREVO_SMTP_LOGIN: '',
+    BREVO_SMTP_KEY: '',
+  };
+  assert.deepEqual(validateProductionSecrets({ ...resend, RESEND_API_KEY: 'example-key' }), []);
+  for (const value of ['', 'CHANGE_ME', 'invalid value']) {
+    assert.deepEqual(validateProductionSecrets({ ...resend, RESEND_API_KEY: value }), [
+      'RESEND_API_KEY must be nonempty and contain no whitespace',
+    ]);
+  }
+  assert.deepEqual(validateProductionSecrets({ ...valid, CONTACT_MAIL_TRANSPORT: '' }), []);
+  for (const transport of ['pigeon', 'toString']) {
+    assert.deepEqual(validateProductionSecrets({ ...valid, CONTACT_MAIL_TRANSPORT: transport }), [
+      'CONTACT_MAIL_TRANSPORT must be smtp or resend',
+    ]);
+  }
+});
+
 test('Nodemailer interprets the encoded Brevo SMTP credentials and TLS settings', () => {
   const login = 'user+test@example.invalid';
   const credential = 'fixture:/?@+#%';
@@ -127,6 +148,7 @@ test('the deployment workflow passes each application credential to the validato
     'IDENTITY_APP_PASSWORD',
     'BREVO_SMTP_LOGIN',
     'BREVO_SMTP_KEY',
+    'RESEND_API_KEY',
     'CONTACT_CLIENT_KEY_SECRET',
     'IDENTITY_SIGNING_KEY_K1',
     'IDENTITY_SIGNING_KEY_K2',

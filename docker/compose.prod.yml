@@ -47,6 +47,8 @@ x-identity: &identity
 x-contact: &contact
   CONTACT_MAIL_FROM: ${CONTACT_MAIL_FROM:?CONTACT_MAIL_FROM is not set (.env)}
   CONTACT_NOTIFY_TO: ${CONTACT_NOTIFY_TO:?CONTACT_NOTIFY_TO is not set (.env)}
+  CONTACT_REPLY_TO: ${CONTACT_REPLY_TO:-}
+  CONTACT_SITE_ORIGIN: https://${APP_HOST:?APP_HOST is not set (.env)}
 
 services:
   postgres:
@@ -161,11 +163,18 @@ services:
       CONTACT_PORT: '3102'
       SERVICE_PORT: '3102'
       CONTACT_DATABASE_URL_FILE: /run/secrets/contact_database_url
+      # smtp (Brevo) or resend; only the secret of the chosen transport is used, the other may be empty.
+      CONTACT_MAIL_TRANSPORT: ${CONTACT_MAIL_TRANSPORT:-smtp}
       CONTACT_SMTP_URL_FILE: /run/secrets/contact_smtp_url
+      CONTACT_RESEND_API_KEY_FILE: /run/secrets/contact_resend_api_key
       CONTACT_CLIENT_KEY_SECRET_FILE: /run/secrets/contact_client_key_secret
       NODE_ENV: production
       LOG_LEVEL: ${LOG_LEVEL:-info}
-    secrets: [contact_database_url, contact_smtp_url, contact_client_key_secret]
+    secrets:
+      - contact_database_url
+      - contact_smtp_url
+      - contact_resend_api_key
+      - contact_client_key_secret
 
   web:
     <<: *hardening
@@ -263,6 +272,7 @@ services:
     environment:
       <<: [*auth, *contact]
       CONTACT_DATABASE_URL_FILE: /run/secrets/contact_migrator_url
+      CONTACT_MAIL_TRANSPORT: smtp
       CONTACT_SMTP_URL: 'json:'
       CONTACT_CLIENT_KEY_SECRET: migration-only-not-used-for-requests
     secrets: [contact_migrator_url]
@@ -316,4 +326,5 @@ secrets:
   seo_google_credentials: { file: ./secrets/seo_google_credentials }
   seo_pagespeed_api_key: { file: ./secrets/seo_pagespeed_api_key }
   contact_smtp_url: { file: ./secrets/contact_smtp_url }
+  contact_resend_api_key: { file: ./secrets/contact_resend_api_key }
   contact_client_key_secret: { file: ./secrets/contact_client_key_secret }

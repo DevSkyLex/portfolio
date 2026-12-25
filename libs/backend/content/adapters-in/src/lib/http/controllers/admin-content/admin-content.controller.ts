@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -17,20 +18,29 @@ import { AdminOnly } from '@vfortin/backend-auth';
 import { IfMatchVersion, ZodValidationPipe, versionEtag } from '@vfortin/backend-http';
 import {
   CreateArticle,
+  DeleteArticle,
+  DuplicateArticle,
   GetAdminArticle,
   ListAdminArticles,
   PublishArticle,
+  ReorderArticles,
   ReviseArticle,
   UnpublishArticle,
   type AdminArticleView,
+  type AdminArticlesView,
   type ArticleChangeResult,
 } from '@vfortin/content-application';
 import {
+  ArticleOrderRequestSchema,
   ArticleRevisionRequestSchema,
+  ContentSnapshotQuerySchema,
   PublicationKindQuerySchema,
   type AdminArticleDto,
   type AdminArticleList,
+  type ArticleOrderRequest,
+  type ArticlePreviewDto,
   type ArticleRevisionRequest,
+  type ContentSnapshotQuery,
   type PublicationKindQuery,
 } from '@vfortin/content-contracts';
 import type { PublicationKind } from '@vfortin/content-domain';
@@ -40,6 +50,7 @@ import {
   toArticleRevision,
   toLegacyArticleDto,
 } from '@internal/content-adapters-in/lib/http/presenters/admin-article/admin-article.presenter';
+import { toArticlePreview } from '@internal/content-adapters-in/lib/http/presenters/content/content.presenter';
 
 const legacyPath: RegExp = /\/content\/admin\/projects(?:\/|$)/;
 
@@ -54,6 +65,9 @@ export class AdminContentController {
     @Inject(ReviseArticle) private readonly reviseArticle: ReviseArticle,
     @Inject(PublishArticle) private readonly publishArticle: PublishArticle,
     @Inject(UnpublishArticle) private readonly unpublishArticle: UnpublishArticle,
+    @Inject(ReorderArticles) private readonly reorderArticles: ReorderArticles,
+    @Inject(DuplicateArticle) private readonly duplicateArticle: DuplicateArticle,
+    @Inject(DeleteArticle) private readonly deleteArticle: DeleteArticle,
   ) {}
 
   @Get()
@@ -61,11 +75,28 @@ export class AdminContentController {
   public async list(
     @Req() request: Request,
     @Query(new ZodValidationPipe(PublicationKindQuerySchema)) query: PublicationKindQuery,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<AdminArticleList> {
-    const articles: AdminArticleView[] = await this.listArticles.execute(this.kind(request, query));
-    const presenter: typeof toAdminArticleDto = this.presenter(request);
-    const member: AdminArticleDto[] = articles.map((view) => presenter(view.article, view.media));
-    return { member, totalItems: member.length };
+    return this.respondList(
+      request,
+      response,
+      await this.listArticles.execute(this.kind(request, query)),
+    );
+  }
+
+  /** Orders every publication, projects and articles together; `If-Match` quotes the list version. */
+  @Put('order')
+  public async reorder(
+    @IfMatchVersion() expectedVersion: number,
+    @Body(new ZodValidationPipe(ArticleOrderRequestSchema)) body: ArticleOrderRequest,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AdminArticleList> {
+    return this.respondList(
+      request,
+      response,
+      await this.reorderArticles.execute(expectedVersion, body.ids),
+    );
   }
 
   @Get(':id')
@@ -81,6 +112,18 @@ export class AdminContentController {
       response,
       await this.getArticle.execute(id, this.kind(request, query)),
     );
+  }
+
+  /** Stored version in the public shape, whether or not it is published (D62). */
+  @Get(':id/preview')
+  @Header('Cache-Control', 'no-store')
+  public async preview(
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Query(new ZodValidationPipe(PublicationKindQuerySchema)) query: PublicationKindQuery,
+    @Query(new ZodValidationPipe(ContentSnapshotQuerySchema)) { locale }: ContentSnapshotQuery,
+  ): Promise<ArticlePreviewDto> {
+    return toArticlePreview(await this.getArticle.execute(id, this.kind(request, query)), locale);
   }
 
   @Post()
@@ -148,6 +191,48 @@ export class AdminContentController {
       this.kind(request, query),
     );
     return this.respond(request, response, result, result.version);
+  }
+
+  @Post(':id/duplicate')
+  @HttpCode(HttpStatus.CREATED)
+  public async duplicate(
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Query(new ZodValidationPipe(PublicationKindQuerySchema)) query: PublicationKindQuery,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AdminArticleDto> {
+    const result: ArticleChangeResult = await this.duplicateArticle.execute(
+      id,
+      this.kind(request, query),
+    );
+    return this.respond(request, response, result, result.version);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  public async remove(
+    @Param('id') id: string,
+    @IfMatchVersion() expectedVersion: number,
+    @Req() request: Request,
+    @Query(new ZodValidationPipe(PublicationKindQuerySchema)) query: PublicationKindQuery,
+  ): Promise<void> {
+    await this.deleteArticle.execute(id, expectedVersion, this.kind(request, query));
+  }
+
+  private respondList(
+    request: Request,
+    response: Response,
+    { version, articles }: AdminArticlesView,
+  ): AdminArticleList {
+    const presenter: typeof toAdminArticleDto = this.presenter(request);
+    response.setHeader('ETag', versionEtag(version));
+    return {
+      version,
+      member: articles.map((view: AdminArticleView): AdminArticleDto =>
+        presenter(view.article, view.media),
+      ),
+      totalItems: articles.length,
+    };
   }
 
   private respond(

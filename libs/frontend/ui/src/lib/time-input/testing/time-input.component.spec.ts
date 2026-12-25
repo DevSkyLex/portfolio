@@ -285,7 +285,7 @@ describe('TimeInputComponent', () => {
     expect(group.getAttribute('aria-label')).toBe('Heure');
     expect(group.hasAttribute('aria-required')).toBe(false);
     expect(group.hasAttribute('aria-invalid')).toBe(false);
-    expect(group.className).toContain('h-11');
+    expect(group.className).toContain('h-10');
     for (const segment of [hours, minutes]) {
       expect(segment.getAttribute('role')).toBe('spinbutton');
       expect(segment.getAttribute('inputmode')).toBe('numeric');
@@ -617,7 +617,13 @@ describe('TimeInputComponent', () => {
     expect(fixture.componentInstance.time.start().touched()).toBe(true);
     expect(group.getAttribute('aria-invalid')).toBe('true');
     expect(hours.getAttribute('aria-invalid')).toBe('true');
-    expect(group.className).toContain('aria-invalid:not-focus-within:border-danger');
+    expect(group.className.split(' ')).toEqual(
+      expect.arrayContaining([
+        'aria-invalid:border-danger',
+        'aria-invalid:has-focus-visible:border-danger',
+        'aria-invalid:focus-within:outline-danger/65',
+      ]),
+    );
 
     hours.focus();
     await typeKeys(fixture, '0930');

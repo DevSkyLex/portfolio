@@ -17,7 +17,7 @@ import {
   DialogTitleDirective,
   FieldComponent,
   InputDirective,
-  KbdHintComponent,
+  KbdDirective,
 } from '@vfortin/ui';
 import type { FigureDialogData } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/figure-dialog-data.interface';
 import type { FigureTexts } from '@internal/content-web-feature-admin/lib/ui/components/article-editor/models/figure-texts.interface';
@@ -43,7 +43,7 @@ import type { FigureTexts } from '@internal/content-web-feature-admin/lib/ui/com
     FieldComponent,
     FormField,
     InputDirective,
-    KbdHintComponent,
+    KbdDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'contents' },
@@ -67,7 +67,7 @@ export class FigureDialogComponent {
    * @readonly
    *
    * @description
-   * Key cap of Escape in the footer hint, as the admin's keyboard names it.
+   * Key cap of Escape in the cancelling button, as the admin's keyboard names it.
    *
    * @type {string}
    */

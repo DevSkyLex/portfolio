@@ -19,6 +19,7 @@ import {
   CHART_EMPTY_CLASSES,
 } from '@internal/ui/lib/chart/constants/chart-tone.constants';
 import type { ChartPoint } from '@internal/ui/lib/chart/models/chart/chart-point.interface';
+import type { ChartSize } from '@internal/ui/lib/chart/models/chart/chart-size.type';
 import type { ChartTone } from '@internal/ui/lib/chart/models/chart/chart-tone.type';
 import { chartTicks } from '@internal/ui/lib/chart/utils/chart-ticks/chart-ticks.utils';
 import { RenderIdService } from '@internal/ui/lib/render-id/render-id.service';
@@ -52,10 +53,10 @@ interface AxisLabel {
  *
  * @description
  * One measure per period as vertical columns, for counts that add up per day (the read is each day's
- * amount, not a continuous trend): columns from a zero baseline with a 2 px surface gap (1 px past 45
- * columns), 4 px rounded tops, a hairline grid on `chartTicks`, the hovered or focused column kept
- * full and the others dimmed, a value-first tooltip, arrows / Home / End on the focused plot with a
- * polite readout, and a visually hidden table view.
+ * amount, not a continuous trend): columns from a zero baseline, at most 24 px wide, with a surface gap
+ * of at least 2 px (1 px past 45 columns), 4 px rounded tops, a hairline grid on `chartTicks`, the
+ * hovered or focused column kept full and the others dimmed, a value-first tooltip, arrows / Home / End
+ * on the focused plot with a polite readout, and a visually hidden table view.
  */
 @Component({
   selector: 'ui-column-chart',
@@ -67,11 +68,11 @@ interface AxisLabel {
   },
   template: `
     @if (empty()) {
-      <p [class]="emptyClasses">{{ emptyLabel() }}</p>
+      <p [class]="emptyClasses()">{{ emptyLabel() }}</p>
     } @else {
       <!-- The y labels sit in the 40 px left gutter, outside the plot box that the pointer maps to x. -->
       <div
-        class="relative ms-10 h-36 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55"
+        [class]="plotClasses()"
         tabindex="0"
         role="group"
         [attr.aria-label]="label()"
@@ -89,14 +90,14 @@ interface AxisLabel {
             [style.bottom.%]="tick.bottom"
           >
             <span
-              class="absolute end-full top-0 me-2 -translate-y-1/2 text-[11px]/4 whitespace-nowrap text-fg-faint tabular-nums"
+              class="absolute end-full top-0 me-3 -translate-y-1/2 text-xs/4 whitespace-nowrap text-fg-faint tabular-nums"
               >{{ tick.label }}</span
             >
           </div>
         }
         <div [class]="trackClasses()" aria-hidden="true">
           @for (column of columns(); track column.index) {
-            <span class="flex h-full min-w-0 flex-1 items-end">
+            <span class="flex h-full min-w-0 flex-1 items-end justify-center">
               @if (column.height > 0) {
                 <span [class]="column.classes" [style.height.%]="column.height"></span>
               }
@@ -105,7 +106,7 @@ interface AxisLabel {
         </div>
         @if (mark(); as current) {
           <div
-            [class]="tooltipClasses"
+            [class]="current.tooltipClasses"
             aria-hidden="true"
             [style.left.%]="current.left"
             [style.bottom.%]="current.bottom"
@@ -116,7 +117,7 @@ interface AxisLabel {
         }
       </div>
 
-      <div class="relative ms-10 mt-2 h-4" aria-hidden="true">
+      <div class="relative ms-10 mt-3 h-4" aria-hidden="true">
         @for (axis of axisLabels(); track axis.index) {
           <span [class]="axis.classes" [style.left.%]="axis.left">{{ axis.label }}</span>
         }
@@ -182,6 +183,9 @@ export class ColumnChartComponent {
   /** Colour of the columns. */
   public readonly tone: InputSignal<ChartTone> = input<ChartTone>('chart-1');
 
+  /** Height of the plot. */
+  public readonly size: InputSignal<ChartSize> = input<ChartSize>('default');
+
   /** Dims the chart while newer values load, without moving it. */
   public readonly stale: InputSignalWithTransform<boolean, unknown> = input<boolean, unknown>(
     false,
@@ -198,15 +202,22 @@ export class ColumnChartComponent {
     (): boolean => this.points().length === 0,
   );
 
-  protected readonly emptyClasses: string = cn(CHART_EMPTY_CLASSES, 'h-40');
+  protected readonly emptyClasses: Signal<string> = computed<string>((): string =>
+    cn(CHART_EMPTY_CLASSES, this.size() === 'tall' ? 'h-71' : 'h-43'),
+  );
+
+  protected readonly plotClasses: Signal<string> = computed<string>((): string =>
+    cn(
+      'relative ms-10 rounded-xs outline-2 outline-offset-4 outline-transparent focus-visible:outline-accent/55',
+      this.size() === 'tall' ? 'h-64' : 'h-36',
+    ),
+  );
 
   /** Extra host classes. */
   public readonly class: InputSignal<string> = input<string>('');
 
   protected readonly hintId: string =
     inject<RenderIdService>(RenderIdService).next('ui-column-chart-');
-
-  protected readonly tooltipClasses: string = cn(CHART_TOOLTIP_CLASSES, '-translate-x-1/2');
 
   /** Index of the hovered or focused column. */
   protected readonly active: WritableSignal<number | null> = signal<number | null>(null);
@@ -231,11 +242,12 @@ export class ColumnChartComponent {
     },
   );
 
-  // Past 45 columns a 2 px gap would leave the columns thinner than their gaps.
+  // Past 45 columns a 2 px gap would leave the columns thinner than their gaps; a year touches, since
+  // its gaps alone are wider than a phone.
   protected readonly trackClasses: Signal<string> = computed<string>((): string =>
     cn(
       'pointer-events-none absolute inset-0 flex items-end',
-      this.points().length > 45 ? 'gap-px' : 'gap-0.5',
+      this.points().length > 120 ? 'gap-0' : this.points().length > 45 ? 'gap-px' : 'gap-0.5',
     ),
   );
 
@@ -248,7 +260,7 @@ export class ColumnChartComponent {
         point,
         height: (Math.max(0, point.value) / this.ceiling()) * 100,
         classes: cn(
-          'w-full rounded-t-xs transition-opacity duration-(--dur-pop) motion-reduce:transition-none',
+          'w-full max-w-6 rounded-t-xs transition-opacity duration-(--dur-pop) motion-reduce:transition-none',
           fill,
           active !== null && active !== index && 'opacity-40',
         ),
@@ -262,39 +274,51 @@ export class ColumnChartComponent {
       const last: number = points.length - 1;
       if (last < 0) return [];
       const indexes: number[] = [...new Set<number>([0, Math.round(last / 2), last])];
+      // Up to a week, each label stands under its column; past it, the first and the last ones stand on
+      // the ends of the axis, as under a curve.
+      const centred: boolean = last < 7;
       return indexes.map((index: number): AxisLabel => ({
         index,
         label: points[index]?.label ?? '',
-        left: this.center(index),
+        left: centred || (index > 0 && index < last) ? this.center(index) : index === 0 ? 0 : 100,
         classes: cn(
-          'absolute top-0 text-[11px]/4 whitespace-nowrap text-fg-faint',
-          last === 0
+          'absolute top-0 text-xs/4 whitespace-nowrap text-fg-faint',
+          centred || (index > 0 && index < last)
             ? '-translate-x-1/2'
             : index === 0
               ? 'translate-x-0'
-              : index === last
-                ? '-translate-x-full'
-                : '-translate-x-1/2',
+              : '-translate-x-full',
         ),
       }));
     },
   );
 
-  /** Tooltip of the active column, centred above its top and kept inside the plot at the edges. */
+  /**
+   * Tooltip of the active column, centred above its top; near an edge of the plot it runs inwards from
+   * the column instead, as in the line chart.
+   */
   protected readonly mark: Signal<{
     readonly point: ChartPoint;
     readonly left: number;
     readonly bottom: number;
-  } | null> = computed((): { point: ChartPoint; left: number; bottom: number } | null => {
-    const index: number | null = this.active();
-    const column: Column | undefined = index === null ? undefined : this.columns()[index];
-    if (!column) return null;
-    return {
-      point: column.point,
-      left: Math.min(88, Math.max(12, this.center(column.index))),
-      bottom: column.height,
-    };
-  });
+    readonly tooltipClasses: string;
+  } | null> = computed(
+    (): { point: ChartPoint; left: number; bottom: number; tooltipClasses: string } | null => {
+      const index: number | null = this.active();
+      const column: Column | undefined = index === null ? undefined : this.columns()[index];
+      if (!column) return null;
+      const left: number = this.center(column.index);
+      return {
+        point: column.point,
+        left,
+        bottom: column.height,
+        tooltipClasses: cn(
+          CHART_TOOLTIP_CLASSES,
+          left < 15 ? 'translate-x-0' : left > 85 ? '-translate-x-full' : '-translate-x-1/2',
+        ),
+      };
+    },
+  );
 
   protected readonly announcement: Signal<string> = computed<string>((): string => {
     const mark: { point: ChartPoint } | null = this.mark();

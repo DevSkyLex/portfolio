@@ -1,11 +1,4 @@
 import type { AdminProject } from '@vfortin/content-web-data-access/admin';
-import {
-  lucideCircleCheck,
-  lucideCircleDashed,
-  lucideFolderTree,
-  lucideStar,
-  lucideTag,
-} from '@ng-icons/lucide';
 import type { DataTableFacet } from '@vfortin/ui';
 import {
   localizedArticleCategory,
@@ -25,7 +18,6 @@ export const PROJECT_TABLE_FACETS: readonly DataTableFacet<AdminProject>[] = [
   {
     id: 'statut',
     label: $localize`:@@admin.projects.heading.status:Statut`,
-    icon: lucideCircleDashed,
     value: (project: AdminProject): string =>
       project.status === 'published' ? 'publie' : 'brouillon',
     options: [
@@ -34,9 +26,19 @@ export const PROJECT_TABLE_FACETS: readonly DataTableFacet<AdminProject>[] = [
     ],
   },
   {
+    id: 'categorie',
+    label: $localize`:@@admin.projects.heading.category:Catégorie`,
+    value: (project: AdminProject): string => localizedArticleCategory(project, 'fr')?.key ?? '',
+  },
+  {
+    id: 'tag',
+    label: $localize`:@@admin.projects.heading.tags:Tags`,
+    value: (project: AdminProject): string[] =>
+      localizedArticleTags(project, 'fr').map(({ key }) => key),
+  },
+  {
     id: 'accueil',
     label: $localize`:@@admin.projects.heading.featured:Mis en avant`,
-    icon: lucideStar,
     value: (project: AdminProject): string => (project.featured ? 'oui' : 'non'),
     options: [
       { value: 'oui', label: $localize`:@@admin.projects.featured.yes:Oui` },
@@ -46,7 +48,6 @@ export const PROJECT_TABLE_FACETS: readonly DataTableFacet<AdminProject>[] = [
   {
     id: 'completude',
     label: $localize`:@@admin.projects.heading.completeness:Complétude`,
-    icon: lucideCircleCheck,
     value: (project: AdminProject): string =>
       project.missing.length === 0 ? 'complet' : 'a-completer',
     options: [
@@ -56,18 +57,5 @@ export const PROJECT_TABLE_FACETS: readonly DataTableFacet<AdminProject>[] = [
         label: $localize`:@@admin.projects.completeness.incomplete:À compléter`,
       },
     ],
-  },
-  {
-    id: 'categorie',
-    label: $localize`:@@admin.projects.heading.category:Catégorie`,
-    icon: lucideFolderTree,
-    value: (project: AdminProject): string => localizedArticleCategory(project, 'fr')?.key ?? '',
-  },
-  {
-    id: 'tag',
-    label: $localize`:@@admin.projects.heading.tags:Tags`,
-    icon: lucideTag,
-    value: (project: AdminProject): string[] =>
-      localizedArticleTags(project, 'fr').map(({ key }) => key),
   },
 ];

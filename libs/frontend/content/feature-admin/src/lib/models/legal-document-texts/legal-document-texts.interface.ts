@@ -12,7 +12,7 @@ export interface LegalDocumentTexts {
    * @readonly
    *
    * @description
-   * Tab label, also the document name in the toasts.
+   * Tab label, also the document name in the conflict alert.
    *
    * @type {string}
    */
@@ -23,7 +23,7 @@ export interface LegalDocumentTexts {
    * @readonly
    *
    * @description
-   * What the document must cover (RGPD), under each language heading.
+   * What the document must cover (RGPD), above its text.
    *
    * @type {string}
    */
@@ -34,7 +34,7 @@ export interface LegalDocumentTexts {
    * @readonly
    *
    * @description
-   * Public address of the page.
+   * Public address of the page, without its language.
    *
    * @type {string}
    */

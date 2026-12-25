@@ -10,6 +10,7 @@ import type {
   MaintenanceMode,
   Profile,
   Article,
+  SiteSettings,
   SkillGroup,
   TimelineEntry,
 } from '@vfortin/content-domain';
@@ -22,8 +23,10 @@ import {
   toFaqEntry,
   toLegalDocument,
   toMediaRecord,
+  type TimelineRow,
   toProfile,
   toArticle,
+  toSiteSettings,
   toSkillGroup,
   toTimelineEntry,
 } from '@internal/content-adapters-out/lib/persistence/mappers/content/content.mappers';
@@ -37,6 +40,7 @@ import {
   media,
   profile,
   projects,
+  siteSettings,
   skillGroups,
   timelineEntries,
 } from '@internal/content-adapters-out/lib/persistence/schema/content.schema';
@@ -159,7 +163,7 @@ export class DrizzleContentRepository implements ContentRepository {
    * @returns {Promise<TimelineEntry[]>} Domain timeline entries.
    */
   public async listTimeline(): Promise<TimelineEntry[]> {
-    const rows: (typeof timelineEntries.$inferSelect)[] =
+    const rows: TimelineRow[] =
       this.frozen?.timeline ?? (await this.db.select().from(timelineEntries));
     return rows.map(toTimelineEntry);
   }
@@ -222,13 +226,28 @@ export class DrizzleContentRepository implements ContentRepository {
   }
 
   /**
+   * Method loadSiteSettings
+   * @method loadSiteSettings
+   *
+   * @description
+   * Loads the singleton settings, the default ones without a row; a batch frozen before they existed
+   * reads the live row.
+   *
+   * @returns {Promise<SiteSettings>} Site settings.
+   */
+  public async loadSiteSettings(): Promise<SiteSettings> {
+    const [row] = this.frozen?.settings ?? (await this.db.select().from(siteSettings));
+    return toSiteSettings(row);
+  }
+
+  /**
    * Method loadMedia
    * @method loadMedia
    *
    * @description
    * Loads the media rows among the identifiers, without locking (the snapshot is read-only).
    *
-   * @param {readonly string[]} ids - Media referenced by the published projects.
+   * @param {readonly string[]} ids - Media referenced by the published projects, the timeline and the site settings.
    * @returns {Promise<MediaRecord[]>} Rows found.
    */
   public async loadMedia(ids: readonly string[]): Promise<MediaRecord[]> {

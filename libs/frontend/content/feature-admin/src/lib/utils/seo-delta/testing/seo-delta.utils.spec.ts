@@ -11,12 +11,10 @@ describe('relativeDelta', (): void => {
   it('compares with the period before, more being good by default', (): void => {
     expect(relativeDelta(120, 100, format)).toEqual({
       display: '+20%',
-      direction: 'up',
       tone: 'good',
     });
     expect(relativeDelta(80, 100, format)).toEqual({
       display: '-20%',
-      direction: 'down',
       tone: 'bad',
     });
     expect(relativeDelta(80, 100, format, 'lower')?.tone).toBe('good');
@@ -25,7 +23,6 @@ describe('relativeDelta', (): void => {
   it('is flat under 0.05 % and absent without a period before', (): void => {
     expect(relativeDelta(10_001, 10_000, format)).toEqual({
       display: '0%',
-      direction: 'flat',
       tone: 'flat',
     });
     expect(relativeDelta(12, 0, format)).toBeNull();
@@ -33,16 +30,20 @@ describe('relativeDelta', (): void => {
 });
 
 describe('positionDelta', (): void => {
-  const format: SeoFormatter = seoFormatter('en');
+  const format: SeoFormatter = seoFormatter('fr');
 
-  it('counts positions, a lower one being good', (): void => {
+  it('says in words how many places were gained or lost, a lower position being good', (): void => {
     expect(positionDelta(6.2, 8.5, format)).toEqual({
-      display: '-2.3',
-      direction: 'down',
+      display: '2,3 places gagnées',
       tone: 'good',
     });
-    expect(positionDelta(9, 8, format)?.tone).toBe('bad');
-    expect(positionDelta(8.02, 8, format)?.direction).toBe('flat');
+    expect(positionDelta(11.8, 13.1, format)?.display).toBe('1,3 place gagnée');
+    expect(positionDelta(9, 8, format)).toEqual({ display: '1 place perdue', tone: 'bad' });
+    expect(positionDelta(12, 8, format)?.display).toBe('4 places perdues');
+  });
+
+  it('is unchanged when the gap rounds to nothing', (): void => {
+    expect(positionDelta(8.02, 8, format)).toEqual({ display: 'inchangée', tone: 'flat' });
   });
 
   it('is absent when either period had no impression', (): void => {

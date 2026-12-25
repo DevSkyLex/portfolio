@@ -65,11 +65,8 @@ export class ConfirmDialogService {
         data: options,
         // The service returns the focus itself, after the dialog has left.
         restoreFocus: false,
-        // The inset, not `sm:p-6`, so both bars keep reaching the panel edges; the description
-        // carries its own vertical padding between them.
-        // Wide enough for the Échap hint and both buttons on one footer row.
-        size: 'lg',
-        class: 'gap-0',
+        // Wide enough for the two longest labels and the Échap cap on one row.
+        size: 'md',
       },
     );
     const answer: boolean = (await firstValueFrom(ref.closed)) === true;
@@ -79,7 +76,7 @@ export class ConfirmDialogService {
       trigger,
       options.opener,
     ].find((element): element is HTMLElement => !!element?.isConnected);
-    target?.focus();
+    target?.focus({ preventScroll: true });
     return answer;
   }
 

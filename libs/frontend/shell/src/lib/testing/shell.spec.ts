@@ -142,37 +142,43 @@ describe('shell', () => {
     const nav: (string | null)[] = [...root.querySelectorAll('header nav a')].map((a) =>
       a.getAttribute('href'),
     );
-    expect(nav).toEqual(['/#projects', '/#journey', '/#skills', '/articles', '/#contact']);
-    // The contact is the header's action, a button-styled link after the articles page.
-    expect(root.querySelector('header nav a[href="/#contact"]')?.getAttribute('data-slot')).toBe(
+    // The snapshot holds no technology, no fact and no journey step: neither links nor sections.
+    expect(nav).toEqual(['/#projects', '/articles']);
+    for (const id of ['skills', 'about', 'journey', 'faq'])
+      expect(root.querySelector(`main #${id}`)).toBeNull();
+    // The contact is the header's action, a button beside the navigation, from 375 px.
+    expect(root.querySelector('header a[href="/#contact"]')?.getAttribute('data-slot')).toBe(
       'button',
     );
     expect(root.querySelector('main #projects')).not.toBeNull();
 
     // Deferred contact section (@defer): its anchor exists before the code loads.
     expect(root.querySelector('main #contact')).not.toBeNull();
-    expect(root.querySelector('h1 .sr-only')?.textContent).toBe('Développeur web fullstack');
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe(
+      'Développeur web fullstack à Blois.',
+    );
   });
 
-  it('ends the pages with the footer columns, language and theme menus', async () => {
+  it('ends the pages with one line: the links, the language and the theme', async () => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/');
     const footer: HTMLElement | null | undefined =
       harness.routeNativeElement?.ownerDocument.querySelector('footer');
     const menus: Element[] = [...(footer?.querySelectorAll('ui-menu-select button') ?? [])];
     expect(menus.map((menu) => menu.textContent?.trim())).toEqual(['Français', 'Sombre']);
     expect(footer?.querySelector('a[href="/legal-notice"]')).not.toBeNull();
-    expect(footer?.querySelector('a[href="/privacy"]')?.textContent).toBe(
+    expect(footer?.querySelector('a[href="/privacy"]')?.textContent?.trim()).toBe(
       'Politique de confidentialité',
     );
-    expect(footer?.querySelector('a[href="/#top"]')?.textContent).toBe('Haut de page');
+    // Nothing to link to without a question.
+    expect(footer?.querySelector('a[href="/faq"]')).toBeNull();
   });
 
-  it('keeps only the © band of the footer on error pages', async () => {
+  it('keeps the footer on error pages', async () => {
     const harness: RouterTestingHarness = await RouterTestingHarness.create('/error/503');
     const doc: Document | undefined = harness.routeNativeElement?.ownerDocument;
     expect(doc?.querySelector('h1')?.textContent).toContain('Site en maintenance');
-    expect(doc?.querySelector('footer ui-menu-select')).toBeNull();
-    expect(doc?.querySelector('footer a[href="/privacy"]')?.textContent).toBe('Confidentialité');
+    expect(doc?.querySelectorAll('footer ui-menu-select')).toHaveLength(2);
+    expect(doc?.querySelector('footer a[href="/privacy"]')).not.toBeNull();
   });
 
   it('opens a project case study', async () => {

@@ -9,6 +9,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { loggableError } from '@internal/backend-http/lib/loggable-error/loggable-error';
 
 /**
  * Interface MappedProblem
@@ -219,7 +220,7 @@ export class ProblemDetailsFilter implements ExceptionFilter {
 
     const problem: ProblemDetails = { ...base, ...this.toProblem(exception) };
     if (problem.status >= 500) {
-      this.logger.error(exception instanceof Error ? exception.stack : String(exception));
+      this.logger.error(loggableError(exception));
     }
     if (response.headersSent) {
       // Failure after the response started (stream): it can only be cut short.

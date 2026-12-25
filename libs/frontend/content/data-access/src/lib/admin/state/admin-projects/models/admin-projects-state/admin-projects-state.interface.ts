@@ -6,10 +6,21 @@ import type { AdminProject } from '@internal/content-web-data-access/lib/admin/m
  * @interface AdminProjectsState
  *
  * @description
- * Page-scoped project collection and independent load/write call states.
+ * Page-scoped project collection and independent load/write/preview call states.
  */
 export interface AdminProjectsState {
   // #region Properties
+  /**
+   * Property version
+   * @readonly
+   *
+   * @description
+   * List version sent by a reorder; 0 before the first load.
+   *
+   * @type {number}
+   */
+  readonly version: number;
+
   /**
    * Property projects
    * @readonly
@@ -37,10 +48,21 @@ export interface AdminProjectsState {
    * @readonly
    *
    * @description
-   * Status and normalized error for project revision or publication writes.
+   * Status and normalized error of the writes: revision, publication, order, copy and deletion.
    *
    * @type {CallState}
    */
   readonly writeCallState: CallState;
+
+  /**
+   * Property previewCallState
+   * @readonly
+   *
+   * @description
+   * Status and normalized error of the latest preview.
+   *
+   * @type {CallState}
+   */
+  readonly previewCallState: CallState;
   // #endregion
 }

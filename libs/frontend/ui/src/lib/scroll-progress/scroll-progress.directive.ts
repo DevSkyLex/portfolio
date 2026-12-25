@@ -1,4 +1,5 @@
 import { DestroyRef, Directive, ElementRef, afterNextRender, inject } from '@angular/core';
+import { MotionService } from '@internal/ui/lib/motion/motion.service';
 import { ScrollFrameService } from '@internal/ui/lib/scroll-frame/scroll-frame.service';
 import {
   pageScrolls,
@@ -40,9 +41,10 @@ export class ScrollProgressDirective {
   public constructor() {
     const frames: ScrollFrameService = inject<ScrollFrameService>(ScrollFrameService);
     const destroyRef: DestroyRef = inject<DestroyRef>(DestroyRef);
+    const motion: MotionService = inject<MotionService>(MotionService);
     afterNextRender((): void => {
       const view: (Window & typeof globalThis) | null = this.element.ownerDocument.defaultView;
-      if (!view || view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+      if (!view || motion.less()) return;
       const root: HTMLElement = this.element.ownerDocument.documentElement;
       const style: CSSStyleDeclaration = this.element.style;
       let next: [string, string] | null = null;

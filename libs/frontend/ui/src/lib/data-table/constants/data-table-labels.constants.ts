@@ -11,10 +11,11 @@ import type { DataTableLabels } from '@internal/ui/lib/data-table/models/data-ta
 export const DATA_TABLE_LABELS: DataTableLabels = {
   searchPlaceholder: $localize`:@@ui.data-table.search-placeholder:Rechercher…`,
   searchLabel: $localize`:@@ui.data-table.search-label:Rechercher dans le tableau`,
+  clearSearch: $localize`:@@ui.data-table.clear-search:Effacer la recherche`,
   reset: $localize`:@@ui.data-table.reset:Réinitialiser`,
   resetFilters: $localize`:@@ui.data-table.reset-filters:Réinitialiser les filtres`,
   removeFilter: (facet: string, value: string): string =>
-    $localize`:@@ui.data-table.remove-filter:Retirer le filtre ${facet}:FACET: : ${value}:VALUE:`,
+    $localize`:@@ui.data-table.remove-filter:Retirer le filtre ${facet}:FACET:\u00a0: ${value}:VALUE:`,
   columns: $localize`:@@ui.data-table.columns:Colonnes`,
   columnsMenu: $localize`:@@ui.data-table.columns-menu:Colonnes affichées`,
   empty: $localize`:@@ui.data-table.empty:Aucune donnée.`,
@@ -24,6 +25,10 @@ export const DATA_TABLE_LABELS: DataTableLabels = {
   rowsPerPage: $localize`:@@ui.data-table.rows-per-page:Lignes par page`,
   range: (from: number, to: number, total: number): string =>
     $localize`:@@ui.data-table.range:${from}:FROM:–${to}:TO: sur ${total}:TOTAL:`,
+  count: (total: number): string =>
+    total === 1
+      ? $localize`:@@ui.data-table.count-one:1 ligne`
+      : $localize`:@@ui.data-table.count:${total}:COUNT: lignes`,
   pageStatus: (page: number, total: number): string =>
     $localize`:@@ui.data-table.page-status:Page ${page}:PAGE: sur ${total}:TOTAL:`,
   firstPage: $localize`:@@ui.data-table.first-page:Première page`,
@@ -36,6 +41,10 @@ export const DATA_TABLE_LABELS: DataTableLabels = {
       ? $localize`:@@ui.data-table.select-row:Sélectionner la ligne ${name}:INDEX:`
       : $localize`:@@ui.data-table.select-named-row:Sélectionner ${name}:NAME:`,
   facetClear: $localize`:@@ui.data-table.facet-clear:Effacer`,
+  facetSelected: (count: number): string =>
+    count === 1
+      ? $localize`:@@ui.data-table.facet-selected-one:1 valeur choisie`
+      : $localize`:@@ui.data-table.facet-selected:${count}:COUNT: valeurs choisies`,
   facetPanel: (facet: string): string =>
     $localize`:@@ui.data-table.facet-panel:Filtrer par ${facet}:FACET:`,
   resizeColumn: (column: string): string =>
