@@ -9,6 +9,7 @@ export {
 export {
   ArticleDocument,
   CODE_LANGUAGES,
+  codeText,
   type ArticleBlock,
   type ArticleCodeBlock,
   type ArticleDeepList,
@@ -21,6 +22,22 @@ export {
   type ArticleParagraph,
   type CodeLanguage,
 } from '@internal/content-domain/lib/values/article-document/article-document';
+export {
+  ARCHITECTURE_ERROR_CODES,
+  ARCHITECTURE_LIMITS,
+  parseArchitecture,
+  type ArchitectureDiagram,
+  type ArchitectureDirection,
+  type ArchitectureError,
+  type ArchitectureErrorCode,
+  type ArchitectureGroup,
+  type ArchitectureLink,
+  type ArchitectureLinkEnds,
+  type ArchitectureLinkStyle,
+  type ArchitectureNode,
+  type ArchitectureParse,
+  type ArchitectureShape,
+} from '@internal/content-domain/lib/values/architecture-diagram/architecture-diagram';
 export {
   PROJECT_SEO_DESCRIPTION_MAX_LENGTH,
   PROJECT_SEO_KEYWORDS_MAX_COUNT,
@@ -41,6 +58,7 @@ export {
   type ProjectPeriodProps,
 } from '@internal/content-domain/lib/values/project-period/project-period';
 export {
+  ARTICLE_TITLE_LIMIT,
   Article,
   type LocalizedArticleBody,
   type ArticleCover,
@@ -85,6 +103,27 @@ export {
   type MaintenanceModeProps,
   type MaintenanceRevision,
 } from '@internal/content-domain/lib/maintenance/maintenance-mode';
+export { type TextPair } from '@internal/content-domain/lib/values/text-pair/text-pair';
+export {
+  SITE_COPY_LIMITS,
+  SITE_SECTION_KEYS,
+  SITE_SETTINGS_LIMITS,
+  SiteSettings,
+  type SiteAvailability,
+  type SiteCopy,
+  type SiteCopyKey,
+  type SiteCv,
+  type SiteSection,
+  type SiteSectionKey,
+  type SiteSettingsDraft,
+  type SiteSettingsProps,
+  type SiteSettingsRevision,
+} from '@internal/content-domain/lib/site-settings/site-settings';
+export {
+  SKILL_GROUP_LIMITS,
+  reviseSkillGroups,
+  type SkillGroupDraft,
+} from '@internal/content-domain/lib/skills/skill-groups';
 export {
   PROFILE_LIMITS,
   profileLinks,

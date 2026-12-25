@@ -13,17 +13,20 @@ import {
   media,
   publicationState,
   projects,
+  siteSettings,
+  timelineEntries,
 } from '@internal/content-adapters-out/lib/persistence/schema/content.schema';
 
 /**
  * Constant referenced
  *
  * @description
- * Whether a project references the media row of the enclosing query, as its cover, as the phone
+ * Whether the media row of the enclosing query is referenced by a project, as its cover, as the phone
  * capture of that cover or as a top-level figure of one of its article documents (D40: figures never
- * nest, so `$.*.content[*]` covers them).
+ * nest, so `$.*.content[*]` covers them), by a timeline entry, as its logo, or by the site settings, as
+ * the image of the social cards or as a CV (D62).
  */
-const referenced: SQL = sql`exists (
+const referenced: SQL = sql`(exists (
   select 1 from ${projects}
   where ${projects.cover} ->> 'media' = ${media.id}::text
     or ${projects.cover} -> 'phone' ->> 'media' = ${media.id}::text
@@ -32,13 +35,22 @@ const referenced: SQL = sql`exists (
       '$.*.content[*] ? (@.type == "figure" && @.attrs.media == $id)',
       jsonb_build_object('id', ${media.id}::text)
     )
-)`;
+) or exists (
+  select 1 from ${timelineEntries}
+  where ${timelineEntries.logo} = ${media.id}
+) or exists (
+  select 1 from ${siteSettings}
+  where ${siteSettings.socialImage} = ${media.id}
+    or ${siteSettings.cv} ->> 'fr' = ${media.id}::text
+    or ${siteSettings.cv} ->> 'en' = ${media.id}::text
+))`;
 
 /**
  * Function staleBefore
  *
  * @description
- * Condition of a media unlinked before the instant and referenced by no project.
+ * Condition of a media unlinked before the instant and referenced by no project, no timeline entry and not
+ * by the site settings.
  *
  * @param {Date} before - End of the grace period.
  * @returns {SQL | undefined} Drizzle condition.
@@ -57,7 +69,8 @@ function staleBefore(before: Date): SQL | undefined {
  * @class DrizzleMediaRepository
  *
  * @description
- * Implements media rows on the content Drizzle tables; reference checks query the project JSON.
+ * Implements media rows on the content Drizzle tables; reference checks query the project JSON, the
+ * timeline logos and the site settings.
  */
 export class DrizzleMediaRepository implements MediaRepository {
   // #region Constructor
@@ -133,7 +146,7 @@ export class DrizzleMediaRepository implements MediaRepository {
    * @description
    * Sets `unlinked_at` on the rows.
    *
-   * @param {readonly string[]} ids - Media removed from a project.
+   * @param {readonly string[]} ids - Media removed from a project or a timeline entry.
    * @param {Date} at - Removal time.
    * @returns {Promise<void>} Completion after the update.
    */
@@ -151,7 +164,7 @@ export class DrizzleMediaRepository implements MediaRepository {
    * @description
    * Clears `unlinked_at` on the rows that have it.
    *
-   * @param {readonly string[]} ids - Media added to a project.
+   * @param {readonly string[]} ids - Media added to a project or a timeline entry.
    * @returns {Promise<void>} Completion after the update.
    */
   public async relink(ids: readonly string[]): Promise<void> {
@@ -166,7 +179,7 @@ export class DrizzleMediaRepository implements MediaRepository {
    * @method stale
    *
    * @description
-   * Lists the rows unlinked before the instant that no project references.
+   * Lists the rows unlinked before the instant that no project and no timeline entry references.
    *
    * @param {Date} before - End of the grace period.
    * @returns {Promise<MediaRecord[]>} Purge candidates, oldest unlink first.

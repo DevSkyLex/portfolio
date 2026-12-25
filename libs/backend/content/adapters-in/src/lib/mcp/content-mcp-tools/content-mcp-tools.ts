@@ -11,17 +11,24 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { hasScopes } from '@vfortin/backend-auth';
 import {
   type AdminArticleView,
+  type AdminArticlesView,
   type ArticleChangeResult,
+  type ArticleListChangeResult,
   CreateFaqEntry,
   CreateArticle,
+  type AdminTimelineEntryView,
   CreateTimelineEntry,
+  DeleteArticle,
   DeleteFaqEntry,
   DeleteTimelineEntry,
+  DuplicateArticle,
   GetAdminFaqEntry,
   GetAdminMaintenance,
   GetAdminLegalDocument,
   GetAdminProfile,
   GetAdminArticle,
+  GetAdminSiteSettings,
+  GetAdminSkills,
   GetAdminTimelineEntry,
   ImportRemoteMedia,
   ListAdminFaq,
@@ -29,6 +36,7 @@ import {
   ManagePublication,
   ListAdminTimeline,
   PublishArticle,
+  ReorderArticles,
   ReorderFaq,
   ReorderTimeline,
   ReviseFaqEntry,
@@ -36,6 +44,8 @@ import {
   ReviseMaintenance,
   ReviseProfile,
   ReviseArticle,
+  ReviseSiteSettings,
+  ReviseSkills,
   ReviseTimelineEntry,
   UnpublishArticle,
   UploadMedia,
@@ -43,6 +53,7 @@ import {
 import {
   type AdminLegalDocumentDto,
   type AdminArticleDto,
+  ArticleOrderRequestSchema,
   FaqEntryRequestSchema,
   FaqOrderRequestSchema,
   LegalDocumentKindSchema,
@@ -52,6 +63,8 @@ import {
   ProfileRevisionRequestSchema,
   ArticleRevisionRequestSchema,
   PublicationKindSchema,
+  SiteSettingsRequestSchema,
+  SkillsRequestSchema,
   TimelineEntryRequestSchema,
   TimelineKindSchema,
   TimelineOrderRequestSchema,
@@ -80,6 +93,14 @@ import {
   toAdminMaintenanceDto,
   toMaintenanceDraft,
 } from '@internal/content-adapters-in/lib/http/presenters/admin-maintenance/admin-maintenance.presenter';
+import {
+  toAdminSiteSettingsDto,
+  toSiteSettingsDraft,
+} from '@internal/content-adapters-in/lib/http/presenters/admin-site-settings/admin-site-settings.presenter';
+import {
+  toAdminSkillsDto,
+  toSkillGroupDrafts,
+} from '@internal/content-adapters-in/lib/http/presenters/admin-skills/admin-skills.presenter';
 import {
   toAdminFaqEntryDto,
   toAdminFaqList,
@@ -139,6 +160,13 @@ const McpArticleRevision = z.extend(ArticleRevisionRequestSchema, {
       ),
     ),
 });
+
+/** Timeline entry of the MCP tools: the contract, described as a whole since Zod cannot extend it. */
+const McpTimelineEntry: typeof TimelineEntryRequestSchema = TimelineEntryRequestSchema.check(
+  z.describe(
+    'Whole content of the entry. Optional logo: media id from upload_media, an image (never a video) of the company or the school, square at best; send back the one just read to keep it, null or no logo removes it.',
+  ),
+);
 
 const PublicationCollection = z._default(
   PublicationKindSchema.check(z.describe('Legacy collection filter; defaults to project.')),
@@ -305,6 +333,9 @@ export class ContentMcpTools {
     @Inject(ReviseArticle) reviseArticle: ReviseArticle,
     @Inject(PublishArticle) publishArticle: PublishArticle,
     @Inject(UnpublishArticle) unpublishArticle: UnpublishArticle,
+    @Inject(ReorderArticles) reorderArticles: ReorderArticles,
+    @Inject(DuplicateArticle) duplicateArticle: DuplicateArticle,
+    @Inject(DeleteArticle) deleteArticle: DeleteArticle,
     @Inject(ListAdminTimeline) listTimeline: ListAdminTimeline,
     @Inject(GetAdminTimelineEntry) getEntry: GetAdminTimelineEntry,
     @Inject(CreateTimelineEntry) createEntry: CreateTimelineEntry,
@@ -319,6 +350,10 @@ export class ContentMcpTools {
     @Inject(DeleteFaqEntry) deleteFaqEntry: DeleteFaqEntry,
     @Inject(GetAdminMaintenance) getMaintenance: GetAdminMaintenance,
     @Inject(ReviseMaintenance) reviseMaintenance: ReviseMaintenance,
+    @Inject(GetAdminSiteSettings) getSiteSettings: GetAdminSiteSettings,
+    @Inject(ReviseSiteSettings) reviseSiteSettings: ReviseSiteSettings,
+    @Inject(GetAdminSkills) getSkills: GetAdminSkills,
+    @Inject(ReviseSkills) reviseSkills: ReviseSkills,
     @Inject(GetAdminProfile) getProfile: GetAdminProfile,
     @Inject(ReviseProfile) reviseProfile: ReviseProfile,
     @Inject(GetAdminLegalDocument) getLegal: GetAdminLegalDocument,
@@ -337,14 +372,15 @@ export class ContentMcpTools {
       ),
       tool(
         'list_articles',
-        'List all drafts and published articles, with taxonomy, versions and publication gaps.',
+        'List all drafts and published articles in display order, with taxonomy, versions and publication gaps, and the LIST version used for reordering.',
         Read,
         z.strictObject({}),
         async () => {
-          const member: unknown[] = (await listArticles.execute()).map((view) =>
+          const { version, articles }: AdminArticlesView = await listArticles.execute();
+          const member: unknown[] = articles.map((view) =>
             mcpArticle(toAdminArticleDto(view.article, view.media)),
           );
-          return { member, totalItems: member.length };
+          return { version, member, totalItems: member.length };
         },
       ),
       tool(
@@ -404,15 +440,49 @@ export class ContentMcpTools {
         },
       ),
       tool(
+        'reorder_articles',
+        'Reorder every article and project together, drafts included, using the LIST version and every id from list_articles. The order of the published ones is immediately public; requires write and publish consent. Returns the new list version and the ids in order.',
+        PublicWrite,
+        z.strictObject({
+          expectedVersion: ExpectedVersion,
+          ids: ArticleOrderRequestSchema.shape.ids,
+        }),
+        async ({ expectedVersion, ids }) => {
+          const { version, articles }: ArticleListChangeResult = await reorderArticles.execute(
+            expectedVersion,
+            ids,
+          );
+          return { version, ids: articles.map(({ article }): string => article.id) };
+        },
+      ),
+      tool(
+        'duplicate_article',
+        'Copy the stored version of an article or a project into a new draft, last in the order: same content, cover, taxonomy and search fields, a title ending in "(copie)" and "(copy)", its own slug, not featured. Requires write consent only.',
+        Write,
+        z.strictObject({ id: Id }),
+        async ({ id }) => {
+          const result: ArticleChangeResult = await duplicateArticle.execute(id);
+          return mcpArticle(toAdminArticleDto(result.article, result.media, result.version));
+        },
+      ),
+      tool(
+        'delete_article',
+        'Permanently delete a draft article or project at the version just read; unpublish a published one first. Its images are removed after seven days unless something else uses them. Requires delete and publish consent. Returns the new LIST version.',
+        ['content:delete', 'content:publish'],
+        z.strictObject({ id: Id, expectedVersion: ExpectedVersion }),
+        async ({ id, expectedVersion }) => deleteArticle.execute(id, expectedVersion),
+      ),
+      tool(
         'list_projects',
         'Legacy collection filter. Use list_articles for all articles.',
         Read,
         z.strictObject({ kind: PublicationCollection }),
         async ({ kind }) => {
-          const member: unknown[] = (await listArticles.execute(kind)).map((view) =>
+          const { version, articles }: AdminArticlesView = await listArticles.execute(kind);
+          const member: unknown[] = articles.map((view) =>
             mcpArticle(toLegacyArticleDto(view.article, view.media)),
           );
-          return { member, totalItems: member.length };
+          return { version, member, totalItems: member.length };
         },
       ),
       tool(
@@ -492,36 +562,39 @@ export class ContentMcpTools {
       ),
       tool(
         'get_timeline_entry',
-        'Read a bilingual timeline entry and its version.',
+        'Read a bilingual timeline entry, its logo and its version.',
         Read,
         z.strictObject({ kind: TimelineKindSchema, id: Id }),
-        async ({ kind, id }) => toAdminTimelineEntryDto(await getEntry.execute(kind, id)),
+        async ({ kind, id }) => {
+          const { entry, media }: AdminTimelineEntryView = await getEntry.execute(kind, id);
+          return toAdminTimelineEntryDto(entry, media);
+        },
       ),
       tool(
         'create_timeline_entry',
-        'Create a bilingual timeline entry. Immediately public; requires write and publish consent.',
+        'Create a bilingual timeline entry, with an optional logo stored first with upload_media. Immediately public; requires write and publish consent.',
         PublicWrite,
-        z.strictObject({ kind: TimelineKindSchema, entry: TimelineEntryRequestSchema }),
+        z.strictObject({ kind: TimelineKindSchema, entry: McpTimelineEntry }),
         async ({ kind, entry }) => {
           const result: Awaited<ReturnType<CreateTimelineEntry['execute']>> =
             await createEntry.execute(kind, toTimelineEntryDraft(entry));
-          return toAdminTimelineEntryDto(result.entry, result.version);
+          return toAdminTimelineEntryDto(result.entry, result.media, result.version);
         },
       ),
       tool(
         'revise_timeline_entry',
-        'Replace a timeline entry at its current version. Immediately public; requires write and publish consent.',
+        'Replace a timeline entry at its current version, logo included: send back the logo just read to keep it. Immediately public; requires write and publish consent.',
         PublicWrite,
         z.strictObject({
           kind: TimelineKindSchema,
           id: Id,
           expectedVersion: ExpectedVersion,
-          entry: TimelineEntryRequestSchema,
+          entry: McpTimelineEntry,
         }),
         async ({ kind, id, expectedVersion, entry }) => {
           const result: Awaited<ReturnType<ReviseTimelineEntry['execute']>> =
             await reviseEntry.execute(kind, id, expectedVersion, toTimelineEntryDraft(entry));
-          return toAdminTimelineEntryDto(result.entry, result.version);
+          return toAdminTimelineEntryDto(result.entry, result.media, result.version);
         },
       ),
       tool(
@@ -617,6 +690,43 @@ export class ContentMcpTools {
           ),
       ),
       tool(
+        'get_site_settings',
+        'Read the settings of the public site and their version: sections of the home page in their order (visibility, title, menu name, introduction, link), replaced texts by key, technologies of the hero, social card image, CV documents and availability. A null section text or an absent key means the site shows its own text.',
+        Read,
+        z.strictObject({}),
+        async () => toAdminSiteSettingsDto(await getSiteSettings.execute()),
+      ),
+      tool(
+        'revise_site_settings',
+        'Replace the settings of the public site at their version. Send all six sections once each, in the order of the page, with contact last and visible; only projects and faq have a link text. Every text needs both languages, or null to show the text of the site; leave a key out of copy to drop its replacement. heroTechs empty means an automatic choice; socialImage is an image id from upload_media, or null; cv holds the media id of one PDF per language, uploaded from the admin screens only, or null (send back the ids just read to keep them); availability.until is the last day shown (YYYY-MM-DD). Send back what was just read to keep it. Immediately public; requires write and publish consent.',
+        PublicWrite,
+        z.strictObject({ expectedVersion: ExpectedVersion, settings: SiteSettingsRequestSchema }),
+        async ({ expectedVersion, settings }) =>
+          toAdminSiteSettingsDto(
+            await reviseSiteSettings.execute(expectedVersion, toSiteSettingsDraft(settings)),
+          ),
+      ),
+      tool(
+        'get_skills',
+        'Read the bilingual skill groups (name, usage, technology keys) in their order and the LIST version.',
+        Read,
+        z.strictObject({}),
+        async () => toAdminSkillsDto(await getSkills.execute()),
+      ),
+      tool(
+        'revise_skills',
+        'Replace the whole ordered list of skill groups using its LIST version. Keep the id of a group just read; leave it out for a new group. An empty list makes the site show columns drawn from the projects. Immediately public; requires write and publish consent.',
+        PublicWrite,
+        z.strictObject({
+          expectedVersion: ExpectedVersion,
+          groups: SkillsRequestSchema.shape.groups,
+        }),
+        async ({ expectedVersion, groups }) =>
+          toAdminSkillsDto(
+            await reviseSkills.execute(expectedVersion, toSkillGroupDrafts({ groups })),
+          ),
+      ),
+      tool(
         'get_profile',
         'Read the bilingual profile, facts, public links and version.',
         Read,
@@ -663,13 +773,16 @@ export class ContentMcpTools {
       ),
       tool(
         'upload_media',
-        'Store an image for an article cover or figure, from a public https URL (preferred) or base64 bytes; base64 bytes may also be an MP4 video (at most 50 MiB) for a figure, never a cover. The server decodes and re-encodes an image as WebP (metadata removed), keeps a video as sent, and returns its id: use it in cover.media or as ![alt](media:<id> "caption") in the article body, then save the article. Unreferenced images are deleted after seven days. The same bytes twice return the same id. Requires write consent.',
+        'Store an image for an article cover or figure, a timeline logo or the social card image of the site settings, from a public https URL (preferred) or base64 bytes; base64 bytes may also be an MP4 video (at most 50 MiB) for a figure, never a cover, a logo or the social card image. The server decodes and re-encodes an image as WebP (metadata removed), keeps a video as sent, and returns its id: use it in cover.media or as ![alt](media:<id> "caption") in the article body, in the logo of a timeline entry or in socialImage of the site settings, then save the article, the entry or the settings. Unreferenced images are deleted after seven days. The same bytes twice return the same id. A PDF is refused. Requires write consent.',
         Write,
         UploadMediaInput,
         async (input) => {
           const record: Awaited<ReturnType<UploadMedia['execute']>> =
             input.url === undefined
-              ? await uploadMedia.execute(Buffer.from(input.data ?? '', 'base64'))
+              ? await uploadMedia.execute(Buffer.from(input.data ?? '', 'base64'), [
+                  'image',
+                  'video',
+                ])
               : await importMedia.execute(input.url);
           const media: ReturnType<typeof toMediaDto> = toMediaDto(record);
           return { ...media, figure: `![](media:${media.id})` };

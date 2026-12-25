@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Restore test: restores a backup (default: the latest) into a throwaway Postgres container without
 # network, then checks that every service schema has its migration history and tables. The media archive
-# of the same run (portfolio-<stamp>.media.tar.gz[.age]) must list only image names (D40) and hold every
-# image recorded in the restored content.media table. The production database and media directory are
+# of the same run (portfolio-<stamp>.media.tar.gz[.age]) must list only media names (D40, D57, D62) and
+# hold every file recorded in the restored content.media table. The production database and media directory are
 # never touched. Run weekly by the portfolio-restore-check systemd timer, or by hand:
 #   bash scripts/restore-check.sh [/srv/apps/portfolio/production/backups/portfolio-<date>.dump]
 # Encrypted backups (.dump.age) need the private key: BACKUP_AGE_IDENTITY=<key file> (operator machine).
@@ -66,15 +66,15 @@ for ctx in content contact identity; do
   fi
 done
 
-# Media: a readable archive of fixed names only, holding every image the restored database records.
+# Media: a readable archive of fixed names only, holding every file the restored database records.
 if [ -f "$media" ]; then
   entries=$(read_media | tar --list --gzip) || entries=''
-  unexpected=$(printf '%s\n' "$entries" | grep -Ev '^(\./)?$|^(\./)?[0-9a-f-]{36}(-960)?\.webp$' || true)
+  unexpected=$(printf '%s\n' "$entries" | grep -Ev '^(\./)?$|^(\./)?[0-9a-f-]{36}((-960)?\.webp|\.mp4|\.pdf)$' || true)
   recorded=$(docker exec "$name" psql -U postgres -d portfolio -XAtq -c \
     "SELECT id FROM content.media" 2> /dev/null) || recorded=''
   missing=0
   for id in $recorded; do
-    printf '%s\n' "$entries" | grep -Eq "^(\./)?$id\.webp$" || missing=$((missing + 1))
+    printf '%s\n' "$entries" | grep -Eq "^(\./)?$id\.(webp|mp4|pdf)$" || missing=$((missing + 1))
   done
   if [ -z "$entries" ]; then
     echo "  media: unreadable archive $media" >&2
@@ -84,10 +84,10 @@ if [ -f "$media" ]; then
     printf '    %s\n' "$unexpected" >&2
     status=1
   elif [ "$missing" -gt 0 ]; then
-    echo "  media: $missing recorded image(s) missing from $media" >&2
+    echo "  media: $missing recorded file(s) missing from $media" >&2
     status=1
   else
-    echo "  media: $(printf '%s\n' "$entries" | grep -c '\.webp$') files, $(printf '%s\n' "$recorded" | grep -c .) recorded images"
+    echo "  media: $(printf '%s\n' "$entries" | grep -Ec '\.(webp|mp4|pdf)$') files, $(printf '%s\n' "$recorded" | grep -c .) recorded media"
   fi
 elif [ -d "$media_dir" ]; then
   echo "  media: no archive $media for this backup" >&2

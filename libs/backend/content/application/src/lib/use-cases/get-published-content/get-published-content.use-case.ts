@@ -4,7 +4,8 @@ import {
   type LegalDocumentKind,
   type MaintenanceMode,
   type Profile,
-  type Article,
+  Article,
+  type SiteSettings,
   type SkillGroup,
   TimelineEntry,
 } from '@vfortin/content-domain';
@@ -19,7 +20,7 @@ import type {
  * @interface PublishedContent
  *
  * @description
- * Single consistent revision of public profile, projects, timeline, skill groups and FAQ.
+ * Single consistent revision of public profile, projects, timeline, skill groups, FAQ and site settings.
  */
 export interface PublishedContent {
   // #region Properties
@@ -83,8 +84,8 @@ export interface PublishedContent {
    * @readonly
    *
    * @description
-   * Stored media referenced by the published projects, by identifier, to resolve their covers and
-   * figures.
+   * Stored media referenced by the published projects, the timeline entries and the site settings, by
+   * identifier, to resolve covers, figures, logos and the social image.
    */
   readonly media: ReadonlyMap<string, MediaRecord>;
 
@@ -96,6 +97,16 @@ export interface PublishedContent {
    * Legal notice and privacy policy, read from the same snapshot.
    */
   readonly legal: Readonly<Record<LegalDocumentKind, LegalDocument>>;
+
+  /**
+   * Property settings
+   * @readonly
+   *
+   * @description
+   * Settings of the public site, read from the same snapshot; whether the availability is past is
+   * decided when they are served.
+   */
+  readonly settings: SiteSettings;
 
   /**
    * Property maintenance
@@ -147,8 +158,8 @@ export class GetPublishedContent {
    *
    * @description
    * Returns cached content when the revision is unchanged; otherwise reads and sorts all public
-   * collections, then the media of the published projects, in one transaction before replacing the
-   * cache. The maintenance setting is read every time, in the same transaction.
+   * collections, then the media of the published projects, the timeline and the site settings, in one
+   * transaction before replacing the cache. The maintenance setting is read every time, in the same transaction.
    *
    * @returns {Promise<PublishedContent>} Consistent public content for the current revision.
    */
@@ -162,19 +173,24 @@ export class GetPublishedContent {
         if (this.cached?.revision === revision) {
           return { ...this.cached, maintenance };
         }
-        const [profile, articles, timeline, skills, faq, legal] = await Promise.all([
+        const [profile, articles, timeline, skills, faq, legal, settings] = await Promise.all([
           repository.loadProfile(),
           repository.listArticles(),
           repository.listTimeline(),
           repository.listSkillGroups(),
           repository.listFaq(),
           repository.loadLegalDocuments(),
+          repository.loadSiteSettings(),
         ]);
         const published: Article[] = articles
           .filter((p: Article): boolean => p.isPublished())
-          .sort((a: Article, b: Article): number => a.position - b.position);
+          .sort(Article.compare);
         const media: MediaRecord[] = await repository.loadMedia([
-          ...new Set(published.flatMap((p: Article): string[] => p.mediaIds())),
+          ...new Set([
+            ...published.flatMap((p: Article): string[] => p.mediaIds()),
+            ...timeline.flatMap((entry: TimelineEntry): string[] => entry.mediaIds()),
+            ...settings.mediaIds(),
+          ]),
         ]);
         return {
           revision,
@@ -189,6 +205,7 @@ export class GetPublishedContent {
             media.map((record: MediaRecord): [string, MediaRecord] => [record.id, record]),
           ),
           legal,
+          settings,
           maintenance,
         };
       },

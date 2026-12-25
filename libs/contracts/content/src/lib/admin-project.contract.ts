@@ -90,7 +90,7 @@ const ProjectCoverImageDtoSchema = z.object({
  *
  * @description
  * Cover image of a project, with the optional phone capture shown in front of a landscape cover on a
- * tile of the whole column: home page and top of the article (absent or `null` without one).
+ * card of the whole column (home page) and in the header of the article (absent or `null` without one).
  */
 export const ProjectCoverDtoSchema = z.extend(ProjectCoverImageDtoSchema, {
   phone: z.optional(z.nullable(ProjectCoverImageDtoSchema)),
@@ -236,9 +236,11 @@ export type AdminProjectDto = z.infer<typeof AdminProjectDtoSchema>;
  * Constant AdminProjectListSchema
  *
  * @description
- * Validates the administrator project collection and its total item count.
+ * Validates the administrator project collection, its total item count and the version of the list of
+ * publications (also the `ETag`), which projects and articles share.
  */
 export const AdminProjectListSchema = z.object({
+  version: z.int().check(z.minimum(1)),
   member: z.array(AdminProjectDtoSchema),
   totalItems: z.int(),
 });
@@ -264,12 +266,52 @@ export const AdminArticleDtoSchema = z.extend(AdminProjectDtoSchema, {
 });
 export type AdminArticleDto = z.infer<typeof AdminArticleDtoSchema>;
 
-/** All articles, including formerly separate project records. */
+/**
+ * Constant AdminArticleListSchema
+ *
+ * @description
+ * All articles by position, including formerly separate project records, with the list version (also
+ * the `ETag`) a reorder quotes in `If-Match`.
+ */
 export const AdminArticleListSchema = z.object({
+  version: z.int().check(z.minimum(1)),
   member: z.array(AdminArticleDtoSchema),
   totalItems: z.int(),
 });
 export type AdminArticleList = z.infer<typeof AdminArticleListSchema>;
+
+/**
+ * Constant ARTICLE_ORDER_LIMIT
+ *
+ * @description
+ * Largest number of publications one reorder accepts.
+ */
+export const ARTICLE_ORDER_LIMIT: number = 1000;
+
+/**
+ * Constant ArticleOrderRequestSchema
+ *
+ * @description
+ * Body of a reorder: every project and article identifier, drafts included, once each, in the wanted
+ * order.
+ */
+export const ArticleOrderRequestSchema = z.object({
+  ids: z.array(z.string().check(z.minLength(1))).check(
+    z.maxLength(ARTICLE_ORDER_LIMIT),
+    z.refine((ids: readonly string[]): boolean => new Set(ids).size === ids.length, {
+      message: 'Each article may appear only once.',
+    }),
+  ),
+});
+
+/**
+ * Type ArticleOrderRequest
+ * @type ArticleOrderRequest
+ *
+ * @description
+ * Wanted order of the projects and articles.
+ */
+export type ArticleOrderRequest = z.infer<typeof ArticleOrderRequestSchema>;
 
 /**
  * Constant CONTENT_ADMIN_ERROR_CODES
@@ -282,4 +324,7 @@ export const CONTENT_ADMIN_ERROR_CODES = {
   preconditionRequired: 'request.precondition-required',
   incomplete: 'content.project-incomplete',
   notFound: 'content.not-found',
+  published: 'content.article-published',
+  orderInvalid: 'content.article-order-invalid',
+  figureNotVisual: 'content.figure-not-visual',
 } as const;

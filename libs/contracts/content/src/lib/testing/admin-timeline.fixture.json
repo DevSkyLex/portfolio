@@ -25,7 +25,18 @@
         "month": 1
       },
       "end": null,
-      "techs": ["vue", "typescript"]
+      "techs": ["vue", "typescript"],
+      "logo": "0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f",
+      "media": [
+        {
+          "id": "0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f",
+          "kind": "image",
+          "src": "/media/0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f.webp",
+          "width": 256,
+          "height": 256,
+          "bytes": 8192
+        }
+      ]
     },
     {
       "id": "open-reading-collective",
@@ -52,7 +63,9 @@
         "year": 2022,
         "month": 12
       },
-      "techs": ["svelte", "css"]
+      "techs": ["svelte", "css"],
+      "logo": null,
+      "media": []
     }
   ]
 }

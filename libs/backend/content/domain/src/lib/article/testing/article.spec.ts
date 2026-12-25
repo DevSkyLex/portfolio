@@ -12,6 +12,7 @@ import {
 import { ProjectPeriod } from '@internal/content-domain/lib/values/project-period/project-period';
 import { ArticleSeo } from '@internal/content-domain/lib/values/article-seo/article-seo';
 import {
+  ARTICLE_TITLE_LIMIT,
   Article,
   PROJECTS_CATEGORY,
   PUBLICATION_TAXONOMY_LIMITS,
@@ -155,6 +156,36 @@ describe('Article', (): void => {
       projectProps({ cover: { media: MEDIA[0], alt: { fr: '' } } }),
     );
     expect(untranslated.missingFor(['fr', 'en'])).toEqual(['cover.alt.fr', 'cover.alt.en']);
+  });
+
+  it('keeps a broken or undescribed diagram in a draft and out of a publication', (): void => {
+    const drawn = (source: string): ArticleDocument =>
+      ArticleDocument.of('article', {
+        type: 'doc',
+        content: [
+          {
+            type: 'codeBlock',
+            attrs: { language: 'architecture' },
+            content: [{ type: 'text', text: source }],
+          },
+        ],
+      });
+    const project: Article = Article.rehydrate(
+      projectProps({ article: { fr: drawn('description: Le site.\na: A'), en: drawn('a: A') } }),
+    );
+    expect(project.missingFor(['fr', 'en'])).toEqual(['article.en.diagrams']);
+    expect((): void => project.publish(['fr', 'en'])).toThrow(
+      expect.objectContaining({
+        code: 'content.project-incomplete',
+        details: ['article.en.diagrams'],
+      }),
+    );
+    project.publish(['fr']);
+    expect((): void =>
+      project.revise(projectProps({ article: { fr: drawn('description: Le site.\na -> b') } }), [
+        'fr',
+      ]),
+    ).toThrow(expect.objectContaining({ details: ['article.fr.diagrams'] }));
   });
 
   it('requires the alternative text of the phone capture, per locale', (): void => {
@@ -463,5 +494,106 @@ describe('editorial article classification', (): void => {
     ).toThrow(DomainError);
     expect(article.kind).toBe('article');
     expect(article.taxonomy.category?.key).toBe('architecture');
+  });
+});
+
+describe('Article order', (): void => {
+  /**
+   * Function at
+   *
+   * @description
+   * Publication stored at a position.
+   *
+   * @param {string} id - Identifier.
+   * @param {number} position - Stored position.
+   * @param {Partial<ArticleProps>} overrides - Other replaced fields.
+   * @returns {Article} Publication.
+   */
+  const at = (id: string, position: number, overrides: Partial<ArticleProps> = {}): Article =>
+    Article.rehydrate(projectProps({ id, position, ...overrides }));
+
+  it('applies a permutation of projects and articles and returns the moved ones only', (): void => {
+    const stored: Article[] = [at('a', 0), at('b', 0, { kind: 'article' }), at('c', 2)];
+    const moved: Article[] = Article.reorder(stored, ['b', 'a', 'c']);
+    expect(moved.map((article: Article): string => article.id)).toEqual(['a']);
+    expect([...stored].sort(Article.compare).map((article: Article): string => article.id)).toEqual(
+      ['b', 'a', 'c'],
+    );
+    expect(stored.map((article: Article): number => article.version)).toEqual([1, 1, 1]);
+  });
+
+  it.each([
+    ['a missing publication', ['a']],
+    ['an unknown publication', ['a', 'x']],
+    ['a repeated publication', ['a', 'a']],
+    ['a repeated publication besides every other', ['a', 'b', 'a']],
+  ])('refuses %s', (_label: string, ids: string[]): void => {
+    const stored: Article[] = [at('a', 0), at('b', 1)];
+    expect((): Article[] => Article.reorder(stored, ids)).toThrow(
+      expect.objectContaining({ code: 'content.article-order-invalid', details: ['ids'] }),
+    );
+    expect(stored.map((article: Article): number => article.position)).toEqual([0, 1]);
+  });
+
+  it('breaks a tie of positions by identifier', (): void => {
+    expect(Article.compare(at('a', 1), at('b', 1))).toBe(-1);
+    expect(Article.compare(at('b', 1), at('a', 1))).toBe(1);
+    expect(Article.compare(at('a', 1), at('a', 1))).toBe(0);
+  });
+});
+
+describe('Article.duplicate', (): void => {
+  it('starts an unfeatured draft with the same content under the title of a copy', (): void => {
+    const source: Article = Article.rehydrate(
+      projectProps({
+        kind: 'article',
+        status: 'published',
+        featured: true,
+        version: 7,
+        position: 2,
+        title: text('Titre', 'Title'),
+        cover: { media: MEDIA[0], alt: { fr: 'Accueil', en: 'Home' } },
+        taxonomy: {
+          category: { key: 'architecture', label: text('Architecture', 'Architecture') },
+          tags: [],
+        },
+      }),
+    );
+    const copy: Article = source.duplicate({
+      id: 'copy',
+      slug: Slug.of('titre-copie'),
+      position: 9,
+    });
+    expect(copy.snapshot()).toEqual({
+      ...source.snapshot(),
+      id: 'copy',
+      slug: Slug.of('titre-copie'),
+      position: 9,
+      status: 'draft',
+      version: 1,
+      featured: false,
+      title: text('Titre (copie)', 'Title (copy)'),
+    });
+    expect(source.isPublished()).toBe(true);
+  });
+
+  it('leaves a missing English title missing', (): void => {
+    const source: Article = Article.rehydrate(projectProps({ title: text('Titre') }));
+    expect(source.copyTitle().toProps()).toEqual({ fr: 'Titre (copie)' });
+  });
+
+  it('cuts a long title, never in the middle of a character', (): void => {
+    const long: string = 'x'.repeat(ARTICLE_TITLE_LIMIT);
+    const pairs: string = `x${'\u{1F600}'.repeat(ARTICLE_TITLE_LIMIT / 2)}`.slice(
+      0,
+      ARTICLE_TITLE_LIMIT - 1,
+    );
+    const title: LocalizedText = Article.rehydrate(
+      projectProps({ title: text(long, pairs) }),
+    ).copyTitle();
+    expect(title.fr).toHaveLength(ARTICLE_TITLE_LIMIT);
+    expect(title.fr.endsWith('x (copie)')).toBe(true);
+    expect(title.in('en').length).toBeLessThanOrEqual(ARTICLE_TITLE_LIMIT);
+    expect(title.in('en').endsWith('\u{1F600} (copy)')).toBe(true);
   });
 });

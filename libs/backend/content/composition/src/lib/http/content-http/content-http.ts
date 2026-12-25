@@ -15,10 +15,11 @@ export const JSON_BODY_LIMIT: string = '1mb';
  * Constant MEDIA_FILE
  *
  * @description
- * Names served under `/media/`: a media UUID and its optional 960 px suffix, as Nginx serves them.
- * Anything else (temporary files included) becomes a 404 problem through Nest's exception handler.
+ * Names served under `/media/`, as Nginx serves them: a media UUID with its optional 960 px suffix, an
+ * MP4 (D57) or a PDF (D62). Anything else (temporary files included) becomes a 404 problem through
+ * Nest's exception handler.
  */
-const MEDIA_FILE: RegExp = /^\/[0-9a-f-]{36}(-960)?\.webp$/;
+const MEDIA_FILE: RegExp = /^\/[0-9a-f-]{36}(?:(?:-960)?\.webp|\.mp4|\.pdf)$/;
 
 /**
  * Interface ContentHttpOptions
@@ -56,7 +57,8 @@ export interface ContentHttpOptions {
  * @description
  * Installs the JSON body parser with its 1 MB limit (the application must be created with
  * `bodyParser: false`, multipart uploads are read by the media route) and, when asked, the static
- * `/media/` route: immutable caching for a year, `nosniff`, no index, no redirect.
+ * `/media/` route: immutable caching for a year, `nosniff`, no index, no redirect, and for a PDF the
+ * headers Nginx adds (shown in the browser as `cv.pdf`, kept out of the search engines).
  *
  * @param {NestExpressApplication} app - Application before `init` or `listen`.
  * @param {ContentHttpOptions} options - Media settings.
@@ -77,8 +79,12 @@ export function configureContentHttp(
     index: false,
     maxAge: '1y',
     redirect: false,
-    setHeaders: (response: Response): void => {
+    setHeaders: (response: Response, path: string): void => {
       response.setHeader('X-Content-Type-Options', 'nosniff');
+      if (path.endsWith('.pdf')) {
+        response.setHeader('Content-Disposition', 'inline; filename="cv.pdf"');
+        response.setHeader('X-Robots-Tag', 'noindex');
+      }
     },
   });
   app.use('/media', (request: Request, response: Response, next: NextFunction): void => {

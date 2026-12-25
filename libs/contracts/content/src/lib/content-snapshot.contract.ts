@@ -10,6 +10,11 @@ import {
 } from '@internal/content-contracts/lib/admin-project.contract';
 import { LegalDocumentsSchema } from '@internal/content-contracts/lib/legal-document.contract';
 import { PublicProjectSeoSchema } from '@internal/content-contracts/lib/project-seo.contract';
+import {
+  SITE_SECTION_KEYS,
+  SiteSectionKeySchema,
+  siteCopyShape,
+} from '@internal/content-contracts/lib/admin-site-settings.contract';
 
 /**
  * Constant ContentLocaleSchema
@@ -133,6 +138,30 @@ export const ArticleDtoSchema = z.extend(ProjectDtoSchema, {
 export type ArticleDto = z.infer<typeof ArticleDtoSchema>;
 
 /**
+ * Constant ArticlePreviewDtoSchema
+ *
+ * @description
+ * Stored version of an article, draft or not, in the shape of the public one: only the category label
+ * may be empty, for a draft that has no category yet.
+ */
+export const ArticlePreviewDtoSchema = z.extend(ArticleDtoSchema, {
+  taxonomy: z.extend(PublicTaxonomySchema, {
+    category: z.extend(PublicTaxonSchema, {
+      label: z.string().check(z.maxLength(PUBLICATION_TAXONOMY_LIMITS.label)),
+    }),
+  }),
+});
+
+/**
+ * Type ArticlePreviewDto
+ * @type ArticlePreviewDto
+ *
+ * @description
+ * Preview of an article in one language, assignable to `ArticleDto`.
+ */
+export type ArticlePreviewDto = z.infer<typeof ArticlePreviewDtoSchema>;
+
+/**
  * Constant TimelineEntryDtoSchema
  *
  * @description
@@ -147,6 +176,8 @@ export const TimelineEntryDtoSchema = z.object({
   start: YearMonthSchema,
   end: z.nullable(YearMonthSchema),
   techs: z.array(TechKeySchema),
+  /** Logo of the place, which `place` names: no text of its own. Absent without one. */
+  logo: z.optional(PublicImageSchema),
 });
 
 /**
@@ -226,6 +257,51 @@ export const MaintenanceDtoSchema = z.object({
 export type MaintenanceDto = z.infer<typeof MaintenanceDtoSchema>;
 
 /**
+ * Constant SiteSettingsDtoSchema
+ *
+ * @description
+ * Validates the settings of the site in the snapshot locale: the sections of the home page in their
+ * order, the texts that replace those of the site (`null` or absent keeps them; a key this version
+ * does not know is ignored), the technologies of the hero (empty for an automatic choice), the image of
+ * the social cards, the CV with its size in bytes (the French one when there is no English one, `null`
+ * without any and in a snapshot older than it) and the availability, `null` once its last day is past.
+ */
+export const SiteSettingsDtoSchema = z.object({
+  sections: z.array(
+    z.object({
+      key: SiteSectionKeySchema,
+      visible: z.boolean(),
+      title: z.nullable(Text),
+      menu: z.nullable(Text),
+      intro: z.nullable(Text),
+      link: z.nullable(Text),
+    }),
+  ),
+  copy: z.object(siteCopyShape(() => Text)),
+  heroTechs: z.array(TechKeySchema),
+  socialImage: z.nullable(PublicImageSchema),
+  cv: z._default(
+    z.nullable(
+      z.object({
+        url: z.string().check(z.regex(/^\/media\/[0-9a-f-]{36}\.pdf$/)),
+        bytes: z.int().check(z.positive()),
+      }),
+    ),
+    null,
+  ),
+  availability: z.nullable(Text),
+});
+
+/**
+ * Type SiteSettingsDto
+ * @type SiteSettingsDto
+ *
+ * @description
+ * Localized site settings included in the public snapshot.
+ */
+export type SiteSettingsDto = z.infer<typeof SiteSettingsDtoSchema>;
+
+/**
  * Constant ProfileDtoSchema
  *
  * @description
@@ -256,8 +332,8 @@ export type ProfileDto = z.infer<typeof ProfileDtoSchema>;
  * Validates the complete localized public payload, including its non-negative revision and all content
  * sections. The legal documents are required: a site build from a service older than them fails at
  * prerender and keeps the previous release online rather than publishing empty legal pages. The FAQ
- * defaults to no entry and the maintenance state to disabled, so that a snapshot written before them
- * still builds.
+ * defaults to no entry, the maintenance state to disabled and the site settings to none, so that a
+ * snapshot written before them still builds.
  */
 export const ContentSnapshotSchema = z.object({
   locale: ContentLocaleSchema,
@@ -270,6 +346,21 @@ export const ContentSnapshotSchema = z.object({
   faq: z._default(z.array(FaqEntryDtoSchema), []),
   legal: LegalDocumentsSchema,
   maintenance: z._default(MaintenanceDtoSchema, { enabled: false, message: '' }),
+  site: z._default(SiteSettingsDtoSchema, {
+    sections: SITE_SECTION_KEYS.map((key): SiteSettingsDto['sections'][number] => ({
+      key,
+      visible: true,
+      title: null,
+      menu: null,
+      intro: null,
+      link: null,
+    })),
+    copy: {},
+    heroTechs: [],
+    socialImage: null,
+    cv: null,
+    availability: null,
+  }),
 });
 
 /**

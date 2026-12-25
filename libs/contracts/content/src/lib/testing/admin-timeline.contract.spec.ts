@@ -29,7 +29,8 @@ const entry: (typeof list.member)[number] = list.member[0] as (typeof list.membe
 function requestOf(dto: typeof entry): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(dto).filter(
-      ([key]: [string, unknown]): boolean => !['id', 'kind', 'position', 'version'].includes(key),
+      ([key]: [string, unknown]): boolean =>
+        !['id', 'kind', 'position', 'version', 'media'].includes(key),
     ),
   );
 }
@@ -51,6 +52,16 @@ describe('AdminTimelineListSchema', (): void => {
 });
 
 describe('TimelineEntryRequestSchema', (): void => {
+  it('accepts a logo, none and an absent one, and refuses an address', (): void => {
+    const request: Record<string, unknown> = requestOf(entry);
+    expect(TimelineEntryRequestSchema.parse(request).logo).toBe(entry.logo);
+    expect(TimelineEntryRequestSchema.parse({ ...request, logo: null }).logo).toBeNull();
+    expect(TimelineEntryRequestSchema.parse({ ...request, logo: undefined }).logo).toBeUndefined();
+    expect(TimelineEntryRequestSchema.safeParse({ ...request, logo: '/logo.png' }).success).toBe(
+      false,
+    );
+  });
+
   it('accepts the request built from the fixture, trims the texts and allows an English gap', (): void => {
     const parsed: TimelineEntryRequest = TimelineEntryRequestSchema.parse({
       ...requestOf(entry),

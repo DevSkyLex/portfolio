@@ -3,8 +3,11 @@ export { AdminLegalController } from '@internal/content-adapters-in/lib/http/con
 export { AdminProfileController } from '@internal/content-adapters-in/lib/http/controllers/admin-profile/admin-profile.controller';
 export { AdminTimelineController } from '@internal/content-adapters-in/lib/http/controllers/admin-timeline/admin-timeline.controller';
 export { AdminMaintenanceController } from '@internal/content-adapters-in/lib/http/controllers/admin-maintenance/admin-maintenance.controller';
+export { AdminSiteSettingsController } from '@internal/content-adapters-in/lib/http/controllers/admin-site-settings/admin-site-settings.controller';
+export { AdminSkillsController } from '@internal/content-adapters-in/lib/http/controllers/admin-skills/admin-skills.controller';
 export { AdminFaqController } from '@internal/content-adapters-in/lib/http/controllers/admin-faq/admin-faq.controller';
 export { AdminContentController } from '@internal/content-adapters-in/lib/http/controllers/admin-content/admin-content.controller';
+export { AdminDiagramController } from '@internal/content-adapters-in/lib/http/controllers/admin-diagram/admin-diagram.controller';
 export { ContentController } from '@internal/content-adapters-in/lib/http/controllers/content/content.controller';
 export { contentProblemMapper } from '@internal/content-adapters-in/lib/http/mappers/content-problem/content-problem.mapper';
 export { MediaPurgeJobs } from '@internal/content-adapters-in/lib/jobs/media-purge/media-purge.jobs';
@@ -16,8 +19,9 @@ export { ContentMcpTools } from '@internal/content-adapters-in/lib/mcp/content-m
 
 export { AdminPublicationController } from '@internal/content-adapters-in/lib/http/controllers/admin-publication/admin-publication.controller';
 
-/** Largest accepted image, for the downloader the composition wires (D54). */
+/** Largest accepted media of each kind, for the downloader (D54) and the upload the composition wires. */
 export {
+  MEDIA_DOCUMENT_MAX_BYTES,
   MEDIA_MAX_BYTES,
   MEDIA_VIDEO_MAX_BYTES,
 } from '@internal/content-adapters-in/lib/http/interceptors/media-upload/media-upload.interceptor';

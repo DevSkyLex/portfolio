@@ -1,7 +1,11 @@
 import {
   CreateTimelineEntry,
   DeleteTimelineEntry,
+  GetPublishedContent,
+  MediaNotFoundError,
+  type PublishedContent,
   ReorderTimeline,
+  ReviseTimelineEntry,
   type TimelineEntryChangeResult,
   VersionMismatchError,
 } from '@vfortin/content-application';
@@ -16,6 +20,8 @@ import {
   migrateContentDatabase,
   openContentDatabase,
 } from '@internal/content-adapters-out/lib/persistence/database/content-database';
+import { DrizzleContentSnapshotReader } from '@internal/content-adapters-out/lib/persistence/repositories/content/drizzle-content.repositories';
+import { DrizzleMediaRepository } from '@internal/content-adapters-out/lib/persistence/repositories/media/drizzle-media.repository';
 import {
   siteBuildRequests,
   contentRevision,
@@ -146,6 +152,45 @@ describe('Timeline administration (Postgres via PGlite)', (): void => {
     expect(saved?.position).toBe(1);
     expect(saved?.period.end).toEqual({ year: 2025, month: 6 });
     expect(saved?.techs).toEqual(['vue']);
+  });
+
+  it('stores the logo, serves its media in the snapshot and rolls back an unknown one', async (): Promise<void> => {
+    const logo: string = '8c9d0e1f-2a3b-4c5d-8e6f-7a8b9c0d1e2f';
+    await new DrizzleMediaRepository(handle.db).insert({
+      id: logo,
+      kind: 'image',
+      width: 256,
+      height: 256,
+      bytes: 1000,
+      sha256: 'a'.repeat(64),
+      hasSmall: false,
+      createdAt: clock.now(),
+      unlinkedAt: clock.now(),
+    });
+    const created: TimelineEntryChangeResult = await new CreateTimelineEntry(
+      unitOfWork,
+      { next: (): string => 'stage' },
+      clock,
+    ).execute('experience', { ...DRAFT, logo });
+    expect(created.media).toEqual([expect.objectContaining({ id: logo, unlinkedAt: null })]);
+    const content: PublishedContent = await new GetPublishedContent(
+      new DrizzleContentSnapshotReader(handle.db),
+    ).execute();
+    expect(content.timeline.find((e: TimelineEntry): boolean => e.id === 'stage')?.logo).toBe(logo);
+    expect([...content.media.keys()]).toEqual([logo]);
+
+    const revise: ReviseTimelineEntry = new ReviseTimelineEntry(unitOfWork, clock);
+    await expect(
+      revise.execute('experience', 'stage', 1, { ...DRAFT, logo: logo.replace('8', '9') }),
+    ).rejects.toBeInstanceOf(MediaNotFoundError);
+    // PostgreSQL finds the row whatever the case: the entry would name another identifier than the media.
+    await expect(
+      revise.execute('experience', 'stage', 1, { ...DRAFT, logo: logo.toUpperCase() }),
+    ).rejects.toBeInstanceOf(MediaNotFoundError);
+    const entries: DrizzleTimelineEntryRepository = new DrizzleTimelineEntryRepository(handle.db);
+    expect(await entries.get('stage')).toMatchObject({ logo, version: 1 });
+    await revise.execute('experience', 'stage', 1, DRAFT);
+    expect(await entries.get('stage')).toMatchObject({ logo: null, version: 2 });
   });
 
   it('reorders with the list version and leaves the entry versions', async (): Promise<void> => {

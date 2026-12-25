@@ -1,4 +1,7 @@
 import {
+  ArticleDtoSchema,
+  ArticlePreviewDtoSchema,
+  type ContentSnapshot,
   ContentSnapshotQuerySchema,
   ContentSnapshotSchema,
 } from '@internal/content-contracts/lib/content-snapshot.contract';
@@ -71,6 +74,38 @@ describe('ContentSnapshotSchema', (): void => {
     expect(ContentSnapshotSchema.safeParse(on).success).toBe(false);
   });
 
+  it('reads the site settings and ignores a text key it does not know', (): void => {
+    expect(ContentSnapshotSchema.parse(snapshot).site).toEqual(snapshot.site);
+    const newer: unknown = {
+      ...snapshot,
+      site: { ...snapshot.site, copy: { ...snapshot.site.copy, 'hero.later': 'Plus tard' } },
+    };
+    expect(ContentSnapshotSchema.parse(newer).site.copy).toEqual(snapshot.site.copy);
+    const broken: unknown = {
+      ...snapshot,
+      site: { ...snapshot.site, copy: { 'hero.hello': '' } },
+    };
+    expect(ContentSnapshotSchema.safeParse(broken).success).toBe(false);
+  });
+
+  it('accepts a PDF of the media directory as CV, or none', (): void => {
+    const parse = (cv: unknown): boolean =>
+      ContentSnapshotSchema.safeParse({ ...snapshot, site: { ...snapshot.site, cv } }).success;
+    expect(parse(null)).toBe(true);
+    expect(parse({ ...snapshot.site.cv, bytes: 0 })).toBe(false);
+    expect(parse({ ...snapshot.site.cv, url: snapshot.site.socialImage.src })).toBe(false);
+  });
+
+  it('allows an empty category label in a preview only', (): void => {
+    const article: Record<string, unknown> = {
+      ...snapshot.projects[0],
+      taxonomy: { category: { key: 'uncategorized', label: '' }, tags: [] },
+    };
+    expect(ArticlePreviewDtoSchema.safeParse(article).success).toBe(true);
+    expect(ArticleDtoSchema.safeParse(article).success).toBe(false);
+    expect(ArticlePreviewDtoSchema.safeParse({ ...article, title: '' }).success).toBe(false);
+  });
+
   it('rejects an unpublished locale', (): void => {
     expect(ContentSnapshotQuerySchema.safeParse({ locale: 'de' }).success).toBe(false);
   });
@@ -95,6 +130,34 @@ describe('ContentSnapshotSchema backward compatibility', (): void => {
     const older: Partial<typeof snapshot> = structuredClone(snapshot);
     delete older.maintenance;
     expect(ContentSnapshotSchema.parse(older).maintenance).toEqual({ enabled: false, message: '' });
+  });
+
+  it('reads a snapshot written before the site settings as the untouched site', (): void => {
+    const older: Partial<typeof snapshot> = structuredClone(snapshot);
+    delete older.site;
+    const site: ContentSnapshot['site'] = ContentSnapshotSchema.parse(older).site;
+    expect(site.sections.map(({ key }): string => key)).toEqual([
+      'projects',
+      'skills',
+      'about',
+      'journey',
+      'faq',
+      'contact',
+    ]);
+    expect(site.sections.every((section): boolean => section.visible && !section.title)).toBe(true);
+    expect(site).toMatchObject({
+      copy: {},
+      heroTechs: [],
+      socialImage: null,
+      cv: null,
+      availability: null,
+    });
+  });
+
+  it('reads site settings written before the CV as having none', (): void => {
+    const site: Partial<typeof snapshot.site> = structuredClone(snapshot.site);
+    delete site.cv;
+    expect(ContentSnapshotSchema.parse({ ...snapshot, site }).site.cv).toBeNull();
   });
 
   it('requires the legal documents', (): void => {

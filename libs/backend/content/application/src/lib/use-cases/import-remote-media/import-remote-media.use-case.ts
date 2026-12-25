@@ -11,7 +11,7 @@ import type { UploadMedia } from '@internal/content-application/lib/use-cases/up
  *
  * @description
  * Downloads an image from a URL and stores it like an uploaded file (D54): the same re-encoding,
- * deduplication and unlinked state until a project references it (`UploadMedia`, D40).
+ * deduplication and unlinked state until a project or a timeline entry references it (`UploadMedia`, D40).
  */
 export class ImportRemoteMedia {
   // #region Constructor
@@ -41,7 +41,8 @@ export class ImportRemoteMedia {
    *
    * @param {string} url - Absolute `https` URL of the image file.
    * @returns {Promise<MediaRecord>} The stored media; rejects with `MediaUnreachableError` when the
-   * download fails, and with the upload errors (`UnsupportedMediaError`…) for bytes that are no image.
+   * download fails, and with the upload errors (`UnsupportedMediaError`…) for bytes that are no image, a
+   * PDF included.
    */
   public async execute(url: string): Promise<MediaRecord> {
     let bytes: Uint8Array;
@@ -50,7 +51,7 @@ export class ImportRemoteMedia {
     } catch (error: unknown) {
       throw new MediaUnreachableError(error instanceof Error ? error.message : 'unknown failure.');
     }
-    return this.upload.execute(bytes);
+    return this.upload.execute(bytes, ['image', 'video']);
   }
   // #endregion
 }

@@ -6,13 +6,18 @@ import {
   type TimelineKind,
 } from '@vfortin/content-domain';
 import {
+  CoverNotImageError,
+  MediaNotFoundError,
   NotFoundError,
   VersionMismatchError,
 } from '@internal/content-application/lib/errors/application-error';
+import type { MediaRecord } from '@internal/content-application/lib/ports/content/content.ports';
 import {
   FixedClock,
+  InMemoryMediaRepository,
   InMemoryTimeline,
   SequenceIds,
+  mediaRecord,
 } from '@internal/content-application/lib/testing/content.fakes';
 import {
   CreateTimelineEntry,
@@ -55,10 +60,16 @@ const DRAFT: TimelineEntryDraft = {
  * @param {string} id - Identifier.
  * @param {number} position - Position within the kind.
  * @param {TimelineKind} kind - Kind.
+ * @param {string | null} logo - Media identifier of the logo.
  * @returns {TimelineEntry} Entry at version 1.
  */
-function stored(id: string, position: number, kind: TimelineKind = 'experience'): TimelineEntry {
-  return TimelineEntry.create({ id, kind, position }, TimelineEntry.revisionOf(DRAFT));
+function stored(
+  id: string,
+  position: number,
+  kind: TimelineKind = 'experience',
+  logo: string | null = null,
+): TimelineEntry {
+  return TimelineEntry.create({ id, kind, position }, TimelineEntry.revisionOf({ ...DRAFT, logo }));
 }
 
 /**
@@ -79,9 +90,19 @@ const ids = (view: AdminTimelineView): string[] =>
  * @description
  * Creates the in-memory timeline with three experiences and one education entry, and the use cases.
  *
+ * @param {readonly MediaRecord[]} media - Stored media.
+ * @param {readonly TimelineEntry[]} entries - Stored entries.
  * @returns {object} Store and use cases.
  */
-function setup(): {
+function setup(
+  media: readonly MediaRecord[] = [],
+  entries: readonly TimelineEntry[] = [
+    stored('a', 0),
+    stored('b', 1),
+    stored('c', 2),
+    stored('bts', 0, 'education'),
+  ],
+): {
   readonly store: InMemoryTimeline;
   readonly list: ListAdminTimeline;
   readonly get: GetAdminTimelineEntry;
@@ -90,17 +111,12 @@ function setup(): {
   readonly remove: DeleteTimelineEntry;
   readonly reorder: ReorderTimeline;
 } {
-  const store: InMemoryTimeline = new InMemoryTimeline([
-    stored('a', 0),
-    stored('b', 1),
-    stored('c', 2),
-    stored('bts', 0, 'education'),
-  ]);
+  const store: InMemoryTimeline = new InMemoryTimeline(entries, new InMemoryMediaRepository(media));
   const clock: FixedClock = new FixedClock();
   return {
     store,
-    list: new ListAdminTimeline(store.entries, store.lists),
-    get: new GetAdminTimelineEntry(store.entries),
+    list: new ListAdminTimeline(store.entries, store.lists, store.media),
+    get: new GetAdminTimelineEntry(store.entries, store.media),
     create: new CreateTimelineEntry(store, new SequenceIds(), clock),
     revise: new ReviseTimelineEntry(store, clock),
     remove: new DeleteTimelineEntry(store, clock),
@@ -121,7 +137,7 @@ describe('ListAdminTimeline', (): void => {
 describe('GetAdminTimelineEntry', (): void => {
   it('loads an entry of the route kind and hides the other kind', async (): Promise<void> => {
     const { get } = setup();
-    expect((await get.execute('experience', 'b')).position).toBe(1);
+    expect((await get.execute('experience', 'b')).entry.position).toBe(1);
     await expect(get.execute('experience', 'bts')).rejects.toBeInstanceOf(NotFoundError);
     await expect(get.execute('education', 'missing')).rejects.toBeInstanceOf(NotFoundError);
   });
@@ -276,5 +292,98 @@ describe('ReorderTimeline', (): void => {
       .catch((e: unknown): unknown => e);
     expect((error as DomainError).code).toBe('content.timeline-order-invalid');
     expect(store.listVersions.get('experience')).toBe(1);
+  });
+});
+
+describe('Timeline logo', (): void => {
+  const EARLIER: Date = new Date('2026-10-20T00:00:00Z');
+  const mediaIds = (view: { readonly media: readonly MediaRecord[] }): string[] =>
+    view.media.map((record: MediaRecord): string => record.id);
+
+  it('is relinked by a creation and returned with the entry, the list and the order', async (): Promise<void> => {
+    const { create, get, list, reorder, store } = setup([
+      mediaRecord('logo', { unlinkedAt: EARLIER }),
+    ]);
+    const created: TimelineEntryChangeResult = await create.execute('experience', {
+      ...DRAFT,
+      logo: 'logo',
+    });
+    expect(created.entry.logo).toBe('logo');
+    expect(mediaIds(created)).toEqual(['logo']);
+    expect(store.media.rows.get('logo')?.unlinkedAt).toBeNull();
+    expect(mediaIds(await get.execute('experience', created.entry.id))).toEqual(['logo']);
+    expect(mediaIds(await get.execute('experience', 'a'))).toEqual([]);
+    expect(mediaIds(await list.execute('experience'))).toEqual(['logo']);
+    expect(mediaIds(await list.execute('education'))).toEqual([]);
+    expect(
+      mediaIds(await reorder.execute('experience', 2, [created.entry.id, 'a', 'b', 'c'])),
+    ).toEqual(['logo']);
+  });
+
+  it('refuses an unknown media and a video, writing nothing', async (): Promise<void> => {
+    const { create, revise, store } = setup([mediaRecord('video', { kind: 'video' })]);
+    for (const attempt of [
+      (logo: string): Promise<unknown> => create.execute('experience', { ...DRAFT, logo }),
+      (logo: string): Promise<unknown> => revise.execute('experience', 'a', 1, { ...DRAFT, logo }),
+    ]) {
+      const unknown: unknown = await attempt('missing').catch((e: unknown): unknown => e);
+      expect(unknown).toBeInstanceOf(MediaNotFoundError);
+      expect(unknown).toMatchObject({ code: 'content.media-not-found', details: ['missing'] });
+      const video: unknown = await attempt('video').catch((e: unknown): unknown => e);
+      expect(video).toBeInstanceOf(CoverNotImageError);
+      expect(video).toMatchObject({ code: 'content.cover-not-image', details: ['logo'] });
+    }
+    expect(store.rows.size).toBe(4);
+    expect(store.rows.get('a')).toMatchObject({ version: 1, logo: null });
+    expect(store.listVersions.get('experience')).toBe(1);
+    expect(store.requests).toEqual([]);
+  });
+
+  it('starts the grace period of a replaced logo, keeps an unchanged one and drops an absent one', async (): Promise<void> => {
+    const { revise, store } = setup(
+      [mediaRecord('old'), mediaRecord('new', { unlinkedAt: EARLIER })],
+      [stored('a', 0, 'experience', 'old')],
+    );
+    const now: Date = new FixedClock().now();
+    const same: TimelineEntryChangeResult = await revise.execute('experience', 'a', 1, {
+      ...DRAFT,
+      logo: 'old',
+    });
+    expect(mediaIds(same)).toEqual(['old']);
+    expect(store.media.rows.get('old')?.unlinkedAt).toBeNull();
+
+    const replaced: TimelineEntryChangeResult = await revise.execute('experience', 'a', 2, {
+      ...DRAFT,
+      logo: 'new',
+    });
+    expect(mediaIds(replaced)).toEqual(['new']);
+    expect(store.media.rows.get('old')?.unlinkedAt).toEqual(now);
+    expect(store.media.rows.get('new')?.unlinkedAt).toBeNull();
+
+    const removed: TimelineEntryChangeResult = await revise.execute('experience', 'a', 3, DRAFT);
+    expect(mediaIds(removed)).toEqual([]);
+    expect(store.rows.get('a')?.logo).toBeNull();
+    expect(store.media.rows.get('new')?.unlinkedAt).toEqual(now);
+  });
+
+  it('starts the grace period of a deleted entry and returns the media of the others', async (): Promise<void> => {
+    const { remove, store } = setup(
+      [mediaRecord('one'), mediaRecord('two')],
+      [stored('a', 0, 'experience', 'one'), stored('b', 1, 'experience', 'two')],
+    );
+    await expect(remove.execute('experience', 'a', 9)).rejects.toBeInstanceOf(VersionMismatchError);
+    expect(store.media.rows.get('one')?.unlinkedAt).toBeNull();
+    const result: TimelineListChangeResult = await remove.execute('experience', 'a', 1);
+    expect(mediaIds(result)).toEqual(['two']);
+    expect(store.media.rows.get('one')?.unlinkedAt).toEqual(new FixedClock().now());
+    expect(store.media.rows.get('two')?.unlinkedAt).toBeNull();
+  });
+
+  it('reads a logo shared by several entries once', async (): Promise<void> => {
+    const { list } = setup(
+      [mediaRecord('shared')],
+      [stored('a', 0, 'experience', 'shared'), stored('b', 1, 'experience', 'shared')],
+    );
+    expect(mediaIds(await list.execute('experience'))).toEqual(['shared']);
   });
 });

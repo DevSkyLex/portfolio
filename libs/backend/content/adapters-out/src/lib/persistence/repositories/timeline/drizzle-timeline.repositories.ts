@@ -16,6 +16,7 @@ import {
   toTimelineEntry,
   toTimelineRow,
 } from '@internal/content-adapters-out/lib/persistence/mappers/content/content.mappers';
+import { DrizzleMediaRepository } from '@internal/content-adapters-out/lib/persistence/repositories/media/drizzle-media.repository';
 import { DrizzleSiteBuildRequestRepository } from '@internal/content-adapters-out/lib/persistence/repositories/content-admin/drizzle-content-admin.repositories';
 import {
   timelineEntries,
@@ -106,7 +107,7 @@ export class DrizzleTimelineEntryRepository implements TimelineEntryRepository {
    * @returns {Promise<number>} New version.
    */
   public async save(entry: TimelineEntry, expectedVersion: number): Promise<number> {
-    const { title, place, description, startYear, startMonth, endYear, endMonth, techs } =
+    const { title, place, description, startYear, startMonth, endYear, endMonth, techs, logo } =
       toTimelineRow(entry);
     const [row] = await this.db
       .update(timelineEntries)
@@ -119,6 +120,7 @@ export class DrizzleTimelineEntryRepository implements TimelineEntryRepository {
         endYear,
         endMonth,
         techs,
+        logo,
         version: sql`${timelineEntries.version} + 1`,
       })
       .where(and(eq(timelineEntries.id, entry.id), eq(timelineEntries.version, expectedVersion)))
@@ -263,7 +265,7 @@ export class DrizzleTimelineListRepository implements TimelineListRepository {
  * @class DrizzleTimelineUnitOfWork
  *
  * @description
- * Runs timeline entry, list version and content revision writes in one transaction.
+ * Runs timeline entry, list version, media and content revision writes in one transaction.
  */
 export class DrizzleTimelineUnitOfWork implements TimelineUnitOfWork {
   // #region Constructor
@@ -298,6 +300,7 @@ export class DrizzleTimelineUnitOfWork implements TimelineUnitOfWork {
         entries: new DrizzleTimelineEntryRepository(tx),
         lists: new DrizzleTimelineListRepository(tx),
         buildRequests: new DrizzleSiteBuildRequestRepository(tx),
+        media: new DrizzleMediaRepository(tx),
       });
     });
   }

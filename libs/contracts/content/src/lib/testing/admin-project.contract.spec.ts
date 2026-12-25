@@ -1,6 +1,9 @@
 import {
+  AdminArticleListSchema,
   AdminProjectDtoSchema,
   AdminProjectListSchema,
+  ARTICLE_ORDER_LIMIT,
+  ArticleOrderRequestSchema,
   ArticleRevisionRequestSchema,
   type ProjectRevisionRequest,
   ProjectRevisionRequestSchema,
@@ -29,11 +32,35 @@ function revisionOf(dto: typeof project): Record<string, unknown> {
 describe('AdminProjectDtoSchema', (): void => {
   it('accepts the fixture shared by the service and the admin screen', (): void => {
     expect(AdminProjectDtoSchema.parse(project).missing).toEqual(['cover.alt.en']);
-    expect(AdminProjectListSchema.parse({ member: [project], totalItems: 1 }).totalItems).toBe(1);
+    expect(
+      AdminProjectListSchema.parse({ version: 1, member: [project], totalItems: 1 }).totalItems,
+    ).toBe(1);
   });
 
   it('rejects a version that is not an integer', (): void => {
     expect(AdminProjectDtoSchema.safeParse({ ...project, version: 1.5 }).success).toBe(false);
+  });
+});
+
+describe('AdminArticleListSchema', (): void => {
+  it('requires the version a reorder quotes', (): void => {
+    const list = { member: [], totalItems: 0 } as const;
+    expect(AdminArticleListSchema.parse({ ...list, version: 3 }).version).toBe(3);
+    expect(AdminArticleListSchema.safeParse(list).success).toBe(false);
+    expect(AdminArticleListSchema.safeParse({ ...list, version: 0 }).success).toBe(false);
+  });
+});
+
+describe('ArticleOrderRequestSchema', (): void => {
+  it('accepts distinct identifiers up to the limit', (): void => {
+    const ids: string[] = Array.from(
+      { length: ARTICLE_ORDER_LIMIT },
+      (_: unknown, index: number): string => `article-${index}`,
+    );
+    expect(ArticleOrderRequestSchema.parse({ ids }).ids).toEqual(ids);
+    expect(ArticleOrderRequestSchema.safeParse({ ids: [...ids, 'more'] }).success).toBe(false);
+    expect(ArticleOrderRequestSchema.safeParse({ ids: ['a', 'a'] }).success).toBe(false);
+    expect(ArticleOrderRequestSchema.safeParse({ ids: [''] }).success).toBe(false);
   });
 });
 

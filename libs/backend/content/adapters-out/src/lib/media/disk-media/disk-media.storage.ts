@@ -1,4 +1,4 @@
-import type { MediaFiles, MediaStorage } from '@vfortin/content-application';
+import type { MediaFiles, MediaKind, MediaStorage } from '@vfortin/content-application';
 import { chmod, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -9,6 +9,18 @@ import { join } from 'node:path';
  * Shape of a media identifier; any other value would let a caller name a path outside the directory.
  */
 const MEDIA_ID: RegExp = /^[0-9a-f-]{36}$/;
+
+/**
+ * Constant FULL_SUFFIXES
+ *
+ * @description
+ * Suffix of the main file of each kind of media.
+ */
+const FULL_SUFFIXES: Readonly<Record<MediaKind, string>> = {
+  image: '.webp',
+  video: '.mp4',
+  document: '.pdf',
+};
 
 /**
  * Class DiskMediaStorage
@@ -38,11 +50,12 @@ export class DiskMediaStorage implements MediaStorage {
    * @method put
    *
    * @description
-   * Writes `<id>-960.webp` (when present) then `<id>.webp` or `<id>.mp4` (D57), each as a `.tmp` file renamed into
-   * place, so a reader never sees a partial file; on failure, removes whatever was written.
+   * Writes `<id>-960.webp` (when present) then `<id>.webp`, `<id>.mp4` (D57) or `<id>.pdf` (D62), each as
+   * a `.tmp` file renamed into place, so a reader never sees a partial file; on failure, removes whatever
+   * was written.
    *
    * @param {string} id - Media identifier.
-   * @param {MediaFiles} files - WebP bytes of an image, or the MP4 of a video.
+   * @param {MediaFiles} files - WebP bytes of an image, the MP4 of a video or the PDF of a document.
    * @returns {Promise<void>} Completion once both files are in place.
    */
   public async put(id: string, files: MediaFiles): Promise<void> {
@@ -51,7 +64,7 @@ export class DiskMediaStorage implements MediaStorage {
       if (files.small !== null) {
         await this.write(this.path(id, '-960.webp'), files.small);
       }
-      await this.write(this.path(id, files.kind === 'video' ? '.mp4' : '.webp'), files.full);
+      await this.write(this.path(id, FULL_SUFFIXES[files.kind]), files.full);
     } catch (error: unknown) {
       await this.remove(id);
       throw error;
@@ -70,9 +83,9 @@ export class DiskMediaStorage implements MediaStorage {
    */
   public async remove(id: string): Promise<void> {
     await Promise.all(
-      ['.webp', '-960.webp', '.mp4', '.webp.tmp', '-960.webp.tmp', '.mp4.tmp'].map(
-        (suffix: string): Promise<void> => rm(this.path(id, suffix), { force: true }),
-      ),
+      ['-960.webp', ...Object.values(FULL_SUFFIXES)]
+        .flatMap((suffix: string): string[] => [suffix, `${suffix}.tmp`])
+        .map((suffix: string): Promise<void> => rm(this.path(id, suffix), { force: true })),
     );
   }
 

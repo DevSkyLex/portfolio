@@ -1,5 +1,6 @@
 import { DomainError, InvalidValueError } from '@internal/content-domain/lib/errors/domain-error';
 import {
+  type ArticleCodeBlock,
   ArticleDocument,
   type ArticleDocumentProps,
   CODE_LANGUAGES,
@@ -63,6 +64,22 @@ const RICH: ArticleDocumentProps = {
     },
   ],
 };
+
+/**
+ * Function diagram
+ *
+ * @description
+ * Architecture code block whose source is spread over text nodes.
+ */
+function diagram(...texts: readonly string[]): ArticleCodeBlock {
+  return {
+    type: 'codeBlock',
+    attrs: { language: 'architecture' },
+    ...(texts.length === 0
+      ? {}
+      : { content: texts.map((text: string) => ({ type: 'text' as const, text })) }),
+  };
+}
 
 describe('ArticleDocument', (): void => {
   it('lists the figure media once, in order, and those lacking alternative text', (): void => {
@@ -158,6 +175,23 @@ describe('ArticleDocument', (): void => {
         }).toProps().content[0],
       ).toEqual({ type: 'codeBlock', attrs: { language } });
     }
+  });
+
+  it.each<[string, ArticleDocumentProps['content'][number], boolean]>([
+    ['a described diagram', diagram('description: Le site.\n', 'a: A'), false],
+    ['a broken diagram', diagram('description: Le site.\na -> b'), true],
+    ['a diagram without description', diagram('a: A'), true],
+    ['a diagram with a blank description', diagram('description:\na: A'), true],
+    ['an empty diagram', diagram(), true],
+    ['Mermaid source', { ...diagram('a -> b'), attrs: { language: 'mermaid' } }, false],
+    ['a paragraph', { type: 'paragraph' }, false],
+  ])('tells whether %s is incomplete', (_label, block, incomplete): void => {
+    expect(
+      ArticleDocument.of('article.fr', {
+        type: 'doc',
+        content: [block],
+      }).hasIncompleteDiagram(),
+    ).toBe(incomplete);
   });
 
   it('rejects a code block language outside the list, naming the field', (): void => {

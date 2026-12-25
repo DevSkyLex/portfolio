@@ -6,6 +6,7 @@ export {
 } from '@internal/content-adapters-out/lib/persistence/database/content-database';
 export {
   DrizzleContentUnitOfWork,
+  DrizzleArticleListRepository,
   DrizzleArticleRepository,
   DrizzleSiteBuildRequestRepository,
 } from '@internal/content-adapters-out/lib/persistence/repositories/content-admin/drizzle-content-admin.repositories';
@@ -20,6 +21,14 @@ export {
   DrizzleFaqUnitOfWork,
 } from '@internal/content-adapters-out/lib/persistence/repositories/faq/drizzle-faq.repositories';
 export { DrizzleMaintenanceRepository } from '@internal/content-adapters-out/lib/persistence/repositories/maintenance/drizzle-maintenance.repository';
+export {
+  DrizzleSiteSettingsRepository,
+  DrizzleSiteSettingsUnitOfWork,
+} from '@internal/content-adapters-out/lib/persistence/repositories/site-settings/drizzle-site-settings.repositories';
+export {
+  DrizzleSkillGroupRepository,
+  DrizzleSkillsUnitOfWork,
+} from '@internal/content-adapters-out/lib/persistence/repositories/skills/drizzle-skills.repositories';
 export { DrizzleContentSnapshotReader } from '@internal/content-adapters-out/lib/persistence/repositories/content/drizzle-content.repositories';
 export { DrizzleMediaRepository } from '@internal/content-adapters-out/lib/persistence/repositories/media/drizzle-media.repository';
 export { DiskMediaStorage } from '@internal/content-adapters-out/lib/media/disk-media/disk-media.storage';

@@ -150,6 +150,12 @@ describe('toTimelineEntry', (): void => {
     expect(toTimelineEntry({ ...row, endYear: null }).period.isOngoing()).toBe(true);
   });
 
+  it('reads the logo, absent from a batch frozen before it existed', (): void => {
+    expect(toTimelineEntry(row).logo).toBeNull();
+    expect(toTimelineEntry({ ...row, logo: null }).logo).toBeNull();
+    expect(toTimelineEntry({ ...row, logo: 'media' }).logo).toBe('media');
+  });
+
   it('keeps the position and version', (): void => {
     expect(toTimelineEntry(row)).toMatchObject({ position: 2, version: 3 });
   });

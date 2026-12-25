@@ -2,6 +2,7 @@ import { DomainError, InvalidValueError } from '@internal/content-domain/lib/err
 import {
   type Locale,
   LocalizedText,
+  type LocalizedTextProps,
 } from '@internal/content-domain/lib/values/localized-text/localized-text';
 import { Slug } from '@internal/content-domain/lib/values/slug/slug';
 import type { ArticleDocument } from '@internal/content-domain/lib/values/article-document/article-document';
@@ -107,7 +108,8 @@ export interface ArticleCoverImage {
  *
  * @description
  * Cover image shown at the top of the article and on the home cards (D40), with the optional phone
- * capture shown in front of a landscape cover on a tile of the whole column, there and on the home page.
+ * capture shown in front of a landscape cover on a card of the whole column (home page) and in the header
+ * of the article.
  */
 export interface ArticleCover extends ArticleCoverImage {
   // #region Properties
@@ -329,6 +331,22 @@ export type ArticleRevision = Pick<
 };
 
 /**
+ * Constant ARTICLE_TITLE_LIMIT
+ *
+ * @description
+ * Longest title of a publication per language; mirrors the text limit of the contract (D10).
+ */
+export const ARTICLE_TITLE_LIMIT: number = 4000;
+
+/**
+ * Constant COPY_SUFFIX
+ *
+ * @description
+ * Text that ends the title of a copy, per language.
+ */
+const COPY_SUFFIX: Readonly<Record<Locale, string>> = { fr: ' (copie)', en: ' (copy)' };
+
+/**
  * Constant TECH_KEY
  *
  * @description
@@ -397,6 +415,56 @@ export class Article {
       seo: revision.seo,
       status: 'draft',
       version: 1,
+    });
+  }
+
+  /**
+   * Method compare
+   * @static
+   *
+   * @description
+   * Display order: position, then identifier for equal positions.
+   *
+   * @param {Article} a - First publication.
+   * @param {Article} b - Second publication.
+   * @returns {number} Sort order.
+   */
+  public static compare(a: Article, b: Article): number {
+    return a.position - b.position || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  }
+
+  /**
+   * Method reorder
+   * @static
+   *
+   * @description
+   * Applies a new order. `ids` must be a permutation of every publication, projects and articles,
+   * drafts included, so that a client with a stale list cannot drop one.
+   *
+   * @param {readonly Article[]} articles - Every stored publication.
+   * @param {readonly string[]} ids - Every identifier, in the wanted order.
+   * @throws {DomainError} `content.article-order-invalid` when `ids` is not a permutation.
+   * @returns {Article[]} Publications whose position changed.
+   */
+  public static reorder(articles: readonly Article[], ids: readonly string[]): Article[] {
+    const byId: Map<string, Article> = new Map(
+      articles.map((article: Article): [string, Article] => [article.id, article]),
+    );
+    const ordered: Article[] = [...new Set(ids)].flatMap((id: string): Article[] => {
+      const article: Article | undefined = byId.get(id);
+      return article === undefined ? [] : [article];
+    });
+    if (ids.length !== articles.length || ordered.length !== articles.length) {
+      throw new DomainError(
+        'content.article-order-invalid',
+        'The order must list every project and article exactly once.',
+        ['ids'],
+      );
+    }
+    return ordered.filter((article: Article, position: number): boolean => {
+      if (article.position === position) return false;
+      article.moveTo(position);
+      return true;
     });
   }
 
@@ -559,7 +627,8 @@ export class Article {
    * @description
    * Lists, per supplied locale, the paths still to fill in before publication: the short fields
    * (`title.en`…), `article.<locale>` when that document is absent or empty,
-   * `article.<locale>.figures` when one of its figures lacks alternative text and
+   * `article.<locale>.figures` when one of its figures lacks alternative text,
+   * `article.<locale>.diagrams` when one of its architecture diagrams is broken or lacks a description and
    * `cover.alt.<locale>` or `cover.phone.alt.<locale>` when a cover or its phone capture lacks it.
    * The search texts are optional and never listed; the period has no text and is always set (D46).
    *
@@ -600,6 +669,9 @@ export class Article {
       }
       if (document !== undefined && document.figuresMissingAlt().length > 0) {
         missing.push(`article.${locale}.figures`);
+      }
+      if (document?.hasIncompleteDiagram()) {
+        missing.push(`article.${locale}.diagrams`);
       }
       const cover: ArticleCover | null = this.props.cover;
       if (cover !== null && (cover.alt[locale] ?? '').trim() === '') {
@@ -723,6 +795,62 @@ export class Article {
       }
     }
     this.props = next.props;
+  }
+
+  /**
+   * Method copyTitle
+   * @method copyTitle
+   *
+   * @description
+   * Title of a copy: this one followed by « (copie) » and " (copy)", cut so that the whole stays within
+   * `ARTICLE_TITLE_LIMIT`. A missing English title stays missing.
+   *
+   * @returns {LocalizedText} Title of the copy.
+   */
+  public copyTitle(): LocalizedText {
+    const { fr, en }: LocalizedTextProps = this.props.title.toProps();
+    const copied = (title: string, locale: Locale): string =>
+      title
+        .slice(0, ARTICLE_TITLE_LIMIT - COPY_SUFFIX[locale].length)
+        // The cut may fall in the middle of a surrogate pair.
+        .replace(/[\uD800-\uDBFF]$/, '')
+        .trimEnd() + COPY_SUFFIX[locale];
+    return LocalizedText.of(
+      'title',
+      en === undefined ? { fr: copied(fr, 'fr') } : { fr: copied(fr, 'fr'), en: copied(en, 'en') },
+    );
+  }
+
+  /**
+   * Method duplicate
+   * @method duplicate
+   *
+   * @description
+   * Starts a draft of the same collection with the same content, cover, taxonomy, technologies and
+   * search texts, under the title of a copy; it is not featured.
+   *
+   * @param {Pick<ArticleProps, 'id' | 'slug' | 'position'>} identity - Identifier, slug and position of the copy.
+   * @returns {Article} New draft at version 1.
+   */
+  public duplicate(identity: Pick<ArticleProps, 'id' | 'slug' | 'position'>): Article {
+    return Article.create(
+      { ...identity, kind: this.kind },
+      { ...this.props, title: this.copyTitle(), featured: false },
+    );
+  }
+
+  /**
+   * Method moveTo
+   * @method moveTo
+   *
+   * @description
+   * Sets the display position; the version does not change, so an open editor is not invalidated.
+   *
+   * @param {number} position - New position, from 0.
+   * @returns {void} Completes after replacing the position.
+   */
+  public moveTo(position: number): void {
+    this.props = Article.rehydrate({ ...this.props, position }).props;
   }
 
   /**

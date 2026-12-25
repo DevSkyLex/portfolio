@@ -32,7 +32,8 @@ interface UploadedMediaFile {
  * @class AdminMediaController
  *
  * @description
- * Receives the images of the article editor and of the project cover (D40). `@AdminOnly` runs before
+ * Receives the images and videos of the articles (D40, D57) and the CV of the site settings (D62).
+ * `@AdminOnly` runs before
  * the upload interceptor, so an anonymous request is refused before its body is read.
  */
 @Controller('content/admin/media')
@@ -46,7 +47,7 @@ export class AdminMediaController {
    * @description
    * Injects the upload use case.
    *
-   * @param {UploadMedia} uploadMedia - Re-encodes and stores an image.
+   * @param {UploadMedia} uploadMedia - Checks and stores a media.
    */
   public constructor(@Inject(UploadMedia) private readonly uploadMedia: UploadMedia) {}
   // #endregion
@@ -57,7 +58,7 @@ export class AdminMediaController {
    * @method upload
    *
    * @description
-   * Stores the image of the multipart field `file` and returns it (201); the same bytes sent again
+   * Stores the media of the multipart field `file` and returns it (201); the same bytes sent again
    * return the media already stored.
    *
    * @param {UploadedMediaFile | undefined} file - File read by the upload interceptor.

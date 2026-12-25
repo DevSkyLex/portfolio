@@ -1,6 +1,39 @@
 import type { TimelineEntry, TimelineKind } from '@vfortin/content-domain';
 import { NotFoundError } from '@internal/content-application/lib/errors/application-error';
-import type { TimelineEntryRepository } from '@internal/content-application/lib/ports/content/content.ports';
+import type {
+  MediaRecord,
+  MediaRepository,
+  TimelineEntryRepository,
+} from '@internal/content-application/lib/ports/content/content.ports';
+
+/**
+ * Interface AdminTimelineEntryView
+ * @interface AdminTimelineEntryView
+ *
+ * @description
+ * Entry read by the administrator with the stored media of its logo.
+ */
+export interface AdminTimelineEntryView {
+  // #region Properties
+  /**
+   * Property entry
+   * @readonly
+   *
+   * @description
+   * Timeline entry aggregate.
+   */
+  readonly entry: TimelineEntry;
+
+  /**
+   * Property media
+   * @readonly
+   *
+   * @description
+   * Stored media of the logo: none or one.
+   */
+  readonly media: readonly MediaRecord[];
+  // #endregion
+}
 
 /**
  * Function findTimelineEntry
@@ -32,7 +65,7 @@ export async function findTimelineEntry(
  * @class GetAdminTimelineEntry
  *
  * @description
- * Loads one timeline entry for the administration editor.
+ * Loads one timeline entry and its media for the administration editor.
  */
 export class GetAdminTimelineEntry {
   // #region Constructor
@@ -41,11 +74,15 @@ export class GetAdminTimelineEntry {
    * @constructor
    *
    * @description
-   * Receives the entry repository.
+   * Receives the entry and media repositories.
    *
    * @param {TimelineEntryRepository} entries - Timeline entries.
+   * @param {MediaRepository} media - Media rows.
    */
-  public constructor(private readonly entries: TimelineEntryRepository) {}
+  public constructor(
+    private readonly entries: TimelineEntryRepository,
+    private readonly media: MediaRepository,
+  ) {}
   // #endregion
 
   // #region Methods
@@ -58,10 +95,11 @@ export class GetAdminTimelineEntry {
    *
    * @param {TimelineKind} kind - Kind named by the route.
    * @param {string} id - Entry identifier.
-   * @returns {Promise<TimelineEntry>} Entry.
+   * @returns {Promise<AdminTimelineEntryView>} Entry and its media.
    */
-  public execute(kind: TimelineKind, id: string): Promise<TimelineEntry> {
-    return findTimelineEntry(this.entries, kind, id);
+  public async execute(kind: TimelineKind, id: string): Promise<AdminTimelineEntryView> {
+    const entry: TimelineEntry = await findTimelineEntry(this.entries, kind, id);
+    return { entry, media: await this.media.existing(entry.mediaIds()) };
   }
   // #endregion
 }

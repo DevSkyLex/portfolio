@@ -60,6 +60,7 @@ const SAMPLES: Readonly<Record<CodeLanguage, string>> = {
   dockerfile: 'FROM node:24\nRUN npm ci',
   nginx: 'server { listen 80; }',
   mermaid: 'flowchart LR\n  A --> B',
+  architecture: 'a: A\nb: B\na -> b',
 };
 
 /**
@@ -157,18 +158,19 @@ describe('toCodeTokens', (): void => {
     expect(toCodeTokens('', 'bash')).toBeUndefined();
   });
 
-  it.each(CODE_LANGUAGES.filter((language: CodeLanguage): boolean => language !== 'mermaid'))(
-    'highlights %s into runs spelling the code',
-    (language: CodeLanguage): void => {
-      const tokens: CodeTokenDto[] | undefined = toCodeTokens(SAMPLES[language], language);
-      expect(spell(tokens)).toBe(SAMPLES[language]);
-      expect(tokens?.some((token: CodeTokenDto): boolean => token.kind !== null)).toBe(true);
-      for (const [index, token] of (tokens ?? []).entries()) {
-        expect(token.text).not.toBe('');
-        expect(token.kind).not.toBe(tokens?.[index + 1]?.kind);
-      }
-    },
-  );
+  it.each(
+    CODE_LANGUAGES.filter(
+      (language: CodeLanguage): boolean => CODE_BLOCK_LANGUAGES[language] !== null,
+    ),
+  )('highlights %s into runs spelling the code', (language: CodeLanguage): void => {
+    const tokens: CodeTokenDto[] | undefined = toCodeTokens(SAMPLES[language], language);
+    expect(spell(tokens)).toBe(SAMPLES[language]);
+    expect(tokens?.some((token: CodeTokenDto): boolean => token.kind !== null)).toBe(true);
+    for (const [index, token] of (tokens ?? []).entries()) {
+      expect(token.text).not.toBe('');
+      expect(token.kind).not.toBe(tokens?.[index + 1]?.kind);
+    }
+  });
 
   it('lists the same languages as the content contracts', (): void => {
     expect([...CODE_LANGUAGES].sort()).toEqual(Object.keys(CODE_BLOCK_LANGUAGES).sort());
@@ -176,17 +178,20 @@ describe('toCodeTokens', (): void => {
 });
 
 describe('toPublicCodeBlock', (): void => {
-  it('publishes Mermaid source without highlight tokens', (): void => {
-    const block: ArticleCodeBlock = {
-      type: 'codeBlock',
-      attrs: { language: 'mermaid' },
-      content: [{ type: 'text', text: SAMPLES.mermaid }],
-    };
-    expect(toPublicCodeBlock(block)).toEqual(block);
-    expect(PublicArticleDocumentSchema.safeParse({ type: 'doc', content: [block] }).success).toBe(
-      true,
-    );
-  });
+  it.each(['mermaid', 'architecture'] as const)(
+    'publishes %s source without highlight tokens',
+    (language: 'mermaid' | 'architecture'): void => {
+      const block: ArticleCodeBlock = {
+        type: 'codeBlock',
+        attrs: { language },
+        content: [{ type: 'text', text: SAMPLES[language] }],
+      };
+      expect(toPublicCodeBlock(block)).toEqual(block);
+      expect(PublicArticleDocumentSchema.safeParse({ type: 'doc', content: [block] }).success).toBe(
+        true,
+      );
+    },
+  );
 
   it('publishes the language, the text and the runs of a highlighted block', (): void => {
     const block: PublicCodeBlockDto = toPublicCodeBlock({

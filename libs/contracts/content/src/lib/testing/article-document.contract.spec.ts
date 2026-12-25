@@ -119,10 +119,10 @@ describe('EditableArticleDocumentSchema', (): void => {
     });
   });
 
-  it('names highlight.js grammars and keeps Mermaid source unhighlighted', (): void => {
+  it('names highlight.js grammars and keeps the diagram sources unhighlighted', (): void => {
     expect(CODE_BLOCK_LANGUAGES.html).toBe('xml');
-    const { mermaid, ...highlighted } = CODE_BLOCK_LANGUAGES;
-    expect(mermaid).toBeNull();
+    const { mermaid, architecture, ...highlighted } = CODE_BLOCK_LANGUAGES;
+    expect([mermaid, architecture]).toEqual([null, null]);
     for (const grammar of Object.values(highlighted)) {
       expect(grammar).toMatch(/^[a-z]+$/);
     }

@@ -6,7 +6,10 @@ import {
   UnsupportedMediaError,
 } from '@internal/content-application/lib/errors/application-error';
 import { ImportRemoteMedia } from '@internal/content-application/lib/use-cases/import-remote-media/import-remote-media.use-case';
-import type { MediaRecord } from '@internal/content-application/lib/ports/content/content.ports';
+import type {
+  MediaRecord,
+  MediaUploadLimits,
+} from '@internal/content-application/lib/ports/content/content.ports';
 import {
   MEDIA_GRACE_MS,
   PurgeMedia,
@@ -60,7 +63,7 @@ interface MediaHarness {
  */
 function setup(
   initial: readonly MediaRecord[] = [],
-  limits: { imageBytes: number; videoBytes: number } = { imageBytes: 1000, videoBytes: 2000 },
+  limits: MediaUploadLimits = { imageBytes: 1000, videoBytes: 2000, documentBytes: 500 },
 ): MediaHarness {
   const media: InMemoryMediaRepository = new InMemoryMediaRepository(initial);
   const storage: InMemoryMediaStorage = new InMemoryMediaStorage();
@@ -166,11 +169,49 @@ describe('UploadMedia', (): void => {
   });
 
   it('holds images and videos to their own size limit', async (): Promise<void> => {
-    const { upload, storage } = setup([], { imageBytes: 8, videoBytes: 12 });
+    const { upload, storage } = setup([], {
+      imageBytes: 8,
+      videoBytes: 12,
+      documentBytes: 10,
+    });
     await expect(upload.execute(bytes('IMG too long'))).rejects.toBeInstanceOf(MediaTooLargeError);
     await expect(upload.execute(bytes('VID longer clip'))).rejects.toThrow('The video exceeds');
     await expect(upload.execute(bytes('VID short'))).resolves.toMatchObject({ kind: 'video' });
-    expect(storage.files.size).toBe(1);
+    await expect(upload.execute(bytes('%PDF-1.7 long'))).rejects.toThrow('The document exceeds');
+    await expect(upload.execute(bytes('%PDF-1.7'))).resolves.toMatchObject({ kind: 'document' });
+    expect(storage.files.size).toBe(2);
+  });
+
+  it('stores a PDF as sent, recognised by its first bytes only', async (): Promise<void> => {
+    const { upload, processor, storage, media } = setup();
+    const sent: Uint8Array = bytes('%PDF-1.7 demonstration');
+    const record: MediaRecord = await upload.execute(sent);
+    expect(record).toMatchObject({
+      kind: 'document',
+      width: 0,
+      height: 0,
+      bytes: sent.byteLength,
+      hasSmall: false,
+    });
+    expect(processor.calls).toBe(0);
+    expect(storage.files.get(record.id)).toEqual({ kind: 'document', full: sent, small: null });
+    expect(media.rows.get(record.id)?.kind).toBe('document');
+    await expect(upload.execute(bytes('<b>%PDF-1.7'))).rejects.toBeInstanceOf(
+      UnsupportedMediaError,
+    );
+  });
+
+  it('refuses a kind its caller does not accept, even already stored', async (): Promise<void> => {
+    const { upload, media } = setup();
+    const sent: Uint8Array = bytes('%PDF-1.7');
+    await expect(upload.execute(sent, ['image', 'video'])).rejects.toBeInstanceOf(
+      UnsupportedMediaError,
+    );
+    expect(media.rows.size).toBe(0);
+    await upload.execute(sent);
+    await expect(upload.execute(sent, ['image', 'video'])).rejects.toBeInstanceOf(
+      UnsupportedMediaError,
+    );
   });
 
   it('refuses an MP4 without a readable video track', async (): Promise<void> => {
@@ -217,13 +258,15 @@ describe('ImportRemoteMedia', (): void => {
     expect(error).toBeInstanceOf(MediaUnreachableError);
     expect((error as MediaUnreachableError).code).toBe('content.media-unreachable');
     expect((error as MediaUnreachableError).message).toContain('Refused response (404).');
-    const page: ImportRemoteMedia = new ImportRemoteMedia(
-      { fetch: async (): Promise<Uint8Array> => bytes('<html>') },
-      upload,
-    );
-    await expect(page.execute('https://images.example/page')).rejects.toBeInstanceOf(
-      UnsupportedMediaError,
-    );
+    for (const content of ['<html>', '%PDF-1.7']) {
+      const page: ImportRemoteMedia = new ImportRemoteMedia(
+        { fetch: async (): Promise<Uint8Array> => bytes(content) },
+        upload,
+      );
+      await expect(page.execute('https://images.example/page')).rejects.toBeInstanceOf(
+        UnsupportedMediaError,
+      );
+    }
     expect(media.rows.size).toBe(0);
   });
 });
@@ -267,11 +310,16 @@ describe('assertImageCover', (): void => {
       ...mediaRecord('00000000-0000-4000-8000-0000000000a2'),
       kind: 'video',
     };
+    const document: MediaRecord = {
+      ...mediaRecord('00000000-0000-4000-8000-0000000000a3'),
+      kind: 'document',
+    };
     const check = (cover: readonly [string, string][]): void =>
-      assertImageCover(new Map(cover), [image, video]);
+      assertImageCover(new Map(cover), [image, video, document]);
     expect((): void => check([['cover', image.id]])).not.toThrow();
     expect((): void => check([])).not.toThrow();
     expect((): void => check([['cover', video.id]])).toThrow(CoverNotImageError);
+    expect((): void => check([['logo', document.id]])).toThrow(CoverNotImageError);
     expect((): void =>
       check([
         ['cover', image.id],

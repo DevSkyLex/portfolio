@@ -1,5 +1,30 @@
-import type { MediaRecord } from '@vfortin/content-application';
+import type { MediaKind, MediaRecord } from '@vfortin/content-application';
 import type { MediaDto, PublicFigureDto, PublicImageDto } from '@vfortin/content-contracts';
+
+/**
+ * Constant EXTENSIONS
+ *
+ * @description
+ * Extension of the main file of each kind of media.
+ */
+const EXTENSIONS: Readonly<Record<MediaKind, string>> = {
+  image: 'webp',
+  video: 'mp4',
+  document: 'pdf',
+};
+
+/**
+ * Function fileSrc
+ *
+ * @description
+ * Public URL of the main file of a media: the full WebP, the MP4 (D57) or the PDF (D62).
+ *
+ * @param {MediaRecord} record - Media row.
+ * @returns {string} Root-relative URL.
+ */
+export function fileSrc(record: MediaRecord): string {
+  return `/media/${record.id}.${EXTENSIONS[record.kind]}`;
+}
 
 /**
  * Function mediaSrc
@@ -28,9 +53,10 @@ export function toMediaDto(record: MediaRecord): MediaDto {
   return {
     id: record.id,
     kind: record.kind,
-    src: record.kind === 'video' ? videoSrc(record.id) : mediaSrc(record.id),
+    src: fileSrc(record),
     width: record.width,
     height: record.height,
+    bytes: record.bytes,
   };
 }
 
@@ -53,19 +79,6 @@ export function toPublicImage(record: MediaRecord): PublicImageDto {
 }
 
 /**
- * Function videoSrc
- *
- * @description
- * Builds the public URL of the MP4 of a video (D57).
- *
- * @param {string} id - Media identifier.
- * @returns {string} Public URL.
- */
-function videoSrc(id: string): string {
-  return `/media/${id}.mp4`;
-}
-
-/**
  * Function toPublicFigure
  *
  * @description
@@ -80,7 +93,7 @@ export function toPublicFigure(record: MediaRecord, alt: string, caption: string
   return record.kind === 'video'
     ? {
         kind: 'video',
-        src: videoSrc(record.id),
+        src: fileSrc(record),
         small: null,
         width: record.width,
         height: record.height,

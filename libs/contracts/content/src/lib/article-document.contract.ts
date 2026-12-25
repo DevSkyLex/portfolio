@@ -1,4 +1,5 @@
 import { z } from 'zod/mini';
+import { ArchitectureBlockSchema } from '@internal/content-contracts/lib/architecture-diagram.contract';
 
 /**
  * Constant ARTICLE_DOCUMENT_LIMITS
@@ -193,7 +194,8 @@ const BlockquoteSchema = z.object({
  * @description
  * Closed list of the languages a code block may declare in `codeBlock.attrs.language`, each with the
  * name of its highlight.js grammar (D40 code block revision). HTML uses XML. Mermaid keeps its
- * source without highlighting so the article can render it as a diagram.
+ * source without highlighting so the article can render it as a diagram; an architecture diagram is
+ * published laid out (`ArchitectureBlockSchema`).
  */
 export const CODE_BLOCK_LANGUAGES = {
   typescript: 'typescript',
@@ -216,6 +218,7 @@ export const CODE_BLOCK_LANGUAGES = {
   dockerfile: 'dockerfile',
   nginx: 'nginx',
   mermaid: null,
+  architecture: null,
 } as const;
 
 /**
@@ -531,7 +534,8 @@ export const PublicFigureSchema = z.object({
  * Constant PublicArticleDocumentSchema
  *
  * @description
- * Article of one published project in the snapshot locale, figures resolved to images.
+ * Article of one published project in the snapshot locale, figures resolved to images and architecture
+ * diagrams laid out.
  */
 export const PublicArticleDocumentSchema = z
   .object({
@@ -545,6 +549,7 @@ export const PublicArticleDocumentSchema = z
           BlockquoteSchema,
           PublicCodeBlockSchema,
           HorizontalRuleSchema,
+          ArchitectureBlockSchema,
           z.object({ type: z.literal('figure'), attrs: PublicFigureSchema }),
         ]),
       )

@@ -7,8 +7,11 @@ import { READINESS_CHECKS, type ReadinessCheck } from '@vfortin/backend-observab
 import { databaseReadinessCheck } from '@vfortin/backend-persistence';
 import {
   AdminContentController,
+  AdminDiagramController,
   AdminFaqController,
   AdminMaintenanceController,
+  AdminSiteSettingsController,
+  AdminSkillsController,
   AdminPublicationController,
   AdminLegalController,
   AdminMediaController,
@@ -19,6 +22,7 @@ import {
   ContentMcpController,
   ContentMcpTools,
   MEDIA_MAX_BYTES,
+  MEDIA_DOCUMENT_MAX_BYTES,
   MEDIA_VIDEO_MAX_BYTES,
   MediaPurgeJobs,
   SeoDashboardJobs,
@@ -34,9 +38,14 @@ import {
   DrizzleFaqListRepository,
   DrizzleFaqUnitOfWork,
   DrizzleMaintenanceRepository,
+  DrizzleSiteSettingsRepository,
+  DrizzleSiteSettingsUnitOfWork,
+  DrizzleSkillGroupRepository,
+  DrizzleSkillsUnitOfWork,
   DrizzleLegalDocumentRepository,
   DrizzleMediaRepository,
   DrizzleProfileRepository,
+  DrizzleArticleListRepository,
   DrizzleArticleRepository,
   DrizzleSeoReportStore,
   DrizzleSiteTextsUnitOfWork,
@@ -63,6 +72,8 @@ import {
   DeleteTimelineEntry,
   GetAdminFaqEntry,
   GetAdminMaintenance,
+  GetAdminSiteSettings,
+  GetAdminSkills,
   GetAdminLegalDocument,
   GetAdminProfile,
   GetAdminArticle,
@@ -79,10 +90,15 @@ import {
   PublishArticle,
   PurgeMedia,
   RefreshSeoDashboard,
+  DeleteArticle,
+  DuplicateArticle,
+  ReorderArticles,
   ReorderFaq,
   ReorderTimeline,
   ReviseFaqEntry,
   ReviseMaintenance,
+  ReviseSiteSettings,
+  ReviseSkills,
   ReviseLegalDocument,
   ReviseProfile,
   ReviseArticle,
@@ -420,10 +436,13 @@ export class ContentModule implements OnApplicationShutdown {
         ...(options.mcp ? [ContentMcpController] : []),
         ContentController,
         AdminContentController,
+        AdminDiagramController,
         AdminPublicationController,
         AdminTimelineController,
         AdminFaqController,
         AdminMaintenanceController,
+        AdminSiteSettingsController,
+        AdminSkillsController,
         AdminProfileController,
         AdminLegalController,
         AdminMediaController,
@@ -470,6 +489,7 @@ export class ContentModule implements OnApplicationShutdown {
           useFactory: (database: ContentDatabaseHandle): ListAdminArticles =>
             new ListAdminArticles(
               new DrizzleArticleRepository(database.db),
+              new DrizzleArticleListRepository(database.db),
               new DrizzleMediaRepository(database.db),
             ),
         },
@@ -507,19 +527,41 @@ export class ContentModule implements OnApplicationShutdown {
             new UnpublishArticle(unitOfWork(database), clock),
         },
         {
+          provide: ReorderArticles,
+          inject: [CONTENT_DATABASE, CLOCK],
+          useFactory: (database: ContentDatabaseHandle, clock: Clock): ReorderArticles =>
+            new ReorderArticles(unitOfWork(database), clock),
+        },
+        {
+          provide: DuplicateArticle,
+          inject: [CONTENT_DATABASE],
+          useFactory: (database: ContentDatabaseHandle): DuplicateArticle =>
+            new DuplicateArticle(unitOfWork(database), new RandomIdGenerator()),
+        },
+        {
+          provide: DeleteArticle,
+          inject: [CONTENT_DATABASE, CLOCK],
+          useFactory: (database: ContentDatabaseHandle, clock: Clock): DeleteArticle =>
+            new DeleteArticle(unitOfWork(database), clock),
+        },
+        {
           provide: ListAdminTimeline,
           inject: [CONTENT_DATABASE],
           useFactory: (database: ContentDatabaseHandle): ListAdminTimeline =>
             new ListAdminTimeline(
               new DrizzleTimelineEntryRepository(database.db),
               new DrizzleTimelineListRepository(database.db),
+              new DrizzleMediaRepository(database.db),
             ),
         },
         {
           provide: GetAdminTimelineEntry,
           inject: [CONTENT_DATABASE],
           useFactory: (database: ContentDatabaseHandle): GetAdminTimelineEntry =>
-            new GetAdminTimelineEntry(new DrizzleTimelineEntryRepository(database.db)),
+            new GetAdminTimelineEntry(
+              new DrizzleTimelineEntryRepository(database.db),
+              new DrizzleMediaRepository(database.db),
+            ),
         },
         {
           provide: CreateTimelineEntry,
@@ -560,6 +602,37 @@ export class ContentModule implements OnApplicationShutdown {
           inject: [CONTENT_DATABASE],
           useFactory: (database: ContentDatabaseHandle): ReviseMaintenance =>
             new ReviseMaintenance(new DrizzleMaintenanceRepository(database.db)),
+        },
+        {
+          provide: GetAdminSiteSettings,
+          inject: [CONTENT_DATABASE],
+          useFactory: (database: ContentDatabaseHandle): GetAdminSiteSettings =>
+            new GetAdminSiteSettings(
+              new DrizzleSiteSettingsRepository(database.db),
+              new DrizzleMediaRepository(database.db),
+            ),
+        },
+        {
+          provide: ReviseSiteSettings,
+          inject: [CONTENT_DATABASE, CLOCK],
+          useFactory: (database: ContentDatabaseHandle, clock: Clock): ReviseSiteSettings =>
+            new ReviseSiteSettings(new DrizzleSiteSettingsUnitOfWork(database.db), clock),
+        },
+        {
+          provide: GetAdminSkills,
+          inject: [CONTENT_DATABASE],
+          useFactory: (database: ContentDatabaseHandle): GetAdminSkills =>
+            new GetAdminSkills(new DrizzleSkillGroupRepository(database.db)),
+        },
+        {
+          provide: ReviseSkills,
+          inject: [CONTENT_DATABASE, CLOCK],
+          useFactory: (database: ContentDatabaseHandle, clock: Clock): ReviseSkills =>
+            new ReviseSkills(
+              new DrizzleSkillsUnitOfWork(database.db),
+              clock,
+              new RandomIdGenerator(),
+            ),
         },
         {
           provide: ListAdminFaq,
@@ -643,7 +716,11 @@ export class ContentModule implements OnApplicationShutdown {
               new RandomIdGenerator(),
               clock,
               new Mp4VideoProbe(),
-              { imageBytes: MEDIA_MAX_BYTES, videoBytes: MEDIA_VIDEO_MAX_BYTES },
+              {
+                imageBytes: MEDIA_MAX_BYTES,
+                videoBytes: MEDIA_VIDEO_MAX_BYTES,
+                documentBytes: MEDIA_DOCUMENT_MAX_BYTES,
+              },
             ),
         },
         {

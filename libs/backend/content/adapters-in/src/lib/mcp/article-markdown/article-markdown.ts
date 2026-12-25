@@ -1,6 +1,40 @@
 import markdownIt, { type MarkdownIt, type Token } from 'markdown-it';
 
 /**
+ * Constant ARCHITECTURE_GUIDE
+ *
+ * @description
+ * Language of the `architecture` code blocks (D40 architecture revision) as the AI reads it. Its
+ * example keeps its lines, since a statement ends with its line; the spec parses it.
+ *
+ * @type {string}
+ */
+const ARCHITECTURE_GUIDE: string = [
+  'a strict subset of D2, one statement per line, anything else is refused. "name: Label {icon: …; note: …; shape: …}"',
+  'declares a node (shape card, store or person); "name: Label {" opens a group, closed by "}" on its own line, which may',
+  'hold an "icon: …" line, nodes, links and groups (3 levels). Links join declared names by path: a -> b, a <- b, a <-> b,',
+  'a -- b, then ": label" and {style: dashed} if needed. Names are letters, digits, _ and -; quote a text holding one of',
+  '" { } ; \\ or " #". Icons are technology keys (nginx, postgresql, angular…) or browser, user, server, database, queue,',
+  'storage, cloud, mail, phone, lock, code, globe, box. At most 40 nodes, 60 links, 40 characters per label or note, 30 per',
+  'link label. direction is right or down. The description (300 characters, in the language of the article) is the text',
+  'alternative: a broken diagram or one without it can be saved in a draft but not published. Example:',
+  `\n\`\`\`architecture
+direction: right
+description: The browser reaches the services through Nginx.
+visitor: Browser {icon: browser; shape: person}
+vps: VPS {
+  icon: server
+  nginx: Nginx {icon: nginx; note: CSP, cache}
+  api: Content {icon: nestjs; note: NestJS}
+  db: PostgreSQL {icon: postgresql; shape: store}
+}
+visitor -> vps.nginx: HTTPS
+vps.nginx -> vps.api: /api
+vps.api <-> vps.db: SQL {style: dashed}
+\`\`\`\n`,
+].join(' ');
+
+/**
  * Constant ARTICLE_MARKDOWN_GUIDE
  *
  * @description
@@ -16,7 +50,9 @@ export const ARTICLE_MARKDOWN_GUIDE: string = [
   'under the item text; blockquote "> " holding paragraphs and lists; fenced code block ```language',
   '(typescript, javascript, html, xml, css, scss, json, bash, python, php, sql, yaml, markdown, java, csharp,',
   'go, rust, dockerfile, nginx, or none); horizontal rule "---";',
-  'For a diagram in a project article, use a fenced code block with language mermaid and include accDescr.',
+  'For a flowchart, sequence or other diagram in an article, use a fenced code block with language mermaid',
+  'and include accDescr. For an infrastructure or architecture diagram, use language architecture:',
+  ARCHITECTURE_GUIDE,
   'figure: a paragraph holding only ![alt text](media:<media id> "caption"), the id from upload_media or the',
   'media of the project (caption optional, alt text describes the image). Inline: **bold**, *italic*,',
   '`code` (never combined with bold, italic or a link), [text](https://… or mailto:…), hard line break',

@@ -5,10 +5,13 @@ import type { Server } from 'node:http';
 import { AdminAuthModule } from '@vfortin/backend-auth';
 import { PROBLEM_MAPPER, ProblemDetailsFilter } from '@vfortin/backend-http';
 import {
+  CoverNotImageError,
   CreateTimelineEntry,
   DeleteTimelineEntry,
   GetAdminTimelineEntry,
   ListAdminTimeline,
+  MediaNotFoundError,
+  type MediaRecord,
   NotFoundError,
   ReorderTimeline,
   ReviseTimelineEntry,
@@ -54,6 +57,24 @@ const BODY: TimelineEntryRequest = {
 };
 
 /**
+ * Constant LOGO
+ *
+ * @description
+ * Stored media used as a logo.
+ */
+const LOGO: MediaRecord = {
+  id: '0b9f5c1e-6d2a-4c3b-9e8f-1a2b3c4d5e6f',
+  kind: 'image',
+  width: 256,
+  height: 256,
+  bytes: 1000,
+  sha256: 'a'.repeat(64),
+  hasSmall: false,
+  createdAt: new Date('2026-11-02T10:00:00Z'),
+  unlinkedAt: null,
+};
+
+/**
  * Function entry
  *
  * @description
@@ -63,6 +84,7 @@ const BODY: TimelineEntryRequest = {
  * @param {number} position - Position.
  * @param {number} version - Version.
  * @param {TimelineKind} kind - Kind.
+ * @param {string | null} logo - Media identifier of the logo.
  * @returns {TimelineEntry} Entry.
  */
 function entry(
@@ -70,9 +92,10 @@ function entry(
   position: number,
   version: number = 1,
   kind: TimelineKind = 'experience',
+  logo: string | null = null,
 ): TimelineEntry {
   return TimelineEntry.rehydrate({
-    ...TimelineEntry.revisionOf(BODY as TimelineEntryDraft),
+    ...TimelineEntry.revisionOf({ ...(BODY as TimelineEntryDraft), logo }),
     id,
     kind,
     position,
@@ -162,7 +185,8 @@ describe('AdminTimelineController', (): void => {
     useCases.list.execute.mockResolvedValue({
       kind: 'experience',
       version: 4,
-      entries: [entry('oaas', 0, 2), entry('open-reading-collective', 1)],
+      entries: [entry('oaas', 0, 2, 'experience', LOGO.id), entry('open-reading-collective', 1)],
+      media: [LOGO],
     });
     const response: request.Response = await admin(
       server().get('/content/admin/timeline/experience/entries'),
@@ -175,8 +199,24 @@ describe('AdminTimelineController', (): void => {
       version: 4,
       totalItems: 2,
       member: [
-        { id: 'oaas', position: 0, version: 2, end: null },
-        { id: 'open-reading-collective' },
+        {
+          id: 'oaas',
+          position: 0,
+          version: 2,
+          end: null,
+          logo: LOGO.id,
+          media: [
+            {
+              id: LOGO.id,
+              kind: 'image',
+              src: `/media/${LOGO.id}.webp`,
+              width: 256,
+              height: 256,
+              bytes: LOGO.bytes,
+            },
+          ],
+        },
+        { id: 'open-reading-collective', logo: null, media: [] },
       ],
     });
     expect(useCases.list.execute).toHaveBeenCalledWith('experience');
@@ -192,7 +232,10 @@ describe('AdminTimelineController', (): void => {
   });
 
   it('serves an entry with its version as ETag, and 404 for a missing one', async (): Promise<void> => {
-    useCases.get.execute.mockResolvedValueOnce(entry('bts', 0, 3, 'education'));
+    useCases.get.execute.mockResolvedValueOnce({
+      entry: entry('bts', 0, 3, 'education'),
+      media: [],
+    });
     const found: request.Response = await admin(
       server().get('/content/admin/timeline/education/entries/bts'),
     );
@@ -218,18 +261,53 @@ describe('AdminTimelineController', (): void => {
   });
 
   it('creates an entry with 201 and its ETag, passing the trimmed draft', async (): Promise<void> => {
-    useCases.create.execute.mockResolvedValue({ entry: entry('new', 3), version: 1, revision: 7 });
+    useCases.create.execute.mockResolvedValue({
+      entry: entry('new', 3, 1, 'experience', LOGO.id),
+      media: [LOGO],
+      version: 1,
+      revision: 7,
+    });
     const response: request.Response = await admin(
       server()
         .post('/content/admin/timeline/experience/entries')
-        .send({ ...BODY, title: { fr: '  Développeur ', en: ' Developer' } }),
+        .send({ ...BODY, title: { fr: '  Développeur ', en: ' Developer' }, logo: LOGO.id }),
     );
     expect(response.status).toBe(201);
     expect(response.headers['etag']).toBe('"1"');
-    expect(response.body).toMatchObject({ id: 'new', position: 3, version: 1 });
+    expect(AdminTimelineEntryDtoSchema.parse(response.body)).toMatchObject({
+      id: 'new',
+      position: 3,
+      version: 1,
+      logo: LOGO.id,
+      media: [{ id: LOGO.id }],
+    });
     const [kind, draft] = useCases.create.execute.mock.calls[0] ?? [];
     expect(kind).toBe('experience');
     expect(draft?.title).toEqual({ fr: 'Développeur', en: 'Developer' });
+    expect(draft?.logo).toBe(LOGO.id);
+  });
+
+  it('refuses a logo that is no identifier (400), unknown or a video (422)', async (): Promise<void> => {
+    const post = (logo: string): request.Test =>
+      admin(
+        server()
+          .post('/content/admin/timeline/experience/entries')
+          .send({ ...BODY, logo }),
+      );
+    const address: request.Response = await post('/media/logo.webp');
+    expect(address.status).toBe(400);
+    expect(address.body.errors.map((e: { field: string }): string => e.field)).toEqual(['logo']);
+    expect(useCases.create.execute).not.toHaveBeenCalled();
+
+    useCases.create.execute.mockRejectedValueOnce(new MediaNotFoundError([LOGO.id]));
+    const unknown: request.Response = await post(LOGO.id);
+    expect(unknown.status).toBe(422);
+    expect(unknown.body).toMatchObject({ code: 'content.media-not-found', details: [LOGO.id] });
+
+    useCases.create.execute.mockRejectedValueOnce(new CoverNotImageError(['logo']));
+    const video: request.Response = await post(LOGO.id);
+    expect(video.status).toBe(422);
+    expect(video.body).toMatchObject({ code: 'content.cover-not-image', details: ['logo'] });
   });
 
   it('refuses an end before the start with a field error', async (): Promise<void> => {
@@ -267,7 +345,12 @@ describe('AdminTimelineController', (): void => {
   });
 
   it('revises with the If-Match version and returns the new ETag', async (): Promise<void> => {
-    useCases.revise.execute.mockResolvedValue({ entry: entry('oaas', 0), version: 3, revision: 8 });
+    useCases.revise.execute.mockResolvedValue({
+      entry: entry('oaas', 0),
+      media: [],
+      version: 3,
+      revision: 8,
+    });
     const response: request.Response = await admin(
       server()
         .put('/content/admin/timeline/experience/entries/oaas')
@@ -303,6 +386,7 @@ describe('AdminTimelineController', (): void => {
       kind: 'experience',
       version: 5,
       entries: [entry('open-reading-collective', 0), entry('oaas', 1)],
+      media: [],
       revision: 9,
     });
     const response: request.Response = await admin(
@@ -352,6 +436,7 @@ describe('AdminTimelineController', (): void => {
       kind: 'education',
       version: 6,
       entries: [entry('master', 0, 1, 'education')],
+      media: [],
       revision: 10,
     });
     const response: request.Response = await admin(
