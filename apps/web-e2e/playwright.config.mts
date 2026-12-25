@@ -73,8 +73,6 @@ const storedRefusal: {
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),
-  // The preset runs one test at a time on CI: the whole suite then takes more than 25 minutes.
-  ...(process.env['CI'] ? { workers: 2 } : {}),
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     baseURL,
